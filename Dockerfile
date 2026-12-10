@@ -30,7 +30,7 @@ ENV SQLX_OFFLINE=true
 
 RUN cargo build --release -p ferrisgit-api --locked
 
-FROM alpine:3.24 AS runtime
+FROM alpine:3.25 AS runtime
 
 WORKDIR /app
 
