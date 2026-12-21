@@ -232,6 +232,7 @@ mod tests {
             finished_at: None,
             error: None,
             merge_request: None,
+            git_ref: None,
         }
     }
 

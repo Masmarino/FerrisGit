@@ -178,6 +178,7 @@ mod tests {
                 execution_engine: ferrisgit_domain::settings::ExecutionEngine::DockerRunners,
                 triggered_by: owner_id,
                 merge_request: None,
+                git_ref: None,
             })
             .await
             .unwrap()

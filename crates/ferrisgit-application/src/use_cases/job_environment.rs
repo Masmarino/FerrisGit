@@ -6,15 +6,23 @@ use rand::Rng;
 
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::group::GroupStorePort;
+use ferrisgit_domain::group_membership::GroupMembershipPort;
 use ferrisgit_domain::job::Job;
 use ferrisgit_domain::job_containers::{DockerInJobsPort, JobCloneTokenPort};
-use ferrisgit_domain::pipeline::PipelineStorePort;
+use ferrisgit_domain::merge_request::MergeRequestStorePort;
+use ferrisgit_domain::pipeline::{Pipeline, PipelineRef, PipelineStorePort};
+use ferrisgit_domain::protected_branch::{ProtectedBranchStorePort, is_protected};
 use ferrisgit_domain::repository::{Repository, RepositoryStorePort};
+use ferrisgit_domain::repository_authz::effective_repository_role;
+use ferrisgit_domain::repository_collaborator::{
+    CollaboratorRole, RepositoryCollaboratorStorePort,
+};
 use ferrisgit_domain::settings::RepositorySettingsStorePort;
 use ferrisgit_domain::user::UserRepositoryPort;
 use uuid::Uuid;
 
 use crate::token_hash::hash_token;
+use crate::use_cases::predefined_variables::{JobContext, predefined_variables};
 
 /// What a job needs from the server to run, on either engine: the commit to clone and where from, the repository's CI
 /// variables, the values to hide in its logs, and whether it gets a Docker daemon.
@@ -24,8 +32,11 @@ pub struct JobEnvironment {
     /// The repository as a clone URL names it: `owner/name`, or `group/subgroup/name`.
     pub repository_path: String,
     pub commit_sha: String,
+    /// The repository's CI variables this job may have, then the predefined ones, which win over a variable of the same
+    /// name.
     pub ci_variables: BTreeMap<String, String>,
-    /// The values of the masked CI variables: a log line never shows them.
+    /// The values of every masked CI variable of the repository, those kept from this job included: a branch can stop
+    /// being protected while its job runs, and the log must still hide what the job was given.
     pub masked_values: Vec<String>,
     pub docker: bool,
 }
@@ -72,6 +83,11 @@ pub struct JobEnvironments {
     repository_settings: Arc<dyn RepositorySettingsStorePort>,
     docker: Arc<dyn DockerInJobsPort>,
     clone_tokens: Arc<dyn JobCloneTokenPort>,
+    merge_requests: Arc<dyn MergeRequestStorePort>,
+    protected_branches: Arc<dyn ProtectedBranchStorePort>,
+    collaborators: Arc<dyn RepositoryCollaboratorStorePort>,
+    group_membership: Arc<dyn GroupMembershipPort>,
+    public_url: String,
 }
 
 impl JobEnvironments {
@@ -84,6 +100,11 @@ impl JobEnvironments {
         repository_settings: Arc<dyn RepositorySettingsStorePort>,
         docker: Arc<dyn DockerInJobsPort>,
         clone_tokens: Arc<dyn JobCloneTokenPort>,
+        merge_requests: Arc<dyn MergeRequestStorePort>,
+        protected_branches: Arc<dyn ProtectedBranchStorePort>,
+        collaborators: Arc<dyn RepositoryCollaboratorStorePort>,
+        group_membership: Arc<dyn GroupMembershipPort>,
+        public_url: String,
     ) -> Self {
         Self {
             pipelines,
@@ -93,6 +114,43 @@ impl JobEnvironments {
             repository_settings,
             docker,
             clone_tokens,
+            merge_requests,
+            protected_branches,
+            collaborators,
+            group_membership,
+            public_url,
+        }
+    }
+
+    /// Whether the jobs of `pipeline` receive the protected CI variables. They run the pipeline file of their own commit,
+    /// so it takes a commit that whoever can merely push couldn't have chosen: one on a protected branch, or under a tag
+    /// made by a Maintainer, who can change the variables anyway. A merge request pipeline never does, even towards a
+    /// protected branch: nobody has reviewed what it runs yet.
+    async fn receives_protected_variables(
+        &self,
+        pipeline: &Pipeline,
+        repository: &Repository,
+    ) -> Result<bool, DomainError> {
+        match &pipeline.git_ref {
+            Some(PipelineRef::Branch(branch)) => {
+                let protections = self
+                    .protected_branches
+                    .list_for_repository(repository.id)
+                    .await?;
+                Ok(is_protected(&protections, branch))
+            }
+            Some(PipelineRef::Tag(_)) => {
+                let role = effective_repository_role(
+                    self.collaborators.as_ref(),
+                    self.groups.as_ref(),
+                    self.group_membership.as_ref(),
+                    repository,
+                    pipeline.triggered_by,
+                )
+                .await?;
+                Ok(role >= Some(CollaboratorRole::Maintainer))
+            }
+            None => Ok(false),
         }
     }
 }
@@ -118,26 +176,50 @@ impl JobEnvironmentSource for JobEnvironments {
             .find_by_id(pipeline.repository_id)
             .await?
             .ok_or_else(|| DomainError::NotFound("repository".to_string()))?;
-        let ci_variables = self
+        let repository_path =
+            repository_path(self.users.as_ref(), self.groups.as_ref(), &repository).await?;
+        let protected = self
+            .receives_protected_variables(&pipeline, &repository)
+            .await?;
+        let merge_request = match &pipeline.merge_request {
+            Some(run) => self.merge_requests.find_by_id(run.merge_request_id).await?,
+            None => None,
+        };
+
+        let mut values = self
             .repository_settings
             .resolve_ci_variables_plaintext(repository.id)
             .await?;
-        let masked_values = self
+        let mut ci_variables = BTreeMap::new();
+        let mut masked_values = vec![];
+        // Only what the list describes is given: a variable whose protection isn't known isn't.
+        for variable in self
             .repository_settings
             .list_ci_variables(repository.id)
             .await?
-            .into_iter()
-            .filter(|variable| variable.masked)
-            .filter_map(|variable| ci_variables.get(&variable.key).cloned())
-            .collect();
+        {
+            let Some(value) = values.remove(&variable.key) else {
+                continue;
+            };
+            if variable.masked {
+                masked_values.push(value.clone());
+            }
+            if protected || !variable.protected {
+                ci_variables.insert(variable.key, value);
+            }
+        }
+        ci_variables.extend(predefined_variables(&JobContext {
+            job,
+            pipeline: &pipeline,
+            repository: &repository,
+            repository_path: &repository_path,
+            merge_request: merge_request.as_ref(),
+            protected,
+            public_url: &self.public_url,
+        }));
         Ok(JobEnvironment {
             repository_id: repository.id,
-            repository_path: repository_path(
-                self.users.as_ref(),
-                self.groups.as_ref(),
-                &repository,
-            )
-            .await?,
+            repository_path,
             commit_sha: pipeline.commit_sha,
             ci_variables,
             masked_values,

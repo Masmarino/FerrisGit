@@ -8,7 +8,7 @@ use axum::{Json, Router};
 use chrono::{DateTime, Utc};
 use ferrisgit_application::use_cases::cancel_pipeline::CancelPipelineUseCase;
 use ferrisgit_domain::error::DomainError;
-use ferrisgit_domain::pipeline::Pipeline;
+use ferrisgit_domain::pipeline::{Pipeline, PipelineRef};
 use ferrisgit_domain::repository::Repository;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
 use serde::Serialize;
@@ -44,6 +44,9 @@ async fn find_accessible_pipeline(
 struct PipelineResponse {
     id: Uuid,
     commit_sha: String,
+    /// What was pushed: a branch, or a tag. Neither on a merge request pipeline, nor on one older than this field.
+    branch: Option<String>,
+    tag: Option<String>,
     status: String,
     created_at: DateTime<Utc>,
     finished_at: Option<DateTime<Utc>>,
@@ -101,8 +104,15 @@ impl PipelineResponse {
                 } else {
                     None
                 };
+                let (branch, tag) = match p.git_ref {
+                    Some(PipelineRef::Branch(name)) => (Some(name), None),
+                    Some(PipelineRef::Tag(name)) => (None, Some(name)),
+                    None => (None, None),
+                };
                 PipelineResponse {
                     id: p.id,
+                    branch,
+                    tag,
                     triggered_by: users.get(&p.triggered_by).cloned(),
                     commit_message,
                     commit_sha: p.commit_sha,

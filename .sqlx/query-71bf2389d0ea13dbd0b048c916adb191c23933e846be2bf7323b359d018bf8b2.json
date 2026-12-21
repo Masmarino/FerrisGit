@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, repository_id, key, masked FROM repository_ci_variables WHERE repository_id = $1 ORDER BY key",
+  "query": "SELECT id, repository_id, key, masked, protected FROM repository_ci_variables WHERE repository_id = $1 ORDER BY key",
   "describe": {
     "columns": [
       {
@@ -46,6 +46,17 @@
             "name": "masked"
           }
         }
+      },
+      {
+        "ordinal": 4,
+        "name": "protected",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "repository_ci_variables",
+            "name": "protected"
+          }
+        }
       }
     ],
     "parameters": {
@@ -57,8 +68,9 @@
       false,
       false,
       false,
+      false,
       false
     ]
   },
-  "hash": "0c98f2a8a41ec02fa8ca9ad50343201141fe5ffbdfec217bfb49f94d06cc81d7"
+  "hash": "71bf2389d0ea13dbd0b048c916adb191c23933e846be2bf7323b359d018bf8b2"
 }

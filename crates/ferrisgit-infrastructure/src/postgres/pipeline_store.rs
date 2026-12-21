@@ -2,7 +2,7 @@ use crate::error::infra;
 use async_trait::async_trait;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::pipeline::{
-    MergeRequestPipeline, NewPipeline, Pipeline, PipelineStatus, PipelineStorePort,
+    MergeRequestPipeline, NewPipeline, Pipeline, PipelineRef, PipelineStatus, PipelineStorePort,
 };
 use ferrisgit_domain::settings::ExecutionEngine;
 use sqlx::PgPool;
@@ -32,6 +32,8 @@ struct Row {
     error: Option<String>,
     merge_request_id: Option<Uuid>,
     source_sha: Option<String>,
+    ref_kind: Option<String>,
+    ref_name: Option<String>,
 }
 
 impl TryFrom<Row> for Pipeline {
@@ -54,6 +56,11 @@ impl TryFrom<Row> for Pipeline {
                     source_sha,
                 },
             ),
+            git_ref: row
+                .ref_kind
+                .zip(row.ref_name)
+                .map(|(kind, name)| PipelineRef::parse(&kind, name))
+                .transpose()?,
         })
     }
 }
@@ -62,7 +69,7 @@ impl TryFrom<Row> for Pipeline {
 impl PipelineStorePort for PostgresPipelineStore {
     async fn create(&self, new_pipeline: NewPipeline) -> Result<Pipeline, DomainError> {
         let row: Row = sqlx::query_as(
-            "INSERT INTO pipelines (repository_id, commit_sha, execution_engine, triggered_by, merge_request_id, source_sha) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *",
+            "INSERT INTO pipelines (repository_id, commit_sha, execution_engine, triggered_by, merge_request_id, source_sha, ref_kind, ref_name) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *",
         )
         .bind(new_pipeline.repository_id)
         .bind(new_pipeline.commit_sha)
@@ -70,6 +77,8 @@ impl PipelineStorePort for PostgresPipelineStore {
         .bind(new_pipeline.triggered_by)
         .bind(new_pipeline.merge_request.as_ref().map(|mr| mr.merge_request_id))
         .bind(new_pipeline.merge_request.map(|mr| mr.source_sha))
+        .bind(new_pipeline.git_ref.as_ref().map(PipelineRef::kind))
+        .bind(new_pipeline.git_ref.as_ref().map(PipelineRef::name))
         .fetch_one(&self.pool)
         .await
         .map_err(infra)?;
@@ -82,7 +91,7 @@ impl PipelineStorePort for PostgresPipelineStore {
         error: &str,
     ) -> Result<Pipeline, DomainError> {
         let row: Row = sqlx::query_as(
-            "INSERT INTO pipelines (repository_id, commit_sha, execution_engine, triggered_by, status, finished_at, error, merge_request_id, source_sha) VALUES ($1, $2, $3, $4, 'failed', now(), $5, $6, $7) RETURNING *",
+            "INSERT INTO pipelines (repository_id, commit_sha, execution_engine, triggered_by, status, finished_at, error, merge_request_id, source_sha, ref_kind, ref_name) VALUES ($1, $2, $3, $4, 'failed', now(), $5, $6, $7, $8, $9) RETURNING *",
         )
         .bind(new_pipeline.repository_id)
         .bind(new_pipeline.commit_sha)
@@ -91,6 +100,8 @@ impl PipelineStorePort for PostgresPipelineStore {
         .bind(error)
         .bind(new_pipeline.merge_request.as_ref().map(|mr| mr.merge_request_id))
         .bind(new_pipeline.merge_request.map(|mr| mr.source_sha))
+        .bind(new_pipeline.git_ref.as_ref().map(PipelineRef::kind))
+        .bind(new_pipeline.git_ref.as_ref().map(PipelineRef::name))
         .fetch_one(&self.pool)
         .await
         .map_err(infra)?;
@@ -207,6 +218,7 @@ mod tests {
                 execution_engine: ExecutionEngine::DockerRunners,
                 triggered_by: owner_id,
                 merge_request: None,
+                git_ref: None,
             })
             .await
             .unwrap();
@@ -214,6 +226,32 @@ mod tests {
         let found = store.find_by_id(created.id).await.unwrap().unwrap();
         assert_eq!(found.commit_sha, "abc123");
         assert_eq!(found.status, PipelineStatus::Pending);
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn a_pipeline_keeps_the_ref_it_was_created_for_failed_or_not(pool: PgPool) {
+        let (owner_id, repository_id) = seed_repository(&pool).await;
+        let store = PostgresPipelineStore::new(pool);
+        for git_ref in [
+            Some(PipelineRef::Branch("release/1.0".to_string())),
+            Some(PipelineRef::Tag("v1.0".to_string())),
+            None,
+        ] {
+            let new = || NewPipeline {
+                repository_id,
+                commit_sha: "abc123".to_string(),
+                execution_engine: ExecutionEngine::DockerRunners,
+                triggered_by: owner_id,
+                merge_request: None,
+                git_ref: git_ref.clone(),
+            };
+            let created = store.create(new()).await.unwrap();
+            let failed = store.create_failed(new(), "bad file").await.unwrap();
+            for id in [created.id, failed.id] {
+                let found = store.find_by_id(id).await.unwrap().unwrap();
+                assert_eq!(found.git_ref, git_ref);
+            }
+        }
     }
 
     #[sqlx::test(migrations = "../../migrations")]
@@ -227,6 +265,7 @@ mod tests {
                 execution_engine: ExecutionEngine::DockerRunners,
                 triggered_by: owner_id,
                 merge_request: None,
+                git_ref: None,
             })
             .await
             .unwrap();
@@ -251,6 +290,7 @@ mod tests {
                 execution_engine: ExecutionEngine::DockerRunners,
                 triggered_by: owner_id,
                 merge_request: None,
+                git_ref: None,
             })
             .await
             .unwrap();
@@ -295,6 +335,7 @@ mod tests {
                 execution_engine: ExecutionEngine::DockerRunners,
                 triggered_by: owner_id,
                 merge_request: None,
+                git_ref: None,
             })
             .await
             .unwrap();
@@ -305,6 +346,7 @@ mod tests {
                 execution_engine: ExecutionEngine::DockerRunners,
                 triggered_by: owner_id,
                 merge_request: None,
+                git_ref: None,
             })
             .await
             .unwrap();
@@ -325,6 +367,7 @@ mod tests {
                 execution_engine: ExecutionEngine::Kubernetes,
                 triggered_by: owner_id,
                 merge_request: None,
+                git_ref: None,
             })
             .await
             .unwrap();
@@ -361,6 +404,7 @@ mod tests {
                 execution_engine: ExecutionEngine::DockerRunners,
                 triggered_by: pusher_id,
                 merge_request: None,
+                git_ref: None,
             })
             .await
             .unwrap();
@@ -381,6 +425,7 @@ mod tests {
                 execution_engine: ExecutionEngine::DockerRunners,
                 triggered_by: owner_id,
                 merge_request: None,
+                git_ref: None,
             })
             .await
             .unwrap();
@@ -395,6 +440,7 @@ mod tests {
                 execution_engine: ExecutionEngine::DockerRunners,
                 triggered_by: owner_id,
                 merge_request: None,
+                git_ref: None,
             })
             .await
             .unwrap();
@@ -418,6 +464,7 @@ mod tests {
                     execution_engine: ExecutionEngine::DockerRunners,
                     triggered_by: owner_id,
                     merge_request: None,
+                    git_ref: None,
                 },
                 "invalid YAML: boom",
             )
@@ -444,6 +491,7 @@ mod tests {
                 execution_engine: ExecutionEngine::DockerRunners,
                 triggered_by: owner_id,
                 merge_request: None,
+                git_ref: None,
             })
             .await
             .unwrap();
@@ -461,6 +509,7 @@ mod tests {
                 execution_engine: ExecutionEngine::DockerRunners,
                 triggered_by: owner_id,
                 merge_request: None,
+                git_ref: None,
             })
             .await
             .unwrap();

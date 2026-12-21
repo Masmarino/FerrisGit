@@ -3007,6 +3007,7 @@ impl PipelineStorePort for FakePipelines {
             finished_at: None,
             error: None,
             merge_request: new_pipeline.merge_request,
+            git_ref: new_pipeline.git_ref,
         };
         self.pipelines.lock().unwrap().push(pipeline.clone());
         Ok(pipeline)
@@ -3218,6 +3219,7 @@ impl RepositorySettingsStorePort for FakeRepositorySettings {
                 ));
             }
             existing.0.masked = new_variable.masked;
+            existing.0.protected = new_variable.protected.unwrap_or(existing.0.protected);
             existing.1 = new_variable.plaintext_value;
             return Ok(existing.0.clone());
         }
@@ -3226,6 +3228,7 @@ impl RepositorySettingsStorePort for FakeRepositorySettings {
             repository_id: new_variable.repository_id,
             key: new_variable.key,
             masked: new_variable.masked,
+            protected: new_variable.protected.unwrap_or(true),
         };
         variables.push((variable.clone(), new_variable.plaintext_value));
         Ok(variable)
@@ -3246,6 +3249,7 @@ impl RepositorySettingsStorePort for FakeRepositorySettings {
         repository_id: Uuid,
         key: &str,
         plaintext_value: &str,
+        protected: Option<bool>,
     ) -> Result<CiVariable, DomainError> {
         if !filter_in(&self.ci_variables, |(v, _)| {
             v.repository_id == repository_id && v.key == key && !v.masked
@@ -3261,8 +3265,24 @@ impl RepositorySettingsStorePort for FakeRepositorySettings {
             key: key.to_string(),
             plaintext_value: plaintext_value.to_string(),
             masked: true,
+            protected,
         })
         .await
+    }
+
+    async fn set_ci_variable_protection(
+        &self,
+        id: Uuid,
+        repository_id: Uuid,
+        protected: bool,
+    ) -> Result<CiVariable, DomainError> {
+        let mut variables = self.ci_variables.lock().unwrap();
+        let (variable, _) = variables
+            .iter_mut()
+            .find(|(v, _)| v.id == id && v.repository_id == repository_id)
+            .ok_or_else(|| DomainError::NotFound("ci variable".to_string()))?;
+        variable.protected = protected;
+        Ok(variable.clone())
     }
 
     async fn delete_ci_secret(&self, repository_id: Uuid, key: &str) -> Result<(), DomainError> {

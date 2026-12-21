@@ -62,6 +62,12 @@ async fn claim(
         .map(|(owner, name)| (owner.to_string(), name.to_string()))
         .ok_or_else(|| DomainError::Infrastructure("repository path without owner".to_string()))?;
 
+    // A runner has no use for the value of a variable its job doesn't get.
+    let masked_values = environment
+        .masked_values
+        .into_iter()
+        .filter(|masked| environment.ci_variables.values().any(|v| v == masked))
+        .collect();
     Ok(Json(ClaimedJobResponse {
         id: job.id,
         stage: job.stage,
@@ -73,7 +79,7 @@ async fn claim(
         repository_name,
         commit_sha: environment.commit_sha,
         ci_variables: environment.ci_variables,
-        masked_values: environment.masked_values,
+        masked_values,
         docker_image: environment.docker.then_some(DOCKER_DAEMON_IMAGE),
     })
     .into_response())

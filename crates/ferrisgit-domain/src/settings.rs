@@ -90,6 +90,8 @@ pub struct CiVariable {
     pub repository_id: Uuid,
     pub key: String,
     pub masked: bool,
+    /// Only given to the jobs of protected branches, and of tags a Maintainer made.
+    pub protected: bool,
 }
 
 /// Whether a shell can export `name`, which is what a CI variable name has to be: ASCII letters, digits and `_`, not
@@ -107,6 +109,8 @@ pub struct NewCiVariable {
     pub key: String,
     pub plaintext_value: String,
     pub masked: bool,
+    /// `None` keeps what the variable has, and protects a new one.
+    pub protected: Option<bool>,
 }
 
 #[async_trait]
@@ -126,12 +130,20 @@ pub trait RepositorySettingsStorePort: Send + Sync {
     -> Result<CiVariable, DomainError>;
     async fn delete_ci_variable(&self, id: Uuid, repository_id: Uuid) -> Result<(), DomainError>;
     /// A secret is a masked CI variable, in the same list. Creates or replaces one, and a `Conflict` if a plain variable
-    /// already has the name, which it leaves as it was.
+    /// already has the name, which it leaves as it was. `protected` as in `NewCiVariable`.
     async fn set_ci_secret(
         &self,
         repository_id: Uuid,
         key: &str,
         plaintext_value: &str,
+        protected: Option<bool>,
+    ) -> Result<CiVariable, DomainError>;
+    /// Changes who receives a variable, secret or not, without its value, which nobody can read back to send again.
+    async fn set_ci_variable_protection(
+        &self,
+        id: Uuid,
+        repository_id: Uuid,
+        protected: bool,
     ) -> Result<CiVariable, DomainError>;
     /// A `NotFound` for a plain variable of that name, which stays.
     async fn delete_ci_secret(&self, repository_id: Uuid, key: &str) -> Result<(), DomainError>;

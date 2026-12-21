@@ -285,6 +285,16 @@ async fn a_secret_reaches_a_job_and_is_masked_there(pool: PgPool) {
         s.post_variable("PLAIN", "open-value", false).await.status(),
         200
     );
+    // Both are protected, as anything new: this is what lets the push below give them to its job.
+    let protection = post(
+        &s.client,
+        s.addr,
+        &s.session,
+        &format!("/repositories/{}/protected-branches", s.repo),
+        &json!({ "pattern": "main" }),
+    )
+    .await;
+    assert!(protection.status().is_success());
 
     let git_token = mint_api_token(&s.client, s.addr, &s.session, "dev").await;
     let parent = tempfile::tempdir().unwrap();
