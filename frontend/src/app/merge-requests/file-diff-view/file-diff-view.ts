@@ -1,7 +1,8 @@
-import { Component, computed, HostListener, input, output, signal } from '@angular/core';
+import { Component, computed, DestroyRef, DOCUMENT, inject, input, output, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Comment, FileDiff, SplitDiffRow } from '../merge-requests.service';
+import { NearViewport } from '../../shared/near-viewport';
 import { Badge } from '@masmarino/gabarit/badge';
 import { Button } from '@masmarino/gabarit/button';
 import { Textarea } from '@masmarino/gabarit/textarea';
@@ -19,6 +20,10 @@ interface HunkView {
   header: string | null;
 }
 
+/** Rows built at a time: a file of thousands would otherwise freeze the page when it opens. */
+const ROWS_PER_STEP = 200;
+const ROW_HEIGHT = 20;
+
 function hunkHeader(rows: SplitDiffRow[]): string | null {
   const oldLines = rows.map((row) => row.oldLine).filter((line): line is number => line !== null);
   const newLines = rows.map((row) => row.newLine).filter((line): line is number => line !== null);
@@ -32,7 +37,7 @@ function hunkHeader(rows: SplitDiffRow[]): string | null {
 @Component({
   selector: 'fg-file-diff-view',
   standalone: true,
-  imports: [TranslocoPipe, NgTemplateOutlet, FormsModule, Badge, Button, Textarea],
+  imports: [TranslocoPipe, NgTemplateOutlet, FormsModule, NearViewport, Badge, Button, Textarea],
   templateUrl: './file-diff-view.html',
   styleUrl: './file-diff-view.scss',
 })
@@ -66,7 +71,28 @@ export class FileDiffView {
   protected showNew = computed(() => this.layout() !== 'old');
   protected columnCount = computed(() => (this.layout() === 'split' ? 4 : 2));
 
-  protected hunks = computed<HunkView[]>(() => this.file().hunks.map((hunk) => ({ rows: hunk.rows, header: hunkHeader(hunk.rows) })));
+  private builtRows = signal(typeof IntersectionObserver === 'undefined' ? Infinity : ROWS_PER_STEP);
+  protected hunks = computed<HunkView[]>(() => {
+    let left = this.builtRows();
+    const hunks: HunkView[] = [];
+    for (const { rows } of this.file().hunks) {
+      if (left <= 0) {
+        break;
+      }
+      hunks.push({ rows: rows.length > left ? rows.slice(0, left) : rows, header: hunkHeader(rows) });
+      left -= rows.length;
+    }
+    return hunks;
+  });
+  /** The rows still to build, and the room they will take. One item, tracked by what is left: each step is a new element to watch. */
+  protected rest = computed<{ rows: number; height: number }[]>(() => {
+    const rows = this.file().hunks.reduce((total, hunk) => total + hunk.rows.length, 0) - this.builtRows();
+    return rows > 0 ? [{ rows, height: rows * ROW_HEIGHT }] : [];
+  });
+
+  protected buildMore(): void {
+    this.builtRows.update((rows) => rows + ROWS_PER_STEP);
+  }
 
   // An array per key: independent root comments can anchor to the same line and side.
   protected threadsByKey = computed<Map<string, CommentThread[]>>(() => {
@@ -140,19 +166,34 @@ export class FileDiffView {
   protected suggestionBody = signal('');
   protected selecting = signal<{ side: 'old' | 'new'; startLine: number; endLine: number } | null>(null);
 
+  private document = inject(DOCUMENT);
+  private readonly endSelection = () => this.finishSelecting();
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.document.removeEventListener('mouseup', this.endSelection));
+  }
+
   protected beginSelecting(lineNumber: number, side: 'old' | 'new'): void {
     this.selecting.set({ side, startLine: lineNumber, endLine: lineNumber });
+    // The button can be released anywhere. Only listened to during a selection: a page shows hundreds of these components.
+    this.document.addEventListener('mouseup', this.endSelection, { once: true });
   }
 
   protected extendSelecting(lineNumber: number, side: 'old' | 'new'): void {
     const current = this.selecting();
-    if (current && current.side === side) {
+    if (current && current.side === side && this.shareHunk(current.startLine, lineNumber, side)) {
       this.selecting.set({ ...current, endLine: lineNumber });
     }
   }
 
-  @HostListener('document:mouseup')
+  /** A range over the lines hidden between two hunks would comment on, and with a suggestion replace, lines nobody saw. */
+  private shareHunk(first: number, second: number, side: 'old' | 'new'): boolean {
+    const has = (rows: SplitDiffRow[], line: number) => rows.some((row) => (side === 'old' ? row.oldLine : row.newLine) === line);
+    return this.file().hunks.some((hunk) => has(hunk.rows, first) && has(hunk.rows, second));
+  }
+
   finishSelecting(): void {
+    this.document.removeEventListener('mouseup', this.endSelection);
     const range = this.selecting();
     if (!range) {
       return;

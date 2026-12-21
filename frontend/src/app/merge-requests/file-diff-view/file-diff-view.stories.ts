@@ -19,7 +19,7 @@ const modified = (oldLine: number, newLine: number, oldContent: string, newConte
 
 const modifiedFile: FileDiff = {
   path: 'src/auth/session.rs',
-  change: 'modified',
+  change: 'modified', hiddenRows: 0,
   hunks: [
     {
       rows: [
@@ -62,7 +62,7 @@ const modifiedFile: FileDiff = {
 
 const addedFile: FileDiff = {
   path: 'src/auth/sso.rs',
-  change: 'added',
+  change: 'added', hiddenRows: 0,
   hunks: [
     {
       rows: [
@@ -86,7 +86,7 @@ const addedFile: FileDiff = {
 
 const deletedFile: FileDiff = {
   path: 'src/legacy/basic_auth.rs',
-  change: 'deleted',
+  change: 'deleted', hiddenRows: 0,
   hunks: [
     {
       rows: [
@@ -99,11 +99,11 @@ const deletedFile: FileDiff = {
   ],
 };
 
-const binaryFile: FileDiff = { path: 'docs/images/architecture.png', change: 'binary', hunks: [] };
+const binaryFile: FileDiff = { path: 'docs/images/architecture.png', change: 'binary', hiddenRows: 0, hunks: [] };
 
 const longLinesFile: FileDiff = {
   path: 'crates/ferrisgit-api/src/routes/merge_requests.rs',
-  change: 'modified',
+  change: 'modified', hiddenRows: 0,
   hunks: [
     {
       rows: [
@@ -135,7 +135,7 @@ const longLinesFile: FileDiff = {
 
 const manyHunksFile: FileDiff = {
   path: 'frontend/src/app/merge-requests/merge-requests.service.ts',
-  change: 'modified',
+  change: 'modified', hiddenRows: 0,
   // Even hunks add a line, odd ones remove one, so the new side is one line ahead after an even hunk.
   hunks: Array.from({ length: 6 }, (_, index) => {
     const start = 12 + index * 40;

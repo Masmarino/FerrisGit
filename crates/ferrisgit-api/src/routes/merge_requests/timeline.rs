@@ -109,7 +109,7 @@ async fn timeline(
     let events = state.merge_request_events.list(merge_request_id).await?;
     // The diff only feeds excerpts and the outdated flag, so if it's missing (source branch gone, say) the
     // timeline still answers without them.
-    let diffs = live_diffs(&state, &mr, &repo).await.unwrap_or_else(|err| {
+    let diffs = live_diffs(&state, &mr, &repo, &comments).await.unwrap_or_else(|err| {
         tracing::warn!(error = %err, merge_request_id = %merge_request_id, "could not compute the diff for the timeline; omitting excerpts");
         None
     });

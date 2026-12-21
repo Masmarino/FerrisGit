@@ -19,7 +19,7 @@ const sampleMilestones: Milestone[] = [milestone({ id: 'm1', title: 'v1.0' }), m
 const sampleDiff: FileDiff[] = [
   {
     path: 'src/main.rs',
-    change: 'modified',
+    change: 'modified', hiddenRows: 0,
     hunks: [
       {
         rows: [
@@ -36,7 +36,7 @@ const sampleDiff: FileDiff[] = [
 const reviewDiff: FileDiff[] = [
   {
     path: 'crates/ferrisgit-api/src/routes/auth/sso.rs',
-    change: 'modified',
+    change: 'modified', hiddenRows: 0,
     hunks: [
       {
         rows: [
@@ -53,7 +53,7 @@ const reviewDiff: FileDiff[] = [
   },
   {
     path: 'frontend/src/app/login/sso-button/sso-button.ts',
-    change: 'added',
+    change: 'added', hiddenRows: 0,
     hunks: [
       {
         rows: [
@@ -69,7 +69,7 @@ const reviewDiff: FileDiff[] = [
   },
   {
     path: 'docs/auth/legacy-ldap.md',
-    change: 'deleted',
+    change: 'deleted', hiddenRows: 0,
     hunks: [
       {
         rows: [
@@ -80,7 +80,7 @@ const reviewDiff: FileDiff[] = [
       },
     ],
   },
-  { path: 'frontend/src/assets/providers/keycloak.png', change: 'binary', hunks: [] },
+  { path: 'frontend/src/assets/providers/keycloak.png', change: 'binary', hiddenRows: 0, hunks: [] },
 ];
 
 const camille = { id: 'u5', username: 'camille.de-la-fontaine-desrosiers' };
@@ -196,6 +196,8 @@ const closedMergeRequest: MergeRequestSummary = {
 
 interface DataOptions {
   diffs?: FileDiff[];
+  /** What asking for one file answers. */
+  longFile?: FileDiff;
   comments?: Comment[];
   reviewSummary?: ReviewSummary;
   timeline?: TimelineResponse;
@@ -211,6 +213,7 @@ function fakeMergeRequestsService(mr: MergeRequestSummary, options: DataOptions 
   return {
     detail: options.detail ?? (() => of(mr)),
     diff: () => of(diffs),
+    fileDiff: (_id: string, path: string) => of(options.longFile ? [options.longFile] : diffs.filter((file) => file.path === path)),
     listComments: () => of(comments),
     listReviews: () => of(reviewSummary),
     timeline: () => of(timeline),
@@ -411,12 +414,39 @@ export const LongContent: Story = {
   play: expectPageLayout(),
 };
 
+function diffOf(path: string, count: number): FileDiff {
+  const rows: FileDiff['hunks'][number]['rows'] = Array.from({ length: count }, (_, index) => {
+    const line = index + 1;
+    const changed = index % 4 === 3;
+    return { oldLine: line, oldContent: `  const value${line} = compute(${line});\n`, newLine: line, newContent: `  const value${line} = compute(${changed ? line * 2 : line});\n`, kind: changed ? 'modified' : 'context' };
+  });
+  return { path, change: 'modified', hiddenRows: 760, hunks: [{ rows }] };
+}
+
+function hugeDiff(): FileDiff[] {
+  return [
+    { path: 'src/generated/schema.ts', change: 'modified', hiddenRows: 5000, hunks: [] },
+    ...Array.from({ length: 300 }, (_, index) => diffOf(`src/module-${Math.floor(index / 20)}/file-${index}.ts`, 40)),
+  ];
+}
+
 export const ChangesTab: Story = {
   decorators: [withData(openMergeRequest, 'owner', { diffs: reviewDiff, comments: [] })],
   play: async (context) => {
     await waitFor(() => button(context.canvasElement, '[role="tab"]', 'Modifications').click());
     await expectPageLayout(false)(context);
     await expect(context.canvasElement.querySelectorAll('.mr-diff__file').length).toBe(4);
+  },
+};
+
+/** 300 changed files, and one too long to come with them: the tab has to open, scroll and answer a click without delay. */
+export const HugeDiff: Story = {
+  // The audit reads every element of the page, for longer than the page itself takes.
+  parameters: { a11y: { test: 'off' } },
+  decorators: [withData(openMergeRequest, 'owner', { diffs: hugeDiff(), longFile: diffOf('src/generated/schema.ts', 5000), comments: [] })],
+  play: async (context) => {
+    await waitFor(() => button(context.canvasElement, '[role="tab"]', 'Modifications').click());
+    await expect(context.canvasElement.querySelectorAll('.mr-diff__file').length).toBe(301);
   },
 };
 

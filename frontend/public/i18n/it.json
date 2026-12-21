@@ -1422,7 +1422,14 @@
       "skipped": "Saltato",
       "met": "Soddisfatta:",
       "missing": "Mancante:"
-    }
+    },
+    "diffFailed": "Impossibile caricare le modifiche. Ricarica la pagina per riprovare.",
+    "diffTooLong": "Questo diff è lungo ({{ count }} righe), quindi non viene mostrato subito.",
+    "showDiff": "Mostra il diff",
+    "showDiffOf": "Mostra il diff di {{ path }}",
+    "showWholeFile": "Mostra tutto il file ({{ count }} righe nascoste)",
+    "showWholeFileOf": "Mostra tutto il file ({{ count }} righe nascoste): {{ path }}",
+    "fileDiffFailed": "Impossibile caricare il diff di questo file."
   },
   "repositories": {
     "sections": {

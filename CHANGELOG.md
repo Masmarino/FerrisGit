@@ -22,6 +22,19 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
   and replacing a value keeps it.
 - A pipeline records the branch or the tag it was created for, shown in the interface and in the API (`branch`, `tag`).
 
+### Changed
+
+- `GET /api/merge-requests/{id}/diff` sends the changed lines with 3 lines around them, and the commented ones, instead
+  of every line of the changed files. `full=true` gives the whole files, `path` a single one, `bounded=true` leaves out
+  the rows of the longest, and `hiddenRows` counts what is left out. `fgit mr diff` shows the shorter diff too.
+
+### Fixed
+
+- The Modifications tab of a large merge request opens and responds without delay. The page built every line of every
+  changed file before showing anything, even on the overview. It now shows the changes only, builds files as they come
+  near the screen, and opens a very long one, or the unchanged lines of a file, when asked.
+- The Modifications tab no longer says that nothing changed while the diff loads or when it can't be loaded.
+
 ### Security
 
 - Since 0.1.9 every pushed branch runs its own pipeline file, so anyone who could push a branch could read every CI

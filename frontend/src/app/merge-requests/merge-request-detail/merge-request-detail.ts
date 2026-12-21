@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, OnInit, signal, untracked, viewChild } from '@angular/core';
+import { Component, computed, effect, inject, input, linkedSignal, OnInit, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
@@ -10,6 +10,7 @@ import { PageTitleService } from '../../shell/page-title.service';
 import { injectRepositoryPermissions } from '../../repositories/repository-role';
 import { RepositoryContextService } from '../../repositories/repository-context.service';
 import { pipelineLink } from '../../pipelines/pipeline-helpers';
+import { NearViewport } from '../../shared/near-viewport';
 import { FileDiffView } from '../file-diff-view/file-diff-view';
 import { MergeRequestTimeline } from '../merge-request-timeline/merge-request-timeline';
 import { MrApprovalsPanel } from '../mr-approvals-panel/mr-approvals-panel';
@@ -80,7 +81,14 @@ interface DiffEntry {
   name: string;
   change: FileChangePresentation;
   comments: Comment[];
+  /** What the rows will take on screen, so that the page keeps its length while they aren't built. */
+  height: number;
+  /** Too long to be sent with the others: shown when asked for. */
+  tooLong: boolean;
 }
+
+const NO_COMMENTS: Comment[] = [];
+const ROW_HEIGHT = 20;
 
 const OVERVIEW_TAB = 0;
 
@@ -91,6 +99,7 @@ const OVERVIEW_TAB = 0;
   imports: [TranslocoPipe, 
     FormsModule,
     FileDiffView,
+    NearViewport,
     MergeRequestTimeline,
     MrApprovalsPanel,
     Alert,
@@ -133,7 +142,11 @@ export class MergeRequestDetail implements OnInit {
 
   protected mergeRequest = signal<MergeRequestSummary | null>(null);
   protected loadFailed = signal(false);
-  protected diffs = signal<FileDiff[]>([]);
+  /** `null` until loaded. */
+  protected diffs = signal<FileDiff[] | null>(null);
+  protected diffFailed = signal(false);
+  /** The files being fetched on their own, by path. */
+  protected loadingFiles = signal<ReadonlySet<string>>(new Set());
   protected comments = signal<Comment[]>([]);
   protected timeline = signal<TimelineResponse>({ author: null, items: [] });
   protected mergeConflict = signal(false);
@@ -177,22 +190,46 @@ export class MergeRequestDetail implements OnInit {
   });
 
   protected activeTab = signal(OVERVIEW_TAB);
+  /** The diff is only built once its tab is opened, and stays then: gbt-tabs only hides the tabs that aren't active. */
+  protected changesOpened = linkedSignal<number, boolean>({ source: this.activeTab, computation: (tab, previous) => previous?.value || tab !== OVERVIEW_TAB });
   protected showAside = computed(() => this.activeTab() === OVERVIEW_TAB);
 
   protected review = computed(() => reviewStatus(this.reviewSummary()));
 
+  /** Reading the comments again gives new objects: a file whose comments are the same keeps its array, and isn't drawn again. */
+  private commentsByFile = linkedSignal<Comment[], Map<string, Comment[]>>({
+    source: this.comments,
+    computation: (comments, previous) => {
+      const byFile = new Map<string, Comment[]>();
+      for (const comment of comments) {
+        if (comment.filePath !== null) {
+          byFile.set(comment.filePath, [...(byFile.get(comment.filePath) ?? []), comment]);
+        }
+      }
+      for (const [path, current] of byFile) {
+        const before = previous?.value.get(path);
+        if (before && JSON.stringify(before) === JSON.stringify(current)) {
+          byFile.set(path, before);
+        }
+      }
+      return byFile;
+    },
+  });
+
   protected diffEntries = computed<DiffEntry[]>(() => {
-    const comments = this.comments();
-    return this.diffs().map((file) => ({
+    const comments = this.commentsByFile();
+    return (this.diffs() ?? []).map((file) => ({
       file,
       directory: file.path.slice(0, file.path.lastIndexOf('/') + 1),
       name: file.path.slice(file.path.lastIndexOf('/') + 1),
       change: FILE_CHANGES[file.change] ?? { label: file.change, variant: 'neutral', icon: 'file' },
-      comments: comments.filter((comment) => comment.filePath === file.path),
+      comments: comments.get(file.path) ?? NO_COMMENTS,
+      height: file.hunks.reduce((total, hunk) => total + hunk.rows.length + 1, 0) * ROW_HEIGHT,
+      tooLong: file.change !== 'binary' && file.hunks.length === 0 && file.hiddenRows > 0,
     }));
   });
   protected diffSummary = computed(() => {
-    const count = this.diffs().length;
+    const count = this.diffEntries().length;
     return tn('mergeRequests.changedFiles', count);
   });
 
@@ -263,7 +300,13 @@ export class MergeRequestDetail implements OnInit {
         this.toast.show(t('mergeRequests.loadFailedToast'), 'error');
       },
     });
-    this.loadInto(this.mergeRequests.diff(this.mergeRequestId()), this.diffs);
+    this.mergeRequests.diff(this.mergeRequestId()).subscribe({
+      next: (diffs) => this.diffs.set(diffs),
+      error: () => {
+        this.diffFailed.set(true);
+        this.toast.show(t('mergeRequests.loadFailedToast'), 'error');
+      },
+    });
     this.reloadComments();
     this.reloadReviews();
     this.reloadTimeline();
@@ -273,6 +316,27 @@ export class MergeRequestDetail implements OnInit {
 
   private loadInto<T>(request: Observable<T>, target: { set(value: T): void }): void {
     request.subscribe({ next: (value) => target.set(value), error: () => this.toast.show(t('mergeRequests.loadFailedToast'), 'error') });
+  }
+
+  /** Shows a file that was too long to come with the others, or with `full` the unchanged lines of a file too. */
+  protected loadFile(path: string, full: boolean): void {
+    if (this.loadingFiles().has(path)) {
+      return;
+    }
+    this.loadingFiles.update((paths) => new Set(paths).add(path));
+    const done = () => this.loadingFiles.update((paths) => new Set([...paths].filter((loading) => loading !== path)));
+    this.mergeRequests.fileDiff(this.mergeRequestId(), path, full).subscribe({
+      next: ([file]) => {
+        done();
+        if (file) {
+          this.diffs.update((diffs) => diffs?.map((shown) => (shown.path === path ? file : shown)) ?? null);
+        }
+      },
+      error: () => {
+        done();
+        this.toast.show(t('mergeRequests.fileDiffFailed'), 'error');
+      },
+    });
   }
 
   protected onLabelsChange(labelIds: string[]): void {
