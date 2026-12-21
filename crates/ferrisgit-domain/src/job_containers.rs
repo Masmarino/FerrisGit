@@ -7,11 +7,11 @@ use crate::error::DomainError;
 /// container. Pinned by digest, like every image FerrisGit runs itself. Its static `docker` client is copied for the job,
 /// so `docker` works whatever the job's image.
 pub const DOCKER_DAEMON_IMAGE: &str =
-    "docker:29-dind@sha256:9e79b879b177fbd72c34376a3dd3d91747da5db49e1f560f76aea59561471977";
+    "docker:29-dind@sha256:2e5afaf0dca61bfd7da2939d4d446772b9fdcd2f9da0d18a4613d4a454dfb30c";
 
 /// What a Kubernetes job clones its repository with, before the job's own image starts.
 pub const CLONE_IMAGE: &str =
-    "alpine/git:v2.54.0@sha256:4fac439ee3b9204bec99c712b8a15942999632458f716ae8149fbb97cb760cd4";
+    "alpine/git:v2.56.1@sha256:9715cfe170c5ace9f686bf65e325bca30296b8ad7ba20a910e4db2df17a224d5";
 
 /// Shared by the job and its Docker daemon: the daemon's socket, the `docker` client in `bin`, and in `config` the
 /// client's configuration with its buildx and compose plugins.

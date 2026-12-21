@@ -45,7 +45,7 @@ reqwest = { workspace = true, features = ["multipart", "query"] }
 # binaries of the test's own package, and a path dependency on a crate without a lib target is silently dropped.
 # escargot builds the binary at test time and hands back its path.
 escargot = "1.0"
-# Software authenticator for the passkey flow tests. Stays on 0.5.x to match webauthn-rs 0.5 (see the application crate).
+# Software authenticator for the passkey flow tests. Same version as webauthn-rs (see the application crate).
 webauthn-authenticator-rs.workspace = true
 
 [features]

@@ -13,14 +13,14 @@ stages: [check, test, build]
 jobs:
   rust-format:
     stage: check
-    image: rust:1.99.1@sha256:931c2c0531a8b143e044f0f3914dfe802f15bb3d1955f0b657e9359327ac2ffc
+    image: rust:1.100.1@sha256:d8efef4176c256ac3b3a94cb964ce570e37906df5a818b4e8a0993a886b5932f
     script:
       - rustup component add rustfmt
       - cargo fmt --all --check
 
   rust-clippy:
     stage: check
-    image: rust:1.99.1@sha256:931c2c0531a8b143e044f0f3914dfe802f15bb3d1955f0b657e9359327ac2ffc
+    image: rust:1.100.1@sha256:d8efef4176c256ac3b3a94cb964ce570e37906df5a818b4e8a0993a886b5932f
     variables:
       SQLX_OFFLINE: "true"
     script:
@@ -29,7 +29,7 @@ jobs:
 
   rust-audit:
     stage: check
-    image: rust:1.99.1@sha256:931c2c0531a8b143e044f0f3914dfe802f15bb3d1955f0b657e9359327ac2ffc
+    image: rust:1.100.1@sha256:d8efef4176c256ac3b3a94cb964ce570e37906df5a818b4e8a0993a886b5932f
     script:
       - cargo install cargo-audit --version 0.22.2 --locked
       - cargo audit
@@ -37,7 +37,7 @@ jobs:
   # Both charts must lint and render; the deployments pass the real image tags.
   helm-lint:
     stage: check
-    image: alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
+    image: alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
     script:
       - apk add --no-cache helm
       - helm lint --strict ./helm/ferrisgit --set image.tag=0.0.0-ci --set-string ferrisgit.trustedProxyCidrs=10.42.0.0/16
@@ -47,7 +47,7 @@ jobs:
 
   website-lint:
     stage: check
-    image: node:26.12.1@sha256:a98e6fda54fdbb22d4238054cca9a2a113bcd1191c09193a535aae22f400aa8e
+    image: node:26.15.1@sha256:92161bd46fb90ae229ff170d73c37f231bb152f52d2264b72b8ac5d00c760f21
     variables:
       CI: "true"
     script:
@@ -60,7 +60,7 @@ jobs:
   # test thread, because the from_env tests of ferrisgit-api's config.rs change environment variables.
   rust-test:
     stage: test
-    image: rust:1.99.1@sha256:931c2c0531a8b143e044f0f3914dfe802f15bb3d1955f0b657e9359327ac2ffc
+    image: rust:1.100.1@sha256:d8efef4176c256ac3b3a94cb964ce570e37906df5a818b4e8a0993a886b5932f
     needs: [rust-format, rust-clippy]
     variables:
       SQLX_OFFLINE: "true"
@@ -74,7 +74,7 @@ jobs:
 
   frontend-test:
     stage: test
-    image: node:26.12.1@sha256:a98e6fda54fdbb22d4238054cca9a2a113bcd1191c09193a535aae22f400aa8e
+    image: node:26.15.1@sha256:92161bd46fb90ae229ff170d73c37f231bb152f52d2264b72b8ac5d00c760f21
     variables:
       CI: "true"
     script:
@@ -84,7 +84,7 @@ jobs:
 
   website-test:
     stage: test
-    image: node:26.12.1@sha256:a98e6fda54fdbb22d4238054cca9a2a113bcd1191c09193a535aae22f400aa8e
+    image: node:26.15.1@sha256:92161bd46fb90ae229ff170d73c37f231bb152f52d2264b72b8ac5d00c760f21
     needs: [website-lint]
     variables:
       CI: "true"
@@ -95,7 +95,7 @@ jobs:
 
   frontend-build:
     stage: build
-    image: node:26.12.1@sha256:a98e6fda54fdbb22d4238054cca9a2a113bcd1191c09193a535aae22f400aa8e
+    image: node:26.15.1@sha256:92161bd46fb90ae229ff170d73c37f231bb152f52d2264b72b8ac5d00c760f21
     needs: [frontend-test]
     variables:
       CI: "true"
@@ -106,7 +106,7 @@ jobs:
 
   website-build:
     stage: build
-    image: node:26.12.1@sha256:a98e6fda54fdbb22d4238054cca9a2a113bcd1191c09193a535aae22f400aa8e
+    image: node:26.15.1@sha256:92161bd46fb90ae229ff170d73c37f231bb152f52d2264b72b8ac5d00c760f21
     needs: [website-test]
     variables:
       CI: "true"

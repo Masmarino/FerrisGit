@@ -54,7 +54,7 @@ impl TokenIssuerPort for JwtTokenIssuer {
         encode(
             &Header::default(),
             &claims,
-            &EncodingKey::from_secret(self.secret.as_bytes()),
+            &EncodingKey::from_secret(self.secret.as_bytes()).map_err(infra)?,
         )
         .map_err(infra)
     }
@@ -65,7 +65,7 @@ impl TokenIssuerPort for JwtTokenIssuer {
         validation.set_audience(&[AUDIENCE]);
         decode::<Claims>(
             token,
-            &DecodingKey::from_secret(self.secret.as_bytes()),
+            &DecodingKey::from_secret(self.secret.as_bytes()).map_err(infra)?,
             &validation,
         )
         .map(|data| (data.claims.sub, data.claims.epoch))
@@ -103,7 +103,7 @@ mod tests {
     #[test]
     fn verifying_a_token_with_the_wrong_issuer_or_audience_fails_even_with_the_right_secret() {
         let issuer = JwtTokenIssuer::new("test-secret".to_string());
-        let key = EncodingKey::from_secret(b"test-secret");
+        let key = EncodingKey::from_secret(b"test-secret").unwrap();
 
         let wrong_issuer = Claims {
             sub: Uuid::new_v4(),
@@ -137,7 +137,7 @@ mod tests {
         validation.set_audience(&[AUDIENCE]);
         let decoded = jsonwebtoken::decode::<Claims>(
             &token,
-            &DecodingKey::from_secret(b"test-secret"),
+            &DecodingKey::from_secret(b"test-secret").unwrap(),
             &validation,
         )
         .unwrap();
