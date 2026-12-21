@@ -94,8 +94,8 @@ Un nom ne sert qu'une fois dans un dépôt, et chaque commande ne touche que les
 
 | Commande | Effet |
 |---|---|
-| `fgit variable list` | Les noms. |
-| `fgit variable set <clé>` | Crée ou remplace. La valeur vient de `--value`, de `--value-file` ou de l'entrée standard. |
+| `fgit variable list` | Les noms, et pour chacun si seules les branches protégées le reçoivent. |
+| `fgit variable set <clé>` | Crée ou remplace. La valeur vient de `--value`, de `--value-file` ou de l'entrée standard. `--protected` la réserve aux [branches protégées](/docs/ci-cd/variables-et-secrets#variables-protégées), `--unprotected` la donne à toutes. Sans l'un ni l'autre, une nouvelle est protégée et une existante garde son réglage. |
 | `fgit variable delete <clé>` | Supprime. Demande `--yes` sans terminal. |
 
 `fgit secret` prend les mêmes sous-commandes. Une valeur de secret ne peut pas être vide, puisqu'elle ne pourrait pas être masquée. Préférez l'entrée standard : une ligne de commande reste dans l'historique du shell.

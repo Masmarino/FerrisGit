@@ -6,6 +6,28 @@ versions follow [SemVer](https://semver.org/). Each section is the text of the G
 
 ## [Unreleased]
 
+**Before you upgrade.** Every CI variable a repository already has becomes protected: only the jobs of its protected
+branches, and of tags made by a Maintainer, still receive it. In a repository that protects no branch, no branch job gets
+its variables any more. For each repository whose pipelines use CI variables, protect the branch that needs them, or open
+the variables that aren't sensitive to every branch, under *Settings → CI/CD variables*. The migration is
+`0013_protected_ci_variables.sql`; Docker runners don't have to be upgraded.
+
+### Added
+
+- Predefined CI variables: a job now knows its commit, branch or tag, pipeline, merge request and repository, on both
+  engines. They have GitLab's names (`CI_COMMIT_SHA`, `CI_COMMIT_BRANCH`, `CI_MERGE_REQUEST_ID`…) and win over a variable
+  of the same name.
+- Protected CI variables, the default for a new one. The protection changes from the settings, with
+  `PATCH /api/repositories/{id}/ci-variables/{variable id}`, or with `fgit variable set --protected` and `--unprotected`,
+  and replacing a value keeps it.
+- A pipeline records the branch or the tag it was created for, shown in the interface and in the API (`branch`, `tag`).
+
+### Security
+
+- Since 0.1.9 every pushed branch runs its own pipeline file, so anyone who could push a branch could read every CI
+  variable of the repository, by printing or sending it from a job. Protected variables no longer reach those jobs.
+  Rotate the sensitive ones if you don't trust everyone who could push.
+
 ## [0.1.9] - 2026-11-05
 
 ### Added

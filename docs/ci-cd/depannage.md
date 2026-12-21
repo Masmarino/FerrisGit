@@ -67,7 +67,7 @@ Ouvrez le job : la cause est presque toujours dans son journal.
 - **`syntax error near unexpected token '&&'`** : une ligne se termine par `&` ou `;`. Retirez-le.
 - **Le dépôt est absent** (Kubernetes) : le Pod ne contient pas le code. Voir [Moteur Kubernetes](/docs/ci-cd/kubernetes#limites).
 - **`git` ne fonctionne pas dans le job** (Docker) : le dossier `.git` est supprimé du clone. Il y a les fichiers, pas l'historique.
-- **Une variable CI est vide** (Kubernetes) : le moteur ne transmet pas les variables CI du dépôt. Voir [Variables et secrets](/docs/ci-cd/variables-et-secrets).
+- **Une variable CI est vide** : elle est sans doute protégée, et le job tourne pour une branche non protégée, une demande de fusion ou un tag créé par un Contributeur. `echo "$CI_COMMIT_REF_PROTECTED"` le confirme avec `false`. Protégez la branche, ou donnez la variable à toutes les branches. Voir [Variables protégées](/docs/ci-cd/variables-et-secrets#variables-protégées).
 - **Un secret apparaît comme `***`** : c'est le masquage des variables CI dans les journaux ; ce n'est pas une erreur.
 - **L'image ne se télécharge pas** : le message vient de Docker (runner) ou du cluster (Pod) ; l'image est introuvable, privée, ou le registre est injoignable depuis la machine ou le cluster.
 - **Le job s'arrête sur une erreur du runner**, par exemple `failed to create workdir: …` ou `failed to strip git metadata from the workdir: …` : problème de droits ou d'espace disque dans `FERRISGIT_WORKDIR_ROOT`.

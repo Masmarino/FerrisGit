@@ -291,6 +291,6 @@ jobs:
 
 Rappels importants :
 
-- Une pipeline est créée après **chaque** push, sur le commit poussé : ce `deploy` repart donc à chaque push réussi sur `main`, et après chaque fusion vers `main`. FerrisGit n'a pas de déclenchement manuel. Les [`rules`](/docs/ci-cd/reference-yaml#rules) sont lues dans le fichier du commit poussé : quiconque peut pousser une branche peut les y changer. Pour réserver vraiment le déploiement, faites-le porter par un runner que seuls les Mainteneurs contrôlent.
-- Les valeurs des variables CI sont lisibles par quiconque peut modifier le fichier de pipeline. Voir [Variables et secrets](/docs/ci-cd/variables-et-secrets#masquage-dans-les-journaux).
+- Une pipeline est créée après **chaque** push, sur le commit poussé : ce `deploy` repart donc à chaque push réussi sur `main`, et après chaque fusion vers `main`. FerrisGit n'a pas de déclenchement manuel. Les [`rules`](/docs/ci-cd/reference-yaml#rules) sont lues dans le fichier du commit poussé : quiconque peut pousser une branche peut les y changer. Ce qui réserve vraiment le déploiement, c'est la variable protégée.
+- `DEPLOY_TOKEN` est une [variable protégée](/docs/ci-cd/variables-et-secrets#variables-protégées) et `main` une branche protégée : le jeton n'arrive pas aux jobs des autres branches, même si leur fichier change les `rules`.
 - Si aucun runner ne porte l'étiquette `deploy`, le job reste **En attente** : voir [Dépannage](/docs/ci-cd/depannage).

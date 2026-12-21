@@ -61,7 +61,7 @@ registry (npm and Docker/OCI). Connecting the two is one of the [long-term goals
 - Pipelines described in a `.ferrisgit-ci.yml` file at the root of the repository.
 - Two execution engines: **Docker runners** (a small `ferrisgit-runner` binary polling the server) or
   **Kubernetes**, where each job runs as a Pod.
-- Per-repository CI variables, encrypted at rest, and per-job caches (Kubernetes only).
+- Per-repository CI variables, encrypted at rest and kept for protected branches by default, predefined variables (`CI_COMMIT_SHA`, `CI_COMMIT_BRANCH`…), and per-job caches (Kubernetes only).
 - Docker in jobs, as an admin setting: each job gets its own Docker daemon (Docker-in-Docker, privileged), with either
   engine, so `docker build`, `docker push` and `docker compose` work whatever the job's image.
 - **Merge request pipelines**: an open merge request runs a pipeline on its source branch merged into its target, shown

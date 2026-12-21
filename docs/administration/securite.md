@@ -38,7 +38,7 @@ Changer `JWT_SECRET` déconnecte tout le monde.
 
 Les jetons Git ne servent que pour Git (HTTP Basic, avec le nom d'utilisateur) : ils ne donnent pas accès à l'API REST. Ils sont stockés sous forme hachée et ne sont affichés qu'à leur création.
 
-Les jetons de runner sont stockés hachés, n'expirent jamais, et donnent un accès **en lecture à tous les dépôts** de l'instance (ils ne peuvent pas pousser) ; un runner reçoit aussi les variables CI déchiffrées des jobs qu'il exécute. Traitez-les comme des secrets, et supprimez un runner (page **Runners**) dont vous ne vous servez plus ou dont le jeton a fuité. De même, le jeton d'enregistrement des runners (voir [Réglages de l'instance](/docs/administration/reglages)) permet d'en créer.
+Les jetons de runner sont stockés hachés, n'expirent jamais, et donnent un accès **en lecture à tous les dépôts** de l'instance (ils ne peuvent pas pousser) ; un runner reçoit aussi les variables CI déchiffrées des jobs qu'il exécute, [variables protégées](/docs/ci-cd/variables-et-secrets#variables-protégées) comprises quand le job y a droit. Traitez-les comme des secrets, et supprimez un runner (page **Runners**) dont vous ne vous servez plus ou dont le jeton a fuité. De même, le jeton d'enregistrement des runners (voir [Réglages de l'instance](/docs/administration/reglages)) permet d'en créer.
 
 ## Secrets au repos
 

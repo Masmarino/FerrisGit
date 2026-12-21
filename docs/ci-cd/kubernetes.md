@@ -92,7 +92,7 @@ Quand un job est disponible (voir [Ordre de lancement](/docs/ci-cd/reference-yam
 | Clonage | un conteneur d'initialisation `clone` (image `alpine/git`) copie le dépôt au commit de la pipeline dans `/workspace`, puis supprime `.git` |
 | Conteneur | `job`, avec l'image du job, lancé depuis `/workspace` |
 | Commande | `/bin/sh -c "<script>"` (lignes de `script` jointes par ` && `) |
-| Variables | les `variables` du job, puis les variables CI du dépôt, lues dans le Secret ; une variable CI l'emporte sur une variable du fichier de même nom |
+| Variables | les `variables` du job, puis les variables CI du dépôt et les variables prédéfinies, lues dans le Secret ; à nom égal, la dernière de cette liste l'emporte |
 | Volumes | `/workspace`, et un volume monté sur `/ferrisgit-cache/<clé>` par clé de `cache` |
 | Compte de service | aucun jeton monté : le job n'a pas accès à l'API Kubernetes |
 

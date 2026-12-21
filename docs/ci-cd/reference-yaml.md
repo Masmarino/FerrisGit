@@ -84,7 +84,7 @@ Le script s'exécute avec le shell `sh` de l'image : pas de `bash` garanti. Une 
 
 Table de variables d'environnement propres au job. Les noms et les valeurs sont des chaînes ; une valeur YAML écrite sans guillemets comme `8080`, `true` ou `1.0` est lue comme la chaîne `"8080"`, `"true"` ou `"1.0"`. FerrisGit ne fait aucune substitution dans les valeurs : `B: "$A-suite"` donne à `B` la valeur littérale `$A-suite`.
 
-Les variables CI du dépôt viennent s'ajouter, avec les runners Docker. Voir [Variables et secrets](/docs/ci-cd/variables-et-secrets) pour la précédence.
+Les variables CI du dépôt et les [variables prédéfinies](/docs/ci-cd/variables-et-secrets#variables-prédéfinies) (`CI_COMMIT_SHA`, `CI_COMMIT_BRANCH`…) viennent s'ajouter. Voir [Variables et secrets](/docs/ci-cd/variables-et-secrets) pour la précédence.
 
 ### needs
 
