@@ -723,7 +723,8 @@ Without --value, reads the value from stdin. Prefer that for a secret: a command
 Examples:
   fgit variable set DEPLOY_ENV --value staging
   printf %s \"$TOKEN\" | fgit secret set DEPLOY_TOKEN
-  fgit secret set DEPLOY_KEY --value-file key.pem")]
+  fgit secret set DEPLOY_KEY --value-file key.pem
+  fgit variable set TEST_URL --value https://test.example.com --unprotected")]
     Set {
         /// Name: letters, digits and _, not starting with a digit
         key: String,
@@ -733,6 +734,12 @@ Examples:
         /// Read the value from a file
         #[arg(long, value_name = "FILE")]
         value_file: Option<PathBuf>,
+        /// Only give it to the jobs of protected branches, and of tags made by a Maintainer. The default for a new one
+        #[arg(long, conflicts_with = "unprotected")]
+        protected: bool,
+        /// Give it to the jobs of every branch: anyone who can push one can then read it
+        #[arg(long)]
+        unprotected: bool,
     },
     /// Delete one
     #[command(

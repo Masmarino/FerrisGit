@@ -1268,6 +1268,7 @@ async fn variables_and_secrets_are_kept_apart(pool: PgPool) {
         .await
         .json();
     assert_eq!(plain["masked"], false);
+    assert_eq!(plain["protected"], true, "the default for a new one");
 
     let secret = machine
         .fgit_with_stdin(
@@ -1279,6 +1280,24 @@ async fn variables_and_secrets_are_kept_apart(pool: PgPool) {
         .json();
     assert_eq!(secret["key"], "DEPLOY_TOKEN");
     assert!(!secret.to_string().contains("s3cret-value"));
+
+    // The protection only changes when it's asked for, and holds when the value is replaced.
+    for (args, expected) in [
+        (&["--unprotected"][..], false),
+        (&[][..], false),
+        (&["--protected"][..], true),
+    ] {
+        for kind in ["variable", "secret"] {
+            let key = if kind == "secret" {
+                "DEPLOY_TOKEN"
+            } else {
+                "DEPLOY_ENV"
+            };
+            let set = [&[kind, "set", key, "--value", "again", "--json"], args].concat();
+            let stored = machine.fgit(&work, &set).await.json();
+            assert_eq!(stored["protected"], expected, "{set:?}");
+        }
+    }
 
     // Neither command takes over the other's name, and nothing changes when it's refused.
     let unmask = machine

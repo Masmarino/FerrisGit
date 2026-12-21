@@ -197,6 +197,8 @@ pub struct DiffFile {
 pub struct Pipeline {
     pub id: String,
     pub commit_sha: String,
+    pub branch: Option<String>,
+    pub tag: Option<String>,
     pub status: String,
     pub created_at: String,
     pub finished_at: Option<String>,
@@ -280,12 +282,17 @@ pub struct CiVariable {
     pub id: String,
     pub key: String,
     pub masked: bool,
+    /// Absent on a server that gives every variable to every branch.
+    #[serde(default)]
+    pub protected: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CiSecret {
     pub id: String,
     pub key: String,
+    #[serde(default)]
+    pub protected: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
