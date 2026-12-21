@@ -1589,14 +1589,26 @@
       "listHelp": "Le variabili definite per questo repository, in ordine di creazione.",
       "loadFailed": "Non è stato possibile caricare le variabili.",
       "emptyTitle": "Nessuna variabile definita",
-      "emptyMessage": "Aggiungi token, URL di servizi o opzioni di build: ogni job della pipeline li riceve come variabili d'ambiente.",
+      "emptyMessage": "Aggiungi token, URL di servizi o opzioni di build: i job della pipeline li ricevono come variabili d'ambiente.",
       "deleteTitle": "Elimina la variabile",
       "add": "Aggiungi una variabile",
-      "addHelp": "Disponibile in ogni job della pipeline. Il suo valore non viene più mostrato una volta salvato.",
+      "addHelp": "Fornita ai job consentiti dalla sua impostazione. Il valore non viene più mostrato dopo il salvataggio.",
       "submit": "Aggiungi la variabile",
       "loading": "Caricamento delle variabili…",
       "masked": "Mascherata",
-      "visibleInLogs": "Visibile nei log"
+      "visibleInLogs": "Visibile nei log",
+      "protect": "Proteggi",
+      "protectHint": "La ricevono solo i job dei branch protetti e quelli dei tag creati da un Maintainer. Altrimenti chiunque possa inviare un branch può leggerla.",
+      "protectedBranches": "Branch protetti",
+      "everyBranch": "Tutti i branch",
+      "unprotect": "Fornisci a tutti i branch",
+      "unprotectNamed": "Fornisci {{ name }} a tutti i branch",
+      "reprotect": "Riserva ai branch protetti",
+      "reprotectNamed": "Riserva {{ name }} ai branch protetti",
+      "nowProtected": "«{{ name }}» è riservata ai branch protetti.",
+      "nowUnprotected": "«{{ name }}» viene fornita a tutti i branch.",
+      "protectionFailed": "Impossibile modificare la protezione della variabile.",
+      "noProtectedBranch": "Questo repository non protegge alcun branch: solo i job dei tag creati da un Maintainer ricevono le variabili protette. Proteggi il branch principale o fornisci a tutti i branch le variabili non sensibili."
     },
     "collaborators": {
       "removeMessage": "{{ name }} non avrà più accesso a questo repository, salvo che sia pubblico. Potrai aggiungerlo di nuovo più tardi.",
@@ -2505,6 +2517,8 @@
       "noDockerReason": "I job non hanno Docker su questa istanza: chiedetelo a un amministratore, o scegliete un demone remoto.",
       "secretsToCreate": "Segreti da creare:"
     },
-    "mergeRequest": "Richiesta di merge"
+    "mergeRequest": "Richiesta di merge",
+    "onBranch": "Branch",
+    "onTag": "Tag"
   }
 }

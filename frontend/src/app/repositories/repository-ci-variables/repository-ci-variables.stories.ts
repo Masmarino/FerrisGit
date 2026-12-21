@@ -9,17 +9,19 @@ import { withFerrisgitIcons } from '../../shared/layout/page-story-helpers';
 import { expectRows, expectSettingsLayout, fakeToast, inSettingsColumn, rendered } from '../../shared/layout/settings-story-helpers';
 
 const VARIABLES: CiVariableSummary[] = [
-  { id: 'v1', key: 'DATABASE_URL', masked: true },
-  { id: 'v2', key: 'REGISTRY_TOKEN', masked: true },
-  { id: 'v3', key: 'RUST_LOG', masked: false },
-  { id: 'v4', key: 'DEPLOY_ENVIRONMENT', masked: false },
-  { id: 'v5', key: 'SENTRY_DSN_FOR_THE_STAGING_ENVIRONMENT_OF_THE_PUBLIC_API_GATEWAY', masked: true },
+  { id: 'v1', key: 'DATABASE_URL', masked: true, protected: true },
+  { id: 'v2', key: 'REGISTRY_TOKEN', masked: true, protected: true },
+  { id: 'v3', key: 'RUST_LOG', masked: false, protected: false },
+  { id: 'v4', key: 'DEPLOY_ENVIRONMENT', masked: false, protected: true },
+  { id: 'v5', key: 'SENTRY_DSN_FOR_THE_STAGING_ENVIRONMENT_OF_THE_PUBLIC_API_GATEWAY', masked: true, protected: true },
 ];
 
 function fakeRepositorySettingsService(overrides: Record<string, unknown> = {}) {
   return {
+    listProtectedBranches: () => of([{ id: 'p1', pattern: 'main', requiredApprovals: 0, requiredChecks: [], createdAt: '2026-01-01T00:00:00Z' }]),
+    setCiVariableProtection: () => of({ ...VARIABLES[0], protected: false }),
     listCiVariables: () => of(VARIABLES),
-    setCiVariable: () => of({ id: 'v6', key: 'NEW_VAR', masked: true }),
+    setCiVariable: () => of({ id: 'v6', key: 'NEW_VAR', masked: true, protected: true }),
     deleteCiVariable: () => of(undefined),
     ...overrides,
   };
@@ -55,6 +57,10 @@ export default meta;
 type Story = StoryObj<RepositoryCiVariables>;
 
 export const Populated: Story = {};
+
+export const NoProtectedBranch: Story = {
+  decorators: [withService({ listProtectedBranches: () => of([]) })],
+};
 
 export const Empty: Story = {
   decorators: [withService({ listCiVariables: () => of([]) })],

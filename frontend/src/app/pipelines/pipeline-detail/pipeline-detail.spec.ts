@@ -94,6 +94,18 @@ describe('PipelineDetail', () => {
       expect(TestBed.inject(PageTitleService).title()).toBe('Pipeline #3f2a9c1e');
     });
 
+    it('names the branch or the tag the pipeline runs for, and neither when it has none', () => {
+      const ref = (overrides: Partial<PipelineDetailModel>) => {
+        const found = text(load(overrides).querySelector('.pipeline-detail__meta .pipeline-detail__ref'));
+        TestBed.resetTestingModule();
+        return found;
+      };
+
+      expect(ref({ branch: 'feature/x', tag: null })).toBe('Branche feature/x');
+      expect(ref({ branch: null, tag: 'v1.0' })).toBe('Tag v1.0');
+      expect(ref({ branch: null, tag: null })).toBe('');
+    });
+
     it('writes the short SHA, the commit message, and when and by whom the pipeline was triggered under the title', () => {
       const createdAt = '2026-01-01T00:00:00Z';
       const el = load({ createdAt, status: 'success', finishedAt: '2026-01-01T00:00:10Z', commitMessage: 'Paginer la liste des tickets', triggeredBy: { id: 'u1', username: 'alice' } });

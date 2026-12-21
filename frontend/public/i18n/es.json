@@ -1589,14 +1589,26 @@
       "listHelp": "Las variables definidas para este repositorio, por orden de creación.",
       "loadFailed": "No se han podido cargar las variables.",
       "emptyTitle": "Ninguna variable definida",
-      "emptyMessage": "Añada tokens, URL de servicios u opciones de compilación: cada job de la pipeline los recibe como variables de entorno.",
+      "emptyMessage": "Añade tokens, URL de servicios u opciones de compilación: los jobs del pipeline los reciben como variables de entorno.",
       "deleteTitle": "Eliminar la variable",
       "add": "Añadir una variable",
-      "addHelp": "Disponible en cada job de la pipeline. Su valor nunca se vuelve a mostrar una vez guardado.",
+      "addHelp": "Se entrega a los jobs que permite su ajuste. Su valor no vuelve a mostrarse una vez guardado.",
       "submit": "Añadir la variable",
       "loading": "Cargando las variables…",
       "masked": "Enmascarada",
-      "visibleInLogs": "Visible en los registros"
+      "visibleInLogs": "Visible en los registros",
+      "protect": "Proteger",
+      "protectHint": "Solo la reciben los jobs de las ramas protegidas y los de las etiquetas creadas por un Mantenedor. Si no, cualquiera que pueda subir una rama puede leerla.",
+      "protectedBranches": "Ramas protegidas",
+      "everyBranch": "Todas las ramas",
+      "unprotect": "Dar a todas las ramas",
+      "unprotectNamed": "Dar {{ name }} a todas las ramas",
+      "reprotect": "Reservar a las ramas protegidas",
+      "reprotectNamed": "Reservar {{ name }} a las ramas protegidas",
+      "nowProtected": "«{{ name }}» queda reservada a las ramas protegidas.",
+      "nowUnprotected": "«{{ name }}» se entrega a todas las ramas.",
+      "protectionFailed": "No se pudo cambiar la protección de la variable.",
+      "noProtectedBranch": "Este repositorio no protege ninguna rama: solo los jobs de las etiquetas creadas por un Mantenedor reciben las variables protegidas. Protege tu rama principal o da a todas las ramas las variables que no sean sensibles."
     },
     "collaborators": {
       "removeMessage": "{{ name }} ya no tendrá acceso a este repositorio, salvo si es público. Podrá volver a añadirle más tarde.",
@@ -2505,6 +2517,8 @@
       "noDockerReason": "Los jobs no tienen Docker en esta instancia: pídaselo a un administrador o elija un daemon remoto.",
       "secretsToCreate": "Secretos por crear:"
     },
-    "mergeRequest": "Solicitud de fusión"
+    "mergeRequest": "Solicitud de fusión",
+    "onBranch": "Rama",
+    "onTag": "Etiqueta"
   }
 }

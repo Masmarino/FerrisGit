@@ -1589,14 +1589,26 @@
       "listHelp": "The variables defined for this repository, in order of creation.",
       "loadFailed": "The variables could not be loaded.",
       "emptyTitle": "No variables defined",
-      "emptyMessage": "Add tokens, service URLs or build options: every pipeline job receives them as environment variables.",
+      "emptyMessage": "Add tokens, service URLs or build options: the pipeline's jobs receive them as environment variables.",
       "deleteTitle": "Delete the variable",
       "add": "Add a variable",
-      "addHelp": "Available in every pipeline job. Its value is never shown again once saved.",
+      "addHelp": "Given to the jobs its setting allows. Its value is never shown again once saved.",
       "submit": "Add the variable",
       "loading": "Loading variables…",
       "masked": "Masked",
-      "visibleInLogs": "Visible in logs"
+      "visibleInLogs": "Visible in logs",
+      "protect": "Protect",
+      "protectHint": "Only jobs of protected branches receive it, and those of tags made by a Maintainer. Otherwise, anyone who can push a branch can read it.",
+      "protectedBranches": "Protected branches",
+      "everyBranch": "Every branch",
+      "unprotect": "Give to every branch",
+      "unprotectNamed": "Give {{ name }} to every branch",
+      "reprotect": "Keep for protected branches",
+      "reprotectNamed": "Keep {{ name }} for protected branches",
+      "nowProtected": "“{{ name }}” is kept for protected branches.",
+      "nowUnprotected": "“{{ name }}” is given to every branch.",
+      "protectionFailed": "The variable's protection couldn't be changed.",
+      "noProtectedBranch": "This repository protects no branch: only jobs of tags made by a Maintainer receive the protected variables. Protect your main branch, or give every branch the variables that aren't sensitive."
     },
     "collaborators": {
       "removeMessage": "{{ name }} will no longer have access to this repository, unless it is public. You can add them again later.",
@@ -2505,6 +2517,8 @@
       "noDockerReason": "Jobs have no Docker on this instance: ask an administrator for it, or choose a remote daemon.",
       "secretsToCreate": "Secrets to create:"
     },
-    "mergeRequest": "Merge request"
+    "mergeRequest": "Merge request",
+    "onBranch": "Branch",
+    "onTag": "Tag"
   }
 }

@@ -28,7 +28,8 @@
 }
 
 // An unmasked value shows in the logs: the badge says so, and the warning tint backs it up.
-.repository-ci-variables__value {
+.repository-ci-variables__value,
+.repository-ci-variables__reach {
   max-width: 100%;
 }
 

@@ -5,6 +5,9 @@ import { UserRef } from '../shared/user-ref';
 export interface PipelineSummary {
   id: string;
   commitSha: string;
+  /** The pushed branch or tag. Neither on a merge request pipeline, nor on one older than these fields. */
+  branch?: string | null;
+  tag?: string | null;
   status: 'pending' | 'running' | 'success' | 'failed' | 'canceled';
   createdAt: string;
   finishedAt: string | null;

@@ -24,6 +24,8 @@ function pipeline(fields: Partial<PipelineSummary> & { took?: number } = {}): Pi
   return {
     id: `${hex(n, 8)}-${hex(n + 1, 4)}-4${hex(n + 2, 3)}-9${hex(n + 3, 3)}-${hex(n + 4, 12)}`,
     commitSha: hex(n + 5, 40),
+    branch: ['main', null, 'feat/une-branche-au-nom-vraiment-trop-long-pour-la-ligne'][n % 3],
+    tag: n % 3 === 1 ? 'v0.1.9' : null,
     status: 'success',
     triggeredBy: ALICE,
     commitMessage: 'Paginer la liste des tickets',

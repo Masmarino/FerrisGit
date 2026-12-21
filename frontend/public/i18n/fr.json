@@ -1589,14 +1589,26 @@
       "listHelp": "Les variables définies pour ce dépôt, par ordre de création.",
       "loadFailed": "Les variables n'ont pas pu être chargées.",
       "emptyTitle": "Aucune variable définie",
-      "emptyMessage": "Ajoutez des jetons, des URL de service ou des options de build : chaque job de la pipeline les reçoit en variables d'environnement.",
+      "emptyMessage": "Ajoutez des jetons, des URL de service ou des options de build : les jobs de la pipeline les reçoivent en variables d'environnement.",
       "deleteTitle": "Supprimer la variable",
       "add": "Ajouter une variable",
-      "addHelp": "Disponible dans chaque job de la pipeline. Sa valeur n'est plus jamais réaffichée une fois enregistrée.",
+      "addHelp": "Donnée aux jobs que son réglage autorise. Sa valeur n'est plus jamais réaffichée une fois enregistrée.",
       "submit": "Ajouter la variable",
       "loading": "Chargement des variables…",
       "masked": "Masquée",
-      "visibleInLogs": "Visible dans les journaux"
+      "visibleInLogs": "Visible dans les journaux",
+      "protect": "Protéger",
+      "protectHint": "Seuls les jobs des branches protégées la reçoivent, et ceux des tags créés par un Mainteneur. Sinon, quiconque peut pousser une branche peut la lire.",
+      "protectedBranches": "Branches protégées",
+      "everyBranch": "Toutes les branches",
+      "unprotect": "Donner à toutes les branches",
+      "unprotectNamed": "Donner {{ name }} à toutes les branches",
+      "reprotect": "Réserver aux branches protégées",
+      "reprotectNamed": "Réserver {{ name }} aux branches protégées",
+      "nowProtected": "« {{ name }} » est réservée aux branches protégées.",
+      "nowUnprotected": "« {{ name }} » est donnée à toutes les branches.",
+      "protectionFailed": "Impossible de modifier la protection de la variable.",
+      "noProtectedBranch": "Ce dépôt ne protège aucune branche : seuls les jobs des tags créés par un Mainteneur reçoivent les variables protégées. Protégez votre branche principale, ou donnez à toutes les branches les variables qui ne sont pas sensibles."
     },
     "collaborators": {
       "removeMessage": "{{ name }} n'aura plus accès à ce dépôt, sauf s'il est public. Vous pourrez l'ajouter à nouveau plus tard.",
@@ -2505,6 +2517,8 @@
       "noDockerReason": "Les jobs n'ont pas Docker sur cette instance : demandez-le à un administrateur, ou choisissez un démon distant.",
       "secretsToCreate": "Secrets à créer :"
     },
-    "mergeRequest": "Demande de fusion"
+    "mergeRequest": "Demande de fusion",
+    "onBranch": "Branche",
+    "onTag": "Tag"
   }
 }

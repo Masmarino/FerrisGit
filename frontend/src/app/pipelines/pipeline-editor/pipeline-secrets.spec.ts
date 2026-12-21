@@ -19,11 +19,17 @@ describe('PipelineSecrets', () => {
     return { fixture, http, el: fixture.nativeElement as HTMLElement };
   }
 
+  /** What the form of the repository settings asks for when it opens. */
+  function answerSettings(http: HttpTestingController): void {
+    http.expectOne('/api/repositories/repo-1/ci-variables').flush([]);
+    http.expectOne('/api/repositories/repo-1/protected-branches').flush([]);
+  }
+
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
   it('lets a maintainer manage the secrets, with the form of the repository settings', () => {
     const { http, el } = setup();
-    http.expectOne('/api/repositories/repo-1/ci-variables').flush([]);
+    answerSettings(http);
 
     expect(el.querySelector('fg-repository-ci-variables')).not.toBeNull();
   });
@@ -37,7 +43,7 @@ describe('PipelineSecrets', () => {
 
   it('lists the secrets the jobs read and the repository lacks, and starts the form with the one asked for', () => {
     const { fixture, http, el } = setup({ missing: [{ name: 'DEPLOY_TOKEN', jobs: ['deploy'] }] });
-    http.expectOne('/api/repositories/repo-1/ci-variables').flush([]);
+    answerSettings(http);
 
     expect(text(el.querySelector('[data-missing="DEPLOY_TOKEN"]'))).toContain('lu par deploy');
     el.querySelector<HTMLButtonElement>('[data-missing="DEPLOY_TOKEN"] button')!.click();
@@ -48,7 +54,7 @@ describe('PipelineSecrets', () => {
 
   it('shows where each existing secret is read, and that one is not read at all', () => {
     const { http, el } = setup({ existing: [{ name: 'A', jobs: ['build', 'deploy'] }, { name: 'B', jobs: [] }] });
-    http.expectOne('/api/repositories/repo-1/ci-variables').flush([]);
+    answerSettings(http);
 
     expect(text(el.querySelector('[data-existing="A"]'))).toContain('lu par build, deploy');
     expect(text(el.querySelector('[data-existing="B"]'))).toContain('Aucun job ne le lit');
@@ -56,7 +62,7 @@ describe('PipelineSecrets', () => {
 
   it('tells its host when the list of secrets changed', () => {
     const { fixture, http } = setup();
-    http.expectOne('/api/repositories/repo-1/ci-variables').flush([]);
+    answerSettings(http);
     const changed = vi.fn();
     fixture.componentInstance.changed.subscribe(changed);
 

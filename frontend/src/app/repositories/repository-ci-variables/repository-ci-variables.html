@@ -15,11 +15,16 @@
         (ngModelChange)="newVariableValue.set($event)"
       />
     </div>
+    <gbt-switch name="protected" [label]="'repositories.variables.protect' | transloco" [hint]="'repositories.variables.protectHint' | transloco" [ngModel]="newVariableProtected()" (ngModelChange)="newVariableProtected.set($event)" />
     <div class="repository-ci-variables__actions">
       <gbt-button type="submit" iconName="plus" [text]="'repositories.variables.submit' | transloco" [disabled]="!newVariableKey().trim() || !newVariableValue() || keyProblem() !== null" />
     </div>
   </form>
 </gbt-card>
+
+@if (protectedOutOfReach()) {
+  <gbt-alert class="repository-ci-variables__out-of-reach" variant="warning" appearance="subtle" live="off">{{ 'repositories.variables.noProtectedBranch' | transloco }}</gbt-alert>
+}
 
 <gbt-card variant="outlined" icon="key" [heading]="'repositories.variables.title' | transloco" [description]="'repositories.variables.listHelp' | transloco" [count]="list.state() === 'loaded' ? list.items().length : null" [flush]="list.state() !== 'failed'">
   @switch (list.state()) {
@@ -54,6 +59,21 @@
                     <span class="repository-ci-variables__value-text">{{ 'repositories.variables.visibleInLogs' | transloco }}</span>
                   }
                 </gbt-badge>
+                <gbt-badge row-trailing class="repository-ci-variables__reach" [variant]="variable.protected ? 'neutral' : 'warning'" [icon]="variable.protected ? 'shield-check' : 'globe'">
+                  <span class="repository-ci-variables__value-text">{{ (variable.protected ? 'repositories.variables.protectedBranches' : 'repositories.variables.everyBranch') | transloco }}</span>
+                </gbt-badge>
+                <gbt-button
+                  row-trailing
+                  class="repository-ci-variables__protection"
+                  variant="ghost"
+                  size="medium"
+                  [iconOnly]="true"
+                  [iconName]="variable.protected ? 'globe' : 'shield-check'"
+                  [title]="(variable.protected ? 'repositories.variables.unprotect' : 'repositories.variables.reprotect') | transloco"
+                  [ariaLabel]="(variable.protected ? 'repositories.variables.unprotectNamed' : 'repositories.variables.reprotectNamed') | transloco: { name: variable.key }"
+                  [disabled]="changingProtection() !== null"
+                  (clicked)="toggleProtection(variable)"
+                />
                 <gbt-button
                   row-trailing
                   class="repository-ci-variables__delete"

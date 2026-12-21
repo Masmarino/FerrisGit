@@ -234,6 +234,12 @@ describe('PipelineList', () => {
       expect(text(rows(el)[0])).not.toContain('null');
     });
 
+    it('names the branch or the tag of each pipeline, and nothing for one that has neither', () => {
+      const { el } = loaded([pipeline({ id: 'a', branch: 'feature/x' }), pipeline({ id: 'b', tag: 'v1.0' }), pipeline({ id: 'c', branch: null, tag: null })]);
+
+      expect(rows(el).map((row) => text(row.querySelector('.pipeline-list__ref')))).toEqual(['Branche feature/x', 'Tag v1.0', '']);
+    });
+
     it('shows the short commit SHA as a monospace chip, the full SHA on hover', () => {
       const { el } = loaded([pipeline()]);
 

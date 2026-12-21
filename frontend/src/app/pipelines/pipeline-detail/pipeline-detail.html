@@ -4,6 +4,9 @@
 
     <p header-meta class="pipeline-detail__meta">
       <span class="pipeline-detail__commit">
+        @if (p.branch ?? p.tag; as ref) {
+          <gbt-badge truncate class="pipeline-detail__ref" [icon]="p.tag ? 'tag' : 'git-branch'" [fullText]="ref"><span class="pipeline-detail__ref-kind">{{ (p.tag ? 'pipelines.onTag' : 'pipelines.onBranch') | transloco }} </span>{{ ref }}</gbt-badge>&ngsp;
+        }
         <gbt-badge mono class="pipeline-detail__sha" [fullText]="p.commitSha">{{ p.commitSha.slice(0, 8) }}</gbt-badge>
         @if (p.commitMessage; as message) {
           &ngsp;<span class="pipeline-detail__message">{{ message }}</span>

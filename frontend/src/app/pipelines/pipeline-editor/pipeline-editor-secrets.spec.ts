@@ -21,7 +21,7 @@ describe('PipelineEditor secrets', () => {
       };
       ctx.http.expectOne(PARSE_URL).flush(parsed({ definition: withSecrets }));
       ctx.fixture.detectChanges();
-      ctx.http.expectOne(SECRETS_URL).flush([{ id: '1', key: 'API_KEY', masked: true }, { id: '2', key: 'UNUSED', masked: true }]);
+      ctx.http.expectOne(SECRETS_URL).flush([{ id: '1', key: 'API_KEY', masked: true, protected: true }, { id: '2', key: 'UNUSED', masked: true, protected: true }]);
       ctx.fixture.detectChanges();
       await answerRender(ctx);
       return ctx;
@@ -57,6 +57,7 @@ describe('PipelineEditor secrets', () => {
       Array.from(ctx.el.querySelectorAll('button')).find((b) => text(b) === 'Variables et secrets')!.click();
       ctx.fixture.detectChanges();
       ctx.http.expectOne(SECRETS_URL).flush([]);
+      ctx.http.expectOne('/api/repositories/repo-1/protected-branches').flush([]);
 
       expect(ctx.el.ownerDocument.querySelector('fg-pipeline-secrets')).not.toBeNull();
     });
@@ -69,8 +70,8 @@ describe('PipelineEditor secrets', () => {
       const request = ctx.http.expectOne(SECRETS_URL);
       expect(request.request.method).toBe('POST');
       expect(request.request.body).toEqual({ key: 'REGISTRY_TOKEN', value: 'abc', masked: true });
-      request.flush({ id: '3', key: 'REGISTRY_TOKEN', masked: true });
-      ctx.http.expectOne((r) => r.url === SECRETS_URL && r.method === 'GET').flush([{ id: '3', key: 'REGISTRY_TOKEN', masked: true }]);
+      request.flush({ id: '3', key: 'REGISTRY_TOKEN', masked: true, protected: true });
+      ctx.http.expectOne((r) => r.url === SECRETS_URL && r.method === 'GET').flush([{ id: '3', key: 'REGISTRY_TOKEN', masked: true, protected: true }]);
 
       expect(ctx.internals.state().jobs.find((j) => j.name === 'compile')).toMatchObject({ variables: [{ key: 'MODE', value: 'fast' }] });
       expect(ctx.internals.secrets()).toEqual(['REGISTRY_TOKEN']);
@@ -83,8 +84,8 @@ describe('PipelineEditor secrets', () => {
 
       ctx.internals.convertToSecret('compile', 0);
       ctx.internals.patchJob('compile', { variables: [{ key: 'EXTRA', value: '1' }, { key: 'REGISTRY_TOKEN', value: 'abc' }, { key: 'MODE', value: 'fast' }] });
-      ctx.http.expectOne(SECRETS_URL).flush({ id: '3', key: 'REGISTRY_TOKEN', masked: true });
-      ctx.http.expectOne((r) => r.url === SECRETS_URL && r.method === 'GET').flush([{ id: '3', key: 'REGISTRY_TOKEN', masked: true }]);
+      ctx.http.expectOne(SECRETS_URL).flush({ id: '3', key: 'REGISTRY_TOKEN', masked: true, protected: true });
+      ctx.http.expectOne((r) => r.url === SECRETS_URL && r.method === 'GET').flush([{ id: '3', key: 'REGISTRY_TOKEN', masked: true, protected: true }]);
 
       expect(ctx.internals.state().jobs.find((j) => j.name === 'compile')?.variables).toEqual([{ key: 'EXTRA', value: '1' }, { key: 'MODE', value: 'fast' }]);
       expect(ctx.internals.undoTip()).toMatch(/^Annuler : passage de REGISTRY_TOKEN en secret /);
