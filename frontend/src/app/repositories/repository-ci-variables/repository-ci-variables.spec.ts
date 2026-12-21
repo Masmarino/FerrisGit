@@ -1,15 +1,18 @@
+import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { GbtInput } from '@masmarino/gabarit/input';
 import { of, Subject, throwError } from 'rxjs';
 import { RepositoryCiVariables } from './repository-ci-variables';
-import { CiVariableSummary, RepositorySettingsService } from '../repository-settings.service';
+import { CiVariableSummary, ProtectedBranchRule, RepositorySettingsService } from '../repository-settings.service';
 import { createSettingsSection } from '../settings-section-testing';
 
 describe('RepositoryCiVariables', () => {
   function setup() {
     const repositorySettingsStub = {
+      listProtectedBranches: vi.fn(() => of<ProtectedBranchRule[]>([{ id: 'p1', pattern: 'main', requiredApprovals: 0, requiredChecks: [], createdAt: '2026-01-01T00:00:00Z' }])),
       listCiVariables: vi.fn(() => of<CiVariableSummary[]>([])),
-      setCiVariable: vi.fn(() => of<CiVariableSummary>({ id: 'v1', key: 'KEY', masked: true })),
+      setCiVariable: vi.fn(() => of<CiVariableSummary>({ id: 'v1', key: 'KEY', masked: true, protected: true })),
+      setCiVariableProtection: vi.fn((_repo: string, id: string, isProtected: boolean) => of<CiVariableSummary>({ id, key: 'RUST_LOG', masked: false, protected: isProtected })),
       deleteCiVariable: vi.fn(() => of<void>(undefined)),
     };
     return { ...createSettingsSection(RepositoryCiVariables, [{ provide: RepositorySettingsService, useValue: repositorySettingsStub }]), repositorySettingsStub };
@@ -17,7 +20,7 @@ describe('RepositoryCiVariables', () => {
 
   it('lists configured CI variables, masking their value', () => {
     const { fixture, repositorySettingsStub } = setup();
-    repositorySettingsStub.listCiVariables.mockReturnValue(of([{ id: 'v1', key: 'API_KEY', masked: true }]));
+    repositorySettingsStub.listCiVariables.mockReturnValue(of([{ id: 'v1', key: 'API_KEY', masked: true, protected: true }]));
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('API_KEY');
@@ -50,7 +53,7 @@ describe('RepositoryCiVariables', () => {
     component['newVariableValue'].set('secret');
     component.addVariable();
 
-    expect(repositorySettingsStub.setCiVariable).toHaveBeenCalledWith('repo-1', 'API_KEY', 'secret', true);
+    expect(repositorySettingsStub.setCiVariable).toHaveBeenCalledWith('repo-1', 'API_KEY', 'secret', true, true);
     expect(component['newVariableKey']()).toBe('');
     expect(component['newVariableValue']()).toBe('');
     // ngOnInit never ran here, so this is the one refetch.
@@ -104,8 +107,8 @@ describe('RepositoryCiVariables', () => {
 
   describe('layout', () => {
     const VARIABLES: CiVariableSummary[] = [
-      { id: 'v1', key: 'DATABASE_URL', masked: true },
-      { id: 'v2', key: 'RUST_LOG', masked: false },
+      { id: 'v1', key: 'DATABASE_URL', masked: true, protected: true },
+      { id: 'v2', key: 'RUST_LOG', masked: false, protected: false },
     ];
     const text = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim();
     const button = (root: Element, label: string) =>
@@ -133,6 +136,65 @@ describe('RepositoryCiVariables', () => {
       expect(rows.map((row) => text(row.querySelector('.repository-ci-variables__key')))).toEqual(['DATABASE_URL', 'RUST_LOG']);
       expect(text(rows[0].querySelector('.repository-ci-variables__value'))).toContain('Masquée');
       expect(text(rows[1].querySelector('.repository-ci-variables__value'))).toContain('Visible dans les journaux');
+    });
+
+    it('says of each variable whether every branch gets it, in words', () => {
+      const { el } = loaded();
+
+      expect(Array.from(el.querySelectorAll('.repository-ci-variables__reach')).map(text)).toEqual(['Branches protégées', 'Toutes les branches']);
+    });
+
+    it('changes the protection of a variable without its value, then reads the list again', () => {
+      const { fixture, el, repositorySettingsStub, toastStub } = loaded();
+
+      button(el, 'Donner DATABASE_URL à toutes les branches')!.click();
+      expect(repositorySettingsStub.setCiVariableProtection).toHaveBeenCalledWith('repo-1', 'v1', false);
+      fixture.detectChanges();
+
+      button(el, 'Réserver RUST_LOG aux branches protégées')!.click();
+      expect(repositorySettingsStub.setCiVariableProtection).toHaveBeenLastCalledWith('repo-1', 'v2', true);
+      expect(toastStub.show).toHaveBeenLastCalledWith('« RUST_LOG » est réservée aux branches protégées.');
+      expect(repositorySettingsStub.listCiVariables).toHaveBeenCalledTimes(3);
+    });
+
+    it('sends one change of protection at a time, and says when it failed', () => {
+      const { fixture, el, repositorySettingsStub, toastStub } = loaded();
+      const pending = new Subject<CiVariableSummary>();
+      repositorySettingsStub.setCiVariableProtection.mockReturnValue(pending);
+
+      const toggle = button(el, 'Donner DATABASE_URL à toutes les branches')!;
+      toggle.click();
+      toggle.click();
+      expect(repositorySettingsStub.setCiVariableProtection).toHaveBeenCalledTimes(1);
+
+      pending.error({ status: 500 });
+      fixture.detectChanges();
+      expect(toastStub.show).toHaveBeenCalledWith('Impossible de modifier la protection de la variable.', 'error');
+      expect(button(el, 'Donner DATABASE_URL à toutes les branches')!.disabled).toBe(false);
+    });
+
+    it('protects a new variable unless told otherwise', () => {
+      const { component, repositorySettingsStub } = loaded();
+      component['newVariableKey'].set('TEST_URL');
+      component['newVariableValue'].set('http://test');
+      component['newVariableProtected'].set(false);
+
+      component.addVariable();
+
+      expect(repositorySettingsStub.setCiVariable).toHaveBeenCalledWith('repo-1', 'TEST_URL', 'http://test', true, false);
+      expect(component['newVariableProtected']()).toBe(true);
+    });
+
+    it('warns that protected variables reach no branch when the repository protects none', () => {
+      const warning = (el: Element) => text(el.querySelector('.repository-ci-variables__out-of-reach'));
+      expect(warning(loaded().el)).toBeUndefined();
+      TestBed.resetTestingModule();
+
+      const { fixture, repositorySettingsStub } = setup();
+      repositorySettingsStub.listProtectedBranches.mockReturnValue(of([]));
+      repositorySettingsStub.listCiVariables.mockReturnValue(of(VARIABLES));
+      fixture.detectChanges();
+      expect(warning(fixture.nativeElement)).toContain('Ce dépôt ne protège aucune branche');
     });
 
     it('shows skeleton rows while the variables load', () => {
@@ -184,7 +246,7 @@ describe('RepositoryCiVariables', () => {
 
       el.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
 
-      expect(repositorySettingsStub.setCiVariable).toHaveBeenCalledWith('repo-1', 'API_KEY', 'secret', true);
+      expect(repositorySettingsStub.setCiVariable).toHaveBeenCalledWith('repo-1', 'API_KEY', 'secret', true, true);
     });
 
     const dialog = (el: HTMLElement) => el.querySelector<HTMLElement>('gbt-confirm-danger-modal [role="dialog"]');

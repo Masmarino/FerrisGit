@@ -86,8 +86,8 @@ function withData(options: Options = {}) {
       {
         provide: RepositorySettingsService,
         useValue: {
-          listCiVariables: () => of((options.secrets ?? ['REGISTRY_USER']).map((key, index) => ({ id: `v${index}`, key, masked: true }))),
-          setCiVariable: (_id: string, key: string) => of({ id: 'new', key, masked: true }),
+          listCiVariables: () => of((options.secrets ?? ['REGISTRY_USER']).map((key, index) => ({ id: `v${index}`, key, masked: true, protected: true }))),
+          setCiVariable: (_id: string, key: string) => of({ id: 'new', key, masked: true, protected: true }),
           deleteCiVariable: () => of(undefined),
         },
       },

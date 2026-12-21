@@ -108,7 +108,16 @@ async fn run_on_kind(pool: PgPool, docker_in_jobs: bool, pipeline: &str) -> (Str
         addr,
         &jwt,
         &format!("/repositories/{repo_id}/ci-variables"),
-        &json!({ "key": "DEPLOY_TOKEN", "value": "kube-s3cret-value", "masked": true }),
+        &json!({ "key": "DEPLOY_TOKEN", "value": "kube-s3cret-value", "masked": true, "protected": false }),
+    )
+    .await;
+    // Protected, and nothing protects `main` here: no job may see it.
+    post_ok(
+        &client,
+        addr,
+        &jwt,
+        &format!("/repositories/{repo_id}/ci-variables"),
+        &json!({ "key": "PRODUCTION_TOKEN", "value": "kube-production", "masked": false }),
     )
     .await;
 
@@ -182,6 +191,7 @@ jobs:
     script:
       - cat hello.txt
       - echo "the token is $DEPLOY_TOKEN"
+      - echo "on $CI_COMMIT_BRANCH production is [$PRODUCTION_TOKEN]"
       - docker build -q -t proof .
       - docker run --rm proof
 "#;
@@ -196,6 +206,10 @@ jobs:
     assert!(
         logs.contains("the token is ***"),
         "the secret reached the job, masked:\n{logs}"
+    );
+    assert!(
+        logs.contains("on main production is []"),
+        "a protected variable stays out of an unprotected branch, whose name the job knows:\n{logs}"
     );
     assert!(!logs.contains("kube-s3cret-value"));
     assert!(

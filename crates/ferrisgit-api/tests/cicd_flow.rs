@@ -78,7 +78,7 @@ async fn a_pushed_pipeline_file_runs_to_success_via_a_real_runner(pool: PgPool) 
         addr,
         &jwt,
         &format!("/repositories/{repo_id}/ci-variables"),
-        &json!({ "key": "SECRET_VALUE", "value": "super-secret-db-password", "masked": true }),
+        &json!({ "key": "SECRET_VALUE", "value": "super-secret-db-password", "masked": true, "protected": false }),
     )
     .await;
 

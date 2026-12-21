@@ -56,10 +56,10 @@ const fakeRepositorySettingsService = {
   update: () => of({ pipelineFilePath: '.ferrisgit-ci.yml', ciEnabled: true, requiredApprovals: 1, pipelineMustSucceed: false, defaultMergeMethod: 'merge' }),
   listCiVariables: () =>
     of([
-      { id: 'v1', key: 'DATABASE_URL', masked: true },
-      { id: 'v2', key: 'RUST_LOG', masked: false },
+      { id: 'v1', key: 'DATABASE_URL', masked: true, protected: true },
+      { id: 'v2', key: 'RUST_LOG', masked: false, protected: true },
     ]),
-  setCiVariable: () => of({ id: 'v3', key: 'NEW_VAR', masked: true }),
+  setCiVariable: () => of({ id: 'v3', key: 'NEW_VAR', masked: true, protected: true }),
   deleteCiVariable: () => of(undefined),
   listCollaborators: () => of(COLLABORATORS),
   addCollaborator: () => of(undefined),

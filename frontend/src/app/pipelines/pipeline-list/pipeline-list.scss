@@ -69,6 +69,15 @@
   flex: none;
 }
 
+// A long branch name is cut, with the whole of it in the title.
+.pipeline-list__ref.pipeline-list__ref {
+  max-width: min(16rem, 100%);
+}
+
+.pipeline-list__ref-kind {
+  @include list-page.visually-hidden;
+}
+
 .pipeline-list__meta {
   display: flex;
   flex-wrap: wrap;

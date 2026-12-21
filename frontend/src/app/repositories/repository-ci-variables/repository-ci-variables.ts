@@ -9,6 +9,7 @@ import { EmptyState } from '@masmarino/gabarit/empty-state';
 import { Icon } from '@masmarino/gabarit/icon';
 import { GbtInput } from '@masmarino/gabarit/input';
 import { ListRow } from '@masmarino/gabarit/list-row';
+import { Switch } from '@masmarino/gabarit/switch';
 import { SkeletonList } from '@masmarino/gabarit/skeleton-list';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { CiVariableSummary, RepositorySettingsService } from '../repository-settings.service';
@@ -20,7 +21,7 @@ import { t } from '../../shared/i18n/translator';
 @Component({
   selector: 'fg-repository-ci-variables',
   standalone: true,
-  imports: [TranslocoPipe, FormsModule, GbtInput, Badge, Alert, EmptyState, Button, ConfirmDangerModal, Icon, SkeletonList, ListRow, Card],
+  imports: [TranslocoPipe, FormsModule, GbtInput, Badge, Alert, EmptyState, Button, ConfirmDangerModal, Icon, SkeletonList, ListRow, Card, Switch],
   templateUrl: './repository-ci-variables.html',
   styleUrl: './repository-ci-variables.scss',
 })
@@ -37,6 +38,12 @@ export class RepositoryCiVariables implements OnInit {
   protected list = createSettingsList(() => this.repositorySettings.listCiVariables(this.repositoryId()));
   protected newVariableKey = signal('');
   protected newVariableValue = signal('');
+  protected newVariableProtected = signal(true);
+  private hasNoProtectedBranch = signal(false);
+  /** Says why jobs don't see their variables, when the repository protects no branch. */
+  protected protectedOutOfReach = computed(() => this.hasNoProtectedBranch() && this.list.items().some((variable) => variable.protected));
+  /** The variable whose protection is being changed, so that a second click sends nothing. */
+  protected changingProtection = signal<string | null>(null);
   /** The name has to be a valid environment variable name, or the job would never see it. */
   protected keyProblem = computed(() => envNameProblem(this.newVariableKey().trim()));
   protected variablePendingDelete = signal<CiVariableSummary | null>(null);
@@ -54,6 +61,29 @@ export class RepositoryCiVariables implements OnInit {
 
   ngOnInit(): void {
     this.list.refresh();
+    // Only for a hint: when this fails, the page works without it.
+    this.repositorySettings.listProtectedBranches(this.repositoryId()).subscribe({
+      next: (rules) => this.hasNoProtectedBranch.set(rules.length === 0),
+      error: () => this.hasNoProtectedBranch.set(false),
+    });
+  }
+
+  toggleProtection(variable: CiVariableSummary): void {
+    if (this.changingProtection()) {
+      return;
+    }
+    this.changingProtection.set(variable.id);
+    this.repositorySettings.setCiVariableProtection(this.repositoryId(), variable.id, !variable.protected).subscribe({
+      next: (changed) => {
+        this.changingProtection.set(null);
+        this.list.refresh();
+        this.toast.show(t(changed.protected ? 'repositories.variables.nowProtected' : 'repositories.variables.nowUnprotected', { name: changed.key }));
+      },
+      error: () => {
+        this.changingProtection.set(null);
+        this.toast.show(t('repositories.variables.protectionFailed'), 'error');
+      },
+    });
   }
 
   addVariable(): void {
@@ -62,10 +92,11 @@ export class RepositoryCiVariables implements OnInit {
     if (!key || !value || this.keyProblem()) {
       return;
     }
-    this.repositorySettings.setCiVariable(this.repositoryId(), key, value, true).subscribe({
+    this.repositorySettings.setCiVariable(this.repositoryId(), key, value, true, this.newVariableProtected()).subscribe({
       next: () => {
         this.newVariableKey.set('');
         this.newVariableValue.set('');
+        this.newVariableProtected.set(true);
         this.list.refresh();
         this.changed.emit();
         this.toast.show(t('repositories.variables.added'));

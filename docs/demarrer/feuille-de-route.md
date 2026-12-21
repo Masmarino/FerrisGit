@@ -21,8 +21,8 @@ demande de fusion et qu'il peut en bloquer la fusion. Cette version construit ce
 
 - les branches protégées (pas de push direct, fusion par demande de fusion, approbations et vérifications obligatoires) ;
 - les pipelines sur les demandes de fusion, avec leur statut affiché et exigé avant la fusion ;
-- les variables CI prédéfinies (commit, branche, demande de fusion, pipeline) et des règles pour décider quand un job
-  s'exécute ;
+- les variables CI prédéfinies (commit, branche, demande de fusion, pipeline), les variables protégées et des règles pour
+  décider quand un job s'exécute ;
 - les artefacts de pipeline et l'envoi de rapports ;
 - la relance d'une pipeline depuis l'interface et les pipelines planifiées ;
 - une description OpenAPI de l'API REST, générée depuis le code ;

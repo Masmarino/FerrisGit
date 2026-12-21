@@ -52,6 +52,15 @@ impl RepositorySettingsStorePort for FakeRepositorySettings {
         _repository_id: Uuid,
         _key: &str,
         _plaintext_value: &str,
+        _protected: Option<bool>,
+    ) -> Result<ferrisgit_domain::settings::CiVariable, DomainError> {
+        unimplemented!()
+    }
+    async fn set_ci_variable_protection(
+        &self,
+        _id: Uuid,
+        _repository_id: Uuid,
+        _protected: bool,
     ) -> Result<ferrisgit_domain::settings::CiVariable, DomainError> {
         unimplemented!()
     }

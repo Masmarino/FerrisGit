@@ -55,6 +55,44 @@ pub struct Pipeline {
     pub error: Option<String>,
     /// Set on a merge request pipeline, which runs on the source branch merged into the target one.
     pub merge_request: Option<MergeRequestPipeline>,
+    /// The branch or tag a pushed pipeline runs for. `None` on a merge request pipeline, and on one created before it was
+    /// recorded.
+    #[serde(skip)]
+    pub git_ref: Option<PipelineRef>,
+}
+
+/// The branch or tag a pipeline was created for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PipelineRef {
+    Branch(String),
+    Tag(String),
+}
+
+impl PipelineRef {
+    pub fn name(&self) -> &str {
+        match self {
+            Self::Branch(name) | Self::Tag(name) => name,
+        }
+    }
+
+    /// How the store records the kind: `branch` or `tag`.
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::Branch(_) => "branch",
+            Self::Tag(_) => "tag",
+        }
+    }
+
+    /// The other way round from `kind` and `name`.
+    pub fn parse(kind: &str, name: String) -> Result<Self, DomainError> {
+        match kind {
+            "branch" => Ok(Self::Branch(name)),
+            "tag" => Ok(Self::Tag(name)),
+            other => Err(DomainError::Validation(format!(
+                "unknown pipeline ref kind: {other}"
+            ))),
+        }
+    }
 }
 
 /// What a merge request pipeline ran on: `commit_sha` is the merge of the two branches, a commit no branch points to,
@@ -71,6 +109,7 @@ pub struct NewPipeline {
     pub execution_engine: ExecutionEngine,
     pub triggered_by: Uuid,
     pub merge_request: Option<MergeRequestPipeline>,
+    pub git_ref: Option<PipelineRef>,
 }
 
 impl PipelineStatus {

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n            INSERT INTO repository_ci_variables (repository_id, key, encrypted_value, masked)\n            VALUES ($1, $2, $3, $4)\n            ON CONFLICT (repository_id, key) DO UPDATE SET encrypted_value = $3, masked = $4\n            WHERE $4 OR NOT repository_ci_variables.masked\n            RETURNING id, repository_id, key, masked\n            ",
+  "query": "\n            INSERT INTO repository_ci_variables (repository_id, key, encrypted_value, masked, protected)\n            VALUES ($1, $2, $3, true, COALESCE($4, true))\n            ON CONFLICT (repository_id, key) DO UPDATE\n            SET encrypted_value = $3, protected = COALESCE($4, repository_ci_variables.protected)\n            WHERE repository_ci_variables.masked\n            RETURNING id, repository_id, key, masked, protected\n            ",
   "describe": {
     "columns": [
       {
@@ -46,6 +46,17 @@
             "name": "masked"
           }
         }
+      },
+      {
+        "ordinal": 4,
+        "name": "protected",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "repository_ci_variables",
+            "name": "protected"
+          }
+        }
       }
     ],
     "parameters": {
@@ -60,8 +71,9 @@
       false,
       false,
       false,
+      false,
       false
     ]
   },
-  "hash": "6c48ff5b0a5e07a0fb3568d329dff255106b3fc90e98e3d247c9d69ebe6b232c"
+  "hash": "adf8a42a5be8845c768876114f22a22b474e7ea930c6d6be03dbeb652f8d3a59"
 }

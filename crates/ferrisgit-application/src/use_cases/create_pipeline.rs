@@ -5,7 +5,7 @@ use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::job::{JobStatus, JobStorePort, NewJob};
 use ferrisgit_domain::notification::NotificationStorePort;
 use ferrisgit_domain::pipeline::{
-    MergeRequestPipeline, NewPipeline, Pipeline, PipelineStatus, PipelineStorePort,
+    MergeRequestPipeline, NewPipeline, Pipeline, PipelineRef, PipelineStatus, PipelineStorePort,
 };
 use ferrisgit_domain::pipeline_definition::{PipelineDefinition, parse_pipeline_definition};
 use ferrisgit_domain::pipeline_events::{JobEvent, PipelineEvent, PipelineEventPublisherPort};
@@ -46,6 +46,15 @@ impl PipelineTrigger {
             Self::Branch { name, .. } => RuleEvent::Branch(name),
             Self::Tag { name } => RuleEvent::Tag(name),
             Self::MergeRequest { .. } => RuleEvent::MergeRequest,
+        }
+    }
+
+    /// What the pipeline records, for its jobs and for whoever looks at it. A merge request has two branches and no ref.
+    fn git_ref(&self) -> Option<PipelineRef> {
+        match self {
+            Self::Branch { name, .. } => Some(PipelineRef::Branch(name.clone())),
+            Self::Tag { name } => Some(PipelineRef::Tag(name.clone())),
+            Self::MergeRequest { .. } => None,
         }
     }
 
@@ -187,6 +196,7 @@ impl CreatePipelineUseCase {
             execution_engine: engine,
             triggered_by,
             merge_request,
+            git_ref: trigger.git_ref(),
         };
 
         let definition = match String::from_utf8(yaml_bytes) {

@@ -364,6 +364,8 @@ impl AppState {
             Arc::new(PostgresDockerInJobsStore::new(pool.clone()));
         let job_clone_tokens: Arc<dyn JobCloneTokenPort> =
             Arc::new(PostgresJobCloneTokenStore::new(pool.clone()));
+        let repository_collaborators: Arc<dyn RepositoryCollaboratorStorePort> =
+            Arc::new(PostgresRepositoryCollaboratorStore::new(pool.clone()));
         let job_environments = Arc::new(JobEnvironments::new(
             pipelines.clone(),
             repositories.clone(),
@@ -372,6 +374,11 @@ impl AppState {
             repository_settings.clone(),
             docker_in_jobs.clone(),
             job_clone_tokens.clone(),
+            Arc::new(PostgresMergeRequestStore::new(pool.clone())),
+            Arc::new(PostgresProtectedBranchStore::new(pool.clone())),
+            repository_collaborators.clone(),
+            group_membership.clone(),
+            config.public_url.clone(),
         ));
 
         // Not `kube::Client::try_default()`: we want the inferred config too, for its default namespace.
@@ -475,8 +482,6 @@ impl AppState {
             metrics_snapshots.clone(),
         ));
 
-        let repository_collaborators: Arc<dyn RepositoryCollaboratorStorePort> =
-            Arc::new(PostgresRepositoryCollaboratorStore::new(pool.clone()));
         let protected_branches = Arc::new(ProtectedBranches::new(
             Arc::new(PostgresProtectedBranchStore::new(pool.clone())),
             repository_collaborators.clone(),

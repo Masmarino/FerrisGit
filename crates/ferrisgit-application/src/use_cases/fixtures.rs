@@ -181,6 +181,7 @@ pub(crate) fn pipeline(id: Uuid, status: PipelineStatus) -> Pipeline {
         finished_at: None,
         error: None,
         merge_request: None,
+        git_ref: None,
     }
 }
 

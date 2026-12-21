@@ -157,6 +157,16 @@ mod tests {
     }
 
     #[test]
+    fn changing_who_receives_a_variable_takes_the_scope_that_replaces_it() {
+        let template = "/api/repositories/{repository_id}/ci-variables";
+        assert_ne!(post(template), get(template));
+        assert_eq!(
+            required_access(&Method::PATCH, &format!("{template}/{{id}}")),
+            post(template)
+        );
+    }
+
+    #[test]
     fn each_area_of_a_repository_has_its_own_scope() {
         for (template, expected) in [
             ("/api/repositories", "repositories:read"),

@@ -101,6 +101,7 @@ impl Harness {
                 execution_engine: ExecutionEngine::DockerRunners,
                 triggered_by: admin_id,
                 merge_request: None,
+                git_ref: None,
             })
             .await
             .unwrap();

@@ -87,7 +87,7 @@ impl RepositorySettingsStorePort for PostgresRepositorySettingsStore {
     }
 
     async fn list_ci_variables(&self, repository_id: Uuid) -> Result<Vec<CiVariable>, DomainError> {
-        sqlx::query_as!(CiVariable, "SELECT id, repository_id, key, masked FROM repository_ci_variables WHERE repository_id = $1 ORDER BY key", repository_id)
+        sqlx::query_as!(CiVariable, "SELECT id, repository_id, key, masked, protected FROM repository_ci_variables WHERE repository_id = $1 ORDER BY key", repository_id)
             .fetch_all(&self.pool)
             .await
             .map_err(infra)
@@ -101,16 +101,18 @@ impl RepositorySettingsStorePort for PostgresRepositorySettingsStore {
         sqlx::query_as!(
             CiVariable,
             r#"
-            INSERT INTO repository_ci_variables (repository_id, key, encrypted_value, masked)
-            VALUES ($1, $2, $3, $4)
-            ON CONFLICT (repository_id, key) DO UPDATE SET encrypted_value = $3, masked = $4
+            INSERT INTO repository_ci_variables (repository_id, key, encrypted_value, masked, protected)
+            VALUES ($1, $2, $3, $4, COALESCE($5, true))
+            ON CONFLICT (repository_id, key) DO UPDATE
+            SET encrypted_value = $3, masked = $4, protected = COALESCE($5, repository_ci_variables.protected)
             WHERE $4 OR NOT repository_ci_variables.masked
-            RETURNING id, repository_id, key, masked
+            RETURNING id, repository_id, key, masked, protected
             "#,
             new_variable.repository_id,
             new_variable.key,
             encrypted_value,
             new_variable.masked,
+            new_variable.protected,
         )
         .fetch_optional(&self.pool)
         .await
@@ -128,20 +130,23 @@ impl RepositorySettingsStorePort for PostgresRepositorySettingsStore {
         repository_id: Uuid,
         key: &str,
         plaintext_value: &str,
+        protected: Option<bool>,
     ) -> Result<CiVariable, DomainError> {
         let encrypted_value = self.encryptor.encrypt(plaintext_value)?;
         sqlx::query_as!(
             CiVariable,
             r#"
-            INSERT INTO repository_ci_variables (repository_id, key, encrypted_value, masked)
-            VALUES ($1, $2, $3, true)
-            ON CONFLICT (repository_id, key) DO UPDATE SET encrypted_value = $3
+            INSERT INTO repository_ci_variables (repository_id, key, encrypted_value, masked, protected)
+            VALUES ($1, $2, $3, true, COALESCE($4, true))
+            ON CONFLICT (repository_id, key) DO UPDATE
+            SET encrypted_value = $3, protected = COALESCE($4, repository_ci_variables.protected)
             WHERE repository_ci_variables.masked
-            RETURNING id, repository_id, key, masked
+            RETURNING id, repository_id, key, masked, protected
             "#,
             repository_id,
             key,
             encrypted_value,
+            protected,
         )
         .fetch_optional(&self.pool)
         .await
@@ -152,6 +157,29 @@ impl RepositorySettingsStorePort for PostgresRepositorySettingsStore {
                     .to_string(),
             )
         })
+    }
+
+    async fn set_ci_variable_protection(
+        &self,
+        id: Uuid,
+        repository_id: Uuid,
+        protected: bool,
+    ) -> Result<CiVariable, DomainError> {
+        sqlx::query_as!(
+            CiVariable,
+            r#"
+            UPDATE repository_ci_variables SET protected = $3
+            WHERE id = $1 AND repository_id = $2
+            RETURNING id, repository_id, key, masked, protected
+            "#,
+            id,
+            repository_id,
+            protected,
+        )
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(infra)?
+        .ok_or_else(|| DomainError::NotFound("ci variable".to_string()))
     }
 
     async fn delete_ci_secret(&self, repository_id: Uuid, key: &str) -> Result<(), DomainError> {
@@ -291,6 +319,7 @@ mod tests {
                 key: "API_KEY".to_string(),
                 plaintext_value: "secret-123".to_string(),
                 masked: true,
+                protected: None,
             })
             .await
             .unwrap();
@@ -312,6 +341,7 @@ mod tests {
                 key: "API_KEY".to_string(),
                 plaintext_value: "secret-123".to_string(),
                 masked: true,
+                protected: None,
             })
             .await
             .unwrap();
@@ -332,6 +362,7 @@ mod tests {
                 key: "API_KEY".to_string(),
                 plaintext_value: "old".to_string(),
                 masked: true,
+                protected: None,
             })
             .await
             .unwrap();
@@ -341,6 +372,7 @@ mod tests {
                 key: "API_KEY".to_string(),
                 plaintext_value: "new".to_string(),
                 masked: true,
+                protected: None,
             })
             .await
             .unwrap();
@@ -350,5 +382,51 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(resolved.get("API_KEY"), Some(&"new".to_string()));
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn a_variable_starts_protected_and_keeps_its_protection_when_replaced(pool: PgPool) {
+        let repository_id = seed_repository(&pool).await;
+        let store = PostgresRepositorySettingsStore::new(pool, Arc::new(FakeEncryptor));
+        let set = async |protected| {
+            store
+                .set_ci_variable(NewCiVariable {
+                    repository_id,
+                    key: "PLAIN".to_string(),
+                    plaintext_value: "v".to_string(),
+                    masked: false,
+                    protected,
+                })
+                .await
+                .unwrap()
+                .protected
+        };
+        let set_secret = async |protected| {
+            store
+                .set_ci_secret(repository_id, "SECRET", "v", protected)
+                .await
+                .unwrap()
+                .protected
+        };
+
+        assert!(set(None).await);
+        assert!(!set(Some(false)).await);
+        assert!(!set(None).await);
+        assert!(set(Some(true)).await);
+        assert!(set_secret(None).await);
+        assert!(!set_secret(Some(false)).await);
+        assert!(!set_secret(None).await);
+
+        let secret = store.list_ci_variables(repository_id).await.unwrap()[1].clone();
+        assert_eq!((secret.key.as_str(), secret.protected), ("SECRET", false));
+        let changed = store
+            .set_ci_variable_protection(secret.id, repository_id, true)
+            .await
+            .unwrap();
+        assert!(changed.protected && changed.masked);
+        let elsewhere = store
+            .set_ci_variable_protection(secret.id, Uuid::new_v4(), false)
+            .await;
+        assert!(matches!(elsewhere, Err(DomainError::NotFound(_))));
     }
 }

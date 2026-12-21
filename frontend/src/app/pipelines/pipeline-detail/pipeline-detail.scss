@@ -24,6 +24,15 @@
   flex: none;
 }
 
+// A long branch name is cut, with the whole of it in the title.
+.pipeline-detail__ref.pipeline-detail__ref {
+  max-width: min(16rem, 100%);
+}
+
+.pipeline-detail__ref-kind {
+  @include list-page.visually-hidden;
+}
+
 .pipeline-detail__message {
   min-width: 0;
   color: var(--text-primary);

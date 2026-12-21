@@ -1,6 +1,6 @@
 # Variables et secrets
 
-Un job reçoit des variables d'environnement de deux sources : celles que vous écrivez dans `.ferrisgit-ci.yml` (clé `variables`) et les variables CI du dépôt, saisies dans l'interface et chiffrées. Cette page dit lesquelles arrivent où, dans quel ordre, et ce que le masquage protège vraiment.
+Un job reçoit des variables d'environnement de trois sources : celles que vous écrivez dans `.ferrisgit-ci.yml` (clé `variables`), les variables CI du dépôt, saisies dans l'interface et chiffrées, et les variables prédéfinies, qui disent au job sur quoi il tourne. Cette page dit lesquelles arrivent où, dans quel ordre, et ce que le masquage protège vraiment.
 
 
 ## Variables d'un job
@@ -26,9 +26,45 @@ jobs:
 
 ## Variables prédéfinies
 
-FerrisGit n'injecte aucune variable dans les jobs : pas de SHA de commit, de nom de branche, d'identifiant de pipeline ni de job. Le conteneur ne voit que les variables de l'image, celles de `variables` et les variables CI du dépôt (et, quand un administrateur a activé Docker dans les jobs, `DOCKER_HOST` et `DOCKER_CONFIG`).
+FerrisGit donne à chaque job, avec l'un ou l'autre moteur, des variables qui décrivent son commit, sa pipeline et son dépôt. Leurs noms sont ceux de GitLab CI quand elles veulent dire la même chose.
 
-Avec l'un ou l'autre moteur, le dépôt est cloné au bon commit mais son dossier `.git` est supprimé avant le lancement du job : `git rev-parse HEAD` ou `git describe` n'y fonctionnent pas. Pour connaître le commit dans un job, il n'y a pas aujourd'hui de moyen fourni par FerrisGit.
+| Variable | Contenu | Présente |
+|---|---|---|
+| `CI`, `FERRISGIT_CI` | `true` | toujours |
+| `CI_COMMIT_SHA` | Le commit sur lequel le job tourne. Pour une demande de fusion, le commit de fusion de la source dans la cible. | toujours |
+| `CI_COMMIT_SHORT_SHA` | Ses 8 premiers caractères | toujours |
+| `CI_COMMIT_REF_NAME` | La branche ou le tag. Pour une demande de fusion, sa branche source. | sauf pipeline créée avant cette version |
+| `CI_COMMIT_BRANCH` | La branche | pipeline de branche |
+| `CI_COMMIT_TAG` | Le tag | pipeline de tag |
+| `CI_COMMIT_REF_PROTECTED` | `true` si le job reçoit les [variables protégées](#variables-protégées), sinon `false` | toujours |
+| `CI_PIPELINE_ID`, `CI_PIPELINE_URL` | L'identifiant de la pipeline et l'adresse de sa page | toujours |
+| `CI_PIPELINE_SOURCE` | `merge_request_event` pour une demande de fusion, sinon `push` | toujours |
+| `CI_JOB_ID`, `CI_JOB_URL` | L'identifiant du job et l'adresse de sa page | toujours |
+| `CI_JOB_NAME`, `CI_JOB_STAGE`, `CI_JOB_IMAGE` | Son nom, son étape et son image, tels que dans le fichier | toujours |
+| `CI_PROJECT_ID`, `CI_PROJECT_NAME` | L'identifiant et le nom du dépôt | toujours |
+| `CI_PROJECT_NAMESPACE` | Ce qui précède le nom : l'utilisateur, ou le chemin du groupe | toujours |
+| `CI_PROJECT_PATH`, `CI_PROJECT_URL` | Le chemin complet, et l'adresse du dépôt | toujours |
+| `CI_SERVER_URL` | L'adresse du serveur (`PUBLIC_URL`) | toujours |
+| `CI_MERGE_REQUEST_ID`, `CI_MERGE_REQUEST_TITLE` | L'identifiant et le titre de la demande | demande de fusion |
+| `CI_MERGE_REQUEST_SOURCE_BRANCH_NAME`, `CI_MERGE_REQUEST_TARGET_BRANCH_NAME` | Ses deux branches | demande de fusion |
+| `CI_MERGE_REQUEST_SOURCE_BRANCH_SHA` | Le commit de la branche source | demande de fusion |
+
+Une variable qui ne s'applique pas est absente, pas vide. Une variable prédéfinie l'emporte toujours sur une variable du même nom, qu'elle vienne du fichier ou du dépôt.
+
+```yaml
+jobs:
+  image:
+    stage: build
+    image: docker:29-cli
+    script:
+      - docker build -t "registry.example.com/$CI_PROJECT_PATH:$CI_COMMIT_SHORT_SHA" .
+```
+
+> **Attention** : un nom de branche ou de tag et le titre d'une demande de fusion sont choisis par ceux qui les créent. Écrivez toujours `"$CI_MERGE_REQUEST_TITLE"` entre guillemets doubles, et ne les passez jamais à `eval` ni à `sh -c`.
+
+Le dossier `.git` est supprimé du dépôt cloné avant le lancement du job : `git rev-parse HEAD` ou `git describe` n'y fonctionnent pas. Utilisez `CI_COMMIT_SHA` et `CI_COMMIT_TAG`.
+
+Quand un administrateur a activé Docker dans les jobs, le conteneur reçoit aussi `DOCKER_HOST` et `DOCKER_CONFIG`.
 
 ## Variables CI du dépôt
 
@@ -38,11 +74,32 @@ Ce sont les secrets : jetons d'API, mots de passe de registre, URL privées. Hor
 
 1. Ouvrez le dépôt, puis **Réglages**, puis la section **Variables CI/CD**. Il faut le rôle Mainteneur sur le dépôt.
 2. Dans la carte **Ajouter une variable**, saisissez le **Nom** (par exemple `API_KEY`) et la **Valeur**.
-3. Cliquez sur **Ajouter la variable**. Le toast « Variable ajoutée. » confirme.
+3. Laissez **Protéger** activé, sauf si des jobs de n'importe quelle branche en ont besoin : voir [Variables protégées](#variables-protégées).
+4. Cliquez sur **Ajouter la variable**. Le toast « Variable ajoutée. » confirme.
 
 La liste **Variables** affiche chaque variable avec un badge **Masquée**. Sa valeur n'est plus jamais réaffichée, ni par l'interface ni par l'API : pour la changer, ajoutez une variable du même nom, qui remplace l'ancienne. Pour la retirer, cliquez sur l'icône de corbeille puis confirmez **Supprimer** ; les prochains jobs ne la recevront plus.
 
 Le nom n'est pas contrôlé par FerrisGit : choisissez un nom valide pour une variable d'environnement (lettres, chiffres et `_`, sans commencer par un chiffre).
+
+### Variables protégées
+
+Chaque branche poussée exécute son propre fichier de pipeline. Sans limite, quiconque peut pousser une branche peut donc y écrire un script qui lit toutes les variables du dépôt. Une variable **protégée** n'est donnée qu'aux jobs dont le commit n'a pas pu être choisi ainsi :
+
+| La pipeline tourne pour | Variables protégées |
+|---|---|
+| une branche qui correspond à une règle de **branche protégée** | oui |
+| une autre branche | non |
+| un tag créé par un Mainteneur ou un Propriétaire, y compris par une release | oui |
+| un tag créé par un Contributeur | non |
+| une demande de fusion, même vers une branche protégée | non : personne n'a encore relu ce qu'elle exécute |
+
+- Une nouvelle variable est protégée par défaut. Dans la liste, un badge dit **Branches protégées** ou **Toutes les branches**, et le bouton à côté passe de l'un à l'autre sans ressaisir la valeur.
+- Remplacer la valeur d'une variable par l'API ou `fgit` garde sa protection, sauf si vous en demandez une autre.
+- La règle est lue quand le job démarre : protéger une branche suffit, il n'y a rien à refaire sur les variables.
+- Un job qui ne reçoit pas une variable la voit absente, donc vide dans un script. `CI_COMMIT_REF_PROTECTED` dit au job dans quel cas il est.
+- Si le dépôt ne protège aucune branche, aucun job de branche ne reçoit les variables protégées, et l'interface l'indique.
+
+Pour des tests qui ont besoin d'une variable sur toutes les branches, créez-en une non protégée, avec une valeur sans pouvoir : un compte de test, pas celui de production.
 
 ### Chiffrement
 
@@ -52,7 +109,7 @@ Les valeurs sont chiffrées en base (AES-GCM) avec la clé `SETTINGS_ENCRYPTION_
 
 ### Précédence
 
-L'environnement du job part des `variables` du job, puis reçoit les variables CI du dépôt. À nom égal, **la variable CI du dépôt l'emporte** sur celle du fichier de pipeline, avec l'un ou l'autre moteur. Avec Kubernetes, les variables CI passent par un Secret créé pour le job et supprimé avec son Pod : elles n'apparaissent pas dans la description du Pod. Seules celles dont le nom est un nom de variable d'environnement valide sont transmises (lettres, chiffres et `_`, sans chiffre au début), ce que le serveur exige de toute nouvelle variable.
+L'environnement du job part des `variables` du job, puis reçoit les variables CI du dépôt, puis les variables prédéfinies. À nom égal, **la variable CI du dépôt l'emporte** sur celle du fichier de pipeline, et **la variable prédéfinie l'emporte** sur les deux, avec l'un ou l'autre moteur. Avec Kubernetes, les variables CI passent par un Secret créé pour le job et supprimé avec son Pod : elles n'apparaissent pas dans la description du Pod. Seules celles dont le nom est un nom de variable d'environnement valide sont transmises (lettres, chiffres et `_`, sans chiffre au début), ce que le serveur exige de toute nouvelle variable.
 
 ## Masquage dans les journaux
 
@@ -64,7 +121,7 @@ Ce masquage est un garde-fou contre les fuites accidentelles, pas une protection
 - il ne reconnaît que la valeur exacte. Une version encodée (base64, URL), découpée ou transformée apparaît en clair ;
 - une valeur vide n'est pas masquée.
 
-> **Attention** : quiconque peut modifier le fichier de pipeline qui s'exécute peut écrire un script qui affiche ou envoie ailleurs les variables CI du dépôt. Ne donnez des secrets de déploiement qu'à un dépôt dont tous les Contributeurs sont dignes de confiance, et limitez-les avec les [rôles](/docs/utilisation/roles-et-permissions). Les runners reçoivent en clair les variables du dépôt dont ils exécutent un job : voir [Runners Docker](/docs/ci-cd/runners-docker#sécurité).
+> **Attention** : quiconque peut modifier le fichier de pipeline qui s'exécute peut écrire un script qui affiche ou envoie ailleurs les variables que son job reçoit. Gardez [protégés](#variables-protégées) les secrets de déploiement, protégez la branche qui déploie, et exigez une approbation avant d'y fusionner. Les runners reçoivent en clair les variables du dépôt dont ils exécutent un job : voir [Runners Docker](/docs/ci-cd/runners-docker#sécurité).
 
 Avec Kubernetes, le serveur fait le même remplacement sur le journal du Pod, avant de l'enregistrer. Comme il travaille sur le journal entier, une valeur sur plusieurs lignes y est aussi masquée.
 
@@ -80,4 +137,4 @@ jobs:
       - 'curl -fsS -H "Authorization: Bearer $DEPLOY_TOKEN" https://deploy.example.com/hook'
 ```
 
-Ici `DEPLOY_TOKEN` est une variable CI du dépôt. Le fichier complet figure dans [Exemples de pipelines](/docs/ci-cd/exemples#déploiement-par-appel-http).
+Ici `DEPLOY_TOKEN` est une variable CI du dépôt, protégée : limitez le job aux branches protégées avec [`rules`](/docs/ci-cd/reference-yaml#rules), sinon il échouera sur les autres. Le fichier complet figure dans [Exemples de pipelines](/docs/ci-cd/exemples#déploiement-par-appel-http).

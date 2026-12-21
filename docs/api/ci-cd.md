@@ -21,6 +21,8 @@ Réponse 200 :
   {
     "id": "8f1a…",
     "commitSha": "9fceb02d…",
+    "branch": "main",
+    "tag": null,
     "status": "success",
     "createdAt": "2026-03-01T10:00:00Z",
     "finishedAt": "2026-03-01T10:03:12Z",
@@ -32,6 +34,8 @@ Réponse 200 :
   }
 ]
 ```
+
+`branch` ou `tag` nomme ce qui a été poussé. Les deux valent `null` pour une pipeline de demande de fusion, et pour une pipeline créée avant que FerrisGit ne l'enregistre.
 
 `mergeRequestId` et `sourceSha` ne sont renseignés que pour une [pipeline de demande de fusion](/docs/ci-cd/premiers-pas#pipelines-des-demandes-de-fusion) : `commitSha` est alors le commit de fusion de la branche source dans la branche cible, et `sourceSha` le commit de la branche source dont il est issu.
 
@@ -173,13 +177,13 @@ Erreurs :
 
 ## Variables CI du dépôt
 
-Ces variables sont injectées dans l'environnement des jobs du dépôt exécutés par un runner Docker, pas par le moteur Kubernetes. Leur valeur n'est jamais renvoyée par l'API. Voir [Variables et secrets](/docs/ci-cd/variables-et-secrets).
+Ces variables sont injectées dans l'environnement des jobs du dépôt, avec l'un ou l'autre moteur. Une variable protégée ne l'est que dans les jobs [des branches protégées et des tags d'un Mainteneur](/docs/ci-cd/variables-et-secrets#variables-protégées). Leur valeur n'est jamais renvoyée par l'API. Voir [Variables et secrets](/docs/ci-cd/variables-et-secrets).
 
 ### `GET /api/repositories/{repository_id}/ci-variables`
 
 Liste les variables, par clé. Rôle minimal : Mainteneur.
 
-Réponse 200 : `[ { "id": "…", "key": "REGISTRY_TOKEN", "masked": true } ]`. Les valeurs ne sont pas incluses.
+Réponse 200 : `[ { "id": "…", "key": "REGISTRY_TOKEN", "masked": true, "protected": true } ]`. Les valeurs ne sont pas incluses.
 
 ### `POST /api/repositories/{repository_id}/ci-variables`
 
@@ -192,14 +196,21 @@ Corps :
 | `key` | texte | oui | Nom de la variable : lettres ASCII, chiffres et `_`, sans commencer par un chiffre (un nom qu'un shell peut exporter). |
 | `value` | texte | oui | Valeur, stockée chiffrée. |
 | `masked` | booléen | non | Si `true` (défaut), la valeur est masquée dans les journaux des jobs. |
+| `protected` | booléen | non | Si `true`, seuls les jobs des branches protégées et des tags d'un Mainteneur la reçoivent. Absent : `true` pour une nouvelle variable, inchangé pour une existante. |
 
-Réponse 200 : `{ "id", "key", "masked" }`. L'appel est un « créer ou remplacer » : la clé est unique par dépôt. Un nom invalide est refusé avec 400. `"masked": false` sur la clé d'un secret répond 409 et ne change rien : un secret ne redevient pas une variable simple par un simple remplacement.
+Réponse 200 : `{ "id", "key", "masked", "protected" }`. L'appel est un « créer ou remplacer » : la clé est unique par dépôt. Un nom invalide est refusé avec 400. `"masked": false` sur la clé d'un secret répond 409 et ne change rien : un secret ne redevient pas une variable simple par un simple remplacement.
 
 ```bash
 curl -s -X POST "$BASE/api/repositories/$REPO_ID/ci-variables" \
   -H "Authorization: Bearer $JWT" -H 'Content-Type: application/json' \
   -d '{"key":"REGISTRY_TOKEN","value":"s3cret","masked":true}'
 ```
+
+### `PATCH /api/repositories/{repository_id}/ci-variables/{id}`
+
+Change la protection d'une variable, secret ou non, sans sa valeur. Rôle minimal : Mainteneur. Corps : `{ "protected": false }`.
+
+Réponse 200 : `{ "id", "key", "masked", "protected" }`. Erreur : 404 (variable inconnue pour ce dépôt).
 
 ### `DELETE /api/repositories/{repository_id}/ci-variables/{id}`
 
@@ -213,15 +224,15 @@ Un secret est une variable CI masquée dans les journaux, dans la même liste et
 
 Liste les secrets. Rôle minimal : Mainteneur.
 
-Réponse 200 : `[ { "id": "…", "key": "REGISTRY_TOKEN" } ]`. Les valeurs ne sont jamais renvoyées.
+Réponse 200 : `[ { "id": "…", "key": "REGISTRY_TOKEN", "protected": true } ]`. Les valeurs ne sont jamais renvoyées.
 
 ### `PUT /api/repositories/{repository_id}/ci-secrets/{key}`
 
 Crée un secret, ou remplace sa valeur. Rôle minimal : Mainteneur.
 
-Chemin : `key`, le nom du secret : lettres ASCII, chiffres et `_`, sans commencer par un chiffre. Corps : `{ "value": "s3cret" }`.
+Chemin : `key`, le nom du secret : lettres ASCII, chiffres et `_`, sans commencer par un chiffre. Corps : `{ "value": "s3cret" }`, et `protected`, facultatif, comme pour une variable.
 
-Réponse 200 : `{ "id", "key" }`.
+Réponse 200 : `{ "id", "key", "protected" }`.
 
 Erreurs : 400 `a CI secret name is letters, digits and _, not starting with a digit`, 400 `a CI secret can't be empty` (une valeur vide ne peut pas être masquée), 409 si une variable simple porte déjà ce nom. Elle reste alors telle quelle : supprimez-la d'abord.
 

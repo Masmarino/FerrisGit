@@ -27,6 +27,8 @@ function makePipeline(overrides: Partial<PipelineDetailModel> = {}): PipelineDet
   return {
     id: '3f2a9c1e-7b4d-4e21-9a0b-5c6d7e8f9a0b',
     commitSha: 'abcdef1234567890abcdef1234567890abcdef12',
+    branch: 'feat/predefined-ci-variables',
+    tag: null,
     status: 'running',
     createdAt: '2026-01-01T00:00:00Z',
     finishedAt: null,

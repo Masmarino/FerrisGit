@@ -187,6 +187,7 @@ async fn a_pipeline_whose_commit_cannot_be_resolved_has_a_null_commit_message_an
             execution_engine: ExecutionEngine::DockerRunners,
             triggered_by: other_user,
             merge_request: None,
+            git_ref: None,
         })
         .await
         .unwrap();
@@ -199,6 +200,7 @@ async fn a_pipeline_whose_commit_cannot_be_resolved_has_a_null_commit_message_an
             execution_engine: ExecutionEngine::DockerRunners,
             triggered_by: other_user,
             merge_request: None,
+            git_ref: None,
         })
         .await
         .unwrap();
@@ -237,6 +239,7 @@ async fn the_list_resolves_commit_messages_for_the_50_newest_pipelines_only(pool
                 execution_engine: ExecutionEngine::DockerRunners,
                 triggered_by: f.admin_id,
                 merge_request: None,
+                git_ref: None,
             })
             .await
             .unwrap();

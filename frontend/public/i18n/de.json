@@ -1589,14 +1589,26 @@
       "listHelp": "Die für dieses Repository definierten Variablen, in der Reihenfolge ihrer Erstellung.",
       "loadFailed": "Die Variablen konnten nicht geladen werden.",
       "emptyTitle": "Keine Variablen definiert",
-      "emptyMessage": "Fügen Sie Tokens, Dienst-URLs oder Build-Optionen hinzu: Jeder Job der Pipeline erhält sie als Umgebungsvariablen.",
+      "emptyMessage": "Fügen Sie Tokens, Dienst-URLs oder Build-Optionen hinzu: Die Jobs der Pipeline erhalten sie als Umgebungsvariablen.",
       "deleteTitle": "Variable löschen",
       "add": "Variable hinzufügen",
-      "addHelp": "In jedem Job der Pipeline verfügbar. Ihr Wert wird nach dem Speichern nie wieder angezeigt.",
+      "addHelp": "Wird den Jobs gegeben, die ihre Einstellung zulässt. Der Wert wird nach dem Speichern nie wieder angezeigt.",
       "submit": "Variable hinzufügen",
       "loading": "Variablen werden geladen…",
       "masked": "Maskiert",
-      "visibleInLogs": "In den Logs sichtbar"
+      "visibleInLogs": "In den Logs sichtbar",
+      "protect": "Schützen",
+      "protectHint": "Nur Jobs geschützter Branches erhalten sie, sowie Jobs von Tags, die ein Maintainer erstellt hat. Andernfalls kann sie jeder lesen, der einen Branch pushen darf.",
+      "protectedBranches": "Geschützte Branches",
+      "everyBranch": "Alle Branches",
+      "unprotect": "Allen Branches geben",
+      "unprotectNamed": "{{ name }} allen Branches geben",
+      "reprotect": "Geschützten Branches vorbehalten",
+      "reprotectNamed": "{{ name }} geschützten Branches vorbehalten",
+      "nowProtected": "„{{ name }}“ ist geschützten Branches vorbehalten.",
+      "nowUnprotected": "„{{ name }}“ wird allen Branches gegeben.",
+      "protectionFailed": "Der Schutz der Variable konnte nicht geändert werden.",
+      "noProtectedBranch": "Dieses Repository schützt keinen Branch: Nur Jobs von Tags, die ein Maintainer erstellt hat, erhalten die geschützten Variablen. Schützen Sie Ihren Hauptbranch oder geben Sie nicht sensible Variablen allen Branches."
     },
     "collaborators": {
       "removeMessage": "{{ name }} hat dann keinen Zugriff mehr auf dieses Repository, außer es ist öffentlich. Sie können die Person später erneut hinzufügen.",
@@ -2505,6 +2517,8 @@
       "noDockerReason": "Jobs haben auf dieser Instanz kein Docker: Fragen Sie einen Administrator danach oder wählen Sie einen entfernten Daemon.",
       "secretsToCreate": "Anzulegende Secrets:"
     },
-    "mergeRequest": "Merge-Request"
+    "mergeRequest": "Merge-Request",
+    "onBranch": "Branch",
+    "onTag": "Tag"
   }
 }

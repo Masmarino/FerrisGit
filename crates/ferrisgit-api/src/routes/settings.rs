@@ -291,6 +291,7 @@ struct CiVariableResponse {
     id: Uuid,
     key: String,
     masked: bool,
+    protected: bool,
 }
 
 impl From<CiVariable> for CiVariableResponse {
@@ -299,6 +300,7 @@ impl From<CiVariable> for CiVariableResponse {
             id: v.id,
             key: v.key,
             masked: v.masked,
+            protected: v.protected,
         }
     }
 }
@@ -322,6 +324,8 @@ struct SetCiVariableRequest {
     value: String,
     #[serde(default = "default_masked")]
     masked: bool,
+    /// Left out, a new variable is protected and an existing one stays as it is.
+    protected: Option<bool>,
 }
 
 fn default_masked() -> bool {
@@ -348,7 +352,27 @@ async fn set_ci_variable(
             key: req.key,
             plaintext_value: req.value,
             masked: req.masked,
+            protected: req.protected,
         })
+        .await?;
+    Ok(Json(variable.into()))
+}
+
+#[derive(Deserialize)]
+struct SetCiVariableProtectionRequest {
+    protected: bool,
+}
+
+async fn set_ci_variable_protection(
+    AuthUser(user_id): AuthUser,
+    State(state): State<AppState>,
+    Path((repository_id, id)): Path<(Uuid, Uuid)>,
+    Json(req): Json<SetCiVariableProtectionRequest>,
+) -> Result<Json<CiVariableResponse>, ApiError> {
+    require_role_by_id(&state, user_id, repository_id, CollaboratorRole::Maintainer).await?;
+    let variable = state
+        .repository_settings
+        .set_ci_variable_protection(id, repository_id, req.protected)
         .await?;
     Ok(Json(variable.into()))
 }
@@ -370,6 +394,7 @@ async fn delete_ci_variable(
 struct CiSecretResponse {
     id: Uuid,
     key: String,
+    protected: bool,
 }
 
 impl From<CiVariable> for CiSecretResponse {
@@ -377,6 +402,7 @@ impl From<CiVariable> for CiSecretResponse {
         Self {
             id: v.id,
             key: v.key,
+            protected: v.protected,
         }
     }
 }
@@ -403,6 +429,7 @@ async fn list_ci_secrets(
 #[derive(Deserialize)]
 struct SetCiSecretRequest {
     value: String,
+    protected: Option<bool>,
 }
 
 async fn set_ci_secret(
@@ -424,7 +451,7 @@ async fn set_ci_secret(
     }
     let secret = state
         .repository_settings
-        .set_ci_secret(repository_id, &key, &req.value)
+        .set_ci_secret(repository_id, &key, &req.value, req.protected)
         .await?;
     Ok(Json(secret.into()))
 }
@@ -459,7 +486,7 @@ pub fn router() -> Router<AppState> {
         )
         .route(
             "/repositories/{repository_id}/ci-variables/{id}",
-            delete(delete_ci_variable),
+            delete(delete_ci_variable).patch(set_ci_variable_protection),
         )
         .route(
             "/repositories/{repository_id}/ci-secrets",

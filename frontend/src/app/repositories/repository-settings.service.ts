@@ -27,6 +27,8 @@ export interface CiVariableSummary {
   id: string;
   key: string;
   masked: boolean;
+  /** Only given to the jobs of protected branches, and of tags made by a Maintainer. */
+  protected: boolean;
 }
 
 export interface CollaboratorSummary {
@@ -100,8 +102,14 @@ export class RepositorySettingsService {
     return this.http.get<CiVariableSummary[]>(`/api/repositories/${repositoryId}/ci-variables`);
   }
 
-  setCiVariable(repositoryId: string, key: string, value: string, masked: boolean) {
-    return this.http.post<CiVariableSummary>(`/api/repositories/${repositoryId}/ci-variables`, { key, value, masked });
+  /** Without `isProtected`, a new variable is protected and one being replaced keeps what it has. */
+  setCiVariable(repositoryId: string, key: string, value: string, masked: boolean, isProtected?: boolean) {
+    return this.http.post<CiVariableSummary>(`/api/repositories/${repositoryId}/ci-variables`, { key, value, masked, protected: isProtected });
+  }
+
+  /** Changes who receives a variable without its value, which nobody can read back. */
+  setCiVariableProtection(repositoryId: string, id: string, isProtected: boolean) {
+    return this.http.patch<CiVariableSummary>(`/api/repositories/${repositoryId}/ci-variables/${id}`, { protected: isProtected });
   }
 
   deleteCiVariable(repositoryId: string, id: string) {
