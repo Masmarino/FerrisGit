@@ -42,7 +42,9 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 - `lettre` 0.11.26 (eleven advisories, among them SMTP command and header injection: RUSTSEC-2026-0561, RUSTSEC-2026-0668
   and RUSTSEC-2026-0669), `serde_json` 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659), `url` 2.5.9
   (RUSTSEC-2026-0592) and `kube-client` (RUSTSEC-2026-0600).
-- `dompurify` 3.5.2 in the web app, which sanitises rendered Markdown (CVE-2026-144292).
+- `dompurify` 3.5.2 in the web app, which sanitises rendered Markdown (CVE-2026-144292, GHSA-qm7q-q8h9-jg8q).
+- Build and development tools, none of them shipped: `vite` 8.3.8 (critical, GHSA-p4f5-76q4-ffq7: remote code execution
+  through a development server exposed to the network), `cross-spawn` 7.1.2, `css-what` 8.1.0 and `minimatch` 11.0.20.
 
 ## [0.1.9] - 2026-11-05
 
