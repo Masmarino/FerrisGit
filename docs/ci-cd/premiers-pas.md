@@ -108,7 +108,10 @@ Un job qui ne démarre pas reste **En attente** : voir [Dépannage](/docs/ci-cd/
 ## Annuler, relancer
 
 - **Annuler** : sur une pipeline en attente, le bouton **Annuler la pipeline** apparaît en haut de la page. Il est réservé aux rôles Contributeur et supérieurs (et au propriétaire). Les jobs en attente ou en cours passent à **Annulé**. Une pipeline déjà terminée n'est pas modifiée.
-- **Relancer** : il n'existe ni bouton ni route pour relancer une pipeline existante. Poussez un nouveau commit (par exemple `git commit --allow-empty -m "Relance la CI"` sur la branche par défaut, puis `git push`).
+- **Relancer la pipeline** : le bouton apparaît en haut d'une pipeline terminée. Il crée une nouvelle pipeline sur le même commit, avec les mêmes jobs ; la première garde son résultat et ses journaux.
+- **Relancer ce job** : sur la page d'un job **Échoué**. La nouvelle pipeline ne relance que ce job et ceux qui l'attendaient. Les autres gardent leur résultat et leur journal.
+
+Relancer demande le rôle Contributeur. Sur une [branche protégée](/docs/utilisation/cloner-et-pousser#branches-protégées), il faut être Mainteneur : les jobs y reçoivent les variables protégées, et relancer une ancienne pipeline peut remettre en ligne une ancienne version. Une pipeline de demande de fusion se relance tant que la demande est ouverte et que sa branche source n'a pas avancé.
 
 > **Attention** : avec les runners Docker, annuler une pipeline marque les jobs comme annulés mais n'arrête pas un conteneur déjà lancé : il va au bout, et son résultat est ignoré. Avec Kubernetes, le Pod du job est supprimé.
 

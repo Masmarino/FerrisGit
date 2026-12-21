@@ -186,6 +186,19 @@ export const Failed: Story = {
   ],
 };
 
+/** A re-run, whose first job was kept from the pipeline it names. */
+export const Rerun: Story = {
+  decorators: [
+    applicationConfig({ providers: [provideRouter([], withDisabledInitialNavigation())] }),
+    moduleMetadata({
+      providers: [
+        { provide: PipelinesService, useValue: fakePipelinesService({ ...successPipeline, rerunOf: '8c1d07aa-7b4d-4e21-9a0b-5c6d7e8f9a0b' }) },
+        { provide: RepositoryContextService, useValue: fakeRepositoryContext('contributor') },
+      ],
+    }),
+  ],
+};
+
 /** A pipeline file that doesn't parse: the pipeline fails at once, with no job, and says why. */
 export const InvalidPipelineFile: Story = {
   decorators: [

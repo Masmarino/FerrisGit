@@ -1,4 +1,5 @@
 import { Component, ElementRef, afterRenderEffect, computed, input, linkedSignal, output, viewChild } from '@angular/core';
+import { Button } from '@masmarino/gabarit/button';
 import { JobStatus } from '@masmarino/gabarit/job-status';
 import { Stepper } from '@masmarino/gabarit/stepper';
 import { JobSummary } from '../pipelines.service';
@@ -11,7 +12,7 @@ const purgeDate = () => new Intl.DateTimeFormat(activeLocale(), { day: 'numeric'
 @Component({
   selector: 'fg-pipeline-job',
   standalone: true,
-  imports: [TranslocoPipe, Stepper, JobStatus],
+  imports: [TranslocoPipe, Button, Stepper, JobStatus],
   templateUrl: './pipeline-job.html',
   styleUrl: './pipeline-job.scss',
 })
@@ -21,7 +22,12 @@ export class PipelineJob {
   activeStageIndex = input.required<number>();
   now = input.required<number>();
 
+  /** Whether this pipeline can run again, which a failed job then offers on its own. */
+  canRerun = input(false);
+  rerunning = input(false);
+
   stageSelected = output<string>();
+  rerunRequested = output<void>();
 
   // Following resets to true whenever another job is shown (the component instance is reused across jobs).
   protected readonly follow = linkedSignal<string, boolean>({ source: () => this.job().id, computation: () => true });

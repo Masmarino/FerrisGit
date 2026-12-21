@@ -14,6 +14,10 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Added
 
+- Run a finished pipeline again, or one failed job with what waited on it, from the pipeline page, with
+  `POST /api/pipelines/{id}/rerun` and `/pipelines/{id}/jobs/{job_id}/rerun`, or with `fgit pipeline rerun`. It makes a
+  new pipeline on the same commit, and the first one stays as it was. Contributors can, and on a protected branch only
+  Maintainers.
 - Predefined CI variables: a job now knows its commit, branch or tag, pipeline, merge request and repository, on both
   engines. They have GitLab's names (`CI_COMMIT_SHA`, `CI_COMMIT_BRANCH`, `CI_MERGE_REQUEST_ID`…) and win over a variable
   of the same name.

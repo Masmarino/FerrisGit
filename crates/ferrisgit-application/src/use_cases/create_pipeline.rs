@@ -111,6 +111,14 @@ pub fn pipelines_of_push(
         .collect()
 }
 
+/// A job of a pipeline about to be created.
+pub(crate) enum PlannedJob {
+    /// To run. Its `pipeline_id` isn't known yet and is filled in with the pipeline's.
+    Run(NewJob),
+    /// The finished job of another pipeline, taken over with its result.
+    Keep(Uuid),
+}
+
 pub struct CreatePipelineUseCase {
     repository_settings: Arc<dyn RepositorySettingsStorePort>,
     system_settings: Arc<dyn SystemSettingsStorePort>,
@@ -197,6 +205,7 @@ impl CreatePipelineUseCase {
             triggered_by,
             merge_request,
             git_ref: trigger.git_ref(),
+            rerun_of: None,
         };
 
         let definition = match String::from_utf8(yaml_bytes) {
@@ -219,7 +228,73 @@ impl CreatePipelineUseCase {
             };
         }
 
-        let executor = self.job_execution.resolve(engine);
+        // Create in stage order, then by name. Jobs are listed by creation time, and that's the only place the
+        // pipeline page can read the stage order from.
+        let mut ordered_jobs: Vec<_> = selected.into_iter().collect();
+        ordered_jobs.sort_by_key(|(job_name, job_def)| {
+            (
+                definition.stages.iter().position(|s| s == &job_def.stage),
+                *job_name,
+            )
+        });
+
+        let jobs = ordered_jobs
+            .into_iter()
+            .map(|(job_name, job_def)| {
+                PlannedJob::Run(NewJob {
+                    pipeline_id: Uuid::nil(),
+                    stage: job_def.stage.clone(),
+                    name: job_name.to_string(),
+                    image: job_def.image.clone(),
+                    script: job_def.script.clone(),
+                    variables: job_def.variables.clone(),
+                    needs: job_def.needs.clone(),
+                    tags: job_def.tags.clone(),
+                    cache: job_def.cache.clone(),
+                })
+            })
+            .collect();
+        self.start(new_pipeline, jobs).await.map(Some)
+    }
+
+    /// Runs the commit of `original` again in a new pipeline, for `triggered_by`, on the engine the instance uses now.
+    pub(crate) async fn run_again(
+        &self,
+        original: &Pipeline,
+        jobs: Vec<PlannedJob>,
+        triggered_by: Uuid,
+    ) -> Result<Pipeline, DomainError> {
+        let settings = self
+            .repository_settings
+            .get_or_create_default(original.repository_id)
+            .await?;
+        if !settings.ci_enabled {
+            return Err(DomainError::Validation(
+                "CI is turned off for this repository".to_string(),
+            ));
+        }
+        self.start(
+            NewPipeline {
+                repository_id: original.repository_id,
+                commit_sha: original.commit_sha.clone(),
+                execution_engine: self.system_settings.get().await?.execution_engine,
+                triggered_by,
+                merge_request: original.merge_request.clone(),
+                git_ref: original.git_ref.clone(),
+                rerun_of: Some(original.id),
+            },
+            jobs,
+        )
+        .await
+    }
+
+    /// Creates the pipeline and its jobs, which come in stage order, and starts those that wait on nothing.
+    async fn start(
+        &self,
+        new_pipeline: NewPipeline,
+        jobs: Vec<PlannedJob>,
+    ) -> Result<Pipeline, DomainError> {
+        let executor = self.job_execution.resolve(new_pipeline.execution_engine);
 
         let pipeline = self.pipelines.create(new_pipeline).await?;
         self.events
@@ -232,38 +307,20 @@ impl CreatePipelineUseCase {
             .await
             .ok();
 
-        // Create in stage order, then by name. Jobs are listed by creation time, and that's the only place the
-        // pipeline page can read the stage order from.
-        let mut ordered_jobs: Vec<_> = selected.into_iter().collect();
-        ordered_jobs.sort_by_key(|(job_name, job_def)| {
-            (
-                definition.stages.iter().position(|s| s == &job_def.stage),
-                *job_name,
-            )
-        });
-
-        for (job_name, job_def) in ordered_jobs {
-            let job = self
-                .jobs
-                .create(NewJob {
-                    pipeline_id: pipeline.id,
-                    stage: job_def.stage.clone(),
-                    name: job_name.to_string(),
-                    image: job_def.image.clone(),
-                    script: job_def.script.clone(),
-                    variables: job_def.variables.clone(),
-                    needs: job_def.needs.clone(),
-                    tags: job_def.tags.clone(),
-                    cache: job_def.cache.clone(),
-                })
-                .await?;
+        for planned in jobs {
+            let job = match planned {
+                PlannedJob::Run(new_job) => {
+                    self.jobs
+                        .create(NewJob {
+                            pipeline_id: pipeline.id,
+                            ..new_job
+                        })
+                        .await?
+                }
+                PlannedJob::Keep(id) => self.jobs.copy_finished(id, pipeline.id).await?,
+            };
             self.events
-                .publish_job_event(
-                    job.id,
-                    JobEvent::StatusChanged {
-                        status: JobStatus::Pending,
-                    },
-                )
+                .publish_job_event(job.id, JobEvent::StatusChanged { status: job.status })
                 .await
                 .ok();
         }
@@ -292,7 +349,7 @@ impl CreatePipelineUseCase {
             }
         }
 
-        Ok(Some(pipeline))
+        Ok(pipeline)
     }
 
     /// What this pipeline changes, when a job asks. `None` when it can't be told, which runs the job rather than skips it.

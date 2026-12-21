@@ -59,6 +59,31 @@ pub async fn run(context: &Context, command: PipelineCommand) -> Result<()> {
             let (client, id) = resolve(context, id.as_deref(), mr.as_deref()).await?;
             logs(context, &client, &id, job.as_deref(), follow).await
         }
+        PipelineCommand::Rerun { id, mr, job } => {
+            let (client, id) = resolve(context, id.as_deref(), mr.as_deref()).await?;
+            let route = match job {
+                Some(name) => {
+                    let detail = get(&client, &id).await?;
+                    let job = detail.jobs.iter().find(|j| j.name == name).ok_or_else(|| {
+                        CliError::NotFound(format!(
+                            "no job named {name} in pipeline {}",
+                            short_id(&id)
+                        ))
+                    })?;
+                    format!("/pipelines/{id}/jobs/{}/rerun", job.id)
+                }
+                None => format!("/pipelines/{id}/rerun"),
+            };
+            let started: Pipeline = client.post(&route, &serde_json::json!({})).await?;
+            context.out.message(&format!(
+                "Running pipeline {} again as {}.",
+                short_id(&id),
+                short_id(&started.id)
+            ));
+            context
+                .out
+                .result(&started, || context.out.line(&started.id))
+        }
         PipelineCommand::Cancel { id } => {
             let (client, id) = resolve(context, Some(&id), None).await?;
             confirm(

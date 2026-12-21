@@ -182,6 +182,7 @@ pub(crate) fn pipeline(id: Uuid, status: PipelineStatus) -> Pipeline {
         error: None,
         merge_request: None,
         git_ref: None,
+        rerun_of: None,
     }
 }
 

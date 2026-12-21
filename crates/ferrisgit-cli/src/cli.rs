@@ -629,6 +629,25 @@ Examples:
         #[arg(long, short = 'f')]
         follow: bool,
     },
+    /// Run a finished pipeline again, in a new pipeline on the same commit
+    #[command(after_help = "\
+With --job, runs that failed job and what was waiting on it. The other jobs keep their result.
+On a protected branch, it takes a Maintainer.
+
+Examples:
+  fgit pipeline rerun 8c1d07aa
+  fgit pipeline rerun --mr 3f2a91c0 --job test
+  fgit pipeline view $(fgit pipeline rerun 8c1d07aa) --watch")]
+    Rerun {
+        /// Id, or a unique start of it. Default: the newest pipeline of the repository
+        id: Option<String>,
+        /// The pipeline of this merge request instead
+        #[arg(long, value_name = "ID", conflicts_with = "id")]
+        mr: Option<String>,
+        /// Only this failed job, by name
+        #[arg(long, short = 'j')]
+        job: Option<String>,
+    },
     /// Cancel a pipeline
     #[command(
         after_help = "Examples:\n  fgit pipeline cancel 8c1d07aa\n  fgit pipeline cancel 8c1d07aa --yes"

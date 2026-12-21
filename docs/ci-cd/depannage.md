@@ -138,7 +138,7 @@ Les causes courantes sont visibles dans `describe` :
 - `Pending` avec `Unschedulable` : pas de nœud avec assez de ressources ;
 - `Pending` à cause d'un volume : la PVC de cache ne se lie pas (la `StorageClass` ne fournit pas `ReadWriteMany`, ou n'existe pas).
 
-Annulez la pipeline : le Pod est alors supprimé. Corrigez la cause, puis poussez à nouveau.
+Annulez la pipeline : le Pod est alors supprimé. Corrigez la cause, puis [relancez la pipeline](/docs/ci-cd/premiers-pas#annuler-relancer).
 
 ### Quota de Pods ou refus du cluster
 

@@ -2519,6 +2519,14 @@
     },
     "mergeRequest": "Richiesta di merge",
     "onBranch": "Branch",
-    "onTag": "Tag"
+    "onTag": "Tag",
+    "rerun": "Riesegui la pipeline",
+    "rerunJob": "Riesegui questo job",
+    "rerunOf": "riesecuzione di",
+    "rerunStarted": "Pipeline riavviata.",
+    "rerunFailed": "Impossibile rieseguire la pipeline.",
+    "rerunProtected": "Su un branch protetto, solo un Maintainer può rieseguire una pipeline.",
+    "rerunAlreadyRunning": "Questa richiesta di merge ha già una pipeline in corso.",
+    "rerunOutdated": "Questa richiesta di merge è chiusa, o il suo branch di origine è avanzato dopo questa pipeline."
   }
 }

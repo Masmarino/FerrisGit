@@ -102,6 +102,7 @@ impl Harness {
                 triggered_by: admin_id,
                 merge_request: None,
                 git_ref: None,
+                rerun_of: None,
             })
             .await
             .unwrap();

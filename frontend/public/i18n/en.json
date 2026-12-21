@@ -2519,6 +2519,14 @@
     },
     "mergeRequest": "Merge request",
     "onBranch": "Branch",
-    "onTag": "Tag"
+    "onTag": "Tag",
+    "rerun": "Run the pipeline again",
+    "rerunJob": "Run this job again",
+    "rerunOf": "re-run of",
+    "rerunStarted": "Pipeline started again.",
+    "rerunFailed": "Unable to run the pipeline again.",
+    "rerunProtected": "On a protected branch, only a Maintainer can run a pipeline again.",
+    "rerunAlreadyRunning": "This merge request already has a pipeline running.",
+    "rerunOutdated": "This merge request is closed, or its source branch has moved since this pipeline."
   }
 }

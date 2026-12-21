@@ -134,6 +134,26 @@ pub fn unreachable_jobs(jobs: &[Job]) -> Vec<&Job> {
     }
 }
 
+/// What running the failed job `failed` again takes, in its finished pipeline: that job, and the jobs that never started
+/// because of it. A job that also waits on another one that failed still can't start, and isn't part of it.
+pub fn jobs_to_run_again(jobs: &[Job], failed: Uuid) -> std::collections::HashSet<Uuid> {
+    let mut retried = jobs.to_vec();
+    for job in &mut retried {
+        if job.id == failed || job.status == JobStatus::Skipped {
+            job.status = JobStatus::Pending;
+        }
+    }
+    let stuck: std::collections::HashSet<Uuid> = unreachable_jobs(&retried)
+        .iter()
+        .map(|job| job.id)
+        .collect();
+    retried
+        .iter()
+        .filter(|job| job.status == JobStatus::Pending && !stuck.contains(&job.id))
+        .map(|job| job.id)
+        .collect()
+}
+
 /// The jobs `job` waits on. `None` when a `needs` names a job that doesn't exist, so it can never run.
 fn dependencies<'a>(job: &Job, jobs: &'a [Job]) -> Option<Vec<&'a Job>> {
     if !job.needs.is_empty() {
@@ -150,6 +170,9 @@ fn dependencies<'a>(job: &Job, jobs: &'a [Job]) -> Option<Vec<&'a Job>> {
 #[async_trait]
 pub trait JobStorePort: Send + Sync {
     async fn create(&self, new_job: NewJob) -> Result<Job, DomainError>;
+    /// Copies a finished job into another pipeline with its result, its dates and its log, so that a re-run keeps what it
+    /// doesn't run again. `NotFound` for a job that isn't finished.
+    async fn copy_finished(&self, id: Uuid, pipeline_id: Uuid) -> Result<Job, DomainError>;
     async fn find_by_id(&self, id: Uuid) -> Result<Option<Job>, DomainError>;
     async fn list_for_pipeline(&self, pipeline_id: Uuid) -> Result<Vec<Job>, DomainError>;
     /// Picks a pending job whose tags are empty or a subset of the runner's and that `runnable_jobs` releases, and marks it
@@ -360,5 +383,36 @@ mod tests {
         let jobs = [job("build", "a", &["ghost"], Pending)];
         assert!(runnable_jobs(&jobs).is_empty());
         assert_eq!(names(unreachable_jobs(&jobs)), ["a"]);
+    }
+
+    #[test]
+    fn running_a_failed_job_again_takes_the_jobs_that_never_started_because_of_it() {
+        let jobs = [
+            job("build", "compile", &[], Failed),
+            job("build", "lint", &[], Success),
+            job("test", "unit", &["compile"], Skipped),
+            job("test", "docs", &["lint"], Success),
+            job("deploy", "ship", &[], Skipped),
+        ];
+        let again = jobs_to_run_again(&jobs, jobs[0].id);
+        let names: Vec<_> = jobs
+            .iter()
+            .filter(|job| again.contains(&job.id))
+            .map(|job| job.name.as_str())
+            .collect();
+        assert_eq!(names, ["compile", "unit", "ship"]);
+    }
+
+    #[test]
+    fn a_job_that_waits_on_another_failed_one_stays_skipped() {
+        let jobs = [
+            job("build", "a", &[], Failed),
+            job("build", "b", &[], Failed),
+            job("test", "of-a", &["a"], Skipped),
+            job("test", "of-both", &["a", "b"], Skipped),
+            job("deploy", "ship", &[], Skipped),
+        ];
+        let again = jobs_to_run_again(&jobs, jobs[0].id);
+        assert_eq!(again, [jobs[0].id, jobs[2].id].into());
     }
 }

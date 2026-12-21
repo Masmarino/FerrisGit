@@ -20,6 +20,8 @@ export interface PipelineSummary {
   mergeRequestId?: string | null;
   /** The source branch commit a merge request pipeline was made from. */
   sourceSha?: string | null;
+  /** The pipeline this one runs again. */
+  rerunOf?: string | null;
 }
 
 export interface JobSummary {
@@ -56,5 +58,15 @@ export class PipelinesService {
 
   cancel(id: string) {
     return this.http.post<void>(`/api/pipelines/${id}/cancel`, {});
+  }
+
+  /** Runs a finished pipeline again: answers with the new one. */
+  rerun(id: string) {
+    return this.http.post<PipelineSummary>(`/api/pipelines/${id}/rerun`, {});
+  }
+
+  /** Runs a failed job again, and what waited on it, in a new pipeline where the other jobs keep their result. */
+  rerunJob(id: string, jobId: string) {
+    return this.http.post<PipelineSummary>(`/api/pipelines/${id}/jobs/${jobId}/rerun`, {});
   }
 }

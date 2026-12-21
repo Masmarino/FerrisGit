@@ -2519,6 +2519,14 @@
     },
     "mergeRequest": "Merge-Request",
     "onBranch": "Branch",
-    "onTag": "Tag"
+    "onTag": "Tag",
+    "rerun": "Pipeline erneut ausführen",
+    "rerunJob": "Diesen Job erneut ausführen",
+    "rerunOf": "Wiederholung von",
+    "rerunStarted": "Pipeline erneut gestartet.",
+    "rerunFailed": "Die Pipeline kann nicht erneut ausgeführt werden.",
+    "rerunProtected": "Auf einem geschützten Branch kann nur ein Maintainer eine Pipeline erneut ausführen.",
+    "rerunAlreadyRunning": "Für diesen Merge Request läuft bereits eine Pipeline.",
+    "rerunOutdated": "Dieser Merge Request ist geschlossen, oder sein Quellbranch hat sich seit dieser Pipeline geändert."
   }
 }
