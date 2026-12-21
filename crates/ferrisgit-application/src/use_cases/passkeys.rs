@@ -170,7 +170,7 @@ impl PasskeyService {
             id: Uuid::new_v4(),
             user_id,
             name,
-            credential_id: passkey.cred_id().as_ref().to_vec(),
+            credential_id: passkey.cred_id().to_vec(),
             passkey_json: serialize_passkey(&passkey)?,
             created_at: Utc::now(),
             last_used_at: None,
@@ -227,7 +227,7 @@ impl PasskeyService {
         let stored = self.credentials.list_for_user(user_id).await?;
         let Some(row) = stored
             .iter()
-            .find(|row| row.credential_id.as_slice() == result.cred_id().as_ref())
+            .find(|row| row.credential_id.as_slice() == result.cred_id().as_slice())
         else {
             return Err(invalid_code());
         };

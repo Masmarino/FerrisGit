@@ -67,14 +67,14 @@ fn origin() -> Url {
     Url::parse(ORIGIN).unwrap()
 }
 
-fn authenticator() -> WebauthnAuthenticator<SoftPasskey> {
-    WebauthnAuthenticator::new(SoftPasskey::new(true))
+fn authenticator() -> SoftPasskey {
+    SoftPasskey::new(true)
 }
 
 async fn register(
     f: &Fixture,
     user_id: Uuid,
-    authenticator: &mut WebauthnAuthenticator<SoftPasskey>,
+    authenticator: &mut SoftPasskey,
     name: &str,
 ) -> StoredPasskey {
     let (challenge_id, challenge) = f.service.start_registration(user_id).await.unwrap();
@@ -88,7 +88,7 @@ async fn register(
 async fn authenticate(
     f: &Fixture,
     user_id: Uuid,
-    authenticator: &mut WebauthnAuthenticator<SoftPasskey>,
+    authenticator: &mut SoftPasskey,
 ) -> Result<(), DomainError> {
     let (challenge_id, challenge) = f.service.start_authentication(user_id).await.unwrap();
     let credential = authenticator
@@ -254,7 +254,7 @@ async fn a_full_registration_stores_a_passkey_for_that_user_only() {
     assert!(f.passkeys.of(f.marie).is_empty());
     let passkey: Passkey = serde_json::from_str(&stored.passkey_json).unwrap();
     assert_eq!(
-        passkey.cred_id().as_ref(),
+        passkey.cred_id().as_slice(),
         stored.credential_id.as_slice(),
         "the credential id column is the passkey's own"
     );
@@ -272,7 +272,7 @@ async fn the_registration_challenge_names_the_user_and_the_relying_party() {
     assert_eq!(options.user.name, "florian");
     assert_eq!(options.user.display_name, "florian");
     assert_eq!(
-        options.user.id.as_ref(),
+        options.user.id.as_slice(),
         f.florian.as_bytes(),
         "the user handle is the user's UUID"
     );
@@ -311,7 +311,7 @@ async fn a_second_registration_challenge_excludes_the_stored_credentials() {
         .exclude_credentials
         .iter()
         .flatten()
-        .map(|c| c.id.as_ref().to_vec())
+        .map(|c| c.id.to_vec())
         .collect();
     assert_eq!(
         excluded,
@@ -349,7 +349,7 @@ async fn a_credential_id_that_already_exists_is_a_conflict_and_nothing_is_overwr
         id: Uuid::new_v4(),
         user_id: f.marie,
         name: "first".to_string(),
-        credential_id: credential.raw_id.as_ref().to_vec(),
+        credential_id: credential.raw_id.to_vec(),
         passkey_json: "{\"first\":true}".to_string(),
         created_at: Utc::now(),
         last_used_at: None,
@@ -574,7 +574,7 @@ async fn the_authentication_challenge_lists_only_the_users_own_credentials() {
         .public_key
         .allow_credentials
         .iter()
-        .map(|c| c.id.as_ref().to_vec())
+        .map(|c| c.id.to_vec())
         .collect();
     assert_eq!(allowed, vec![florians.credential_id]);
     assert_eq!(challenge.public_key.rp_id, "localhost");
@@ -689,10 +689,10 @@ async fn a_tampered_assertion_is_refused_and_burns_the_challenge() {
     register(&f, f.florian, &mut macbook, "MacBook").await;
     let (challenge_id, challenge) = f.service.start_authentication(f.florian).await.unwrap();
     let mut credential = macbook.do_authentication(origin(), challenge).unwrap();
-    let mut signature = credential.response.signature.as_ref().to_vec();
+    let mut signature = credential.response.signature.to_vec();
     let last = signature.len() - 1;
     signature[last] ^= 0x01;
-    credential.response.signature = signature.into();
+    credential.response.signature = signature;
 
     assert!(is_invalid_code(
         f.service
@@ -723,7 +723,7 @@ async fn an_assertion_from_an_authenticator_the_user_has_not_registered_is_refus
     let stranger_credential = register(&f, f.marie, &mut stranger, "Marie's key").await;
     let (challenge_id, mut challenge) = f.service.start_authentication(f.florian).await.unwrap();
     // A malicious client signs Florian's challenge with its own credential.
-    challenge.public_key.allow_credentials[0].id = stranger_credential.credential_id.clone().into();
+    challenge.public_key.allow_credentials[0].id = stranger_credential.credential_id.clone();
     let credential = stranger.do_authentication(origin(), challenge).unwrap();
 
     assert!(is_invalid_code(

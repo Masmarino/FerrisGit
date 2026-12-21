@@ -26,6 +26,6 @@ subtle = "2"
 webauthn-rs.workspace = true
 
 [dev-dependencies]
-# Drives real registration and authentication ceremonies in the PasskeyService tests. Stay on 0.5.x: 0.6.x pulls
-# webauthn-rs-core 0.6, whose proto types don't match webauthn-rs 0.5.
+# Drives real registration and authentication ceremonies in the PasskeyService tests. Move it together
+# with webauthn-rs: across two minor versions their proto types don't match.
 webauthn-authenticator-rs.workspace = true

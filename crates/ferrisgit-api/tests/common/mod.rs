@@ -47,7 +47,7 @@ pub const SHELL: &str = "<html>spa</html>";
 pub const PASSKEY_METHOD_LABEL: &str = "une clé d'accès (passkey)";
 
 pub struct Device {
-    authenticator: WebauthnAuthenticator<SoftPasskey>,
+    authenticator: SoftPasskey,
     origin: Url,
 }
 
@@ -58,7 +58,7 @@ impl Device {
 
     pub fn on(origin: &str) -> Self {
         Self {
-            authenticator: WebauthnAuthenticator::new(SoftPasskey::new(true)),
+            authenticator: SoftPasskey::new(true),
             origin: Url::parse(origin).unwrap(),
         }
     }
