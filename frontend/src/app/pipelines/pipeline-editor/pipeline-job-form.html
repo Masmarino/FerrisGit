@@ -161,6 +161,7 @@
     <gbt-tag-input [id]="'job-rules-tags'" [label]="'pipelines.jobForm.rulesTags' | transloco" placeholder="v*" [ngModel]="ruleList('tags')" (ngModelChange)="setRuleList('tags', $event)" />
     <gbt-checkbox [label]="'pipelines.jobForm.rulesMergeRequests' | transloco" [checked]="job().rules?.mergeRequests === true" (checkedChange)="setRuleMergeRequests($event)" />
     <gbt-tag-input [id]="'job-rules-changes'" [label]="'pipelines.jobForm.rulesChanges' | transloco" placeholder="src/**" [ngModel]="ruleList('changes')" (ngModelChange)="setRuleList('changes', $event)" />
+    <gbt-checkbox [label]="'pipelines.jobForm.rulesManual' | transloco" [checked]="job().rules?.manual === true" (checkedChange)="setRuleManual($event)" />
   </section>
 
   <gbt-button class="job-form__remove" variant="danger" [text]="'pipelines.jobForm.remove' | transloco" (clicked)="remove.emit()" />

@@ -648,6 +648,48 @@ Examples:
         #[arg(long, short = 'j')]
         job: Option<String>,
     },
+    /// Start a pipeline by hand, on a branch or a tag, with variables for its jobs
+    #[command(after_help = "\
+Without --branch or --tag, runs on the current branch, as it is on the server.
+A variable can't take the name of a protected or masked one of the repository, nor start with CI_.
+Whoever reads the pipeline sees its variables: don't pass a secret this way.
+On a protected branch, it takes a Maintainer.
+
+Examples:
+  fgit pipeline run
+  fgit pipeline run --branch main --var DEPLOY_ENV=staging
+  fgit pipeline run --tag v1.2.0 --watch")]
+    Run {
+        /// The branch to run on
+        #[arg(long, short = 'b', conflicts_with = "tag")]
+        branch: Option<String>,
+        /// The tag to run on
+        #[arg(long, short = 't')]
+        tag: Option<String>,
+        /// A variable for the jobs, repeatable
+        #[arg(long = "var", value_name = "KEY=VALUE", action = clap::ArgAction::Append)]
+        variables: Vec<String>,
+        /// Wait until it finishes
+        #[arg(long, short = 'w')]
+        watch: bool,
+    },
+    /// Start a job that waits to be started by hand
+    #[command(after_help = "\
+The job runs once what it waits on has succeeded. On a protected branch, it takes a Maintainer.
+
+Examples:
+  fgit pipeline play --job deploy
+  fgit pipeline play 8c1d07aa --job release")]
+    Play {
+        /// Id, or a unique start of it. Default: the newest pipeline of the repository
+        id: Option<String>,
+        /// The pipeline of this merge request instead
+        #[arg(long, value_name = "ID", conflicts_with = "id")]
+        mr: Option<String>,
+        /// The job, by name
+        #[arg(long, short = 'j')]
+        job: String,
+    },
     /// Cancel a pipeline
     #[command(
         after_help = "Examples:\n  fgit pipeline cancel 8c1d07aa\n  fgit pipeline cancel 8c1d07aa --yes"

@@ -20,6 +20,9 @@
           {{ 'common.by' | transloco }} <span class="pipeline-detail__author">{{ user.username }}</span>
         }
       </span>
+      @if (p.source === 'web') {
+        <span class="pipeline-detail__by-hand"><span aria-hidden="true"> · </span>{{ 'pipelines.startedByHand' | transloco }}</span>
+      }
       @if (p.rerunOf; as original) {
         <span><span aria-hidden="true"> · </span>{{ 'pipelines.rerunOf' | transloco }} <a class="pipeline-detail__original" [routerLink]="pipelineLinkTo(original)">#{{ original.slice(0, 8) }}</a></span>
       }
@@ -40,6 +43,31 @@
       <p class="pipeline-detail__error-hint">{{ 'pipelines.invalidHint' | transloco }}</p>
     </gbt-alert>
   } @else {
+    @if (canPlay() && manualJobs().length > 0) {
+      <gbt-alert class="pipeline-detail__manual" variant="info" [heading]="'pipelines.play.waiting' | transloco: { count: manualJobs().length }">
+        <ul class="pipeline-detail__manual-jobs">
+          @for (job of manualJobs(); track job.id) {
+            <li class="pipeline-detail__manual-job">
+              <span class="pipeline-detail__manual-name">{{ job.name }}</span>
+              <gbt-button size="small" variant="secondary" iconName="circle-play" [disabled]="playing() !== null" [loading]="playing() === job.id" [loadingLabel]="'pipelines.play.starting' | transloco" [text]="'pipelines.play.button' | transloco" [ariaLabel]="'pipelines.play.buttonFor' | transloco: { name: job.name }" (clicked)="play(job.id)" />
+            </li>
+          }
+        </ul>
+      </gbt-alert>
+    }
+    @if (variables().length > 0) {
+      <section class="pipeline-detail__variables" [attr.aria-label]="'pipelines.run.variables' | transloco">
+        <h2 class="pipeline-detail__variables-title">{{ 'pipelines.run.variables' | transloco }}</h2>
+        <dl class="pipeline-detail__variables-list">
+          @for (entry of variables(); track entry[0]) {
+            <div class="pipeline-detail__variable">
+              <dt>{{ entry[0] }}</dt>
+              <dd>{{ entry[1] }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+    }
     <div class="pipeline-detail__layout">
       <fg-pipeline-sidebar [path]="path()" [pipelineId]="pipelineId()" [groups]="groups()" [selectedJobId]="jobId()" [now]="now()" />
       <div class="pipeline-detail__content">
@@ -55,7 +83,7 @@
             (jobOpened)="openJob($event)"
           />
         } @else if (currentJob(); as job) {
-          <fg-pipeline-job [job]="job" [groups]="groups()" [activeStageIndex]="activeStage()" [now]="now()" [canRerun]="canRerun()" [rerunning]="rerunning()" (stageSelected)="selectStage($event)" (rerunRequested)="rerun(job.id)" />
+          <fg-pipeline-job [job]="job" [groups]="groups()" [activeStageIndex]="activeStage()" [now]="now()" [canRerun]="canRerun()" [rerunning]="rerunning()" [canPlay]="canPlay()" [playing]="playing() === job.id" (stageSelected)="selectStage($event)" (rerunRequested)="rerun(job.id)" (playRequested)="play(job.id)" />
         } @else {
           <section class="pipeline-detail__not-found">
             <gbt-empty-state illustration="pipeline" [heading]="'pipelines.jobNotFound' | transloco">

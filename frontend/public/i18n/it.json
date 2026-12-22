@@ -1829,9 +1829,11 @@
       "success": "Riuscito",
       "failed": "Fallito",
       "canceled": "Annullato",
-      "skipped": "Saltato"
+      "skipped": "Saltato",
+      "manual": "Manuale"
     },
     "skippedShort": "saltato",
+    "manualShort": "Manuale",
     "triggered": "avviata",
     "duration": "durata",
     "durationOf": "durata {{ value }}",
@@ -1839,6 +1841,7 @@
     "logsPurged": "Log eliminato il {{ date }} (conservazione dei log dell'istanza).",
     "notStarted": "Questo job non è partito: un job da cui dipende non è riuscito.",
     "noLogsYet": "(ancora nessun log)",
+    "waitsToBeStarted": "Questo job attende di essere avviato.",
     "dependsOn": "Dipende da: {{ jobs }}",
     "logsOf": "Log di {{ name }}",
     "stage": "Fase {{ name }}",
@@ -2257,7 +2260,7 @@
       },
       "rules": {
         "title": "Quando viene eseguito il job",
-        "body": "Per impostazione predefinita un job viene eseguito in tutte le pipeline. Indica i branch, i tag o le richieste di merge a cui appartiene, e verrà eseguito solo in quelle. Elenca dei file per chiedere anche che uno di essi sia cambiato: src/** è tutto ciò che sta sotto src. Un job escluso si porta dietro i job che lo attendono."
+        "body": "Per impostazione predefinita un job viene eseguito in tutte le pipeline. Indica i branch, i tag o le richieste di merge a cui appartiene, e verrà eseguito solo in quelle. Elenca dei file per chiedere anche che uno di essi sia cambiato: src/** è tutto ciò che sta sotto src. Un job escluso si porta dietro i job che lo attendono. Spunta «Da avviare a mano» perché attenda che qualcuno lo avvii dalla pagina della pipeline: le fasi successive non lo aspettano, solo i job che ne dipendono."
       },
       "yaml": {
         "title": "Il YAML",
@@ -2478,6 +2481,7 @@
       "rulesTags": "Tag Git",
       "rulesMergeRequests": "Nelle pipeline delle richieste di merge",
       "rulesChanges": "File modificati",
+      "rulesManual": "Da avviare a mano",
       "remove": "Elimina il job",
       "valuePlaceholder": "valore",
       "namePlaceholder": "NOME"
@@ -2534,6 +2538,35 @@
     "rerunFailed": "Impossibile rieseguire la pipeline.",
     "rerunProtected": "Su un branch protetto, solo un Maintainer può rieseguire una pipeline.",
     "rerunAlreadyRunning": "Questa richiesta di merge ha già una pipeline in corso.",
-    "rerunOutdated": "Questa richiesta di merge è chiusa, o il suo branch di origine è avanzato dopo questa pipeline."
+    "rerunOutdated": "Questa richiesta di merge è chiusa, o il suo branch di origine è avanzato dopo questa pipeline.",
+    "startedByHand": "avviata a mano",
+    "play": {
+      "button": "Avvia questo job",
+      "buttonFor": "Avvia il job {{ name }}",
+      "starting": "Avvio…",
+      "started": "Job avviato.",
+      "startedBy": "Avviato da {{ name }}",
+      "waiting": "{{ count }} job in attesa di avvio",
+      "protected": "Questo branch è protetto: solo un Maintainer può avviarne i job.",
+      "alreadyStarted": "Questo job è già stato avviato.",
+      "failed": "Impossibile avviare questo job."
+    },
+    "run": {
+      "open": "Avvia una pipeline",
+      "title": "Avvia una pipeline",
+      "refKind": "Su un branch o un tag",
+      "branch": "Branch",
+      "tag": "Tag",
+      "noTag": "Questo repository non ha tag.",
+      "variables": "Variabili",
+      "variablesHint": "I job le ricevono oltre alle variabili del repository. Chi legge la pipeline le vede: non inserire segreti.",
+      "badName": "Nome non valido: {{ names }}. Un nome è fatto di lettere, cifre e _, e non inizia con una cifra.",
+      "submit": "Avvia",
+      "starting": "Avvio…",
+      "started": "Pipeline avviata.",
+      "refsFailed": "Impossibile caricare branch e tag.",
+      "protected": "Questo branch è protetto: solo un Maintainer può avviarvi una pipeline.",
+      "failed": "Impossibile avviare la pipeline."
+    }
   }
 }

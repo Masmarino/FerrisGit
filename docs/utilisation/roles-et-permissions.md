@@ -15,7 +15,8 @@ FerrisGit a trois rôles, du moins au plus puissant : **Lecteur**, **Contributeu
 | Créer, modifier et fermer une demande de fusion, la commenter, la relire, l'approuver, appliquer une suggestion | non | oui | oui |
 | Annuler une pipeline | non | oui | oui |
 | Relancer une pipeline ou un job échoué | non | oui | oui |
-| Relancer une pipeline d'une branche protégée | non | non | oui |
+| Lancer une pipeline à la main, ou un job à lancer à la main | non | oui | oui |
+| Relancer, lancer une pipeline ou un job à la main sur une branche protégée | non | non | oui |
 | Créer et modifier étiquettes et jalons | non | oui | oui |
 | Modifier une page du wiki | non | oui | oui |
 | **Fusionner** une demande de fusion | non | non | oui |

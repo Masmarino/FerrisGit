@@ -103,6 +103,8 @@ impl Harness {
                 merge_request: None,
                 git_ref: None,
                 rerun_of: None,
+                source: Default::default(),
+                variables: Default::default(),
             })
             .await
             .unwrap();
@@ -121,6 +123,8 @@ impl Harness {
                     needs: vec![],
                     tags: vec![],
                     cache: vec![],
+                    manual: false,
+                    started_by: None,
                 })
                 .await
                 .unwrap();

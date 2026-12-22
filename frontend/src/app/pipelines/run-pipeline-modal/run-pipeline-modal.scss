@@ -1,0 +1,46 @@
+@use '../../shared/layout/list-page';
+
+.run-pipeline {
+  @include list-page.create-form;
+  width: min(34rem, 100%);
+}
+
+.run-pipeline__variables {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.run-pipeline__legend {
+  padding: 0;
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.run-pipeline__hint {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+.run-pipeline__variable {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: start;
+}
+
+.run-pipeline__invalid {
+  margin: 0;
+  color: var(--color-error-text);
+  font-size: 0.8125rem;
+}
+
+.run-pipeline__add {
+  align-self: flex-start;
+}

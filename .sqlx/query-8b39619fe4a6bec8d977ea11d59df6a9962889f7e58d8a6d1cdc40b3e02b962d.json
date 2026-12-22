@@ -178,6 +178,28 @@
             "name": "finished_at"
           }
         }
+      },
+      {
+        "ordinal": 16,
+        "name": "manual",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "jobs",
+            "name": "manual"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "started_by",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "jobs",
+            "name": "started_by"
+          }
+        }
       }
     ],
     "parameters": {
@@ -201,6 +223,8 @@
       false,
       false,
       true,
+      true,
+      false,
       true
     ]
   },

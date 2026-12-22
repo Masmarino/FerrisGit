@@ -59,7 +59,10 @@ impl CancelPipelineUseCase {
 
         let jobs = self.jobs.list_for_pipeline(pipeline_id).await?;
         for job in jobs {
-            if !matches!(job.status, JobStatus::Pending | JobStatus::Running) {
+            if !matches!(
+                job.status,
+                JobStatus::Pending | JobStatus::Running | JobStatus::Manual
+            ) {
                 continue;
             }
             self.jobs.update_status(job.id, JobStatus::Canceled).await?;
@@ -72,7 +75,10 @@ impl CancelPipelineUseCase {
                 )
                 .await
                 .ok();
-            executor.cancel(&job).await?;
+            // A manual job that nobody started was never handed to the engine.
+            if job.status != JobStatus::Manual {
+                executor.cancel(&job).await?;
+            }
         }
         Ok(())
     }

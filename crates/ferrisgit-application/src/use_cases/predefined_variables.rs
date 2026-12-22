@@ -40,10 +40,6 @@ pub fn predefined_variables(context: &JobContext<'_>) -> BTreeMap<String, String
     let namespace = repository_path
         .rsplit_once('/')
         .map_or("", |(namespace, _)| namespace);
-    let source = match pipeline.merge_request {
-        Some(_) => "merge_request_event",
-        None => "push",
-    };
 
     let mut variables: BTreeMap<&str, String> = BTreeMap::from([
         ("CI", "true".to_string()),
@@ -54,7 +50,7 @@ pub fn predefined_variables(context: &JobContext<'_>) -> BTreeMap<String, String
         ("CI_PROJECT_NAMESPACE", namespace.to_string()),
         ("CI_PROJECT_PATH", repository_path.to_string()),
         ("CI_PIPELINE_ID", pipeline.id.to_string()),
-        ("CI_PIPELINE_SOURCE", source.to_string()),
+        ("CI_PIPELINE_SOURCE", pipeline.source.as_str().to_string()),
         ("CI_COMMIT_SHA", pipeline.commit_sha.clone()),
         (
             "CI_COMMIT_SHORT_SHA",
@@ -80,6 +76,9 @@ pub fn predefined_variables(context: &JobContext<'_>) -> BTreeMap<String, String
             variables.insert("CI_COMMIT_TAG", name.clone());
         }
         None => {}
+    }
+    if job.manual {
+        variables.insert("CI_JOB_MANUAL", "true".to_string());
     }
     if let Some(run) = &pipeline.merge_request {
         variables.insert("CI_MERGE_REQUEST_ID", run.merge_request_id.to_string());
@@ -108,7 +107,7 @@ mod tests {
     use super::*;
     use crate::use_cases::fixtures::{job, merge_request, pipeline, repository};
     use ferrisgit_domain::job::JobStatus;
-    use ferrisgit_domain::pipeline::{MergeRequestPipeline, PipelineStatus};
+    use ferrisgit_domain::pipeline::{MergeRequestPipeline, PipelineSource, PipelineStatus};
     use uuid::Uuid;
 
     const SHA: &str = "9fceb02d0ae598e95dc970b74767f19372d61af8";
@@ -174,7 +173,33 @@ mod tests {
             format!("{page}/jobs/{}", vars["CI_JOB_ID"])
         );
         assert!(!vars.contains_key("CI_COMMIT_TAG"));
+        assert!(!vars.contains_key("CI_JOB_MANUAL"));
         assert!(!vars.keys().any(|name| name.starts_with("CI_MERGE_REQUEST")));
+    }
+
+    #[test]
+    fn a_pipeline_started_by_hand_says_so_and_so_does_a_manual_job() {
+        let pipeline = Pipeline {
+            source: PipelineSource::Web,
+            ..pipeline_of(Some(PipelineRef::Branch("main".to_string())))
+        };
+        let repository = repository(Uuid::new_v4());
+        let job = Job {
+            manual: true,
+            ..job(pipeline.id, JobStatus::Pending)
+        };
+        let vars = predefined_variables(&JobContext {
+            job: &job,
+            pipeline: &pipeline,
+            repository: &repository,
+            repository_path: "acme/widget",
+            merge_request: None,
+            protected: false,
+            public_url: "https://git.example.com",
+        });
+
+        assert_eq!(vars["CI_PIPELINE_SOURCE"], "web");
+        assert_eq!(vars["CI_JOB_MANUAL"], "true");
     }
 
     #[test]
@@ -197,6 +222,7 @@ mod tests {
                 merge_request_id: mr.id,
                 source_sha: "abc123".to_string(),
             }),
+            source: PipelineSource::MergeRequest,
             ..pipeline_of(None)
         };
         let vars = variables(&pipeline, Some(&mr));

@@ -10,6 +10,8 @@ use crate::protected_branch::{check_ref_pattern, pattern_matches};
 /// When a job runs. `branches`, `tags` and `merge_requests` name the pipelines it belongs to, any one of them being
 /// enough; with none of them it belongs to all. `changes` also asks for a changed file to match. The lists are optional
 /// because a key left out is no condition, while an empty list would be one that nothing meets: that one is refused.
+///
+/// `manual: true` doesn't choose the pipelines: in those the job belongs to, it waits for someone to start it.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobRules {
@@ -21,6 +23,8 @@ pub struct JobRules {
     pub merge_requests: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub changes: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub manual: Option<bool>,
 }
 
 /// What a pipeline is being created for.
@@ -36,7 +40,8 @@ impl JobRules {
     pub fn check(&self) -> Result<(), String> {
         if self == &Self::default() {
             return Err(
-                "it sets none of `branches`, `tags`, `merge_requests` and `changes`".into(),
+                "it sets none of `branches`, `tags`, `merge_requests`, `changes` and `manual`"
+                    .into(),
             );
         }
         if self.merge_requests == Some(false) {
@@ -45,10 +50,20 @@ impl JobRules {
                     .into(),
             );
         }
+        if self.manual == Some(false) {
+            return Err(
+                "`manual` can only be true: a job runs on its own unless it says so".into(),
+            );
+        }
         for (key, patterns) in [("branches", &self.branches), ("tags", &self.tags)] {
             check_list(key, patterns, check_ref_pattern)?;
         }
         check_list("changes", &self.changes, check_path_pattern)
+    }
+
+    /// Whether the job waits for someone to start it.
+    pub fn is_manual(&self) -> bool {
+        self.manual == Some(true)
     }
 
     /// `changed_paths` is `None` when what changed can't be told, as for a new branch or a tag: `changes` is then met,
@@ -218,6 +233,20 @@ mod tests {
     }
 
     #[test]
+    fn a_manual_job_belongs_to_the_pipelines_its_other_rules_name() {
+        let alone = rules("{manual: true}");
+        assert!(alone.is_manual());
+        assert!(alone.apply_to(RuleEvent::Branch("main"), None));
+        assert!(alone.apply_to(RuleEvent::MergeRequest, None));
+
+        let on_tags = rules("{tags: ['v*'], manual: true}");
+        assert!(on_tags.is_manual());
+        assert!(on_tags.apply_to(RuleEvent::Tag("v1.0"), None));
+        assert!(!on_tags.apply_to(RuleEvent::Branch("main"), None));
+        assert!(!rules("{tags: ['v*']}").is_manual());
+    }
+
+    #[test]
     fn reads_all_the_keys_of_rules() {
         let rules = rules(
             "{branches: [main, 'release/*'], tags: ['v*'], merge_requests: true, changes: ['src/**']}",
@@ -230,6 +259,7 @@ mod tests {
                 tags: Some(vec!["v*".into()]),
                 merge_requests: Some(true),
                 changes: Some(vec!["src/**".into()]),
+                manual: None,
             }
         );
     }
@@ -289,6 +319,7 @@ mod tests {
     fn rules_that_could_never_mean_what_they_say_are_refused() {
         assert!(reason_of("{}").contains("sets none of"));
         assert!(reason_of("{merge_requests: false}").contains("can only be true"));
+        assert!(reason_of("{manual: false}").contains("can only be true"));
         assert_eq!(reason_of("{branches: []}"), "`branches` is empty");
         assert_eq!(reason_of("{tags: []}"), "`tags` is empty");
         assert_eq!(reason_of("{changes: []}"), "`changes` is empty");

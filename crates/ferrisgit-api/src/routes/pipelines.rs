@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 
 use axum::extract::{Path, State};
@@ -7,12 +7,15 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use chrono::{DateTime, Utc};
 use ferrisgit_application::use_cases::cancel_pipeline::CancelPipelineUseCase;
+use ferrisgit_application::use_cases::play_job::PlayJobUseCase;
 use ferrisgit_application::use_cases::rerun_pipeline::RerunPipelineUseCase;
+use ferrisgit_application::use_cases::run_pipeline::RunPipelineUseCase;
 use ferrisgit_domain::error::DomainError;
+use ferrisgit_domain::job::Job;
 use ferrisgit_domain::pipeline::{Pipeline, PipelineRef};
 use ferrisgit_domain::repository::Repository;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::auth_middleware::AuthUser;
@@ -61,6 +64,8 @@ struct PipelineResponse {
     source_sha: Option<String>,
     /// The pipeline this one runs again.
     rerun_of: Option<Uuid>,
+    /// What started it: `push`, `merge_request_event`, or `web` when someone did by hand.
+    source: &'static str,
 }
 
 impl PipelineResponse {
@@ -126,6 +131,7 @@ impl PipelineResponse {
                     merge_request_id: p.merge_request.as_ref().map(|mr| mr.merge_request_id),
                     source_sha: p.merge_request.map(|mr| mr.source_sha),
                     rerun_of: p.rerun_of,
+                    source: p.source.as_str(),
                 }
             })
             .collect()
@@ -153,6 +159,34 @@ struct JobResponse {
     created_at: DateTime<Utc>,
     started_at: Option<DateTime<Utc>>,
     finished_at: Option<DateTime<Utc>>,
+    /// Declared with `rules: { manual: true }`. Its `status` is `manual` while it waits for someone to start it.
+    manual: bool,
+    /// Who started it, for a manual job.
+    started_by: Option<UserRef>,
+}
+
+impl JobResponse {
+    fn build(
+        job: Job,
+        logs_purged_at: Option<DateTime<Utc>>,
+        users: &HashMap<Uuid, UserRef>,
+    ) -> Self {
+        Self {
+            logs_purged_at,
+            started_by: job.started_by.and_then(|id| users.get(&id).cloned()),
+            id: job.id,
+            stage: job.stage,
+            name: job.name,
+            status: job.status.as_str().to_string(),
+            needs: job.needs,
+            tags: job.tags,
+            logs: job.logs,
+            created_at: job.created_at,
+            started_at: job.started_at,
+            finished_at: job.finished_at,
+            manual: job.manual,
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -161,6 +195,8 @@ struct PipelineDetailResponse {
     #[serde(flatten)]
     pipeline: PipelineResponse,
     jobs: Vec<JobResponse>,
+    /// What it was started with by hand. Not secret: whoever reads the pipeline reads them.
+    variables: BTreeMap<String, String>,
 }
 
 async fn list_for_repository(
@@ -190,25 +226,89 @@ async fn detail(
         find_accessible_pipeline(&state, user_id, pipeline_id, CollaboratorRole::Reader).await?;
     let jobs = state.jobs.list_for_pipeline(pipeline.id).await?;
     let logs_purged_at = state.job_log_retention.logs_purged_at(pipeline.id).await?;
+    let users = load_user_refs(&state, jobs.iter().filter_map(|j| j.started_by)).await;
+    let variables = state.pipelines.variables(pipeline.id).await?;
     Ok(Json(PipelineDetailResponse {
         pipeline: PipelineResponse::build(&state, &repo.disk_path, pipeline).await,
         jobs: jobs
             .into_iter()
-            .map(|j| JobResponse {
-                logs_purged_at: logs_purged_at.get(&j.id).copied(),
-                id: j.id,
-                stage: j.stage,
-                name: j.name,
-                status: j.status.as_str().to_string(),
-                needs: j.needs,
-                tags: j.tags,
-                logs: j.logs,
-                created_at: j.created_at,
-                started_at: j.started_at,
-                finished_at: j.finished_at,
+            .map(|j| {
+                let purged = logs_purged_at.get(&j.id).copied();
+                JobResponse::build(j, purged, &users)
             })
             .collect(),
+        variables,
     }))
+}
+
+/// Exactly one of `branch` and `tag`.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct RunPipelineRequest {
+    branch: Option<String>,
+    tag: Option<String>,
+    #[serde(default)]
+    variables: BTreeMap<String, String>,
+}
+
+async fn run(
+    AuthUser(user_id): AuthUser,
+    State(state): State<AppState>,
+    Path(repository_id): Path<Uuid>,
+    Json(req): Json<RunPipelineRequest>,
+) -> Result<(StatusCode, Json<PipelineResponse>), ApiError> {
+    let repo = require_role_by_id(
+        &state,
+        user_id,
+        repository_id,
+        CollaboratorRole::Contributor,
+    )
+    .await?;
+    let git_ref = match (req.branch, req.tag) {
+        (Some(branch), None) => PipelineRef::Branch(branch),
+        (None, Some(tag)) => PipelineRef::Tag(tag),
+        _ => {
+            return Err(DomainError::Validation(
+                "give either a branch or a tag to run the pipeline on".to_string(),
+            )
+            .into());
+        }
+    };
+    let use_case = RunPipelineUseCase::new(
+        state.branch_reader.clone(),
+        state.tags.clone(),
+        state.repository_settings.clone(),
+        state.protected_branches.clone(),
+        state.create_pipeline(),
+    );
+    let pipeline = use_case
+        .execute(&repo, git_ref, req.variables, user_id)
+        .await?;
+    let response = PipelineResponse::build(&state, &repo.disk_path, pipeline).await;
+    Ok((StatusCode::CREATED, Json(response)))
+}
+
+async fn play_job(
+    AuthUser(user_id): AuthUser,
+    State(state): State<AppState>,
+    Path((pipeline_id, job_id)): Path<(Uuid, Uuid)>,
+) -> Result<Json<JobResponse>, ApiError> {
+    let (pipeline, repo) =
+        find_accessible_pipeline(&state, user_id, pipeline_id, CollaboratorRole::Contributor)
+            .await?;
+    let use_case = PlayJobUseCase::new(
+        state.pipelines.clone(),
+        state.jobs.clone(),
+        state.pipeline_events.clone(),
+        state.protected_branches.clone(),
+        state.create_pipeline(),
+    );
+    let job = use_case.execute(&pipeline, &repo, job_id, user_id).await?;
+    let users = load_user_refs(&state, job.started_by).await;
+    let mut job = JobResponse::build(job, None, &users);
+    // The list of the pipeline page carries the logs; this answer only says what changed.
+    job.logs = String::new();
+    Ok(Json(job))
 }
 
 async fn cancel(
@@ -269,10 +369,11 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route(
             "/repositories/{repository_id}/pipelines",
-            get(list_for_repository),
+            get(list_for_repository).post(run),
         )
         .route("/pipelines/{id}", get(detail))
         .route("/pipelines/{id}/cancel", post(cancel))
         .route("/pipelines/{id}/rerun", post(rerun))
         .route("/pipelines/{id}/jobs/{job_id}/rerun", post(rerun_job))
+        .route("/pipelines/{id}/jobs/{job_id}/play", post(play_job))
 }

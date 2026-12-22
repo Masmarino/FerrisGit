@@ -5,6 +5,9 @@
         <gbt-job-status [status]="glyph()" [label]="statusLabel()" />
         {{ job().name }}
       </h2>
+      @if (canPlay() && job().status === 'manual') {
+        <gbt-button size="small" iconName="circle-play" (clicked)="playRequested.emit()" [disabled]="playing()" [loading]="playing()" [loadingLabel]="'pipelines.play.starting' | transloco" [text]="'pipelines.play.button' | transloco" />
+      }
       @if (canRerun() && job().status === 'failed') {
         <gbt-button variant="secondary" size="small" (clicked)="rerunRequested.emit()" [disabled]="rerunning()" [text]="'pipelines.rerunJob' | transloco" />
       }
@@ -12,6 +15,9 @@
     <p class="pipeline-job__meta">
       <span>{{ statusLabel() }}</span>
       <span class="pipeline-job__duration">{{ duration() }}</span>
+      @if (job().startedBy; as user) {
+        <span class="pipeline-job__started-by">{{ 'pipelines.play.startedBy' | transloco: { name: user.username } }}</span>
+      }
     </p>
     @if (job().needs.length > 0) {
       <p class="pipeline-job__needs">{{ 'pipelines.dependsOn' | transloco: { jobs: job().needs.join(', ') } }}</p>

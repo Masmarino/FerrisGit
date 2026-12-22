@@ -217,6 +217,8 @@ mod tests {
             cache: vec![],
             started_at: None,
             finished_at: None,
+            manual: false,
+            started_by: None,
         }
     }
 
@@ -234,6 +236,7 @@ mod tests {
             merge_request: None,
             git_ref: None,
             rerun_of: None,
+            source: Default::default(),
         }
     }
 

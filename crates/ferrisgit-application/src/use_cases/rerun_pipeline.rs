@@ -78,8 +78,9 @@ impl RerunPipelineUseCase {
             self.check_merge_request(run, repo).await?;
         }
 
+        // A manual job waits again to be started, unless it is the failed one someone runs again now.
         let planned = match failed_job {
-            None => jobs.into_iter().map(run).collect(),
+            None => jobs.into_iter().map(|job| run(job, None)).collect(),
             Some(id) => {
                 let job = jobs
                     .iter()
@@ -93,8 +94,11 @@ impl RerunPipelineUseCase {
                 let again = jobs_to_run_again(&jobs, id);
                 jobs.into_iter()
                     .map(|job| {
-                        if again.contains(&job.id) {
-                            run(job)
+                        if job.id == id {
+                            run(job, Some(triggered_by))
+                        } else if again.contains(&job.id) || !job.status.is_terminal() {
+                            // What never got to run, a manual job left waiting among them, is planned anew.
+                            run(job, None)
                         } else {
                             PlannedJob::Keep(job.id)
                         }
@@ -149,8 +153,9 @@ impl RerunPipelineUseCase {
     }
 }
 
-fn run(job: Job) -> PlannedJob {
-    PlannedJob::Run(NewJob {
+/// `started_by` starts a manual job right away, for that person.
+fn run(job: Job, started_by: Option<Uuid>) -> PlannedJob {
+    PlannedJob::Run(Box::new(NewJob {
         pipeline_id: Uuid::nil(),
         stage: job.stage,
         name: job.name,
@@ -160,5 +165,7 @@ fn run(job: Job) -> PlannedJob {
         needs: job.needs,
         tags: job.tags,
         cache: job.cache,
-    })
+        manual: job.manual,
+        started_by: started_by.filter(|_| job.manual),
+    }))
 }

@@ -15,6 +15,9 @@ pub enum JobStatus {
     Canceled,
     /// Never started because a job it depends on, through `needs` or a stage barrier, didn't succeed.
     Skipped,
+    /// A job with `rules: { manual: true }`, waiting for someone to start it. It doesn't hold the pipeline back: see
+    /// `pipeline_outcome`.
+    Manual,
 }
 
 impl JobStatus {
@@ -33,6 +36,7 @@ impl JobStatus {
             JobStatus::Failed => "failed",
             JobStatus::Canceled => "canceled",
             JobStatus::Skipped => "skipped",
+            JobStatus::Manual => "manual",
         }
     }
 
@@ -44,6 +48,7 @@ impl JobStatus {
             "failed" => Ok(JobStatus::Failed),
             "canceled" => Ok(JobStatus::Canceled),
             "skipped" => Ok(JobStatus::Skipped),
+            "manual" => Ok(JobStatus::Manual),
             other => Err(DomainError::Validation(format!(
                 "unknown job status: {other}"
             ))),
@@ -69,6 +74,10 @@ pub struct Job {
     pub created_at: DateTime<Utc>,
     pub started_at: Option<DateTime<Utc>>,
     pub finished_at: Option<DateTime<Utc>>,
+    /// Declared with `rules: { manual: true }`: it waits in `Manual` until someone starts it, and stays manual once it has.
+    pub manual: bool,
+    /// Who started a manual job. `None` for every other job, and once that account is deleted.
+    pub started_by: Option<Uuid>,
 }
 
 pub struct NewJob {
@@ -81,13 +90,17 @@ pub struct NewJob {
     pub needs: Vec<String>,
     pub tags: Vec<String>,
     pub cache: Vec<String>,
+    pub manual: bool,
+    /// A manual job created with someone already starting it, as when a failed one is run again: it is `Pending` rather
+    /// than `Manual`.
+    pub started_by: Option<Uuid>,
 }
 
 /// The one place that decides which jobs may start, for every engine: `claim_next` (runners poll) and `list_runnable`
 /// (the server pushes, as with Kubernetes) both use it. `jobs` come in creation order, which is stage order.
 ///
 /// A pending job is released once all its `needs` succeeded or, without `needs`, once every job of the earlier stages
-/// succeeded. A job in the first stage with no `needs` starts right away.
+/// succeeded, manual jobs aside. A job in the first stage with no `needs` starts right away.
 pub fn runnable_jobs(jobs: &[Job]) -> Vec<&Job> {
     jobs.iter()
         .filter(|job| job.status == JobStatus::Pending)
@@ -98,8 +111,8 @@ pub fn runnable_jobs(jobs: &[Job]) -> Vec<&Job> {
         .collect()
 }
 
-/// Pending jobs that can never start because something they wait on failed, was canceled or skipped, transitively.
-/// The caller marks them `Skipped` so the pipeline can finish.
+/// Pending and manual jobs that can never start because something they wait on failed, was canceled or skipped,
+/// transitively. The caller marks them `Skipped` so the pipeline can finish.
 pub fn unreachable_jobs(jobs: &[Job]) -> Vec<&Job> {
     let mut dead: std::collections::HashSet<Uuid> = jobs
         .iter()
@@ -114,7 +127,10 @@ pub fn unreachable_jobs(jobs: &[Job]) -> Vec<&Job> {
     let mut unreachable = Vec::new();
     loop {
         let mut progressed = false;
-        for job in jobs.iter().filter(|j| j.status == JobStatus::Pending) {
+        for job in jobs
+            .iter()
+            .filter(|j| matches!(j.status, JobStatus::Pending | JobStatus::Manual))
+        {
             if dead.contains(&job.id) {
                 continue;
             }
@@ -154,7 +170,65 @@ pub fn jobs_to_run_again(jobs: &[Job], failed: Uuid) -> std::collections::HashSe
         .collect()
 }
 
-/// The jobs `job` waits on. `None` when a `needs` names a job that doesn't exist, so it can never run.
+/// Pending jobs that can only start once a manual job has been started and has succeeded, because they `needs` it,
+/// directly or through other jobs.
+pub fn waiting_on_manual(jobs: &[Job]) -> std::collections::HashSet<Uuid> {
+    let mut blocked: std::collections::HashSet<Uuid> = jobs
+        .iter()
+        .filter(|job| job.status == JobStatus::Manual)
+        .map(|job| job.id)
+        .collect();
+    let mut waiting = std::collections::HashSet::new();
+    loop {
+        let mut progressed = false;
+        for job in jobs.iter().filter(|j| j.status == JobStatus::Pending) {
+            if blocked.contains(&job.id) {
+                continue;
+            }
+            if dependencies(job, jobs)
+                .is_some_and(|deps| deps.iter().any(|dep| blocked.contains(&dep.id)))
+            {
+                blocked.insert(job.id);
+                waiting.insert(job.id);
+                progressed = true;
+            }
+        }
+        if !progressed {
+            return waiting;
+        }
+    }
+}
+
+/// The status of a pipeline whose jobs are `jobs`, once nothing is left to run without someone starting a manual job:
+/// every job has finished, waits to be started by hand, or waits on such a job. `None` while something still runs or
+/// can start. Failed if any job failed, else canceled if any was canceled, else failed if any was skipped, else success.
+///
+/// A pipeline whose deployment waits to be started is done with what it checks: a merge that requires it to succeed must
+/// not wait for that deployment. Starting a manual job reopens it.
+pub fn pipeline_outcome(jobs: &[Job]) -> Option<crate::pipeline::PipelineStatus> {
+    use crate::pipeline::PipelineStatus;
+    let waiting = waiting_on_manual(jobs);
+    let settled = jobs.iter().all(|job| {
+        job.status.is_terminal() || job.status == JobStatus::Manual || waiting.contains(&job.id)
+    });
+    if !settled {
+        return None;
+    }
+    let any = |status: JobStatus| jobs.iter().any(|job| job.status == status);
+    Some(if any(JobStatus::Failed) {
+        PipelineStatus::Failed
+    } else if any(JobStatus::Canceled) {
+        PipelineStatus::Canceled
+    } else if any(JobStatus::Skipped) {
+        PipelineStatus::Failed
+    } else {
+        PipelineStatus::Success
+    })
+}
+
+/// The jobs `job` waits on. `None` when a `needs` names a job that doesn't exist, so it can never run. A stage waits on
+/// the jobs of the earlier ones, except the manual jobs and those that `needs` one, directly or not: only they wait for
+/// someone to start it.
 fn dependencies<'a>(job: &Job, jobs: &'a [Job]) -> Option<Vec<&'a Job>> {
     if !job.needs.is_empty() {
         return job
@@ -164,7 +238,33 @@ fn dependencies<'a>(job: &Job, jobs: &'a [Job]) -> Option<Vec<&'a Job>> {
             .collect();
     }
     let first_of_stage = jobs.iter().position(|j| j.stage == job.stage)?;
-    Some(jobs[..first_of_stage].iter().collect())
+    let earlier = &jobs[..first_of_stage];
+    if !earlier.iter().any(|j| j.manual) {
+        return Some(earlier.iter().collect());
+    }
+    let behind = behind_manual_jobs(jobs);
+    Some(earlier.iter().filter(|j| !behind.contains(&j.id)).collect())
+}
+
+/// The manual jobs, and the jobs that `needs` one of them, directly or through other jobs.
+fn behind_manual_jobs(jobs: &[Job]) -> std::collections::HashSet<Uuid> {
+    let mut behind: std::collections::HashSet<Uuid> =
+        jobs.iter().filter(|j| j.manual).map(|j| j.id).collect();
+    loop {
+        let before = behind.len();
+        for job in jobs {
+            let needs_one = job.needs.iter().any(|need| {
+                jobs.iter()
+                    .any(|j| &j.name == need && behind.contains(&j.id))
+            });
+            if needs_one {
+                behind.insert(job.id);
+            }
+        }
+        if behind.len() == before {
+            return behind;
+        }
+    }
 }
 
 #[async_trait]
@@ -186,6 +286,9 @@ pub trait JobStorePort: Send + Sync {
     /// Moves a job to `status` unless it is already terminal, in which case it returns `false` (also for a missing job).
     /// That keeps a cancellation final: a late runner report can't bring the job back.
     async fn update_status(&self, id: Uuid, status: JobStatus) -> Result<bool, DomainError>;
+    /// Moves a `Manual` job to `Pending` for `user_id`, and only from `Manual`, so that two clicks start it once. `false`
+    /// when it isn't waiting to be started (any more).
+    async fn start_manual(&self, id: Uuid, user_id: Uuid) -> Result<bool, DomainError>;
     /// Puts the runner's `running` jobs back to `pending` when it is revoked. `jobs.runner_id` is `ON DELETE SET NULL` and
     /// `claim_next` only picks `pending`, so they'd be stranded otherwise. Returns how many were released.
     async fn release_jobs_claimed_by(&self, runner_id: Uuid) -> Result<u64, DomainError>;
@@ -258,6 +361,15 @@ mod tests {
             created_at: Utc::now(),
             started_at: None,
             finished_at: None,
+            manual: false,
+            started_by: None,
+        }
+    }
+
+    fn manual(stage: &str, name: &str, needs: &[&str], status: JobStatus) -> Job {
+        Job {
+            manual: true,
+            ..job(stage, name, needs, status)
         }
     }
 
@@ -265,7 +377,76 @@ mod tests {
         jobs.into_iter().map(|j| j.name.as_str()).collect()
     }
 
-    use JobStatus::{Failed, Pending, Running, Skipped, Success};
+    use crate::pipeline::PipelineStatus;
+    use JobStatus::{Failed, Manual, Pending, Running, Skipped, Success};
+
+    #[test]
+    fn manual_round_trips_and_is_not_terminal() {
+        assert_eq!(JobStatus::parse("manual").unwrap(), Manual);
+        assert_eq!(Manual.as_str(), "manual");
+        assert!(!Manual.is_terminal());
+    }
+
+    #[test]
+    fn a_manual_job_waits_and_holds_back_only_what_needs_it() {
+        let jobs = [
+            job("build", "compile", &[], Success),
+            manual("deploy", "release", &[], Manual),
+            job("deploy", "announce", &["release"], Pending),
+            job("report", "summary", &[], Pending),
+        ];
+        assert_eq!(
+            names(runnable_jobs(&jobs)),
+            ["summary"],
+            "the report stage doesn't wait for the release"
+        );
+        assert_eq!(waiting_on_manual(&jobs), [jobs[2].id].into());
+        assert!(unreachable_jobs(&jobs).is_empty());
+    }
+
+    #[test]
+    fn a_pipeline_is_done_once_only_manual_jobs_and_what_needs_them_are_left() {
+        let mut jobs = [
+            job("build", "compile", &[], Running),
+            manual("deploy", "release", &[], Manual),
+            job("deploy", "announce", &["release"], Pending),
+        ];
+        assert_eq!(pipeline_outcome(&jobs), None, "compile is still running");
+        jobs[0].status = Success;
+        assert_eq!(pipeline_outcome(&jobs), Some(PipelineStatus::Success));
+        jobs[0].status = Failed;
+        assert_eq!(pipeline_outcome(&jobs), Some(PipelineStatus::Failed));
+    }
+
+    #[test]
+    fn a_started_manual_job_holds_the_pipeline_until_it_finishes() {
+        let mut jobs = [
+            job("build", "compile", &[], Success),
+            manual("deploy", "release", &[], Pending),
+            job("deploy", "announce", &["release"], Pending),
+        ];
+        assert_eq!(names(runnable_jobs(&jobs)), ["release"]);
+        assert_eq!(pipeline_outcome(&jobs), None);
+        jobs[1].status = Failed;
+        assert_eq!(names(unreachable_jobs(&jobs)), ["announce"]);
+        jobs[2].status = Skipped;
+        assert_eq!(pipeline_outcome(&jobs), Some(PipelineStatus::Failed));
+    }
+
+    #[test]
+    fn a_manual_job_whose_dependency_failed_can_never_start() {
+        let jobs = [
+            job("build", "compile", &[], Failed),
+            manual("deploy", "release", &[], Manual),
+        ];
+        assert_eq!(names(unreachable_jobs(&jobs)), ["release"]);
+    }
+
+    #[test]
+    fn a_pipeline_of_manual_jobs_alone_is_done_from_the_start() {
+        let jobs = [manual("deploy", "release", &[], Manual)];
+        assert_eq!(pipeline_outcome(&jobs), Some(PipelineStatus::Success));
+    }
 
     #[test]
     fn the_first_stage_is_released_at_once_and_later_stages_wait() {

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use ferrisgit_domain::error::DomainError;
-use ferrisgit_domain::job::{JobStatus, JobStorePort, unreachable_jobs};
+use ferrisgit_domain::job::{JobStatus, JobStorePort, pipeline_outcome, unreachable_jobs};
 use ferrisgit_domain::notification::{NewNotification, NotificationKind, NotificationStorePort};
 use ferrisgit_domain::pipeline::{PipelineStatus, PipelineStorePort};
 use ferrisgit_domain::pipeline_events::{JobEvent, PipelineEvent, PipelineEventPublisherPort};
@@ -49,8 +49,8 @@ impl ReportJobResultUseCase {
         }
     }
 
-    /// `status` must be terminal. Once every job is terminal the pipeline follows: failed if any job failed, else
-    /// canceled if any was canceled, else failed if any was skipped, else success.
+    /// `status` must be terminal. Once nothing is left to run but manual jobs, the pipeline follows: see
+    /// `pipeline_outcome`.
     ///
     /// A report for a job that is already terminal is dropped, so a runner finishing late can't un-cancel a canceled
     /// pipeline. The store enforces that atomically.
@@ -86,53 +86,52 @@ impl ReportJobResultUseCase {
             None
         };
 
-        let siblings = self.jobs.list_for_pipeline(job.pipeline_id).await?;
-        if !siblings.iter().all(|j| j.status.is_terminal()) {
+        let triggered_by = self.finish_if_settled(job.pipeline_id).await?;
+        Ok(cascade_triggered_by.or(triggered_by))
+    }
+
+    /// Gives the pipeline its outcome once nothing is left to run without someone starting a manual job. Returns who to
+    /// notify when it has just failed.
+    pub(crate) async fn finish_if_settled(
+        &self,
+        pipeline_id: Uuid,
+    ) -> Result<Option<Uuid>, DomainError> {
+        let siblings = self.jobs.list_for_pipeline(pipeline_id).await?;
+        let Some(pipeline_status) = pipeline_outcome(&siblings) else {
+            return Ok(None);
+        };
+        let pipeline = self.pipelines.find_by_id(pipeline_id).await.ok().flatten();
+        if pipeline
+            .as_ref()
+            .is_some_and(|p| p.status == pipeline_status)
+        {
             return Ok(None);
         }
-
-        let pipeline_status = if siblings.iter().any(|j| j.status == JobStatus::Failed) {
-            PipelineStatus::Failed
-        } else if siblings.iter().any(|j| j.status == JobStatus::Canceled) {
-            PipelineStatus::Canceled
-        } else if siblings.iter().any(|j| j.status == JobStatus::Skipped) {
-            PipelineStatus::Failed
-        } else {
-            PipelineStatus::Success
-        };
-
         // Only the first failure notifies, re-aggregating an already failed pipeline stays quiet.
         let triggered_by = if pipeline_status == PipelineStatus::Failed {
-            self.pipelines
-                .find_by_id(job.pipeline_id)
-                .await
-                .ok()
-                .flatten()
-                .filter(|p| p.status != PipelineStatus::Failed)
-                .map(|p| p.triggered_by)
+            pipeline.map(|p| p.triggered_by)
         } else {
             None
         };
 
         self.pipelines
-            .update_status(job.pipeline_id, pipeline_status)
+            .update_status(pipeline_id, pipeline_status)
             .await?;
         self.events
             .publish_pipeline_event(
-                job.pipeline_id,
+                pipeline_id,
                 PipelineEvent::StatusChanged {
                     status: pipeline_status,
                 },
             )
             .await
             .ok();
-
-        Ok(cascade_triggered_by.or(triggered_by))
+        Ok(triggered_by)
     }
 
     /// Looks at the whole pipeline, not just the reported job, so it can be repeated and also catches jobs stranded
     /// earlier.
-    async fn skip_unreachable_jobs(&self, pipeline_id: Uuid) -> Result<(), DomainError> {
+    pub(crate) async fn skip_unreachable_jobs(&self, pipeline_id: Uuid) -> Result<(), DomainError> {
         let siblings = self.jobs.list_for_pipeline(pipeline_id).await?;
         let to_skip: Vec<Uuid> = unreachable_jobs(&siblings)
             .into_iter()

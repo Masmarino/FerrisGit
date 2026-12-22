@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO jobs (pipeline_id, stage, name, image, script, variables, needs, tags, cache) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *",
+  "query": "INSERT INTO jobs (pipeline_id, stage, name, image, script, variables, needs, tags, cache, status, manual, started_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *",
   "describe": {
     "columns": [
       {
@@ -178,6 +178,28 @@
             "name": "finished_at"
           }
         }
+      },
+      {
+        "ordinal": 16,
+        "name": "manual",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "jobs",
+            "name": "manual"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "started_by",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "jobs",
+            "name": "started_by"
+          }
+        }
       }
     ],
     "parameters": {
@@ -190,7 +212,10 @@
         "Jsonb",
         "TextArray",
         "TextArray",
-        "TextArray"
+        "TextArray",
+        "Text",
+        "Bool",
+        "Uuid"
       ]
     },
     "nullable": [
@@ -209,8 +234,10 @@
       false,
       false,
       true,
+      true,
+      false,
       true
     ]
   },
-  "hash": "d5e783f99475c703d5de19de96bfcf06257d445cc9f242762b0e96be90755016"
+  "hash": "1bc04a19d223e0baaa2c862a8021ba3e22c9bf145094403a2c21a14150341320"
 }

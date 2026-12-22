@@ -80,8 +80,9 @@ Les identifiants sont des UUID, les dates sont au format ISO 8601. `UserRef` vau
 | `pipeline` d'une demande | `id`, `status`, `commitSha`, `sourceSha`, `createdAt`, `finishedAt`. |
 | `mr review` | `userId`, `username`, `decision`, `stale`, `createdAt`. |
 | `mr diff` | Tableau de `path`, `change`, `hunks`. Chaque hunk a des `rows` : `oldLine`, `oldContent`, `newLine`, `newContent`, `kind`. |
-| `pipeline list`, `rerun`, `cancel` | `id`, `commitSha`, `status`, `createdAt`, `finishedAt`, `triggeredBy`, `commitMessage`, `error`, `mergeRequestId`, `sourceSha`, `rerunOf`. |
-| `pipeline view` | Les mêmes, avec `jobs` : `id`, `stage`, `name`, `status`, `needs`, `logs`, `logsPurgedAt`, `createdAt`, `startedAt`, `finishedAt`. |
+| `pipeline list`, `run`, `rerun`, `cancel` | `id`, `commitSha`, `status`, `createdAt`, `finishedAt`, `triggeredBy`, `commitMessage`, `error`, `mergeRequestId`, `sourceSha`, `rerunOf`, `source`. |
+| `pipeline view` | Les mêmes, avec `variables` et `jobs` : `id`, `stage`, `name`, `status`, `needs`, `logs`, `logsPurgedAt`, `createdAt`, `startedAt`, `finishedAt`, `manual`, `startedBy`. |
+| `pipeline play` | Le job lancé : les champs d'un job de `pipeline view`. |
 | `pipeline logs` | Tableau de `name`, `status`, `logs`. Avec `--follow`, il sort une fois, à la fin du pipeline. |
 | `release list` | `id`, `tagName`, `title`, `draft`, `prerelease`, `author`, `notesExcerpt`, `assetCount`, `createdAt`, `publishedAt`. |
 | `release view`, `create` | `id`, `tagName`, `title`, `notes`, `draft`, `prerelease`, `author`, `targetCommitSha`, `assets`, `createdAt`, `publishedAt`. |

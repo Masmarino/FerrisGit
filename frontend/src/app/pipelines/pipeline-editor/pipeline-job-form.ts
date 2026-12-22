@@ -180,6 +180,10 @@ export class PipelineJobForm {
     this.setRule('mergeRequests', checked ? true : undefined);
   }
 
+  protected setRuleManual(checked: boolean): void {
+    this.setRule('manual', checked ? true : undefined);
+  }
+
   /** A rule emptied is a key left out, and rules with no key left are no rules: the file refuses empty ones. */
   private setRule<K extends keyof JobRulesDto>(key: K, value: JobRulesDto[K]): void {
     const rules = { ...this.job().rules };

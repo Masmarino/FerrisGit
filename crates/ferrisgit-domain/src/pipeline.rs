@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use serde::Serialize;
@@ -62,9 +64,43 @@ pub struct Pipeline {
     /// The pipeline this one runs again. `None` too once that one was deleted, with the account that had started it.
     #[serde(skip)]
     pub rerun_of: Option<Uuid>,
+    #[serde(skip)]
+    pub source: PipelineSource,
 }
 
 /// The branch or tag a pipeline was created for.
+/// What started a pipeline. The names are GitLab's `CI_PIPELINE_SOURCE`, which the jobs receive.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PipelineSource {
+    /// A push, a merge or a release tag.
+    #[default]
+    Push,
+    MergeRequest,
+    /// Someone, from the interface, the API or `fgit`.
+    Web,
+}
+
+impl PipelineSource {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Push => "push",
+            Self::MergeRequest => "merge_request_event",
+            Self::Web => "web",
+        }
+    }
+
+    pub fn parse(value: &str) -> Result<Self, DomainError> {
+        match value {
+            "push" => Ok(Self::Push),
+            "merge_request_event" => Ok(Self::MergeRequest),
+            "web" => Ok(Self::Web),
+            other => Err(DomainError::Validation(format!(
+                "unknown pipeline source: {other}"
+            ))),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PipelineRef {
     Branch(String),
@@ -114,6 +150,9 @@ pub struct NewPipeline {
     pub merge_request: Option<MergeRequestPipeline>,
     pub git_ref: Option<PipelineRef>,
     pub rerun_of: Option<Uuid>,
+    pub source: PipelineSource,
+    /// Set by whoever started the pipeline by hand, for its jobs. Not secret: anyone who can read the pipeline sees them.
+    pub variables: BTreeMap<String, String>,
 }
 
 impl PipelineStatus {
@@ -138,6 +177,10 @@ pub trait PipelineStorePort: Send + Sync {
     /// `Pending` to `Running`, and only from `Pending`: a finished or canceled pipeline stays as it is. `true` if it changed,
     /// so the event is published once.
     async fn mark_running(&self, id: Uuid) -> Result<bool, DomainError>;
+    /// A finished pipeline back to `Running`, when someone starts one of its manual jobs. `false` if it wasn't finished.
+    async fn reopen(&self, id: Uuid) -> Result<bool, DomainError>;
+    /// The variables the pipeline was started with, by key.
+    async fn variables(&self, id: Uuid) -> Result<BTreeMap<String, String>, DomainError>;
     async fn count_created_since(&self, since: DateTime<Utc>) -> Result<i64, DomainError>;
     /// The pipelines of a merge request, newest first.
     async fn list_for_merge_request(
@@ -162,6 +205,18 @@ mod tests {
             PipelineStatus::Running
         );
         assert_eq!(PipelineStatus::Success.as_str(), "success");
+    }
+
+    #[test]
+    fn source_round_trips_through_its_string_form() {
+        for source in [
+            PipelineSource::Push,
+            PipelineSource::MergeRequest,
+            PipelineSource::Web,
+        ] {
+            assert_eq!(PipelineSource::parse(source.as_str()).unwrap(), source);
+        }
+        assert!(PipelineSource::parse("schedule").is_err());
     }
 
     #[test]

@@ -38,9 +38,10 @@ FerrisGit donne à chaque job, avec l'un ou l'autre moteur, des variables qui d�
 | `CI_COMMIT_TAG` | Le tag | pipeline de tag |
 | `CI_COMMIT_REF_PROTECTED` | `true` si le job reçoit les [variables protégées](#variables-protégées), sinon `false` | toujours |
 | `CI_PIPELINE_ID`, `CI_PIPELINE_URL` | L'identifiant de la pipeline et l'adresse de sa page | toujours |
-| `CI_PIPELINE_SOURCE` | `merge_request_event` pour une demande de fusion, sinon `push` | toujours |
+| `CI_PIPELINE_SOURCE` | `merge_request_event` pour une demande de fusion, `web` pour une pipeline lancée à la main, sinon `push` | toujours |
 | `CI_JOB_ID`, `CI_JOB_URL` | L'identifiant du job et l'adresse de sa page | toujours |
 | `CI_JOB_NAME`, `CI_JOB_STAGE`, `CI_JOB_IMAGE` | Son nom, son étape et son image, tels que dans le fichier | toujours |
+| `CI_JOB_MANUAL` | `true` | [job à lancer à la main](/docs/ci-cd/premiers-pas#jobs-à-lancer-à-la-main) |
 | `CI_PROJECT_ID`, `CI_PROJECT_NAME` | L'identifiant et le nom du dépôt | toujours |
 | `CI_PROJECT_NAMESPACE` | Ce qui précède le nom : l'utilisateur, ou le chemin du groupe | toujours |
 | `CI_PROJECT_PATH`, `CI_PROJECT_URL` | Le chemin complet, et l'adresse du dépôt | toujours |
@@ -95,12 +96,22 @@ Chaque branche poussée exécute son propre fichier de pipeline. Sans limite, qu
 
 - Une nouvelle variable est protégée par défaut. Dans la liste, un badge dit **Branches protégées** ou **Toutes les branches**, et le bouton à côté passe de l'un à l'autre sans ressaisir la valeur.
 - Remplacer la valeur d'une variable par l'API ou `fgit` garde sa protection, sauf si vous en demandez une autre.
-- Une pipeline [relancée](/docs/ci-cd/premiers-pas#annuler-relancer) suit les mêmes règles. Pour un tag, c'est la personne qui relance qui compte : relancé par un Contributeur, il ne reçoit pas les variables protégées.
+- Une pipeline [relancée](/docs/ci-cd/premiers-pas#annuler-relancer) ou [lancée à la main](/docs/ci-cd/premiers-pas#lancer-une-pipeline-à-la-main) suit les mêmes règles. Pour un tag, c'est la personne qui relance ou qui lance qui compte : un Contributeur ne reçoit pas les variables protégées.
+- Pour un [job à lancer à la main](/docs/ci-cd/premiers-pas#jobs-à-lancer-à-la-main) d'une pipeline de tag, c'est la personne qui lance le job qui compte, pas celle qui a créé le tag.
 - La règle est lue quand le job démarre : protéger une branche suffit, il n'y a rien à refaire sur les variables.
 - Un job qui ne reçoit pas une variable la voit absente, donc vide dans un script. `CI_COMMIT_REF_PROTECTED` dit au job dans quel cas il est.
 - Si le dépôt ne protège aucune branche, aucun job de branche ne reçoit les variables protégées, et l'interface l'indique.
 
 Pour des tests qui ont besoin d'une variable sur toutes les branches, créez-en une non protégée, avec une valeur sans pouvoir : un compte de test, pas celui de production.
+
+### Variables saisies au lancement
+
+Une pipeline [lancée à la main](/docs/ci-cd/premiers-pas#lancer-une-pipeline-à-la-main) peut recevoir des variables, par exemple `DEPLOY_ENV=staging`. Ses jobs les reçoivent après les variables du fichier et celles du dépôt, qu'elles remplacent ; les [variables prédéfinies](#variables-prédéfinies) passent toujours en dernier.
+
+- Elles s'affichent sur la page de la pipeline, pour quiconque peut la lire, et ne sont pas masquées dans les journaux : ce ne sont pas des secrets.
+- Leur nom suit les mêmes règles que celui d'une variable du dépôt. Il ne peut pas être celui d'une variable protégée ou masquée du dépôt, ni commencer par `CI_` ou `FERRISGIT_`.
+- 50 variables au plus, de 10 000 octets chacune au plus.
+- Une pipeline relancée reprend les variables de celle qu'elle relance.
 
 ### Chiffrement
 

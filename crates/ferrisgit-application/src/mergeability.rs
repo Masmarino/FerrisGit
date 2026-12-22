@@ -155,7 +155,8 @@ fn pipeline_check_status(status: PipelineStatus) -> CheckStatus {
 
 fn job_check_status(status: JobStatus) -> CheckStatus {
     match status {
-        JobStatus::Pending => CheckStatus::Pending,
+        // A job that waits to be started hasn't checked anything yet.
+        JobStatus::Pending | JobStatus::Manual => CheckStatus::Pending,
         JobStatus::Running => CheckStatus::Running,
         JobStatus::Success => CheckStatus::Success,
         JobStatus::Failed => CheckStatus::Failed,

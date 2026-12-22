@@ -105,13 +105,40 @@ Cliquez sur un job dans le menu de gauche. La page affiche son nom, son statut, 
 
 Un job qui ne démarre pas reste **En attente** : voir [Dépannage](/docs/ci-cd/depannage).
 
+## Lancer une pipeline à la main
+
+Le bouton **Lancer une pipeline**, en haut de la liste des pipelines, en démarre une sans rien pousser. Choisissez une branche (sa dernière version) ou un tag, et ajoutez si besoin des variables pour ses jobs. La pipeline garde les jobs que les [`rules`](/docs/ci-cd/reference-yaml#rules) prévoient pour cette branche ou ce tag ; une règle `changes` est toujours remplie, puisque rien n'a été poussé. Elle porte la mention « lancée à la main », et ses jobs reçoivent `CI_PIPELINE_SOURCE=web`.
+
+Les variables saisies s'affichent sur la page de la pipeline : n'y mettez pas de secret. Elles ne peuvent pas prendre le nom d'une variable protégée ou masquée du dépôt, ni commencer par `CI_` ou `FERRISGIT_`. Voir [Variables saisies au lancement](/docs/ci-cd/variables-et-secrets#variables-saisies-au-lancement).
+
+## Jobs à lancer à la main
+
+Un job déclaré avec `rules: { manual: true }` ne démarre pas tout seul : il reste **À lancer**. Les étapes suivantes ne l'attendent pas ; seuls les jobs qui le citent dans `needs` attendent qu'il ait réussi. Une fois le reste terminé, la pipeline affiche son résultat, sans attendre ce job.
+
+Sur la page de la pipeline, un encadré liste les jobs qui attendent, chacun avec son bouton **Lancer ce job** ; le même bouton est sur la page du job. La pipeline repart alors jusqu'à la fin de ce job et de ceux qui l'attendaient, et la page du job indique qui l'a lancé.
+
+```yaml
+jobs:
+  release:
+    stage: deploy
+    image: alpine:3
+    script: ["./deploy.sh"]
+    rules:
+      tags: ["v*"]
+      manual: true
+```
+
+Ici, `release` n'existe que dans les pipelines de tags `v*`, et y attend qu'on le lance.
+
 ## Annuler, relancer
 
-- **Annuler** : sur une pipeline en attente, le bouton **Annuler la pipeline** apparaît en haut de la page. Il est réservé aux rôles Contributeur et supérieurs (et au propriétaire). Les jobs en attente ou en cours passent à **Annulé**. Une pipeline déjà terminée n'est pas modifiée.
+- **Annuler** : sur une pipeline en attente, le bouton **Annuler la pipeline** apparaît en haut de la page. Il est réservé aux rôles Contributeur et supérieurs (et au propriétaire). Les jobs en attente, en cours ou à lancer passent à **Annulé**. Une pipeline déjà terminée n'est pas modifiée : ses jobs à lancer le restent.
 - **Relancer la pipeline** : le bouton apparaît en haut d'une pipeline terminée. Il crée une nouvelle pipeline sur le même commit, avec les mêmes jobs ; la première garde son résultat et ses journaux.
 - **Relancer ce job** : sur la page d'un job **Échoué**. La nouvelle pipeline ne relance que ce job et ceux qui l'attendaient. Les autres gardent leur résultat et leur journal.
 
-Relancer demande le rôle Contributeur. Sur une [branche protégée](/docs/utilisation/cloner-et-pousser#branches-protégées), il faut être Mainteneur : les jobs y reçoivent les variables protégées, et relancer une ancienne pipeline peut remettre en ligne une ancienne version. Une pipeline de demande de fusion se relance tant que la demande est ouverte et que sa branche source n'a pas avancé.
+Dans une pipeline relancée, les jobs à lancer à la main attendent de nouveau qu'on les lance, sauf le job échoué que l'on relance.
+
+Lancer une pipeline, lancer un job à la main et relancer demandent le rôle Contributeur. Sur une [branche protégée](/docs/utilisation/cloner-et-pousser#branches-protégées), il faut être Mainteneur : les jobs y reçoivent les variables protégées, et relancer une ancienne pipeline peut remettre en ligne une ancienne version. Une pipeline de demande de fusion se relance tant que la demande est ouverte et que sa branche source n'a pas avancé.
 
 > **Attention** : avec les runners Docker, annuler une pipeline marque les jobs comme annulés mais n'arrête pas un conteneur déjà lancé : il va au bout, et son résultat est ignoré. Avec Kubernetes, le Pod du job est supprimé.
 
