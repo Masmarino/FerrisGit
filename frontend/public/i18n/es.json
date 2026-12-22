@@ -1202,7 +1202,12 @@
       "logsHelp": "Cuánto tiempo se conserva el texto de los registros una vez terminado el job.",
       "retention": "Conservación de los registros (días)",
       "unlimitedFeminine": "Ilimitada",
-      "saved": "Ajustes de ejecución guardados"
+      "saved": "Ajustes de ejecución guardados",
+      "artifacts": "Artefactos de los jobs",
+      "artifactsHelp": "Los archivos que los jobs conservan con artifacts, descargables desde la página de la pipeline.",
+      "artifactSize": "Tamaño máximo de un archivo comprimido (MiB)",
+      "artifactSizeHint": "Un job cuyo archivo supere este tamaño falla, y no se conserva nada. Los artefactos se eliminan al caducar (a los 30 días por defecto).",
+      "artifactSizeError": "Introduzca un número entero de MiB, entre 1 y {{ max }}"
     },
     "security": {
       "jwtError": "Introduzca un número entero de horas, 1 o más",
@@ -2680,6 +2685,14 @@
     "scheduled": "Programado",
     "scheduledFrom": "iniciado por la programación «{{ description }}»",
     "scheduledGone": "iniciado por una programación eliminada",
-    "workflowOf": "workflow «{{ name }}»"
+    "workflowOf": "workflow «{{ name }}»",
+    "artifacts": {
+      "download": "Descargar los artefactos ({{ size }})",
+      "downloading": "Descargando…",
+      "expires": "Se conservan hasta el {{ date }}",
+      "none": "No hay artefactos: ningún archivo coincidía, el job no los conservó o han caducado.",
+      "expired": "Estos artefactos han caducado.",
+      "failed": "No se han podido descargar los artefactos."
+    }
   }
 }

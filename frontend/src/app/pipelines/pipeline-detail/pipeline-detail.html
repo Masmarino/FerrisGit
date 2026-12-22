@@ -89,7 +89,7 @@
             (jobOpened)="openJob($event)"
           />
         } @else if (currentJob(); as job) {
-          <fg-pipeline-job [job]="job" [groups]="groups()" [activeStageIndex]="activeStage()" [now]="now()" [canRerun]="canRerun()" [rerunning]="rerunning()" [canPlay]="canPlay()" [playing]="playing() === job.id" (stageSelected)="selectStage($event)" (rerunRequested)="rerun(job.id)" (playRequested)="play(job.id)" />
+          <fg-pipeline-job [job]="job" [groups]="groups()" [activeStageIndex]="activeStage()" [now]="now()" [canRerun]="canRerun()" [rerunning]="rerunning()" [canPlay]="canPlay()" [playing]="playing() === job.id" [downloading]="downloading() === job.id" (stageSelected)="selectStage($event)" (rerunRequested)="rerun(job.id)" (playRequested)="play(job.id)" (artifactsRequested)="downloadArtifacts(job)" />
         } @else {
           <section class="pipeline-detail__not-found">
             <gbt-empty-state illustration="pipeline" [heading]="'pipelines.jobNotFound' | transloco">

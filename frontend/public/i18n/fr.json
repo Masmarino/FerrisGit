@@ -1202,7 +1202,12 @@
       "logsHelp": "Combien de temps le texte des journaux est gardé une fois le job terminé.",
       "retention": "Durée de conservation des journaux (jours)",
       "unlimitedFeminine": "Illimitée",
-      "saved": "Réglages d'exécution enregistrés"
+      "saved": "Réglages d'exécution enregistrés",
+      "artifacts": "Artefacts des jobs",
+      "artifactsHelp": "Les fichiers que les jobs gardent avec artifacts, téléchargeables depuis la page de la pipeline.",
+      "artifactSize": "Taille maximale d'une archive (Mio)",
+      "artifactSizeHint": "Un job dont l'archive dépasse cette taille échoue, et rien n'est gardé. Les artefacts sont supprimés à leur expiration (30 jours par défaut).",
+      "artifactSizeError": "Entrez un nombre entier de Mio, entre 1 et {{ max }}"
     },
     "security": {
       "jwtError": "Entrez un nombre entier d'heures, 1 ou plus",
@@ -2680,6 +2685,14 @@
     "scheduled": "Programmée",
     "scheduledFrom": "lancée par la programmation « {{ description }} »",
     "scheduledGone": "lancée par une programmation supprimée",
-    "workflowOf": "workflow « {{ name }} »"
+    "workflowOf": "workflow « {{ name }} »",
+    "artifacts": {
+      "download": "Télécharger les artefacts ({{ size }})",
+      "downloading": "Téléchargement…",
+      "expires": "Gardés jusqu'au {{ date }}",
+      "none": "Aucun artefact : aucun fichier ne correspondait, le job ne les a pas gardés, ou ils ont expiré.",
+      "expired": "Ces artefacts ont expiré.",
+      "failed": "Impossible de télécharger les artefacts."
+    }
   }
 }

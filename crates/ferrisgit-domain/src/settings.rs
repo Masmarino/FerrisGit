@@ -41,6 +41,8 @@ pub struct SystemSettings {
     pub max_concurrent_jobs: Option<i32>,
     pub jwt_ttl_hours: i32,
     pub max_push_size_mb: i32,
+    /// The largest archive of artifacts a job may upload.
+    pub max_artifact_size_mb: i32,
 }
 
 /// `None` leaves a field alone. Clearing an optional field like `k8s_namespace` takes `Some(None)`, hence the nested
@@ -55,6 +57,7 @@ pub struct SystemSettingsUpdate {
     pub max_concurrent_jobs: Option<Option<i32>>,
     pub jwt_ttl_hours: Option<i32>,
     pub max_push_size_mb: Option<i32>,
+    pub max_artifact_size_mb: Option<i32>,
 }
 
 #[async_trait]

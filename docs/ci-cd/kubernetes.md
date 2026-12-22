@@ -94,11 +94,12 @@ Quand un job est disponible (voir [Ordre de lancement](/docs/ci-cd/reference-yam
 | Commande | `/bin/sh -c "<script>"` (lignes de `script` jointes par ` && `) |
 | Variables | les `variables` du job, puis les variables CI du dépôt et les variables prédéfinies, lues dans le Secret ; à nom égal, la dernière de cette liste l'emporte |
 | Volumes | `/workspace`, et un volume monté sur `/ferrisgit-cache/<clé>` par clé de `cache` |
+| Artefacts | pour un job qui déclare `artifacts`, un deuxième conteneur `artifacts` (image `alpine/git`), qui lit `/workspace` sans pouvoir y écrire et envoie l'archive à la fin du script : voir [Artefacts](/docs/ci-cd/artefacts#comment-les-fichiers-arrivent-au-serveur) |
 | Compte de service | aucun jeton monté : le job n'a pas accès à l'API Kubernetes |
 
 Le conteneur `clone` s'authentifie avec un **jeton de job** : il ne lit que le dépôt de ce job, et seulement tant que le job n'est pas terminé. Le jeton est dans le Secret du job, jamais dans la description du Pod, et le conteneur `job` ne le reçoit pas. Le Pod joint le serveur à l'adresse `JOB_SERVER_URL` (par défaut `PUBLIC_URL` ; le chart Helm y met l'adresse du Service dans le cluster) : voir [Configuration](/docs/administration/configuration).
 
-Le job passe à **En cours** dès que le Pod est créé. Il devient **Réussi** si le Pod finit en phase `Succeeded`, **Échoué** s'il finit en `Failed`. L'image doit contenir `/bin/sh`.
+Le job passe à **En cours** dès que le Pod est créé. Il devient **Réussi** si le Pod finit en phase `Succeeded`, **Échoué** s'il finit en `Failed`. L'image doit contenir `/bin/sh`. Avec des artefacts, le Pod finit en `Failed` aussi quand leur envoi échoue ; et un conteneur `job` qui ne peut même pas démarrer fait échouer le job sans attendre le conteneur `artifacts`.
 
 Si la création du Pod est refusée par le cluster (quota de Pods dépassé, namespace absent, droits insuffisants, image refusée par une règle d'admission), le job passe directement à **Échoué**, sans journal ; la cause est dans les journaux du serveur. Voir [Dépannage](/docs/ci-cd/depannage#pod-kubernetes-bloqué).
 
@@ -120,7 +121,7 @@ Les volumes que le job monte dans un `docker run` sont ceux du démon, pas les s
 
 ## Journaux
 
-FerrisGit lit les journaux du Pod une fois, quand il est terminé (`Succeeded` ou `Failed`) : ceux du clonage s'il a échoué, puis ceux du job, et les enregistre dans le job. Pendant l'exécution, la page du job affiche « (pas encore de logs) ». Le journal mélange sortie standard et sortie d'erreur. Les valeurs des variables CI masquées y sont remplacées par `***` avant l'enregistrement.
+FerrisGit lit les journaux du Pod une fois, quand il est terminé (`Succeeded` ou `Failed`) : ceux du clonage s'il a échoué, puis ceux du job, puis ceux du conteneur `artifacts` s'il y en a un, et les enregistre dans le job. Pendant l'exécution, la page du job affiche « (pas encore de logs) ». Le journal mélange sortie standard et sortie d'erreur. Les valeurs des variables CI masquées y sont remplacées par `***` avant l'enregistrement.
 
 ## Nettoyage
 

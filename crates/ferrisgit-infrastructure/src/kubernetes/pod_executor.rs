@@ -91,6 +91,11 @@ impl JobExecutionPort for KubernetesPodExecutor {
             self.server_url.trim_end_matches('/'),
             environment.repository_path
         );
+        let artifacts_url = format!(
+            "{}/api/runner/jobs/{}/artifacts",
+            self.server_url.trim_end_matches('/'),
+            job.id
+        );
         let ci_variable_names: Vec<String> = environment.ci_variables.keys().cloned().collect();
         let pod = build_pod(&PodJob {
             job,
@@ -100,6 +105,7 @@ impl JobExecutionPort for KubernetesPodExecutor {
             commit_sha: &environment.commit_sha,
             ci_variable_names: &ci_variable_names,
             docker: environment.docker,
+            artifacts_url: &artifacts_url,
         });
         let pods: Api<Pod> = Api::namespaced(self.client.clone(), &namespace);
         let created = pods
@@ -196,6 +202,7 @@ mod tests {
             max_concurrent_jobs: None,
             jwt_ttl_hours: 24,
             max_push_size_mb: 50,
+            max_artifact_size_mb: 100,
         }
     }
 
@@ -216,6 +223,7 @@ mod tests {
             logs: String::new(),
             created_at: Utc::now(),
             cache,
+            artifacts: None,
             started_at: None,
             finished_at: None,
             manual: false,
@@ -304,6 +312,7 @@ mod tests {
             max_concurrent_jobs: None,
             jwt_ttl_hours: 24,
             max_push_size_mb: 50,
+            max_artifact_size_mb: 100,
         };
         let executor = KubernetesPodExecutor::new(
             client.clone(),

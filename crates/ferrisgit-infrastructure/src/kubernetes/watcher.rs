@@ -1,4 +1,6 @@
-use crate::kubernetes::pod_spec::{CLONE_CONTAINER, JOB_CONTAINER, JOB_ID_LABEL};
+use crate::kubernetes::pod_spec::{
+    ARTIFACTS_CONTAINER, CLONE_CONTAINER, JOB_CONTAINER, JOB_ID_LABEL,
+};
 use ferrisgit_application::use_cases::job_environment::{JobEnvironmentSource, mask_values};
 use ferrisgit_application::use_cases::report_job_result::{
     AppendJobLogsUseCase, ReportJobResultUseCase,
@@ -81,12 +83,9 @@ impl PodWatcher {
     }
 
     async fn handle_pod(&self, pods: &Api<Pod>, pod: Pod) -> Result<(), DomainError> {
-        let Some(phase) = pod.status.as_ref().and_then(|s| s.phase.as_deref()) else {
+        let Some(phase) = terminal_phase(&pod) else {
             return Ok(());
         };
-        if phase != "Succeeded" && phase != "Failed" {
-            return Ok(());
-        }
         let Some(job_id) = pod
             .metadata
             .labels
@@ -146,7 +145,7 @@ impl PodWatcher {
     /// The clone's logs (empty unless it failed), then the job's. A container that never ran has none to give.
     async fn logs_of(&self, pods: &Api<Pod>, name: &str, job_id: Uuid) -> String {
         let mut logs = String::new();
-        for container in [CLONE_CONTAINER, JOB_CONTAINER] {
+        for container in [CLONE_CONTAINER, JOB_CONTAINER, ARTIFACTS_CONTAINER] {
             let params = LogParams {
                 container: Some(container.to_string()),
                 ..Default::default()
@@ -161,6 +160,32 @@ impl PodWatcher {
         }
         logs
     }
+}
+
+/// `Succeeded` or `Failed` once the Pod is over. A job container that could not even start never opened the FIFO the
+/// artifacts container waits on, so that Pod would run forever: it counts as failed.
+fn terminal_phase(pod: &Pod) -> Option<&'static str> {
+    let status = pod.status.as_ref()?;
+    match status.phase.as_deref() {
+        Some("Succeeded") => return Some("Succeeded"),
+        Some("Failed") => return Some("Failed"),
+        _ => {}
+    }
+    let statuses = status.container_statuses.as_deref().unwrap_or_default();
+    let has_artifacts = statuses.iter().any(|c| c.name == ARTIFACTS_CONTAINER);
+    let job_never_started = statuses.iter().any(|c| {
+        c.name == JOB_CONTAINER
+            && c.state
+                .as_ref()
+                .and_then(|state| state.terminated.as_ref())
+                .is_some_and(|terminated| {
+                    matches!(
+                        terminated.reason.as_deref(),
+                        Some("StartError" | "ContainerCannotRun")
+                    )
+                })
+    });
+    (has_artifacts && job_never_started).then_some("Failed")
 }
 
 #[cfg(test)]
@@ -216,6 +241,7 @@ mod tests {
             logs: String::new(),
             created_at: Utc::now(),
             cache: vec![],
+            artifacts: None,
             started_at: None,
             finished_at: None,
             manual: false,
@@ -423,6 +449,63 @@ mod tests {
             is_admin: false,
             created_at: Utc::now(),
         }
+    }
+
+    fn pod_with(phase: &str, job_reason: Option<&str>, artifacts: bool) -> Pod {
+        use k8s_openapi::api::core::v1::{
+            ContainerState, ContainerStateTerminated, ContainerStatus, PodStatus,
+        };
+        let container = |name: &str, reason: Option<&str>| ContainerStatus {
+            name: name.to_string(),
+            state: Some(ContainerState {
+                terminated: reason.map(|reason| ContainerStateTerminated {
+                    reason: Some(reason.to_string()),
+                    exit_code: 128,
+                    ..Default::default()
+                }),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let mut statuses = vec![container(JOB_CONTAINER, job_reason)];
+        if artifacts {
+            statuses.push(container(ARTIFACTS_CONTAINER, None));
+        }
+        Pod {
+            status: Some(PodStatus {
+                phase: Some(phase.to_string()),
+                container_statuses: Some(statuses),
+                ..Default::default()
+            }),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_pod_is_over_when_kubernetes_says_so_or_its_job_could_not_start_beside_the_artifacts_container()
+     {
+        assert_eq!(
+            terminal_phase(&pod_with("Succeeded", None, true)),
+            Some("Succeeded")
+        );
+        assert_eq!(
+            terminal_phase(&pod_with("Failed", None, false)),
+            Some("Failed")
+        );
+        assert_eq!(terminal_phase(&pod_with("Running", None, true)), None);
+        assert_eq!(
+            terminal_phase(&pod_with("Running", Some("Completed"), true)),
+            None,
+            "the upload may still run"
+        );
+        assert_eq!(
+            terminal_phase(&pod_with("Running", Some("StartError"), true)),
+            Some("Failed")
+        );
+        assert_eq!(
+            terminal_phase(&pod_with("Running", Some("StartError"), false)),
+            None
+        );
     }
 
     async fn wait_for_terminal_phase(pods: &Api<Pod>, name: &str) -> Pod {

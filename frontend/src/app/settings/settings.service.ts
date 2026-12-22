@@ -17,6 +17,8 @@ export interface SystemSettings {
   maxConcurrentJobs: number | null;
   jwtTtlHours: number;
   maxPushSizeMb: number;
+  /** The largest archive of artifacts a job may upload. */
+  maxArtifactSizeMb: number;
   registrationEnabled: boolean;
   /** Visitors without an account can browse public repositories. */
   publicPagesEnabled: boolean;
@@ -38,6 +40,7 @@ export interface SystemSettingsUpdate {
   maxConcurrentJobs?: number | null;
   jwtTtlHours?: number;
   maxPushSizeMb?: number;
+  maxArtifactSizeMb?: number;
   /** Absent means unchanged. */
   registrationEnabled?: boolean;
   publicPagesEnabled?: boolean;

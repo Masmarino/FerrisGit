@@ -10,6 +10,7 @@ use ferrisgit_application::use_cases::pipeline_definition_proposal::{
     PipelineProposal, ProposePipelineDefinitionUseCase, ReadRepositoryPipelineFileUseCase,
 };
 use ferrisgit_application::use_cases::repository_profile::DetectRepositoryProfileUseCase;
+use ferrisgit_domain::job_artifacts::ArtifactsDefinition;
 use ferrisgit_domain::pipeline_definition::{
     JobDefinition, PipelineDefinition, PipelineDefinitionError, PipelineDefinitionWarning,
 };
@@ -41,6 +42,9 @@ struct JobDto {
     needs: Vec<String>,
     tags: Vec<String>,
     cache: Vec<String>,
+    /// As in the file: `paths`, `expire_in`, `when`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    artifacts: Option<ArtifactsDefinition>,
     #[serde(skip_serializing_if = "Option::is_none")]
     rules: Option<JobRulesDto>,
     /// The workflow this job calls, by key; such a job has no image nor script.
@@ -131,6 +135,7 @@ impl From<PipelineDefinition> for DefinitionDto {
                             needs: job.needs,
                             tags: job.tags,
                             cache: job.cache,
+                            artifacts: job.artifacts,
                             rules: job.rules.map(JobRulesDto::from),
                             workflow: job.workflow,
                             with: job.with,
@@ -164,6 +169,7 @@ impl From<DefinitionDto> for PipelineDefinition {
                             needs: job.needs,
                             tags: job.tags,
                             cache: job.cache,
+                            artifacts: job.artifacts,
                             rules: job.rules.map(JobRules::from),
                             workflow: job.workflow,
                             with: job.with,
@@ -235,6 +241,10 @@ impl From<&PipelineDefinitionError> for ProblemDto {
                 job: Some(job.clone()),
                 key: Some(key.clone()),
                 ..Self::new("invalid_cache_key", error)
+            },
+            PipelineDefinitionError::InvalidArtifacts { job, .. } => Self {
+                job: Some(job.clone()),
+                ..Self::new("invalid_artifacts", error)
             },
             PipelineDefinitionError::InvalidRules { job, .. } => Self {
                 job: Some(job.clone()),

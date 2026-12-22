@@ -31,6 +31,7 @@ mod tests {
             logs: String::new(),
             created_at: Utc::now(),
             cache: vec![],
+            artifacts: None,
             started_at: None,
             finished_at: None,
             manual: false,
@@ -56,6 +57,7 @@ mod tests {
             commit_sha: "none",
             ci_variable_names: &names,
             docker: true,
+            artifacts_url: "",
         });
         let pods: Api<Pod> = Api::namespaced(scoped.clone(), &ns.name);
         let created = pods

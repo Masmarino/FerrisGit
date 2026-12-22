@@ -10,11 +10,20 @@ export interface JobDto {
   needs: string[];
   tags: string[];
   cache: string[];
+  /** What the job keeps once it is over, as in the file. */
+  artifacts?: ArtifactsDto;
   rules?: JobRulesDto;
   /** The workflow this job calls, by key: its jobs run in its place, with `with` as inputs and only the `secrets` named. */
   workflow?: string;
   with?: Record<string, string>;
   secrets?: string[];
+}
+
+export interface ArtifactsDto {
+  paths: string[];
+  /** `30 days`, `1w`, `12h`... 30 days when absent. */
+  expire_in?: string;
+  when?: 'on_success' | 'on_failure' | 'always';
 }
 
 /** What a workflow takes when started by hand, as its file says. */

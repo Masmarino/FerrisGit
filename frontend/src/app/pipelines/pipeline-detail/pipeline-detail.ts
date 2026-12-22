@@ -67,6 +67,7 @@ export class PipelineDetail implements OnInit, OnDestroy {
   /** Contributors and above may start a manual job; the server decides for a protected branch. */
   protected canPlay = computed(() => canWrite(this.role()));
   protected playing = signal<string | null>(null);
+  protected downloading = signal<string | null>(null);
   protected manualJobs = computed<JobSummary[]>(() => this.pipeline()?.jobs.filter((job) => job.status === 'manual') ?? []);
   protected variables = computed(() => Object.entries(this.pipeline()?.variables ?? {}));
   protected groups = computed(() => groupByStage(this.pipeline()?.jobs ?? []));
@@ -204,6 +205,30 @@ export class PipelineDetail implements OnInit, OnDestroy {
       error: (error: HttpErrorResponse) => {
         this.playing.set(null);
         this.toast.show(error.status === 403 ? t('pipelines.play.protected') : error.status === 409 ? t('pipelines.play.alreadyStarted') : t('pipelines.play.failed'), 'error');
+        this.refresh();
+      },
+    });
+  }
+
+  /** Saves the job's archive through a synthetic `<a download>`, under the name the server gives it. */
+  protected downloadArtifacts(job: JobSummary): void {
+    if (this.downloading() !== null) {
+      return;
+    }
+    this.downloading.set(job.id);
+    this.pipelines.downloadArtifacts(this.pipelineId(), job.id).subscribe({
+      next: (blob) => {
+        this.downloading.set(null);
+        const objectUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = objectUrl;
+        link.download = `${job.name}-artifacts.tar.gz`;
+        link.click();
+        URL.revokeObjectURL(objectUrl);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.downloading.set(null);
+        this.toast.show(error.status === 404 ? t('pipelines.artifacts.expired') : t('pipelines.artifacts.failed'), 'error');
         this.refresh();
       },
     });

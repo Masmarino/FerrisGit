@@ -14,6 +14,16 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Added
 
+- Pipeline artifacts: a job declares `artifacts` (`paths`, `expire_in`, `when`) to keep files once it is over, such as a
+  build or test reports. They are kept as one `.tar.gz` per job until they expire (30 days by default), and downloaded
+  from the job's page in the pipeline, with `fgit pipeline artifacts --job <name>`, or from
+  `/api/pipelines/{id}/jobs/{job_id}/artifacts`; reading the pipeline is enough. Paths read like the shell's and stay in
+  the job's folder, and a symbolic link is kept as a link, never followed. Docker runners upload the archive themselves;
+  on Kubernetes, a second container of the job's Pod does, with the job's token, which the job's own container never
+  sees. An archive over the instance's new limit (*Admin → Settings → Execution*, 100 MiB by default) makes the job fail.
+  Expired artifacts are deleted every hour, and with their repository. The visual editor keeps `artifacts` as written.
+  Docker runners must be upgraded to upload artifacts; an older runner ignores them. The migration is
+  `0019_job_artifacts.sql`.
 - Push mirrors: a Maintainer publishes some branches and tags of a repository to another Git server over HTTPS, from the
   repository settings (Mirrors), with `/api/repositories/{id}/push-mirrors`, or with `fgit mirror`. Branch and tag
   patterns say what is sent, and nothing else ever is. A mirror pushes after a push, a merge or a release that moves what

@@ -18,6 +18,8 @@ export interface BuilderJob {
   needs: string[];
   tags: string[];
   cache: string[];
+  /** What the job keeps, which the editor doesn't change but must not lose. */
+  artifacts?: JobDto['artifacts'];
   /** Absent for a job that runs in every pipeline, the same as in the file. */
   rules?: JobRulesDto;
   /** Set on a job that calls a workflow, which the editor keeps as it is. */
@@ -55,6 +57,7 @@ export function fromDefinition(definition: DefinitionDto): BuilderState {
     needs: [...job.needs],
     tags: [...job.tags],
     cache: [...job.cache],
+    ...(job.artifacts ? { artifacts: structuredClone(job.artifacts) } : {}),
     ...(job.rules ? { rules: structuredClone(job.rules) } : {}),
     ...(job.workflow ? { call: structuredClone({ workflow: job.workflow, with: job.with, secrets: job.secrets }) } : {}),
   }));
@@ -76,6 +79,7 @@ export function toDefinition(state: BuilderState): DefinitionDto {
       needs: [...job.needs],
       tags: [...job.tags],
       cache: [...job.cache],
+      ...(job.artifacts ? { artifacts: structuredClone(job.artifacts) } : {}),
       ...(job.rules ? { rules: structuredClone(job.rules) } : {}),
       ...(job.call ? structuredClone(job.call) : {}),
     };
@@ -183,6 +187,7 @@ export function duplicateJob(state: BuilderState, name: string): { state: Builde
     needs: [...original.needs],
     tags: [...original.tags],
     cache: [...original.cache],
+    ...(original.artifacts ? { artifacts: structuredClone(original.artifacts) } : {}),
     ...(original.rules ? { rules: structuredClone(original.rules) } : {}),
   };
   const at = state.jobs.indexOf(original) + 1;

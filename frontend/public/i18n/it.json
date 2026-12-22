@@ -1202,7 +1202,12 @@
       "logsHelp": "Per quanto tempo il testo dei log viene conservato una volta terminato il job.",
       "retention": "Conservazione dei log (giorni)",
       "unlimitedFeminine": "Illimitata",
-      "saved": "Impostazioni di esecuzione salvate"
+      "saved": "Impostazioni di esecuzione salvate",
+      "artifacts": "Artefatti dei job",
+      "artifactsHelp": "I file che i job conservano con artifacts, scaricabili dalla pagina della pipeline.",
+      "artifactSize": "Dimensione massima di un archivio (MiB)",
+      "artifactSizeHint": "Un job il cui archivio supera questa dimensione fallisce, e non viene conservato nulla. Gli artefatti vengono eliminati alla scadenza (dopo 30 giorni per impostazione predefinita).",
+      "artifactSizeError": "Inserisci un numero intero di MiB, tra 1 e {{ max }}"
     },
     "security": {
       "jwtError": "Inserisci un numero intero di ore, 1 o più",
@@ -2680,6 +2685,14 @@
     "scheduled": "Pianificata",
     "scheduledFrom": "avviata dalla pianificazione «{{ description }}»",
     "scheduledGone": "avviata da una pianificazione eliminata",
-    "workflowOf": "workflow «{{ name }}»"
+    "workflowOf": "workflow «{{ name }}»",
+    "artifacts": {
+      "download": "Scarica gli artefatti ({{ size }})",
+      "downloading": "Download in corso…",
+      "expires": "Conservati fino al {{ date }}",
+      "none": "Nessun artefatto: nessun file corrispondeva, il job non li ha conservati, oppure sono scaduti.",
+      "expired": "Questi artefatti sono scaduti.",
+      "failed": "Impossibile scaricare gli artefatti."
+    }
   }
 }

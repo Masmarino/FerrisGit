@@ -72,3 +72,21 @@ export const LogPurgedByRetention: Story = {
 export const WithNeeds: Story = {
   args: { job: successSummary, groups: successGroups, activeStageIndex: 3 },
 };
+
+/** A job that kept artifacts: the archive is offered with its size, until it expires. */
+export const WithArtifacts: Story = {
+  args: {
+    job: { ...successSummary, artifactPaths: ['dist/', 'reports/*.xml'], artifacts: { sizeBytes: 12_582_912, createdAt: at(62), expiresAt: '2026-02-01T10:00:00Z' } },
+    groups: successGroups,
+    activeStageIndex: 3,
+  },
+};
+
+/** A job that keeps artifacts but has none to give: nothing matched, or they expired. */
+export const ArtifactsExpired: Story = {
+  args: {
+    job: { ...successSummary, artifactPaths: ['dist/'], artifacts: null },
+    groups: successGroups,
+    activeStageIndex: 3,
+  },
+};

@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::routing::{get, post};
@@ -12,7 +10,6 @@ use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::repository::{Repository, RepositoryNamespace, RepositoryVisibility};
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
 use ferrisgit_domain::settings::RepositorySettingsUpdate;
-use ferrisgit_infrastructure::git_backend::GitBackend;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -517,15 +514,26 @@ async fn delete_by_id(
         state.release_asset_storage.clone(),
     );
     use_case
-        .execute(id, |repo| remove_git_storage(&state.git_backend, repo))
+        .execute(id, |repo| remove_git_storage(&state, repo))
         .await?;
 
     Ok(StatusCode::NO_CONTENT)
 }
 
 /// A filesystem failure is only logged, the deletion already happened. Also used when an admin deletes a user.
-pub(crate) fn remove_git_storage(git_backend: &Arc<GitBackend>, repo: &Repository) {
-    let git_backend = git_backend.clone();
+/// Also drops the repository's job artifacts, in the background: their rows went with the repository's.
+pub(crate) fn remove_git_storage(state: &AppState, repo: &Repository) {
+    let artifact_storage = state.job_artifact_storage.clone();
+    let repository_id = repo.id;
+    tokio::spawn(async move {
+        if let Err(e) = artifact_storage
+            .delete_all_for_repository(repository_id)
+            .await
+        {
+            tracing::warn!(error = %e, %repository_id, "failed to remove repository's job artifacts");
+        }
+    });
+    let git_backend = state.git_backend.clone();
     let disk_path = repo.disk_path.clone();
     let wiki_disk_path = ferrisgit_domain::wiki::wiki_disk_path_for(&disk_path);
     let repository_id = repo.id;

@@ -87,6 +87,20 @@ describe('pipeline builder model', () => {
       expect('rules' in back.jobs['compile']).toBe(false);
     });
 
+    it('carries the artifacts of a job there and back, to a copy of it too, and adds none to a job without', () => {
+      const artifacts = { paths: ['dist/', 'reports/*.xml'], expire_in: '1 week', when: 'always' as const };
+      const withArtifacts: DefinitionDto = { ...definition, jobs: { ...definition.jobs, unit: { ...definition.jobs['unit'], artifacts } } };
+
+      const state = fromDefinition(withArtifacts);
+      const back = toDefinition(state);
+      const copied = duplicateJob(state, 'unit')!;
+
+      expect(back.jobs['unit'].artifacts).toEqual(artifacts);
+      expect('artifacts' in back.jobs['compile']).toBe(false);
+      expect(copied.state.jobs.find((job) => job.name === 'unit-2')!.artifacts).toEqual(artifacts);
+      expect(copied.state.jobs.find((job) => job.name === 'unit-2')!.artifacts).not.toBe(state.jobs.find((job) => job.name === 'unit')!.artifacts);
+    });
+
     it("keeps a workflow's name, on and inputs, and a job that calls a workflow, there and back", () => {
       const definition: DefinitionDto = {
         name: 'Release',

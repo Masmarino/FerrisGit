@@ -1,3 +1,4 @@
+pub mod artifact_sweep;
 pub mod auth_middleware;
 pub mod authz;
 pub mod client_ip;

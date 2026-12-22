@@ -14,7 +14,11 @@ serde_json.workspace = true
 uuid.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
-reqwest.workspace = true
+# `stream` sends the archive of artifacts from its file.
+reqwest = { workspace = true, features = ["stream"] }
+# The archive of a job's artifacts, a .tar.gz.
+tar = "0.4"
+flate2 = "1"
 
 [dev-dependencies]
 tempfile.workspace = true

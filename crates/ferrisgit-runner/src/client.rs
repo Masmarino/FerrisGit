@@ -21,6 +21,28 @@ pub struct ClaimedJob {
     /// The Docker daemon to start beside the job, when the server gives jobs Docker.
     #[serde(default)]
     pub docker_image: Option<String>,
+    /// What to upload once the script is over.
+    #[serde(default)]
+    pub artifacts: Option<ClaimedArtifacts>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClaimedArtifacts {
+    pub paths: Vec<String>,
+    /// `on_success`, `on_failure` or `always`.
+    pub when: String,
+}
+
+impl ClaimedArtifacts {
+    /// Whether a job that ended this way uploads. A value this runner doesn't know uploads on success.
+    pub fn applies(&self, succeeded: bool) -> bool {
+        match self.when.as_str() {
+            "always" => true,
+            "on_failure" => !succeeded,
+            _ => succeeded,
+        }
+    }
 }
 
 /// The runner can't stop a job mid-run, so a canceled job still runs to the end and reports what happened.
@@ -69,6 +91,40 @@ impl RunnerClient {
             .await?
             .error_for_status()?;
         Ok(())
+    }
+
+    /// Sends the `.tar.gz` at `archive`. Says why when the server refuses it.
+    pub async fn upload_artifacts(
+        &self,
+        job_id: Uuid,
+        archive: &std::path::Path,
+    ) -> Result<(), String> {
+        let file = tokio::fs::File::open(archive)
+            .await
+            .map_err(|e| e.to_string())?;
+        let response = self
+            .http
+            .post(format!(
+                "{}/api/runner/jobs/{job_id}/artifacts",
+                self.server_url
+            ))
+            .bearer_auth(&self.token)
+            .header(reqwest::header::CONTENT_TYPE, "application/gzip")
+            .body(reqwest::Body::from(file))
+            .send()
+            .await
+            .map_err(|e| e.to_string())?;
+        if response.status().is_success() {
+            return Ok(());
+        }
+        let status = response.status();
+        let reason = response
+            .json::<serde_json::Value>()
+            .await
+            .ok()
+            .and_then(|body| body["error"].as_str().map(str::to_string))
+            .unwrap_or_else(|| status.to_string());
+        Err(reason)
     }
 
     pub async fn report_result(

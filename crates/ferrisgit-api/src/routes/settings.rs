@@ -4,6 +4,7 @@ use axum::routing::{delete, get, put};
 use axum::{Json, Router};
 use ferrisgit_application::use_cases::update_system_settings::UpdateSystemSettingsUseCase;
 use ferrisgit_domain::error::DomainError;
+use ferrisgit_domain::job_artifacts::MAX_ARTIFACT_SIZE_MB_LIMIT;
 use ferrisgit_domain::merge_executor::MergeMethod;
 use ferrisgit_domain::public_pages::{PublicPagesSettings, PublicPagesSettingsUpdate};
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
@@ -39,6 +40,7 @@ struct SystemSettingsResponse {
     max_concurrent_jobs: Option<i32>,
     jwt_ttl_hours: i32,
     max_push_size_mb: i32,
+    max_artifact_size_mb: i32,
     registration_enabled: bool,
     public_pages_enabled: bool,
     seo_indexing_enabled: bool,
@@ -65,6 +67,7 @@ impl SystemSettingsResponse {
             max_concurrent_jobs: s.max_concurrent_jobs,
             jwt_ttl_hours: s.jwt_ttl_hours,
             max_push_size_mb: s.max_push_size_mb,
+            max_artifact_size_mb: s.max_artifact_size_mb,
             registration_enabled,
             public_pages_enabled: public_pages.public_pages_enabled,
             seo_indexing_enabled: public_pages.seo_indexing_enabled,
@@ -95,6 +98,8 @@ struct SystemSettingsUpdateRequest {
     #[serde(default)]
     max_push_size_mb: Option<i32>,
     #[serde(default)]
+    max_artifact_size_mb: Option<i32>,
+    #[serde(default)]
     registration_enabled: Option<bool>,
     #[serde(default)]
     public_pages_enabled: Option<bool>,
@@ -118,6 +123,7 @@ impl SystemSettingsUpdateRequest {
             max_concurrent_jobs: self.max_concurrent_jobs,
             jwt_ttl_hours: self.jwt_ttl_hours,
             max_push_size_mb: self.max_push_size_mb,
+            max_artifact_size_mb: self.max_artifact_size_mb,
         })
     }
 }
@@ -150,6 +156,14 @@ async fn update_admin_settings(
         return Err(
             DomainError::Validation("jwt_ttl_hours must be between 1 and 720".to_string()).into(),
         );
+    }
+    if let Some(size) = req.max_artifact_size_mb
+        && !(1..=MAX_ARTIFACT_SIZE_MB_LIMIT).contains(&size)
+    {
+        return Err(DomainError::Validation(format!(
+            "max_artifact_size_mb must be between 1 and {MAX_ARTIFACT_SIZE_MB_LIMIT}"
+        ))
+        .into());
     }
     let registration_enabled = req.registration_enabled;
     let docker_in_jobs = req.docker_in_jobs;

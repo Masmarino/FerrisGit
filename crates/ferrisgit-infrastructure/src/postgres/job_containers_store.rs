@@ -77,6 +77,18 @@ impl JobCloneTokenPort for PostgresJobCloneTokenStore {
         .await
         .map_err(infra)
     }
+
+    async fn unfinished_job(&self, token_hash: &str) -> Result<Option<Uuid>, DomainError> {
+        sqlx::query_scalar(
+            "SELECT t.job_id FROM job_clone_tokens t \
+             JOIN jobs j ON j.id = t.job_id \
+             WHERE t.token_hash = $1 AND j.status IN ('pending', 'running')",
+        )
+        .bind(token_hash)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(infra)
+    }
 }
 
 #[cfg(test)]

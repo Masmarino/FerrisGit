@@ -447,9 +447,7 @@ async fn delete_user(
         state.groups.clone(),
         state.group_membership.clone(),
     )
-    .execute(admin_id, user_id, |repo| {
-        remove_git_storage(&state.git_backend, repo)
-    })
+    .execute(admin_id, user_id, |repo| remove_git_storage(&state, repo))
     .await?;
     let event = SecurityEvent::UserDeletedByAdmin {
         target_user_id: user_id,

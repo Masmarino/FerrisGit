@@ -2,6 +2,7 @@ use crate::error::infra;
 use async_trait::async_trait;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::job::{Job, JobStatus, JobStorePort, NewJob, runnable_jobs};
+use ferrisgit_domain::job_artifacts::{ArtifactsWhen, JobArtifactsSpec};
 use sqlx::PgPool;
 use std::collections::BTreeMap;
 use uuid::Uuid;
@@ -37,13 +38,16 @@ struct Row {
     manual: bool,
     started_by: Option<Uuid>,
     secrets: Option<Vec<String>>,
+    artifact_paths: Vec<String>,
+    artifact_when: Option<String>,
+    artifact_expire_seconds: Option<i64>,
 }
 
 /// Everything but `logs`, which can be large.
 macro_rules! select_without_logs {
     ($tail:literal) => {
         concat!(
-            "SELECT id, pipeline_id, stage, name, image, script, variables, needs, tags, cache, status, runner_id, ''::text AS logs, created_at, started_at, finished_at, manual, started_by, secrets FROM jobs ",
+            "SELECT id, pipeline_id, stage, name, image, script, variables, needs, tags, cache, status, runner_id, ''::text AS logs, created_at, started_at, finished_at, manual, started_by, secrets, artifact_paths, artifact_when, artifact_expire_seconds FROM jobs ",
             $tail
         )
     };
@@ -70,6 +74,16 @@ impl TryFrom<Row> for Job {
         let script: Vec<String> = serde_json::from_value(row.script).map_err(infra)?;
         let variables: BTreeMap<String, String> =
             serde_json::from_value(row.variables).map_err(infra)?;
+        let artifacts = match (row.artifact_when, row.artifact_expire_seconds) {
+            (Some(when), Some(expire_in_seconds)) if !row.artifact_paths.is_empty() => {
+                Some(JobArtifactsSpec {
+                    paths: row.artifact_paths,
+                    when: ArtifactsWhen::parse(&when)?,
+                    expire_in_seconds,
+                })
+            }
+            _ => None,
+        };
         Ok(Job {
             id: row.id,
             pipeline_id: row.pipeline_id,
@@ -81,6 +95,7 @@ impl TryFrom<Row> for Job {
             needs: row.needs,
             tags: row.tags,
             cache: row.cache,
+            artifacts,
             status: JobStatus::parse(&row.status)?,
             runner_id: row.runner_id,
             logs: row.logs,
@@ -99,6 +114,11 @@ impl JobStorePort for PostgresJobStore {
     async fn create(&self, new_job: NewJob) -> Result<Job, DomainError> {
         let script = serde_json::to_value(&new_job.script).map_err(infra)?;
         let variables = serde_json::to_value(&new_job.variables).map_err(infra)?;
+        let artifact_paths: &[String] = new_job
+            .artifacts
+            .as_ref()
+            .map(|a| a.paths.as_slice())
+            .unwrap_or_default();
         let status = if new_job.manual && new_job.started_by.is_none() {
             JobStatus::Manual
         } else {
@@ -106,7 +126,7 @@ impl JobStorePort for PostgresJobStore {
         };
         let row = sqlx::query_as!(
             Row,
-            "INSERT INTO jobs (pipeline_id, stage, name, image, script, variables, needs, tags, cache, status, manual, started_by, secrets) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING *",
+            "INSERT INTO jobs (pipeline_id, stage, name, image, script, variables, needs, tags, cache, status, manual, started_by, secrets, artifact_paths, artifact_when, artifact_expire_seconds) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) RETURNING *",
             new_job.pipeline_id,
             new_job.stage,
             new_job.name,
@@ -120,6 +140,9 @@ impl JobStorePort for PostgresJobStore {
             new_job.manual,
             new_job.started_by,
             new_job.secrets.as_deref(),
+            artifact_paths,
+            new_job.artifacts.as_ref().map(|a| a.when.as_str()),
+            new_job.artifacts.as_ref().map(|a| a.expire_in_seconds),
         )
         .fetch_one(&self.pool)
         .await
@@ -130,8 +153,8 @@ impl JobStorePort for PostgresJobStore {
     async fn copy_finished(&self, id: Uuid, pipeline_id: Uuid) -> Result<Job, DomainError> {
         let mut tx = self.pool.begin().await.map_err(infra)?;
         let row: Row = sqlx::query_as(
-            "INSERT INTO jobs (pipeline_id, stage, name, image, script, variables, needs, tags, cache, status, runner_id, logs, started_at, finished_at, manual, started_by, secrets) \
-             SELECT $2, stage, name, image, script, variables, needs, tags, cache, status, runner_id, logs, started_at, finished_at, manual, started_by, secrets \
+            "INSERT INTO jobs (pipeline_id, stage, name, image, script, variables, needs, tags, cache, status, runner_id, logs, started_at, finished_at, manual, started_by, secrets, artifact_paths, artifact_when, artifact_expire_seconds) \
+             SELECT $2, stage, name, image, script, variables, needs, tags, cache, status, runner_id, logs, started_at, finished_at, manual, started_by, secrets, artifact_paths, artifact_when, artifact_expire_seconds \
              FROM jobs WHERE id = $1 AND status IN ('success', 'failed', 'canceled', 'skipped') \
              RETURNING *",
         )
@@ -355,6 +378,7 @@ mod tests {
             needs,
             tags,
             cache: vec![],
+            artifacts: None,
             manual: false,
             started_by: None,
         }

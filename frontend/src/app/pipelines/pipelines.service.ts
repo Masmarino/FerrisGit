@@ -82,6 +82,16 @@ export interface JobSummary {
   manual?: boolean;
   /** Who started it, for a manual job. */
   startedBy?: UserRef | null;
+  /** What its `artifacts` keep; empty when it keeps nothing. */
+  artifactPaths?: string[];
+  /** The archive it kept, until it expires. */
+  artifacts?: JobArtifacts | null;
+}
+
+export interface JobArtifacts {
+  sizeBytes: number;
+  createdAt: string;
+  expiresAt: string;
 }
 
 export interface PipelineDetail extends PipelineSummary {
@@ -136,6 +146,11 @@ export class PipelinesService {
   }
 
   /** Runs a failed job again, and what waited on it, in a new pipeline where the other jobs keep their result. */
+  /** Through HttpClient, so the JWT goes with it. */
+  downloadArtifacts(id: string, jobId: string) {
+    return this.http.get(`/api/pipelines/${id}/jobs/${jobId}/artifacts`, { responseType: 'blob' });
+  }
+
   rerunJob(id: string, jobId: string) {
     return this.http.post<PipelineSummary>(`/api/pipelines/${id}/jobs/${jobId}/rerun`, {});
   }

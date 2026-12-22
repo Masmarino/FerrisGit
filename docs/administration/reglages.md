@@ -19,6 +19,7 @@ Ces réglages sont stockés dans la base de données. Ils ne dépendent pas des 
 | Inscription libre | Tout de suite. |
 | Pages publiques, référencement | Tout de suite. |
 | Taille maximale d'un push | Au prochain accès Git. |
+| Taille maximale d'une archive d'artefacts | Au prochain envoi d'artefacts. |
 | Durée de conservation des journaux | Au prochain balayage, qui a lieu au démarrage du serveur puis toutes les 24 heures (pas au moment de l'enregistrement). |
 | Serveur SMTP | À l'envoi du prochain e-mail. |
 
@@ -84,6 +85,12 @@ Champ **Durée de conservation des journaux (jours)** : un nombre entier de 1 ou
 Quand une durée est définie, un balayage efface le texte du journal des jobs **terminés** (réussis, en échec, annulés ou ignorés) dont la fin remonte à plus de cette durée. Les pipelines, les jobs, leurs statuts, leurs durées et leurs dates sont conservés. Dans la page de la pipeline, le job concerné affiche alors « Journal supprimé le *date* (rétention des journaux de l'instance). » à la place de son journal. Les jobs en cours ou en attente ne sont jamais touchés, ni les jobs qui n'ont jamais écrit de journal.
 
 Le balayage s'exécute au démarrage du serveur, puis toutes les 24 heures. Il n'a pas lieu au moment où vous enregistrez le champ : un journal trop ancien est supprimé au plus tard 24 heures plus tard. Il est borné (500 jobs à la fois) et s'interrompt proprement à l'arrêt du serveur. La suppression est **définitive** : raccourcir la durée efface les journaux plus anciens au prochain balayage, et allonger la durée ne restaure rien.
+
+### Artefacts des jobs
+
+Champ **Taille maximale d'une archive (Mio)** : un nombre entier de 1 à 10240, 100 par défaut. C'est la taille de l'archive `.tar.gz` qu'un job envoie avec ses [artefacts](/docs/ci-cd/artefacts). Une archive plus grosse est refusée pendant l'envoi : le job échoue, son journal dit pourquoi, et rien n'est gardé sur le disque.
+
+Les archives sont gardées sous `STORAGE_ROOT/job-artifacts/<dépôt>/`, jusqu'à leur expiration (`expire_in` du job, 30 jours par défaut). Un balayage supprime celles qui ont expiré au démarrage du serveur, puis toutes les heures ; la suppression d'un dépôt supprime les siennes. Prévoyez l'espace disque en conséquence.
 
 ## Onglet Sécurité
 

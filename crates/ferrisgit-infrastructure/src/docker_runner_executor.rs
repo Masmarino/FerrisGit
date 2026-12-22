@@ -102,6 +102,7 @@ mod tests {
             needs: vec![],
             tags: vec![],
             cache: vec![],
+            artifacts: None,
             status: JobStatus::Running,
             runner_id: None,
             logs: String::new(),

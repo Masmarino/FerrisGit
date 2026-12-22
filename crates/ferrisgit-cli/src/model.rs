@@ -330,6 +330,16 @@ pub struct Job {
     pub manual: bool,
     #[serde(default)]
     pub started_by: Option<UserRef>,
+    /// The archive the job kept, until it expires.
+    #[serde(default)]
+    pub artifacts: Option<JobArtifacts>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct JobArtifacts {
+    pub size_bytes: u64,
+    pub expires_at: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

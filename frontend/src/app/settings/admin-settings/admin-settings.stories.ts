@@ -23,6 +23,7 @@ const DOCKER_SETTINGS: SystemSettings = {
   executionEngine: 'docker-runners',
   jwtTtlHours: 8,
   maxPushSizeMb: 100,
+  maxArtifactSizeMb: 100,
   registrationEnabled: false,
   publicPagesEnabled: true,
   seoIndexingEnabled: false,

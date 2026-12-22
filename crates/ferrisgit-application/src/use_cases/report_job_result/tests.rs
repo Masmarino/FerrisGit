@@ -36,6 +36,7 @@ fn job(pipeline_id: Uuid, status: JobStatus) -> Job {
         needs: vec![],
         tags: vec![],
         cache: vec![],
+        artifacts: None,
         status,
         runner_id: None,
         logs: String::new(),

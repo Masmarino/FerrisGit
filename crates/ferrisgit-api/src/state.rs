@@ -11,6 +11,7 @@ use ferrisgit_application::merge_request_activity::MergeRequestActivity;
 use ferrisgit_application::passkey_ceremonies::PasskeyCeremonies;
 use ferrisgit_application::single_use_tokens::SingleUseTokens;
 use ferrisgit_application::use_cases::create_pipeline::CreatePipelineUseCase;
+use ferrisgit_application::use_cases::job_artifacts::JobArtifactsUseCase;
 use ferrisgit_application::use_cases::job_environment::JobEnvironments;
 use ferrisgit_application::use_cases::mfa::MfaService;
 use ferrisgit_application::use_cases::passkeys::{PasskeyService, build_webauthn};
@@ -41,6 +42,7 @@ use ferrisgit_domain::invitation::{PendingAccountPort, UserInvitationPort};
 use ferrisgit_domain::issue::IssueStorePort;
 use ferrisgit_domain::issue_comment::IssueCommentPort;
 use ferrisgit_domain::job::{JobLogRetentionPort, JobStorePort};
+use ferrisgit_domain::job_artifacts::{JobArtifactStoragePort, JobArtifactStorePort};
 use ferrisgit_domain::job_containers::{DockerInJobsPort, JobCloneTokenPort};
 use ferrisgit_domain::job_execution::JobExecutionPort;
 use ferrisgit_domain::label::LabelStorePort;
@@ -97,6 +99,7 @@ use ferrisgit_infrastructure::kubernetes::discovery::detect_default_storage_clas
 use ferrisgit_infrastructure::kubernetes::pod_executor::KubernetesPodExecutor;
 use ferrisgit_infrastructure::kubernetes::unavailable::UnavailableKubernetesExecutor;
 use ferrisgit_infrastructure::kubernetes::watcher::PodWatcher;
+use ferrisgit_infrastructure::local_job_artifact_storage::LocalJobArtifactStorage;
 use ferrisgit_infrastructure::local_release_asset_storage::LocalReleaseAssetStorage;
 use ferrisgit_infrastructure::postgres::access_token_repository::{
     PostgresAccessTokenRepository, PostgresDeviceAuthorizationStore,
@@ -107,6 +110,7 @@ use ferrisgit_infrastructure::postgres::event_publisher::PostgresEventPublisher;
 use ferrisgit_infrastructure::postgres::group_store::PostgresGroupStore;
 use ferrisgit_infrastructure::postgres::health_check::PostgresHealthCheck;
 use ferrisgit_infrastructure::postgres::issue_store::PostgresIssueStore;
+use ferrisgit_infrastructure::postgres::job_artifact_store::PostgresJobArtifactStore;
 use ferrisgit_infrastructure::postgres::job_containers_store::{
     PostgresDockerInJobsStore, PostgresJobCloneTokenStore,
 };
@@ -215,6 +219,8 @@ pub struct AppState {
     pub tags: Arc<dyn TagReaderPort>,
     pub tag_creator: Arc<dyn TagCreatorPort>,
     pub release_asset_storage: Arc<dyn ReleaseAssetStoragePort>,
+    pub job_artifacts: Arc<dyn JobArtifactStorePort>,
+    pub job_artifact_storage: Arc<dyn JobArtifactStoragePort>,
     pub wikis: Arc<dyn WikiStorePort>,
     pub wiki_reader: Arc<dyn WikiReaderPort>,
     pub wiki_writer: Arc<dyn WikiWriterPort>,
@@ -282,6 +288,15 @@ impl AppState {
             self.smtp_settings.clone(),
             self.config.public_url.clone(),
         ))
+    }
+
+    pub fn job_artifacts_use_case(&self) -> JobArtifactsUseCase {
+        JobArtifactsUseCase {
+            pipelines: self.pipelines.clone(),
+            artifacts: self.job_artifacts.clone(),
+            storage: self.job_artifact_storage.clone(),
+            settings: self.system_settings.clone(),
+        }
     }
 
     pub fn push_mirrors_use_case(&self) -> PushMirrorsUseCase {
@@ -592,6 +607,8 @@ impl AppState {
             tags: merge_request_reader.clone(),
             tag_creator,
             release_asset_storage,
+            job_artifacts: Arc::new(PostgresJobArtifactStore::new(pool.clone())),
+            job_artifact_storage: Arc::new(LocalJobArtifactStorage::new(storage_root.clone())),
             wikis,
             wiki_reader: merge_request_reader,
             wiki_writer,

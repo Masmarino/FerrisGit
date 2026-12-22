@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+use crate::job_artifacts::ArtifactsDefinition;
 use crate::pipeline_rules::JobRules;
 use crate::workflow::{InputDefinition, Trigger, check_call};
 
@@ -31,6 +32,8 @@ pub struct JobDefinition {
     pub needs: Vec<String>,
     pub tags: Vec<String>,
     pub cache: Vec<String>,
+    /// The files the job keeps once it ends.
+    pub artifacts: Option<ArtifactsDefinition>,
     pub rules: Option<JobRules>,
     /// The workflow this job runs in its place: the key of a file under `.ferrisgit/workflows/`.
     pub workflow: Option<String>,
@@ -59,6 +62,8 @@ struct RawJobDefinition {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     cache: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    artifacts: Option<ArtifactsDefinition>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     rules: Option<JobRules>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     with: BTreeMap<String, String>,
@@ -82,6 +87,9 @@ impl TryFrom<RawJobDefinition> for JobDefinition {
         if raw.workflow.is_none() && (!raw.with.is_empty() || !raw.secrets.is_empty()) {
             return Err("`with` and `secrets` go with `workflow`".to_string());
         }
+        if raw.workflow.is_some() && raw.artifacts.is_some() {
+            return Err("a job that calls a workflow has no `artifacts`".to_string());
+        }
         Ok(Self {
             stage: raw.stage,
             image,
@@ -90,6 +98,7 @@ impl TryFrom<RawJobDefinition> for JobDefinition {
             needs: raw.needs,
             tags: raw.tags,
             cache: raw.cache,
+            artifacts: raw.artifacts,
             rules: raw.rules,
             workflow: raw.workflow,
             with: raw.with,
@@ -110,6 +119,7 @@ impl From<JobDefinition> for RawJobDefinition {
             needs: job.needs,
             tags: job.tags,
             cache: job.cache,
+            artifacts: job.artifacts,
             rules: job.rules,
             with: job.with,
             secrets: job.secrets,
@@ -135,6 +145,8 @@ pub enum PipelineDefinitionError {
         "job '{job}' declares cache key '{key}', which is not valid: cache keys must be lowercase alphanumeric characters and hyphens only (matching `^[a-z0-9-]+$`)"
     )]
     InvalidCacheKey { job: String, key: String },
+    #[error("job '{job}' has invalid `artifacts`: {reason}")]
+    InvalidArtifacts { job: String, reason: String },
     #[error("job '{job}' has invalid `rules`: {reason}")]
     InvalidRules { job: String, reason: String },
     #[error("job '{job}' can't call its workflow: {reason}")]
@@ -273,6 +285,12 @@ pub fn check_pipeline_definition(definition: &PipelineDefinition) -> Vec<Pipelin
                     key: cache_key.clone(),
                 });
             }
+        }
+        if let Some(Err(reason)) = job.artifacts.as_ref().map(ArtifactsDefinition::check) {
+            report(PipelineDefinitionError::InvalidArtifacts {
+                job: job_name.clone(),
+                reason,
+            });
         }
         if let Some(Err(reason)) = job.rules.as_ref().map(JobRules::check) {
             report(PipelineDefinitionError::InvalidRules {
@@ -485,7 +503,7 @@ pub fn render_pipeline_definition(
 }
 
 const TOP_LEVEL_FIELDS: [&str; 5] = ["name", "on", "inputs", "stages", "jobs"];
-const JOB_FIELDS: [&str; 11] = [
+const JOB_FIELDS: [&str; 12] = [
     "workflow",
     "with",
     "secrets",
@@ -496,6 +514,7 @@ const JOB_FIELDS: [&str; 11] = [
     "needs",
     "tags",
     "cache",
+    "artifacts",
     "rules",
 ];
 
@@ -782,6 +801,47 @@ jobs:
             definition.jobs["compile"].cache,
             vec!["cargo-registry".to_string(), "target-dir".to_string()]
         );
+    }
+
+    #[test]
+    fn a_job_keeps_artifacts_that_render_back_the_same() {
+        let yaml = r#"
+stages: [build]
+jobs:
+  compile:
+    stage: build
+    image: rust:1.82
+    script: ["cargo build"]
+    artifacts:
+      paths: [target/release/app, "reports/*.xml"]
+      expire_in: 1 week
+      when: always
+"#;
+        let definition = parse_pipeline_definition(yaml).unwrap();
+        let artifacts = definition.jobs["compile"].artifacts.as_ref().unwrap();
+        assert_eq!(artifacts.paths, ["target/release/app", "reports/*.xml"]);
+        assert_eq!(artifacts.spec().expire_in_seconds, 7 * 24 * 3600);
+        let rendered = render_pipeline_definition(&definition).unwrap();
+        assert_eq!(parse_pipeline_definition(&rendered).unwrap(), definition);
+    }
+
+    #[test]
+    fn artifacts_that_leave_the_workspace_or_never_expire_are_refused() {
+        for (artifacts, reason) in [
+            (
+                "{ paths: [../secret] }",
+                "'../secret': it can't use . or ..",
+            ),
+            ("{ paths: [] }", "`paths` names no file"),
+            ("{ paths: [dist], expire_in: never }", "expire_in"),
+            ("{ paths: [dist], untracked: true }", "untracked"),
+        ] {
+            let yaml = format!(
+                "stages: [build]\njobs:\n  compile:\n    stage: build\n    image: rust:1.82\n    script: [\"cargo build\"]\n    artifacts: {artifacts}\n"
+            );
+            let error = parse_pipeline_definition(&yaml).unwrap_err().to_string();
+            assert!(error.contains(reason), "{artifacts}: {error}");
+        }
     }
 
     #[test]

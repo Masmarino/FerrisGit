@@ -1202,7 +1202,12 @@
       "logsHelp": "How long the log text is kept once the job has finished.",
       "retention": "Log retention (days)",
       "unlimitedFeminine": "Unlimited",
-      "saved": "Execution settings saved"
+      "saved": "Execution settings saved",
+      "artifacts": "Job artifacts",
+      "artifactsHelp": "The files jobs keep with artifacts, downloadable from the pipeline page.",
+      "artifactSize": "Largest archive (MiB)",
+      "artifactSizeHint": "A job whose archive is larger fails, and nothing is kept. Artifacts are deleted when they expire (after 30 days by default).",
+      "artifactSizeError": "Enter a whole number of MiB, from 1 to {{ max }}"
     },
     "security": {
       "jwtError": "Enter a whole number of hours, 1 or more",
@@ -2680,6 +2685,14 @@
     "scheduled": "Scheduled",
     "scheduledFrom": "started by the schedule \"{{ description }}\"",
     "scheduledGone": "started by a deleted schedule",
-    "workflowOf": "workflow “{{ name }}”"
+    "workflowOf": "workflow “{{ name }}”",
+    "artifacts": {
+      "download": "Download artifacts ({{ size }})",
+      "downloading": "Downloading…",
+      "expires": "Kept until {{ date }}",
+      "none": "No artifacts: no file matched, the job didn't keep them, or they expired.",
+      "expired": "These artifacts have expired.",
+      "failed": "The artifacts could not be downloaded."
+    }
   }
 }

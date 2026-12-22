@@ -53,12 +53,13 @@ jobs:
 | `needs` | liste de noms de jobs | non | liste vide | Jobs qui doivent réussir avant celui-ci. |
 | `tags` | liste de chaînes | non | liste vide | Étiquettes qu'un runner doit porter pour prendre le job (runners Docker seulement). |
 | `cache` | liste de clés de cache | non | liste vide | Volumes de cache à monter (Kubernetes seulement). |
+| `artifacts` | table | non | aucune | Les fichiers que le job garde une fois terminé : voir [artifacts](#artifacts). |
 | `rules` | table de conditions | non | aucune | Les pipelines où le job existe : voir [rules](#rules). Sans `rules`, il est de toutes. |
 | `workflow` | chaîne | non | aucune | Le workflow que ce job appelle : ses jobs prennent la place de celui-ci, qui n'a alors ni `image` ni `script`. Voir [Appeler un workflow](/docs/ci-cd/workflows#appeler-un-workflow-depuis-un-autre). |
 | `with` | table chaîne vers chaîne | non | table vide | Les entrées du workflow appelé. Seulement avec `workflow`. |
 | `secrets` | liste de noms de variables | non | liste vide | Les seules variables du dépôt que reçoivent les jobs du workflow appelé. Seulement avec `workflow`. |
 
-Il n'y a pas d'autre clé de job. En particulier, FerrisGit n'a ni `before_script`, `after_script`, `artifacts`, `services`, `only`, `except`, `when`, `allow_failure`, `retry`, `timeout`, `extends`, `include`, ni valeurs globales par défaut : ces clés, si vous les écrivez, sont ignorées.
+Il n'y a pas d'autre clé de job. En particulier, FerrisGit n'a ni `before_script`, `after_script`, `services`, `only`, `except`, `when`, `allow_failure`, `retry`, `timeout`, `extends`, `include`, ni valeurs globales par défaut : ces clés, si vous les écrivez, sont ignorées.
 
 ### stages
 
@@ -103,6 +104,18 @@ Liste d'étiquettes. Avec les runners Docker, un job n'est donné qu'à un runne
 ### cache
 
 Liste de clés de cache. Chaque clé doit être non vide et ne contenir que des lettres minuscules ASCII, des chiffres et des tirets (`^[a-z0-9-]+$`). Seul le moteur Kubernetes monte des caches ; avec les runners Docker, les clés sont validées puis ignorées. Voir [Caches](/docs/ci-cd/caches).
+
+### artifacts
+
+Les fichiers que le job garde une fois terminé, dans une archive téléchargeable depuis la page de la pipeline :
+
+| Clé | Obligatoire | Valeur par défaut | Effet |
+|---|---|---|---|
+| `paths` | oui | aucune | Chemins relatifs au dossier du dépôt, 50 au plus. `*` et `?` s'y lisent comme dans le shell ; un dossier garde tout son contenu. |
+| `expire_in` | non | `30 days` | Durée de conservation, d'une minute à 365 jours : `45 minutes`, `12h`, `30 days`, `1w`. |
+| `when` | non | `on_success` | `on_success`, `on_failure` ou `always` : selon le résultat du job, il garde ou non ses fichiers. |
+
+Un job qui [appelle un workflow](/docs/ci-cd/workflows#appeler-un-workflow-depuis-un-autre) n'a pas d'`artifacts`. Une clé inconnue dans `artifacts` fait refuser le fichier (`invalid YAML`). Voir [Artefacts](/docs/ci-cd/artefacts).
 
 ### rules
 
@@ -230,7 +243,7 @@ Le fichier est refusé si `rules` contient une clé inconnue, n'est pas une tabl
 
 ## Erreurs de validation
 
-FerrisGit valide le fichier au moment de créer la pipeline. Les contrôles s'arrêtent à la première erreur. Les jobs sont examinés dans l'ordre alphabétique de leur nom ; pour chaque job, dans l'ordre : son étape, puis chaque entrée de `needs`, puis chaque clé de `cache`, puis `rules`.
+FerrisGit valide le fichier au moment de créer la pipeline. Les contrôles s'arrêtent à la première erreur. Les jobs sont examinés dans l'ordre alphabétique de leur nom ; pour chaque job, dans l'ordre : son étape, puis chaque entrée de `needs`, puis chaque clé de `cache`, puis `artifacts`, puis `rules`.
 
 | Cause | Message |
 |---|---|
@@ -240,10 +253,11 @@ FerrisGit valide le fichier au moment de créer la pipeline. Les contrôles s'ar
 | Entrée de `needs` qui n'est pas un job | `job '<job>' has a `needs` entry '<dépendance>' which is not a declared job` |
 | Dépendance située dans une étape ultérieure | `job '<job>' needs '<dépendance>', but that job's stage does not come before '<job>''s own stage` |
 | Clé de cache invalide | `job '<job>' declares cache key '<clé>', which is not valid: cache keys must be lowercase alphanumeric characters and hyphens only (matching `^[a-z0-9-]+$`)` |
+| `artifacts` invalide : chemin hors du dossier du job, durée illisible ou liste vide | `job '<job>' has invalid `artifacts`: <raison>` |
 | Règles qui ne peuvent rien vouloir dire (voir [Règles refusées](#règles-refusées)) | `job '<job>' has invalid `rules`: <raison>` |
 | Cycle dans les `needs` | ``needs` form a cycle: <job> -> <job> -> <job>` |
 
-Pour un cycle, le message cite les jobs du cycle dans l'ordre des dépendances, en reprenant le premier à la fin : `` `needs` form a cycle: a -> b -> a ``. Un job qui se déclare lui-même donne `` `needs` form a cycle: a -> a ``. La détection vient en dernier : elle n'a lieu que si l'étape, les `needs`, les clés de cache et les `rules` de tous les jobs sont valides.
+Pour un cycle, le message cite les jobs du cycle dans l'ordre des dépendances, en reprenant le premier à la fin : `` `needs` form a cycle: a -> b -> a ``. Un job qui se déclare lui-même donne `` `needs` form a cycle: a -> a ``. La détection vient en dernier : elle n'a lieu que si l'étape, les `needs`, les clés de cache, les `artifacts` et les `rules` de tous les jobs sont valides.
 
 Le `<détail>` de `invalid YAML` vient de l'analyseur YAML. Il indique le chemin de la clé fautive et, en général, la ligne et la colonne. Quelques exemples de forme :
 

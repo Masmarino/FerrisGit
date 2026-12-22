@@ -1192,6 +1192,92 @@ async fn a_pipeline_and_a_release_job_are_started_from_the_terminal(pool: PgPool
 }
 
 #[sqlx::test]
+async fn a_jobs_artifacts_are_downloaded_from_the_terminal(pool: PgPool) {
+    let addr = common::spawn_app(pool).await.addr;
+    let (machine, _parent, work, session) = repository_with_a_commit(addr).await;
+    let runner = new_runner(addr, &session).await;
+    machine
+        .commit(
+            &work,
+            ".ferrisgit-ci.yml",
+            "stages: [build]\njobs:\n  build:\n    stage: build\n    image: alpine\n    script: [\"true\"]\n    artifacts: {paths: [dist/]}\n  lint:\n    stage: build\n    image: alpine\n    script: [\"true\"]\n",
+        )
+        .await;
+    machine
+        .git(&work, &["push", "-q", "origin", "HEAD:main"])
+        .await;
+    let client = reqwest::Client::new();
+    let archive: Vec<u8> = [0x1f, 0x8b]
+        .into_iter()
+        .chain(b"the build".iter().copied())
+        .collect();
+    for _ in 0..2 {
+        let claimed: Value = post_empty(&client, addr, &runner, "/runner/jobs/claim")
+            .await
+            .json()
+            .await
+            .unwrap();
+        let id = claimed["id"].as_str().unwrap();
+        if claimed["name"] == "build" {
+            let uploaded = client
+                .post(format!("http://{addr}/api/runner/jobs/{id}/artifacts"))
+                .bearer_auth(&runner)
+                .body(archive.clone())
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(uploaded.status(), 201);
+        }
+        let reported = common::http::post(
+            &client,
+            addr,
+            &runner,
+            &format!("/runner/jobs/{id}/result"),
+            &json!({ "status": "success" }),
+        )
+        .await;
+        assert!(reported.status().is_success());
+    }
+
+    let saved = machine
+        .fgit(
+            &work,
+            &["pipeline", "artifacts", "--job", "build", "--json"],
+        )
+        .await
+        .json();
+    assert_eq!(saved, "build-artifacts.tar.gz");
+    assert_eq!(
+        std::fs::read(work.join("build-artifacts.tar.gz")).unwrap(),
+        archive
+    );
+    let again = machine
+        .fgit(&work, &["pipeline", "artifacts", "--job", "build"])
+        .await;
+    assert_eq!(again.code, 2, "an existing file takes --clobber");
+    machine
+        .fgit(
+            &work,
+            &[
+                "pipeline",
+                "artifacts",
+                "--job",
+                "build",
+                "-o",
+                "out.tgz",
+                "--clobber",
+            ],
+        )
+        .await
+        .ok();
+    assert_eq!(std::fs::read(work.join("out.tgz")).unwrap(), archive);
+    let none = machine
+        .fgit(&work, &["pipeline", "artifacts", "--job", "lint"])
+        .await;
+    assert_eq!(none.code, 4);
+}
+
+#[sqlx::test]
 async fn a_workflow_is_listed_and_started_with_its_inputs_from_the_terminal(pool: PgPool) {
     let addr = common::spawn_app(pool).await.addr;
     let (machine, _parent, work, session) = repository_with_a_commit(addr).await;
