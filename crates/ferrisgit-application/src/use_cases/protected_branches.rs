@@ -10,7 +10,9 @@ use ferrisgit_domain::protected_branch::{
 };
 use ferrisgit_domain::repository::Repository;
 use ferrisgit_domain::repository_authz::effective_repository_role;
-use ferrisgit_domain::repository_collaborator::RepositoryCollaboratorStorePort;
+use ferrisgit_domain::repository_collaborator::{
+    CollaboratorRole, RepositoryCollaboratorStorePort,
+};
 use uuid::Uuid;
 
 /// The protected branches of a repository: the rules Maintainers manage, and the check every write to a branch goes
@@ -106,6 +108,28 @@ impl ProtectedBranches {
             &self.store.list_for_repository(repository_id).await?,
             branch,
         ))
+    }
+
+    /// Whether `user_id` may start a pipeline on `branch`. Its jobs get the protected CI variables of a protected branch and
+    /// may deploy what it holds, so there it takes a Maintainer, who is also the one who can merge into it.
+    pub async fn may_start_pipeline(
+        &self,
+        repo: &Repository,
+        branch: &str,
+        user_id: Uuid,
+    ) -> Result<bool, DomainError> {
+        if !self.is_protected(repo.id, branch).await? {
+            return Ok(true);
+        }
+        let role = effective_repository_role(
+            self.collaborators.as_ref(),
+            self.groups.as_ref(),
+            self.group_membership.as_ref(),
+            repo,
+            user_id,
+        )
+        .await?;
+        Ok(role >= Some(CollaboratorRole::Maintainer))
     }
 
     /// The commands of a push by `pusher_id` that the protections refuse; empty when the push may go ahead.

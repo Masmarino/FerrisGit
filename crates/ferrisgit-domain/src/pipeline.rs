@@ -59,6 +59,9 @@ pub struct Pipeline {
     /// recorded.
     #[serde(skip)]
     pub git_ref: Option<PipelineRef>,
+    /// The pipeline this one runs again. `None` too once that one was deleted, with the account that had started it.
+    #[serde(skip)]
+    pub rerun_of: Option<Uuid>,
 }
 
 /// The branch or tag a pipeline was created for.
@@ -110,6 +113,7 @@ pub struct NewPipeline {
     pub triggered_by: Uuid,
     pub merge_request: Option<MergeRequestPipeline>,
     pub git_ref: Option<PipelineRef>,
+    pub rerun_of: Option<Uuid>,
 }
 
 impl PipelineStatus {

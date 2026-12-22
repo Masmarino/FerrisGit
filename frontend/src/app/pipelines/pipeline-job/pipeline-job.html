@@ -1,9 +1,14 @@
 <section class="pipeline-job">
   <header class="pipeline-job__header">
-    <h2>
-      <gbt-job-status [status]="glyph()" [label]="statusLabel()" />
-      {{ job().name }}
-    </h2>
+    <div class="pipeline-job__title">
+      <h2>
+        <gbt-job-status [status]="glyph()" [label]="statusLabel()" />
+        {{ job().name }}
+      </h2>
+      @if (canRerun() && job().status === 'failed') {
+        <gbt-button variant="secondary" size="small" (clicked)="rerunRequested.emit()" [disabled]="rerunning()" [text]="'pipelines.rerunJob' | transloco" />
+      }
+    </div>
     <p class="pipeline-job__meta">
       <span>{{ statusLabel() }}</span>
       <span class="pipeline-job__duration">{{ duration() }}</span>

@@ -42,6 +42,11 @@
   @include list-page.row-author;
 }
 
+.pipeline-detail__original {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
 .pipeline-detail__meta time,
 .pipeline-detail__timing {
   white-space: nowrap;

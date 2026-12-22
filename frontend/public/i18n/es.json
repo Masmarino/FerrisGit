@@ -2526,6 +2526,14 @@
     },
     "mergeRequest": "Solicitud de fusión",
     "onBranch": "Rama",
-    "onTag": "Etiqueta"
+    "onTag": "Etiqueta",
+    "rerun": "Volver a ejecutar la pipeline",
+    "rerunJob": "Volver a ejecutar este job",
+    "rerunOf": "nueva ejecución de",
+    "rerunStarted": "Pipeline iniciada de nuevo.",
+    "rerunFailed": "No se ha podido volver a ejecutar la pipeline.",
+    "rerunProtected": "En una rama protegida, solo un Mantenedor puede volver a ejecutar una pipeline.",
+    "rerunAlreadyRunning": "Esta solicitud de fusión ya tiene una pipeline en curso.",
+    "rerunOutdated": "Esta solicitud de fusión está cerrada, o su rama de origen ha avanzado desde esta pipeline."
   }
 }

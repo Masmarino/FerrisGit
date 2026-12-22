@@ -179,6 +179,7 @@ mod tests {
                 triggered_by: owner_id,
                 merge_request: None,
                 git_ref: None,
+                rerun_of: None,
             })
             .await
             .unwrap()

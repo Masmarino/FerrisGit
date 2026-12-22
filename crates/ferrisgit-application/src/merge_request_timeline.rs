@@ -669,6 +669,7 @@ mod tests {
             error: None,
             merge_request: None,
             git_ref: None,
+            rerun_of: None,
         };
         let items = with_pipelines(
             assemble_timeline(vec![late, early], vec![], None),

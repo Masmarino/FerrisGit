@@ -95,6 +95,7 @@ Chaque branche poussée exécute son propre fichier de pipeline. Sans limite, qu
 
 - Une nouvelle variable est protégée par défaut. Dans la liste, un badge dit **Branches protégées** ou **Toutes les branches**, et le bouton à côté passe de l'un à l'autre sans ressaisir la valeur.
 - Remplacer la valeur d'une variable par l'API ou `fgit` garde sa protection, sauf si vous en demandez une autre.
+- Une pipeline [relancée](/docs/ci-cd/premiers-pas#annuler-relancer) suit les mêmes règles. Pour un tag, c'est la personne qui relance qui compte : relancé par un Contributeur, il ne reçoit pas les variables protégées.
 - La règle est lue quand le job démarre : protéger une branche suffit, il n'y a rien à refaire sur les variables.
 - Un job qui ne reçoit pas une variable la voit absente, donc vide dans un script. `CI_COMMIT_REF_PROTECTED` dit au job dans quel cas il est.
 - Si le dépôt ne protège aucune branche, aucun job de branche ne reçoit les variables protégées, et l'interface l'indique.

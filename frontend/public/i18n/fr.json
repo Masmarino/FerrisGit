@@ -2526,6 +2526,14 @@
     },
     "mergeRequest": "Demande de fusion",
     "onBranch": "Branche",
-    "onTag": "Tag"
+    "onTag": "Tag",
+    "rerun": "Relancer la pipeline",
+    "rerunJob": "Relancer ce job",
+    "rerunOf": "relance de",
+    "rerunStarted": "Pipeline relancée.",
+    "rerunFailed": "Impossible de relancer la pipeline.",
+    "rerunProtected": "Sur une branche protégée, seul un Mainteneur peut relancer une pipeline.",
+    "rerunAlreadyRunning": "Une pipeline de cette demande de fusion est déjà en cours.",
+    "rerunOutdated": "Cette demande de fusion est fermée, ou sa branche source a avancé depuis cette pipeline."
   }
 }

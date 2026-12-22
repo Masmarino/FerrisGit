@@ -72,6 +72,7 @@ Sans identifiant, ces commandes prennent la demande ouverte de la branche couran
 | `fgit pipeline list` | Les pipelines, du plus récent au plus ancien. `--limit`, 20 par défaut. |
 | `fgit pipeline view [id]` | Un pipeline et ses jobs, le plus récent sans identifiant. `--mr` prend celui d'une demande. `--watch` attend la fin. |
 | `fgit pipeline logs [id]` | Les journaux des jobs. `--job` pour un seul, `--mr` pour une demande, `--follow` pour les suivre jusqu'à la fin. |
+| `fgit pipeline rerun [id]` | Relance un pipeline terminé et affiche l'identifiant du nouveau. `--job` ne relance que ce job échoué et ceux qui l'attendaient, `--mr` prend le pipeline d'une demande. |
 | `fgit pipeline cancel <id>` | Annule un pipeline. Demande `--yes` sans terminal. |
 
 Avec `--watch` et `--follow`, le code de sortie est 1 si le pipeline ne réussit pas : un script peut s'arrêter là. Le suivi interroge le serveur toutes les 3 secondes, comme l'interface web.

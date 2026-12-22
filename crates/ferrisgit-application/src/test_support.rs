@@ -2215,6 +2215,18 @@ impl JobStorePort for FakeJobs {
         Ok(job)
     }
 
+    async fn copy_finished(&self, id: Uuid, pipeline_id: Uuid) -> Result<Job, DomainError> {
+        let copy = Job {
+            id: Uuid::new_v4(),
+            pipeline_id,
+            created_at: Utc::now(),
+            ..find_in(&self.jobs, |j| j.id == id && j.status.is_terminal())
+                .ok_or_else(|| DomainError::NotFound("job".to_string()))?
+        };
+        self.jobs.lock().unwrap().push(copy.clone());
+        Ok(copy)
+    }
+
     async fn find_by_id(&self, id: Uuid) -> Result<Option<Job>, DomainError> {
         Ok(find_in(&self.jobs, |j| j.id == id))
     }
@@ -3008,6 +3020,7 @@ impl PipelineStorePort for FakePipelines {
             error: None,
             merge_request: new_pipeline.merge_request,
             git_ref: new_pipeline.git_ref,
+            rerun_of: new_pipeline.rerun_of,
         };
         self.pipelines.lock().unwrap().push(pipeline.clone());
         Ok(pipeline)

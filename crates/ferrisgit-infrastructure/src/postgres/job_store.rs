@@ -112,6 +112,33 @@ impl JobStorePort for PostgresJobStore {
         Job::try_from(row)
     }
 
+    async fn copy_finished(&self, id: Uuid, pipeline_id: Uuid) -> Result<Job, DomainError> {
+        let mut tx = self.pool.begin().await.map_err(infra)?;
+        let row: Row = sqlx::query_as(
+            "INSERT INTO jobs (pipeline_id, stage, name, image, script, variables, needs, tags, cache, status, runner_id, logs, started_at, finished_at) \
+             SELECT $2, stage, name, image, script, variables, needs, tags, cache, status, runner_id, logs, started_at, finished_at \
+             FROM jobs WHERE id = $1 AND status IN ('success', 'failed', 'canceled', 'skipped') \
+             RETURNING *",
+        )
+        .bind(id)
+        .bind(pipeline_id)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(infra)?
+        .ok_or_else(|| DomainError::NotFound("job".to_string()))?;
+        // Without this, a log that retention emptied would look like one that was never written.
+        sqlx::query(
+            "INSERT INTO job_log_purges (job_id, purged_at) SELECT $2, purged_at FROM job_log_purges WHERE job_id = $1",
+        )
+        .bind(id)
+        .bind(row.id)
+        .execute(&mut *tx)
+        .await
+        .map_err(infra)?;
+        tx.commit().await.map_err(infra)?;
+        Job::try_from(row)
+    }
+
     async fn find_by_id(&self, id: Uuid) -> Result<Option<Job>, DomainError> {
         let row = sqlx::query_as!(Row, "SELECT * FROM jobs WHERE id = $1", id)
             .fetch_optional(&self.pool)
@@ -279,6 +306,7 @@ mod tests {
                 triggered_by: owner_id,
                 merge_request: None,
                 git_ref: None,
+                rerun_of: None,
             })
             .await
             .unwrap()

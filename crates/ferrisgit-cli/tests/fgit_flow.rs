@@ -1069,6 +1069,30 @@ async fn following_a_failed_pipeline_says_so_and_a_pipeline_can_be_cancelled(poo
         4
     );
 
+    let again = machine
+        .fgit(&work, &["pipeline", "rerun", &first[..8], "--json"])
+        .await
+        .json();
+    assert_eq!(again["rerunOf"], first.as_str());
+    run_pending_jobs(addr, &runner, "failed").await;
+    // Without an id, the newest pipeline: the one just started. The new id is all that prints.
+    let only_unit = machine
+        .fgit(&work, &["pipeline", "rerun", "--job", "unit"])
+        .await;
+    let started = only_unit.ok().stdout.trim().to_string();
+    let detail = machine
+        .fgit(&work, &["pipeline", "view", &started, "--json"])
+        .await
+        .json();
+    assert_eq!(detail["rerunOf"], again["id"]);
+    assert_eq!(
+        machine
+            .fgit(&work, &["pipeline", "rerun", &first, "--job", "nope"])
+            .await
+            .code,
+        4
+    );
+
     machine.commit(&work, "next.txt", "next\n").await;
     machine
         .git(&work, &["push", "-q", "origin", "HEAD:main"])

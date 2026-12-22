@@ -207,6 +207,7 @@ pub struct Pipeline {
     pub error: Option<String>,
     pub merge_request_id: Option<String>,
     pub source_sha: Option<String>,
+    pub rerun_of: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

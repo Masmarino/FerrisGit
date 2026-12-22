@@ -34,6 +34,7 @@ struct Row {
     source_sha: Option<String>,
     ref_kind: Option<String>,
     ref_name: Option<String>,
+    rerun_of: Option<Uuid>,
 }
 
 impl TryFrom<Row> for Pipeline {
@@ -61,6 +62,7 @@ impl TryFrom<Row> for Pipeline {
                 .zip(row.ref_name)
                 .map(|(kind, name)| PipelineRef::parse(&kind, name))
                 .transpose()?,
+            rerun_of: row.rerun_of,
         })
     }
 }
@@ -69,7 +71,7 @@ impl TryFrom<Row> for Pipeline {
 impl PipelineStorePort for PostgresPipelineStore {
     async fn create(&self, new_pipeline: NewPipeline) -> Result<Pipeline, DomainError> {
         let row: Row = sqlx::query_as(
-            "INSERT INTO pipelines (repository_id, commit_sha, execution_engine, triggered_by, merge_request_id, source_sha, ref_kind, ref_name) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *",
+            "INSERT INTO pipelines (repository_id, commit_sha, execution_engine, triggered_by, merge_request_id, source_sha, ref_kind, ref_name, rerun_of) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *",
         )
         .bind(new_pipeline.repository_id)
         .bind(new_pipeline.commit_sha)
@@ -79,6 +81,7 @@ impl PipelineStorePort for PostgresPipelineStore {
         .bind(new_pipeline.merge_request.map(|mr| mr.source_sha))
         .bind(new_pipeline.git_ref.as_ref().map(PipelineRef::kind))
         .bind(new_pipeline.git_ref.as_ref().map(PipelineRef::name))
+        .bind(new_pipeline.rerun_of)
         .fetch_one(&self.pool)
         .await
         .map_err(infra)?;
@@ -219,6 +222,7 @@ mod tests {
                 triggered_by: owner_id,
                 merge_request: None,
                 git_ref: None,
+                rerun_of: None,
             })
             .await
             .unwrap();
@@ -244,6 +248,7 @@ mod tests {
                 triggered_by: owner_id,
                 merge_request: None,
                 git_ref: git_ref.clone(),
+                rerun_of: None,
             };
             let created = store.create(new()).await.unwrap();
             let failed = store.create_failed(new(), "bad file").await.unwrap();
@@ -266,6 +271,7 @@ mod tests {
                 triggered_by: owner_id,
                 merge_request: None,
                 git_ref: None,
+                rerun_of: None,
             })
             .await
             .unwrap();
@@ -291,6 +297,7 @@ mod tests {
                 triggered_by: owner_id,
                 merge_request: None,
                 git_ref: None,
+                rerun_of: None,
             })
             .await
             .unwrap();
@@ -336,6 +343,7 @@ mod tests {
                 triggered_by: owner_id,
                 merge_request: None,
                 git_ref: None,
+                rerun_of: None,
             })
             .await
             .unwrap();
@@ -347,6 +355,7 @@ mod tests {
                 triggered_by: owner_id,
                 merge_request: None,
                 git_ref: None,
+                rerun_of: None,
             })
             .await
             .unwrap();
@@ -368,6 +377,7 @@ mod tests {
                 triggered_by: owner_id,
                 merge_request: None,
                 git_ref: None,
+                rerun_of: None,
             })
             .await
             .unwrap();
@@ -405,6 +415,7 @@ mod tests {
                 triggered_by: pusher_id,
                 merge_request: None,
                 git_ref: None,
+                rerun_of: None,
             })
             .await
             .unwrap();
@@ -426,6 +437,7 @@ mod tests {
                 triggered_by: owner_id,
                 merge_request: None,
                 git_ref: None,
+                rerun_of: None,
             })
             .await
             .unwrap();
@@ -441,6 +453,7 @@ mod tests {
                 triggered_by: owner_id,
                 merge_request: None,
                 git_ref: None,
+                rerun_of: None,
             })
             .await
             .unwrap();
@@ -465,6 +478,7 @@ mod tests {
                     triggered_by: owner_id,
                     merge_request: None,
                     git_ref: None,
+                    rerun_of: None,
                 },
                 "invalid YAML: boom",
             )
@@ -492,6 +506,7 @@ mod tests {
                 triggered_by: owner_id,
                 merge_request: None,
                 git_ref: None,
+                rerun_of: None,
             })
             .await
             .unwrap();
@@ -510,6 +525,7 @@ mod tests {
                 triggered_by: owner_id,
                 merge_request: None,
                 git_ref: None,
+                rerun_of: None,
             })
             .await
             .unwrap();

@@ -45,6 +45,9 @@ mod tests {
         async fn create(&self, _new_job: NewJob) -> Result<Job, DomainError> {
             unimplemented!()
         }
+        async fn copy_finished(&self, _id: Uuid, _pipeline_id: Uuid) -> Result<Job, DomainError> {
+            unimplemented!()
+        }
         async fn find_by_id(&self, _id: Uuid) -> Result<Option<Job>, DomainError> {
             unimplemented!()
         }

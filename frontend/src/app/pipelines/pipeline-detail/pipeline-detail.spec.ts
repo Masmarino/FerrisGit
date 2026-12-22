@@ -5,6 +5,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
 import { formatDateTime, formatRelativeTime } from '@masmarino/gabarit/format';
+import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { PipelineDetail } from './pipeline-detail';
 import { JobSummary, PipelineDetail as PipelineDetailModel } from '../pipelines.service';
 import { RepositoryContextService } from '../../repositories/repository-context.service';
@@ -139,6 +140,89 @@ describe('PipelineDetail', () => {
       TestBed.resetTestingModule();
       const reader = load({ status: 'running' }, 'reader');
       expect(reader.querySelector('.gbt-page-header__actions button')).toBeNull();
+    });
+  });
+
+  describe('running it again', () => {
+    const finished = { status: 'failed', finishedAt: '2026-01-01T00:00:10Z', jobs: [makeJob({ id: 'j1', status: 'success' }), makeJob({ id: 'j2', name: 'unit', status: 'failed' })] } as const;
+
+    function load(options: { role?: 'contributor' | 'reader'; jobId?: string; pipeline?: Partial<PipelineDetailModel> } = {}) {
+      TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: LOCALE_ID, useValue: 'fr' }] });
+      TestBed.inject(RepositoryContextService).current.set({ repositoryId: 'repo-1', path: ['admin', 'my-repo'], role: options.role ?? 'contributor', ancestors: [], groupId: null });
+      const fixture = TestBed.createComponent(PipelineDetail);
+      fixture.componentRef.setInput('repositoryId', 'repo-1');
+      fixture.componentRef.setInput('pipelineId', 'pipeline-1');
+      fixture.componentRef.setInput('path', ['admin', 'my-repo']);
+      fixture.componentRef.setInput('jobId', options.jobId ?? null);
+      fixture.detectChanges();
+      const http = TestBed.inject(HttpTestingController);
+      http.expectOne(DETAIL_URL).flush(makePipeline({ ...finished, jobs: [...finished.jobs], ...options.pipeline }));
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      const button = (label: string) => Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.trim() === label);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      const toasts = () => TestBed.inject(GbtToastService).toasts().map((toast) => toast.message);
+      return { fixture, http, el, button, navigate, toasts };
+    }
+
+    it('is offered on a finished pipeline with jobs, to who can write', () => {
+      const offered = (options: Parameters<typeof load>[0]) => {
+        const found = load(options).button('Relancer la pipeline') !== undefined;
+        TestBed.resetTestingModule();
+        return found;
+      };
+
+      expect(offered({})).toBe(true);
+      expect(offered({ role: 'reader' })).toBe(false);
+      expect(offered({ pipeline: { status: 'running', finishedAt: null } })).toBe(false);
+      expect(offered({ pipeline: { jobs: [], error: 'invalid' } })).toBe(false);
+    });
+
+    it('starts a new pipeline, once, and opens it', () => {
+      const { http, button, navigate, fixture } = load();
+
+      button('Relancer la pipeline')!.click();
+      button('Relancer la pipeline')!.click();
+      const request = http.expectOne('/api/pipelines/pipeline-1/rerun');
+      expect(request.request.method).toBe('POST');
+      request.flush(makePipeline({ id: 'pipeline-2' }));
+
+      expect(navigate).toHaveBeenCalledWith(['/repositories', 'admin', 'my-repo', '-', 'pipelines', 'pipeline-2']);
+      fixture.componentRef.setInput('pipelineId', 'pipeline-2');
+      fixture.detectChanges();
+      http.expectOne('/api/pipelines/pipeline-2').flush(makePipeline({ id: 'pipeline-2', status: 'success', finishedAt: '2026-01-01T00:00:10Z', rerunOf: '3f2a9c1e-7b4d' }));
+      fixture.detectChanges();
+      const original = (fixture.nativeElement as HTMLElement).querySelector('.pipeline-detail__original')!;
+      expect(original.textContent).toBe('#3f2a9c1e');
+      expect(original.getAttribute('href')).toBe('/repositories/admin/my-repo/-/pipelines/3f2a9c1e-7b4d');
+    });
+
+    it('is offered for one failed job on its page, and not for one that succeeded', () => {
+      const succeeded = load({ jobId: 'j1' });
+      expect(succeeded.button('Relancer ce job')).toBeUndefined();
+      TestBed.resetTestingModule();
+
+      const failed = load({ jobId: 'j2' });
+      failed.button('Relancer ce job')!.click();
+      failed.http.expectOne('/api/pipelines/pipeline-1/jobs/j2/rerun').flush(makePipeline({ id: 'pipeline-2' }));
+      expect(failed.navigate).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+      [403, null, "Sur une branche protégée, seul un Mainteneur peut relancer une pipeline."],
+      [409, 'mr-1', 'Une pipeline de cette demande de fusion est déjà en cours.'],
+      [400, 'mr-1', 'Cette demande de fusion est fermée, ou sa branche source a avancé depuis cette pipeline.'],
+      [400, null, 'Impossible de relancer la pipeline.'],
+    ])('says why it was refused (%s, merge request %s)', (status, mergeRequestId, message) => {
+      const { http, button, toasts, navigate, fixture } = load({ pipeline: { mergeRequestId } });
+
+      button('Relancer la pipeline')!.click();
+      http.expectOne('/api/pipelines/pipeline-1/rerun').flush({ error: 'no' }, { status, statusText: 'Refused' });
+      fixture.detectChanges();
+
+      expect(toasts()).toContain(message);
+      expect(navigate).not.toHaveBeenCalled();
+      expect(button('Relancer la pipeline')!.disabled).toBe(false);
     });
   });
 

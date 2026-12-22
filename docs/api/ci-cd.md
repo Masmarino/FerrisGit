@@ -30,7 +30,8 @@ Réponse 200 :
     "commitMessage": "Corrige le menu",
     "error": null,
     "mergeRequestId": null,
-    "sourceSha": null
+    "sourceSha": null,
+    "rerunOf": null
   }
 ]
 ```
@@ -38,6 +39,8 @@ Réponse 200 :
 `branch` ou `tag` nomme ce qui a été poussé. Les deux valent `null` pour une pipeline de demande de fusion, et pour une pipeline créée avant que FerrisGit ne l'enregistre.
 
 `mergeRequestId` et `sourceSha` ne sont renseignés que pour une [pipeline de demande de fusion](/docs/ci-cd/premiers-pas#pipelines-des-demandes-de-fusion) : `commitSha` est alors le commit de fusion de la branche source dans la branche cible, et `sourceSha` le commit de la branche source dont il est issu.
+
+`rerunOf` est l'identifiant de la pipeline que celle-ci relance, sinon `null`.
 
 `finishedAt` est `null` tant que la pipeline n'est pas terminée. `triggeredBy` est `null` si le compte a été supprimé. `commitMessage` n'est résolu que pour les 50 pipelines les plus récentes ; pour les autres, il vaut `null`.
 
@@ -98,6 +101,20 @@ Les journaux de chaque job sont dans le champ `logs`, en un seul texte. Il n'y a
 Annule une pipeline en cours : les jobs `pending` et `running` passent à `canceled`. Rôle minimal : Contributeur.
 
 Réponse 204. Sur une pipeline déjà terminée, la route répond 204 sans rien changer : le résultat réel n'est pas écrasé. Un runner qui exécutait un job continue jusqu'au bout et son résultat est ignoré. Erreur : 404 `pipeline`.
+
+### `POST /api/pipelines/{id}/rerun`
+
+Relance une pipeline terminée : une nouvelle pipeline est créée sur le même commit, avec les mêmes jobs et le moteur d'exécution actuel de l'instance. L'ancienne ne change pas. Rôle minimal : Contributeur, ou Mainteneur si la pipeline est celle d'une branche protégée.
+
+Réponse 201 : la nouvelle pipeline, avec les champs de la liste. `rerunOf` y vaut `{id}`, et `triggeredBy` est la personne qui relance.
+
+Erreurs : 400 `the pipeline has not finished`, 400 `the pipeline has no job to run again` (fichier invalide), 400 `CI is turned off for this repository`, 403 `branch '…' is protected: only a Maintainer can run its pipelines again`, 404 `pipeline`. Pour une pipeline de demande de fusion : 400 `merge request is not open`, 400 `the source branch has moved since this pipeline`, 409 `the merge request already has a pipeline running`.
+
+### `POST /api/pipelines/{id}/jobs/{job_id}/rerun`
+
+Relance un job `failed` d'une pipeline terminée, avec les jobs `skipped` qui l'attendaient. Les autres sont repris dans la nouvelle pipeline avec leur statut, leurs dates et leur journal, sous un nouvel identifiant. Un job qui attend aussi un autre job en échec reste `skipped`.
+
+Rôles, réponse et erreurs : comme ci-dessus, plus 400 `only a failed job can be run again on its own` et 404 `job`.
 
 ## Lire et écrire un fichier de pipeline
 

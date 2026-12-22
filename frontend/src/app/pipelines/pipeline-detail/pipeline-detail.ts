@@ -1,4 +1,5 @@
-import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, OnDestroy, OnInit, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
@@ -58,6 +59,11 @@ export class PipelineDetail implements OnInit, OnDestroy {
     const role = this.role();
     return (status === 'pending' || status === 'running') && canWrite(role);
   });
+  protected canRerun = computed(() => {
+    const pipeline = this.pipeline();
+    return pipeline !== null && isTerminal(pipeline.status) && pipeline.jobs.length > 0 && canWrite(this.role());
+  });
+  protected rerunning = signal(false);
   protected groups = computed(() => groupByStage(this.pipeline()?.jobs ?? []));
   protected activeStage = computed(() => activeStageIndex(this.groups()));
   protected currentJob = computed(() => this.pipeline()?.jobs.find((job) => job.id === this.jobId()) ?? null);
@@ -74,9 +80,20 @@ export class PipelineDetail implements OnInit, OnDestroy {
     return durationLabel(pipeline.createdAt, pipeline.finishedAt, this.now());
   });
 
+  constructor() {
+    // The router keeps this component when it goes from a pipeline to another, as after a re-run.
+    effect(() => {
+      this.pipelineId();
+      untracked(() => {
+        this.stopTimers();
+        this.pipeline.set(null);
+        this.refresh();
+      });
+    });
+  }
+
   ngOnInit(): void {
     this.pageTitle.set(t('pipelines.title'));
-    this.refresh();
   }
 
   ngOnDestroy(): void {
@@ -86,6 +103,10 @@ export class PipelineDetail implements OnInit, OnDestroy {
 
   protected summaryLink(): string[] {
     return pipelineLink(this.path(), this.pipelineId());
+  }
+
+  protected pipelineLinkTo(pipelineId: string): string[] {
+    return pipelineLink(this.path(), pipelineId);
   }
 
   protected openJob(jobId: string): void {
@@ -141,5 +162,35 @@ export class PipelineDetail implements OnInit, OnDestroy {
       },
       error: () => this.toast.show(t('pipelines.cancelFailed'), 'error'),
     });
+  }
+
+  /** Runs the whole pipeline again, or only `jobId` and what waited on it, then shows the new pipeline. */
+  protected rerun(jobId?: string): void {
+    if (this.rerunning()) {
+      return;
+    }
+    this.rerunning.set(true);
+    const id = this.pipelineId();
+    (jobId === undefined ? this.pipelines.rerun(id) : this.pipelines.rerunJob(id, jobId)).subscribe({
+      next: (started) => {
+        this.rerunning.set(false);
+        this.toast.show(t('pipelines.rerunStarted'));
+        void this.router.navigate(this.pipelineLinkTo(started.id));
+      },
+      error: (error: HttpErrorResponse) => {
+        this.rerunning.set(false);
+        this.toast.show(this.rerunRefusal(error.status), 'error');
+      },
+    });
+  }
+
+  private rerunRefusal(status: number): string {
+    if (status === 403) {
+      return t('pipelines.rerunProtected');
+    }
+    if (status === 409) {
+      return t('pipelines.rerunAlreadyRunning');
+    }
+    return status === 400 && this.pipeline()?.mergeRequestId ? t('pipelines.rerunOutdated') : t('pipelines.rerunFailed');
   }
 }

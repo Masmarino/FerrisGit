@@ -7,6 +7,7 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use chrono::{DateTime, Utc};
 use ferrisgit_application::use_cases::cancel_pipeline::CancelPipelineUseCase;
+use ferrisgit_application::use_cases::rerun_pipeline::RerunPipelineUseCase;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::pipeline::{Pipeline, PipelineRef};
 use ferrisgit_domain::repository::Repository;
@@ -58,6 +59,8 @@ struct PipelineResponse {
     merge_request_id: Option<Uuid>,
     /// The source branch commit a merge request pipeline was made from.
     source_sha: Option<String>,
+    /// The pipeline this one runs again.
+    rerun_of: Option<Uuid>,
 }
 
 impl PipelineResponse {
@@ -122,6 +125,7 @@ impl PipelineResponse {
                     error: p.error,
                     merge_request_id: p.merge_request.as_ref().map(|mr| mr.merge_request_id),
                     source_sha: p.merge_request.map(|mr| mr.source_sha),
+                    rerun_of: p.rerun_of,
                 }
             })
             .collect()
@@ -223,6 +227,44 @@ async fn cancel(
     Ok(StatusCode::NO_CONTENT)
 }
 
+async fn rerun(
+    AuthUser(user_id): AuthUser,
+    State(state): State<AppState>,
+    Path(pipeline_id): Path<Uuid>,
+) -> Result<(StatusCode, Json<PipelineResponse>), ApiError> {
+    run_again(&state, user_id, pipeline_id, None).await
+}
+
+async fn rerun_job(
+    AuthUser(user_id): AuthUser,
+    State(state): State<AppState>,
+    Path((pipeline_id, job_id)): Path<(Uuid, Uuid)>,
+) -> Result<(StatusCode, Json<PipelineResponse>), ApiError> {
+    run_again(&state, user_id, pipeline_id, Some(job_id)).await
+}
+
+async fn run_again(
+    state: &AppState,
+    user_id: Uuid,
+    pipeline_id: Uuid,
+    job_id: Option<Uuid>,
+) -> Result<(StatusCode, Json<PipelineResponse>), ApiError> {
+    let (original, repo) =
+        find_accessible_pipeline(state, user_id, pipeline_id, CollaboratorRole::Contributor)
+            .await?;
+    let use_case = RerunPipelineUseCase::new(
+        state.pipelines.clone(),
+        state.jobs.clone(),
+        state.merge_requests.clone(),
+        state.branch_reader.clone(),
+        state.protected_branches.clone(),
+        state.create_pipeline(),
+    );
+    let pipeline = use_case.execute(&original, &repo, job_id, user_id).await?;
+    let response = PipelineResponse::build(state, &repo.disk_path, pipeline).await;
+    Ok((StatusCode::CREATED, Json(response)))
+}
+
 pub fn router() -> Router<AppState> {
     Router::new()
         .route(
@@ -231,4 +273,6 @@ pub fn router() -> Router<AppState> {
         )
         .route("/pipelines/{id}", get(detail))
         .route("/pipelines/{id}/cancel", post(cancel))
+        .route("/pipelines/{id}/rerun", post(rerun))
+        .route("/pipelines/{id}/jobs/{job_id}/rerun", post(rerun_job))
 }

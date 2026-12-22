@@ -80,7 +80,7 @@ Les identifiants sont des UUID, les dates sont au format ISO 8601. `UserRef` vau
 | `pipeline` d'une demande | `id`, `status`, `commitSha`, `sourceSha`, `createdAt`, `finishedAt`. |
 | `mr review` | `userId`, `username`, `decision`, `stale`, `createdAt`. |
 | `mr diff` | Tableau de `path`, `change`, `hunks`. Chaque hunk a des `rows` : `oldLine`, `oldContent`, `newLine`, `newContent`, `kind`. |
-| `pipeline list`, `cancel` | `id`, `commitSha`, `status`, `createdAt`, `finishedAt`, `triggeredBy`, `commitMessage`, `error`, `mergeRequestId`, `sourceSha`. |
+| `pipeline list`, `rerun`, `cancel` | `id`, `commitSha`, `status`, `createdAt`, `finishedAt`, `triggeredBy`, `commitMessage`, `error`, `mergeRequestId`, `sourceSha`, `rerunOf`. |
 | `pipeline view` | Les mêmes, avec `jobs` : `id`, `stage`, `name`, `status`, `needs`, `logs`, `logsPurgedAt`, `createdAt`, `startedAt`, `finishedAt`. |
 | `pipeline logs` | Tableau de `name`, `status`, `logs`. Avec `--follow`, il sort une fois, à la fin du pipeline. |
 | `release list` | `id`, `tagName`, `title`, `draft`, `prerelease`, `author`, `notesExcerpt`, `assetCount`, `createdAt`, `publishedAt`. |

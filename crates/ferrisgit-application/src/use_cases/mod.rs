@@ -76,6 +76,7 @@ pub mod remove_collaborator;
 pub mod remove_group_member;
 pub mod report_job_result;
 pub mod repository_profile;
+pub mod rerun_pipeline;
 pub mod resolve_merge_request_comment;
 pub mod resolve_path;
 pub mod save_wiki_page;

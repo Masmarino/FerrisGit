@@ -20,9 +20,15 @@
           {{ 'common.by' | transloco }} <span class="pipeline-detail__author">{{ user.username }}</span>
         }
       </span>
+      @if (p.rerunOf; as original) {
+        <span><span aria-hidden="true"> · </span>{{ 'pipelines.rerunOf' | transloco }} <a class="pipeline-detail__original" [routerLink]="pipelineLinkTo(original)">#{{ original.slice(0, 8) }}</a></span>
+      }
       <span class="pipeline-detail__timing"><span aria-hidden="true"> · </span>{{ 'pipelines.duration' | transloco }} <span class="pipeline-detail__duration">{{ pipelineDuration() }}</span></span>
     </p>
 
+    @if (canRerun()) {
+      <gbt-button header-actions variant="secondary" (clicked)="rerun()" [disabled]="rerunning()" [text]="'pipelines.rerun' | transloco" />
+    }
     @if (canCancel()) {
       <gbt-button header-actions variant="danger" (clicked)="cancel()" [text]="'pipelines.cancel' | transloco" />
     }
@@ -49,7 +55,7 @@
             (jobOpened)="openJob($event)"
           />
         } @else if (currentJob(); as job) {
-          <fg-pipeline-job [job]="job" [groups]="groups()" [activeStageIndex]="activeStage()" [now]="now()" (stageSelected)="selectStage($event)" />
+          <fg-pipeline-job [job]="job" [groups]="groups()" [activeStageIndex]="activeStage()" [now]="now()" [canRerun]="canRerun()" [rerunning]="rerunning()" (stageSelected)="selectStage($event)" (rerunRequested)="rerun(job.id)" />
         } @else {
           <section class="pipeline-detail__not-found">
             <gbt-empty-state illustration="pipeline" [heading]="'pipelines.jobNotFound' | transloco">
