@@ -30,6 +30,23 @@
   gap: 1rem;
 }
 
+.pipeline-job__artifacts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 0.75rem;
+}
+
+.pipeline-job__artifacts-expiry,
+.pipeline-job__artifacts-none {
+  color: var(--text-secondary);
+}
+
+.pipeline-job__artifacts-none {
+  margin: 0.75rem 0 0;
+}
+
 .pipeline-job__stepper {
   display: block;
   margin-bottom: 1.5rem;

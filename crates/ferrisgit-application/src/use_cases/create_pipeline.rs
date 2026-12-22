@@ -604,6 +604,7 @@ impl CreatePipelineUseCase {
                     needs: job.needs,
                     tags: job.tags,
                     cache: job.cache,
+                    artifacts: job.artifacts.as_ref().map(|artifacts| artifacts.spec()),
                     started_by: None,
                     secrets: planned.secrets,
                 }))

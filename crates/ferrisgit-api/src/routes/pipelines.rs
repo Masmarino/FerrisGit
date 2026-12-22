@@ -1,8 +1,10 @@
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 
+use axum::body::Body;
 use axum::extract::{Path, Query, State};
-use axum::http::StatusCode;
+use axum::http::{StatusCode, header};
+use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use chrono::{DateTime, Utc};
@@ -22,6 +24,7 @@ use uuid::Uuid;
 use crate::auth_middleware::AuthUser;
 use crate::authz::require_role_by_id;
 use crate::error::ApiError;
+use crate::routes::runner_jobs::ArtifactResponse;
 use crate::routes::user_ref::{UserRef, load_user_refs};
 use crate::state::AppState;
 
@@ -202,6 +205,10 @@ struct JobResponse {
     manual: bool,
     /// Who started it, for a manual job.
     started_by: Option<UserRef>,
+    /// What its file's `artifacts` keep, when it has some.
+    artifact_paths: Vec<String>,
+    /// The archive it uploaded, until it expires.
+    artifacts: Option<ArtifactResponse>,
 }
 
 impl JobResponse {
@@ -209,8 +216,11 @@ impl JobResponse {
         job: Job,
         logs_purged_at: Option<DateTime<Utc>>,
         users: &HashMap<Uuid, UserRef>,
+        artifacts: &HashMap<Uuid, ArtifactResponse>,
     ) -> Self {
         Self {
+            artifacts: artifacts.get(&job.id).cloned(),
+            artifact_paths: job.artifacts.map(|spec| spec.paths).unwrap_or_default(),
             logs_purged_at,
             started_by: job.started_by.and_then(|id| users.get(&id).cloned()),
             id: job.id,
@@ -236,6 +246,68 @@ struct PipelineDetailResponse {
     jobs: Vec<JobResponse>,
     /// What it was started with by hand. Not secret: whoever reads the pipeline reads them.
     variables: BTreeMap<String, String>,
+}
+
+/// The `.tar.gz` of a job's artifacts, until they expire. Read like the pipeline.
+async fn download_artifacts(
+    AuthUser(user_id): AuthUser,
+    State(state): State<AppState>,
+    Path((pipeline_id, job_id)): Path<(Uuid, Uuid)>,
+) -> Result<Response, ApiError> {
+    let (pipeline, repo) =
+        find_accessible_pipeline(&state, user_id, pipeline_id, CollaboratorRole::Reader).await?;
+    let job = state
+        .jobs
+        .find_by_id(job_id)
+        .await?
+        .filter(|job| job.pipeline_id == pipeline.id)
+        .ok_or_else(|| DomainError::NotFound("job".to_string()))?;
+    let (artifact, path) = state
+        .job_artifacts_use_case()
+        .find(job.id, Utc::now())
+        .await?
+        .ok_or_else(|| DomainError::NotFound("artifacts".to_string()))?;
+    let file = tokio::fs::File::open(&path).await.map_err(|e| {
+        tracing::warn!(%job_id, "failed to open artifacts: {e}");
+        DomainError::NotFound("artifacts".to_string())
+    })?;
+    let name = artifact_file_name(&repo.name, &job.name, pipeline.id);
+    Ok((
+        [
+            (header::CONTENT_TYPE, "application/gzip".to_string()),
+            (header::CONTENT_LENGTH, artifact.size_bytes.to_string()),
+            (
+                header::CONTENT_DISPOSITION,
+                format!("attachment; filename=\"{name}\""),
+            ),
+        ],
+        Body::from_stream(tokio_util::io::ReaderStream::new(file)),
+    )
+        .into_response())
+}
+
+/// `<repository>-<job>-<pipeline's first 8>-artifacts.tar.gz`, with only the characters a file name and a header take.
+fn artifact_file_name(repository: &str, job: &str, pipeline_id: Uuid) -> String {
+    let clean = |text: &str| -> String {
+        text.chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.') {
+                    c
+                } else {
+                    '-'
+                }
+            })
+            .collect::<String>()
+            .trim_matches(['-', '.'])
+            .to_string()
+    };
+    let pipeline = pipeline_id.simple().to_string();
+    format!(
+        "{}-{}-{}-artifacts.tar.gz",
+        clean(repository),
+        clean(job),
+        &pipeline[..8]
+    )
 }
 
 async fn list_for_repository(
@@ -267,13 +339,21 @@ async fn detail(
     let logs_purged_at = state.job_log_retention.logs_purged_at(pipeline.id).await?;
     let users = load_user_refs(&state, jobs.iter().filter_map(|j| j.started_by)).await;
     let variables = state.pipelines.variables(pipeline.id).await?;
+    let job_ids: Vec<Uuid> = jobs.iter().map(|job| job.id).collect();
+    let artifacts: HashMap<Uuid, ArtifactResponse> = state
+        .job_artifacts_use_case()
+        .list_for_jobs(&job_ids, Utc::now())
+        .await?
+        .iter()
+        .map(|artifact| (artifact.job_id, ArtifactResponse::from(artifact)))
+        .collect();
     Ok(Json(PipelineDetailResponse {
         pipeline: PipelineResponse::build(&state, &repo.disk_path, pipeline).await,
         jobs: jobs
             .into_iter()
             .map(|j| {
                 let purged = logs_purged_at.get(&j.id).copied();
-                JobResponse::build(j, purged, &users)
+                JobResponse::build(j, purged, &users, &artifacts)
             })
             .collect(),
         variables,
@@ -350,7 +430,7 @@ async fn play_job(
     );
     let job = use_case.execute(&pipeline, &repo, job_id, user_id).await?;
     let users = load_user_refs(&state, job.started_by).await;
-    let mut job = JobResponse::build(job, None, &users);
+    let mut job = JobResponse::build(job, None, &users, &HashMap::new());
     // The list of the pipeline page carries the logs; this answer only says what changed.
     job.logs = String::new();
     Ok(Json(job))
@@ -532,4 +612,8 @@ pub fn router() -> Router<AppState> {
         .route("/pipelines/{id}/rerun", post(rerun))
         .route("/pipelines/{id}/jobs/{job_id}/rerun", post(rerun_job))
         .route("/pipelines/{id}/jobs/{job_id}/play", post(play_job))
+        .route(
+            "/pipelines/{id}/jobs/{job_id}/artifacts",
+            get(download_artifacts),
+        )
 }

@@ -160,6 +160,7 @@ pub(crate) fn job(pipeline_id: Uuid, status: JobStatus) -> Job {
         needs: vec![],
         tags: vec![],
         cache: vec![],
+        artifacts: None,
         status,
         runner_id: None,
         logs: String::new(),
@@ -265,5 +266,6 @@ pub(crate) fn system_settings() -> SystemSettings {
         max_concurrent_jobs: None,
         jwt_ttl_hours: 12,
         max_push_size_mb: 500,
+        max_artifact_size_mb: 100,
     }
 }

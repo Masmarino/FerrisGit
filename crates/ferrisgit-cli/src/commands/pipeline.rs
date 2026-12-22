@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::time::Duration;
 
 use crate::cli::PipelineCommand;
-use crate::client::Client;
+use crate::client::{Client, TRANSFER_TIMEOUT};
 use crate::commands::mr;
 use crate::context::{Context, is_full_id, short_id, unique_match};
 use crate::error::{CliError, Result};
@@ -148,6 +148,32 @@ pub async fn run(context: &Context, command: PipelineCommand) -> Result<()> {
                 .out
                 .result(&started, || context.out.line(&started.id))
         }
+        PipelineCommand::Artifacts {
+            id,
+            mr,
+            job,
+            output,
+            clobber,
+        } => {
+            let (client, id) = resolve(context, id.as_deref(), mr.as_deref()).await?;
+            let detail = get(&client, &id).await?;
+            let found = detail.jobs.iter().find(|j| j.name == job).ok_or_else(|| {
+                CliError::NotFound(format!("no job named {job} in pipeline {}", short_id(&id)))
+            })?;
+            if found.artifacts.is_none() {
+                return Err(CliError::NotFound(format!(
+                    "job {job} of pipeline {} has no artifacts, or they expired",
+                    short_id(&id)
+                )));
+            }
+            let route = format!("/pipelines/{id}/jobs/{}/artifacts", found.id);
+            let saved = download_artifacts(&client, &route, &job, output, clobber).await?;
+            if let Some(path) = &saved {
+                context.out.message(&format!("Saved {}.", path.display()));
+            }
+            let saved = saved.map(|path| path.display().to_string());
+            context.out.result(&saved, || {})
+        }
         PipelineCommand::Cancel { id } => {
             let (client, id) = resolve(context, Some(&id), None).await?;
             confirm(
@@ -164,6 +190,80 @@ pub async fn run(context: &Context, command: PipelineCommand) -> Result<()> {
             context.out.result(&detail.pipeline, || {})
         }
     }
+}
+
+/// Saves the archive at `output`, or `<job>-artifacts.tar.gz`, or writes it out for `-`. Returns where it went.
+async fn download_artifacts(
+    client: &Client,
+    route: &str,
+    job: &str,
+    output: Option<std::path::PathBuf>,
+    clobber: bool,
+) -> Result<Option<std::path::PathBuf>> {
+    use futures_util::StreamExt;
+    use tokio::io::AsyncWriteExt;
+
+    let to_stdout = output.as_deref() == Some(std::path::Path::new("-"));
+    let path = output.unwrap_or_else(|| {
+        let name: String = job
+            .chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.') {
+                    c
+                } else {
+                    '-'
+                }
+            })
+            .collect();
+        std::path::PathBuf::from(format!(
+            "{}-artifacts.tar.gz",
+            name.trim_matches(['.', '-'])
+        ))
+    });
+    if !to_stdout && path.exists() && !clobber {
+        return Err(CliError::Usage(format!(
+            "{} already exists: pass --clobber to replace it",
+            path.display()
+        )));
+    }
+    let request = client
+        .request(reqwest::Method::GET, route)
+        .timeout(TRANSFER_TIMEOUT);
+    let response = client.send(request).await?;
+    let mut stream = response.bytes_stream();
+    if to_stdout {
+        let mut out = tokio::io::stdout();
+        while let Some(chunk) = stream.next().await {
+            let chunk =
+                chunk.map_err(|e| CliError::Server(format!("the download stopped: {e}")))?;
+            out.write_all(&chunk)
+                .await
+                .map_err(|e| CliError::Other(format!("could not write: {e}")))?;
+        }
+        out.flush()
+            .await
+            .map_err(|e| CliError::Other(format!("could not write: {e}")))?;
+        return Ok(None);
+    }
+    let failed =
+        |e: std::io::Error| CliError::Other(format!("could not write {}: {e}", path.display()));
+    // Beside the target, so that an interrupted transfer never leaves a truncated file under the real name.
+    let partial = path.with_extension("fgit-partial");
+    let mut file = tokio::fs::File::create(&partial).await.map_err(failed)?;
+    while let Some(chunk) = stream.next().await {
+        let chunk = match chunk {
+            Ok(chunk) => chunk,
+            Err(e) => {
+                let _ = tokio::fs::remove_file(&partial).await;
+                return Err(CliError::Server(format!("the download stopped: {e}")));
+            }
+        };
+        file.write_all(&chunk).await.map_err(failed)?;
+    }
+    file.flush().await.map_err(failed)?;
+    drop(file);
+    tokio::fs::rename(&partial, &path).await.map_err(failed)?;
+    Ok(Some(path))
 }
 
 /// `KEY=VALUE`, each once. The server checks the names.

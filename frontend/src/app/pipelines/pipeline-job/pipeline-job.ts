@@ -1,5 +1,6 @@
 import { Component, ElementRef, afterRenderEffect, computed, input, linkedSignal, output, viewChild } from '@angular/core';
 import { Button } from '@masmarino/gabarit/button';
+import { GbtBytesPipe, GbtDateTimePipe } from '@masmarino/gabarit/format';
 import { JobStatus } from '@masmarino/gabarit/job-status';
 import { Stepper } from '@masmarino/gabarit/stepper';
 import { JobSummary } from '../pipelines.service';
@@ -12,7 +13,7 @@ const purgeDate = () => new Intl.DateTimeFormat(activeLocale(), { day: 'numeric'
 @Component({
   selector: 'fg-pipeline-job',
   standalone: true,
-  imports: [TranslocoPipe, Button, Stepper, JobStatus],
+  imports: [TranslocoPipe, Button, Stepper, JobStatus, GbtBytesPipe, GbtDateTimePipe],
   templateUrl: './pipeline-job.html',
   styleUrl: './pipeline-job.scss',
 })
@@ -28,10 +29,12 @@ export class PipelineJob {
   /** Whether the viewer may start a manual job; the server decides for a protected branch. */
   canPlay = input(false);
   playing = input(false);
+  downloading = input(false);
 
   stageSelected = output<string>();
   rerunRequested = output<void>();
   playRequested = output<void>();
+  artifactsRequested = output<void>();
 
   // Following resets to true whenever another job is shown (the component instance is reused across jobs).
   protected readonly follow = linkedSignal<string, boolean>({ source: () => this.job().id, computation: () => true });
@@ -49,6 +52,13 @@ export class PipelineJob {
       return t('pipelines.waitsToBeStarted');
     }
     return status === 'skipped' ? t('pipelines.notStarted') : t('pipelines.noLogsYet');
+  });
+
+  protected readonly locale = activeLocale;
+  /** A job that keeps artifacts but has none to give: it is over, and found nothing, failed before, or they expired. */
+  protected artifactsGone = computed(() => {
+    const { artifactPaths, artifacts, finishedAt } = this.job();
+    return (artifactPaths?.length ?? 0) > 0 && !artifacts && finishedAt !== null;
   });
 
   protected steps = computed(() => stageSteps(this.groups()));

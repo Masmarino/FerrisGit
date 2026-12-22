@@ -1202,7 +1202,12 @@
       "logsHelp": "Wie lange der Text der Logs nach Ende des Jobs aufbewahrt wird.",
       "retention": "Aufbewahrung der Logs (Tage)",
       "unlimitedFeminine": "Unbegrenzt",
-      "saved": "Ausführungseinstellungen gespeichert"
+      "saved": "Ausführungseinstellungen gespeichert",
+      "artifacts": "Job-Artefakte",
+      "artifactsHelp": "Die Dateien, die Jobs mit artifacts aufbewahren, herunterladbar auf der Seite der Pipeline.",
+      "artifactSize": "Maximale Größe eines Archivs (MiB)",
+      "artifactSizeHint": "Ein Job, dessen Archiv größer ist, schlägt fehl, und nichts wird aufbewahrt. Artefakte werden gelöscht, wenn sie ablaufen (standardmäßig nach 30 Tagen).",
+      "artifactSizeError": "Geben Sie eine ganze Zahl von MiB zwischen 1 und {{ max }} ein"
     },
     "security": {
       "jwtError": "Geben Sie eine ganze Zahl von Stunden ab 1 ein",
@@ -2680,6 +2685,14 @@
     "scheduled": "Geplant",
     "scheduledFrom": "gestartet vom Zeitplan „{{ description }}“",
     "scheduledGone": "gestartet von einem gelöschten Zeitplan",
-    "workflowOf": "Workflow „{{ name }}“"
+    "workflowOf": "Workflow „{{ name }}“",
+    "artifacts": {
+      "download": "Artefakte herunterladen ({{ size }})",
+      "downloading": "Wird heruntergeladen…",
+      "expires": "Aufbewahrt bis {{ date }}",
+      "none": "Keine Artefakte: keine Datei passte, der Job hat sie nicht aufbewahrt, oder sie sind abgelaufen.",
+      "expired": "Diese Artefakte sind abgelaufen.",
+      "failed": "Die Artefakte konnten nicht heruntergeladen werden."
+    }
   }
 }

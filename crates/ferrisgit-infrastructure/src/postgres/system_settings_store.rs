@@ -25,6 +25,7 @@ struct Row {
     max_concurrent_jobs: Option<i32>,
     jwt_ttl_hours: i32,
     max_push_size_mb: i32,
+    max_artifact_size_mb: i32,
 }
 
 impl TryFrom<Row> for SystemSettings {
@@ -40,6 +41,7 @@ impl TryFrom<Row> for SystemSettings {
             max_concurrent_jobs: row.max_concurrent_jobs,
             jwt_ttl_hours: row.jwt_ttl_hours,
             max_push_size_mb: row.max_push_size_mb,
+            max_artifact_size_mb: row.max_artifact_size_mb,
         })
     }
 }
@@ -51,7 +53,7 @@ impl SystemSettingsStorePort for PostgresSystemSettingsStore {
     async fn get(&self) -> Result<SystemSettings, DomainError> {
         let row = sqlx::query_as!(
             Row,
-            "INSERT INTO system_settings (id) VALUES (true) ON CONFLICT (id) DO UPDATE SET id = true RETURNING execution_engine, k8s_namespace, k8s_cache_storage_class, runner_registration_token, log_retention_days, max_concurrent_jobs, jwt_ttl_hours, max_push_size_mb"
+            "INSERT INTO system_settings (id) VALUES (true) ON CONFLICT (id) DO UPDATE SET id = true RETURNING execution_engine, k8s_namespace, k8s_cache_storage_class, runner_registration_token, log_retention_days, max_concurrent_jobs, jwt_ttl_hours, max_push_size_mb, max_artifact_size_mb"
         )
         .fetch_one(&self.pool)
         .await
@@ -75,9 +77,10 @@ impl SystemSettingsStorePort for PostgresSystemSettingsStore {
                 log_retention_days = CASE WHEN $8 THEN $9 ELSE log_retention_days END,
                 max_concurrent_jobs = CASE WHEN $10 THEN $11 ELSE max_concurrent_jobs END,
                 jwt_ttl_hours = COALESCE($12, jwt_ttl_hours),
-                max_push_size_mb = COALESCE($13, max_push_size_mb)
+                max_push_size_mb = COALESCE($13, max_push_size_mb),
+                max_artifact_size_mb = COALESCE($14, max_artifact_size_mb)
             WHERE id = true
-            RETURNING execution_engine, k8s_namespace, k8s_cache_storage_class, runner_registration_token, log_retention_days, max_concurrent_jobs, jwt_ttl_hours, max_push_size_mb
+            RETURNING execution_engine, k8s_namespace, k8s_cache_storage_class, runner_registration_token, log_retention_days, max_concurrent_jobs, jwt_ttl_hours, max_push_size_mb, max_artifact_size_mb
             "#,
             update.execution_engine.map(|e| e.as_str().to_string()),
             update.k8s_namespace.is_some(),
@@ -92,6 +95,7 @@ impl SystemSettingsStorePort for PostgresSystemSettingsStore {
             update.max_concurrent_jobs.flatten(),
             update.jwt_ttl_hours,
             update.max_push_size_mb,
+            update.max_artifact_size_mb,
         )
         .fetch_one(&self.pool)
         .await
@@ -111,6 +115,7 @@ mod tests {
         assert_eq!(settings.execution_engine, ExecutionEngine::DockerRunners);
         assert_eq!(settings.jwt_ttl_hours, 12);
         assert_eq!(settings.max_push_size_mb, 500);
+        assert_eq!(settings.max_artifact_size_mb, 100);
     }
 
     #[sqlx::test(migrations = "../../migrations")]

@@ -80,6 +80,36 @@ describe('PipelineJob', () => {
     expect(el.querySelector('.pipeline-job__logs')?.textContent).toContain('still here');
   });
 
+  describe('artifacts', () => {
+    const kept = { sizeBytes: 1_572_864, createdAt: '2026-01-01T00:01:00Z', expiresAt: '2026-01-31T00:01:00Z' };
+
+    it('offers the archive with its size and how long it is kept, and asks for it on click', () => {
+      const fixture = setup(job('build', 'check', 'success', { finishedAt: '2026-01-01T00:01:00Z', artifactPaths: ['dist/'], artifacts: kept }));
+      const el = fixture.nativeElement as HTMLElement;
+      const requested = vi.fn();
+      fixture.componentInstance.artifactsRequested.subscribe(requested);
+
+      const block = el.querySelector('.pipeline-job__artifacts');
+      // The size and the date put non-breaking spaces between their parts.
+      const shown = block?.textContent?.replace(/\s+/g, ' ');
+      expect(shown).toContain('Télécharger les artefacts (1,5 Mio)');
+      expect(shown).toContain("Gardés jusqu'au 31 janvier 2026");
+      (block?.querySelector('button') as HTMLButtonElement).click();
+      expect(requested).toHaveBeenCalledTimes(1);
+    });
+
+    it('says when a finished job that keeps artifacts has none, and says nothing for a job that keeps none', () => {
+      const gone = setup(job('build', 'check', 'success', { finishedAt: '2026-01-01T00:01:00Z', artifactPaths: ['dist/'], artifacts: null })).nativeElement as HTMLElement;
+      expect(gone.querySelector('.pipeline-job__artifacts-none')?.textContent).toContain('Aucun artefact');
+      expect(gone.querySelector('.pipeline-job__artifacts')).toBeNull();
+
+      const running = setup(job('build', 'check', 'running', { artifactPaths: ['dist/'] })).nativeElement as HTMLElement;
+      expect(running.querySelector('[data-artifacts]')).toBeNull();
+      const none = setup(job('lint', 'check', 'success', { finishedAt: '2026-01-01T00:01:00Z' })).nativeElement as HTMLElement;
+      expect(none.querySelector('[data-artifacts]')).toBeNull();
+    });
+  });
+
   it('lists the jobs it depends on', () => {
     const el = setup(job('summary', 'report', 'pending', { needs: ['a', 'b'] })).nativeElement as HTMLElement;
     expect(el.querySelector('.pipeline-job__needs')?.textContent).toContain('a, b');

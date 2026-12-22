@@ -211,6 +211,39 @@
             "name": "secrets"
           }
         }
+      },
+      {
+        "ordinal": 19,
+        "name": "artifact_paths",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "jobs",
+            "name": "artifact_paths"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "artifact_when",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "jobs",
+            "name": "artifact_when"
+          }
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "artifact_expire_seconds",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "jobs",
+            "name": "artifact_expire_seconds"
+          }
+        }
       }
     ],
     "parameters": {
@@ -232,6 +265,9 @@
       true,
       false,
       false,
+      false,
+      true,
+      true,
       false,
       true,
       true,

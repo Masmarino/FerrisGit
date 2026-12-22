@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n            UPDATE system_settings SET\n                execution_engine = COALESCE($1, execution_engine),\n                k8s_namespace = CASE WHEN $2 THEN $3 ELSE k8s_namespace END,\n                k8s_cache_storage_class = CASE WHEN $4 THEN $5 ELSE k8s_cache_storage_class END,\n                runner_registration_token = CASE WHEN $6 THEN $7 ELSE runner_registration_token END,\n                log_retention_days = CASE WHEN $8 THEN $9 ELSE log_retention_days END,\n                max_concurrent_jobs = CASE WHEN $10 THEN $11 ELSE max_concurrent_jobs END,\n                jwt_ttl_hours = COALESCE($12, jwt_ttl_hours),\n                max_push_size_mb = COALESCE($13, max_push_size_mb)\n            WHERE id = true\n            RETURNING execution_engine, k8s_namespace, k8s_cache_storage_class, runner_registration_token, log_retention_days, max_concurrent_jobs, jwt_ttl_hours, max_push_size_mb\n            ",
+  "query": "INSERT INTO system_settings (id) VALUES (true) ON CONFLICT (id) DO UPDATE SET id = true RETURNING execution_engine, k8s_namespace, k8s_cache_storage_class, runner_registration_token, log_retention_days, max_concurrent_jobs, jwt_ttl_hours, max_push_size_mb, max_artifact_size_mb",
   "describe": {
     "columns": [
       {
@@ -90,24 +90,21 @@
             "name": "max_push_size_mb"
           }
         }
+      },
+      {
+        "ordinal": 8,
+        "name": "max_artifact_size_mb",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "system_settings",
+            "name": "max_artifact_size_mb"
+          }
+        }
       }
     ],
     "parameters": {
-      "Left": [
-        "Text",
-        "Bool",
-        "Text",
-        "Bool",
-        "Text",
-        "Bool",
-        "Text",
-        "Bool",
-        "Int4",
-        "Bool",
-        "Int4",
-        "Int4",
-        "Int4"
-      ]
+      "Left": []
     },
     "nullable": [
       false,
@@ -117,8 +114,9 @@
       true,
       true,
       false,
+      false,
       false
     ]
   },
-  "hash": "9b0cacf422211e738cc047a952ea626af3109a9750b8ca4f5ea73dddf99ed3fa"
+  "hash": "29404495650e32a2f476f64f3bd2593fcbe341a55dfe62cfed55d04f0f6433a4"
 }

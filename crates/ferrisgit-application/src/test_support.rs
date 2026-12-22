@@ -2205,6 +2205,7 @@ impl JobStorePort for FakeJobs {
             needs: new_job.needs,
             tags: new_job.tags,
             cache: new_job.cache,
+            artifacts: new_job.artifacts,
             status: if new_job.manual && new_job.started_by.is_none() {
                 JobStatus::Manual
             } else {
@@ -3450,6 +3451,7 @@ impl Default for FakeSystemSettings {
             max_concurrent_jobs: None,
             jwt_ttl_hours: 12,
             max_push_size_mb: 500,
+            max_artifact_size_mb: 100,
         })
     }
 }
@@ -3485,6 +3487,9 @@ impl SystemSettingsStorePort for FakeSystemSettings {
         }
         if let Some(max_push_size_mb) = update.max_push_size_mb {
             settings.max_push_size_mb = max_push_size_mb;
+        }
+        if let Some(max_artifact_size_mb) = update.max_artifact_size_mb {
+            settings.max_artifact_size_mb = max_artifact_size_mb;
         }
         Ok(settings.clone())
     }
@@ -3530,6 +3535,17 @@ impl ferrisgit_domain::job_containers::JobCloneTokenPort for FakeJobCloneTokens 
             .iter()
             .find(|(hash, _)| hash == token_hash)
             .map(|(_, repository)| *repository))
+    }
+
+    /// The job a token was issued for, as the fake doesn't track job statuses.
+    async fn unfinished_job(&self, token_hash: &str) -> Result<Option<Uuid>, DomainError> {
+        Ok(self
+            .issued
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|(_, hash)| hash == token_hash)
+            .map(|(job, _)| *job))
     }
 }
 
@@ -4717,5 +4733,67 @@ impl ProtectedBranchStorePort for FakeProtectedBranches {
             return Err(DomainError::NotFound("protected branch".to_string()));
         }
         Ok(())
+    }
+}
+
+/// Job artifacts kept in memory, like the Postgres store: one per job.
+#[derive(Default)]
+pub struct FakeJobArtifacts {
+    artifacts: Mutex<Vec<ferrisgit_domain::job_artifacts::JobArtifact>>,
+}
+
+#[async_trait]
+impl ferrisgit_domain::job_artifacts::JobArtifactStorePort for FakeJobArtifacts {
+    async fn save(
+        &self,
+        artifact: &ferrisgit_domain::job_artifacts::JobArtifact,
+    ) -> Result<(), DomainError> {
+        let mut artifacts = self.artifacts.lock().unwrap();
+        artifacts.retain(|kept| kept.job_id != artifact.job_id);
+        artifacts.push(artifact.clone());
+        Ok(())
+    }
+
+    async fn find(
+        &self,
+        job_id: Uuid,
+    ) -> Result<Option<ferrisgit_domain::job_artifacts::JobArtifact>, DomainError> {
+        Ok(self
+            .artifacts
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|artifact| artifact.job_id == job_id)
+            .cloned())
+    }
+
+    async fn list_for_jobs(
+        &self,
+        job_ids: &[Uuid],
+    ) -> Result<Vec<ferrisgit_domain::job_artifacts::JobArtifact>, DomainError> {
+        Ok(self
+            .artifacts
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|artifact| job_ids.contains(&artifact.job_id))
+            .cloned()
+            .collect())
+    }
+
+    async fn take_expired(
+        &self,
+        now: chrono::DateTime<chrono::Utc>,
+        limit: i64,
+    ) -> Result<Vec<ferrisgit_domain::job_artifacts::JobArtifact>, DomainError> {
+        let mut artifacts = self.artifacts.lock().unwrap();
+        let (expired, kept): (Vec<_>, Vec<_>) = artifacts
+            .drain(..)
+            .partition(|artifact| artifact.expires_at <= now);
+        let limit = usize::try_from(limit).unwrap_or(0);
+        let (taken, left) = expired.split_at(expired.len().min(limit));
+        artifacts.extend(kept);
+        artifacts.extend(left.iter().cloned());
+        Ok(taken.to_vec())
     }
 }

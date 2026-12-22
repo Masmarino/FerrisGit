@@ -36,6 +36,8 @@ url.workspace = true
 # The route types (challenge responses, credentials) come from webauthn-rs.
 webauthn-rs.workspace = true
 tokio-util = { version = "0.7", features = ["io"] }
+# Streams an upload of artifacts to disk, chunk by chunk.
+futures-util = "0.3"
 
 [dev-dependencies]
 async-trait.workspace = true

@@ -200,6 +200,7 @@ mod tests {
             needs: vec![],
             tags: vec![],
             cache: vec![],
+            artifacts: None,
             manual: false,
             started_by: None,
         })

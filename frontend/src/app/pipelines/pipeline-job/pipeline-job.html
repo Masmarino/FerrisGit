@@ -22,6 +22,25 @@
     @if (job().needs.length > 0) {
       <p class="pipeline-job__needs">{{ 'pipelines.dependsOn' | transloco: { jobs: job().needs.join(', ') } }}</p>
     }
+    @if (job().artifacts; as artifacts) {
+      <div class="pipeline-job__artifacts" data-artifacts>
+        <gbt-button
+          variant="secondary"
+          size="small"
+          iconName="download"
+          (clicked)="artifactsRequested.emit()"
+          [disabled]="downloading()"
+          [loading]="downloading()"
+          [loadingLabel]="'pipelines.artifacts.downloading' | transloco"
+          [text]="'pipelines.artifacts.download' | transloco: { size: (artifacts.sizeBytes | gbtBytes: { locale: locale() }) }"
+        />
+        <span class="pipeline-job__artifacts-expiry">
+          {{ 'pipelines.artifacts.expires' | transloco: { date: (artifacts.expiresAt | gbtDateTime: { locale: locale(), day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) } }}
+        </span>
+      </div>
+    } @else if (artifactsGone()) {
+      <p class="pipeline-job__artifacts-none" data-artifacts>{{ 'pipelines.artifacts.none' | transloco }}</p>
+    }
   </header>
 
   <gbt-stepper

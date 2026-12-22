@@ -6,6 +6,7 @@ use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader};
 use tokio::process::Command;
 use uuid::Uuid;
 
+use crate::artifacts;
 use crate::client::{ClaimedJob, JobResultStatus, RunnerClient, build_clone_url};
 
 /// Shared by a job and its Docker daemon: the daemon's socket, its `docker` client in `bin`, the client's configuration
@@ -256,14 +257,84 @@ async fn run_in_workdir(
     };
     let docker_args =
         build_docker_run_args(&job.image, workdir, &env, &job.script, docker.as_ref());
-    let succeeded = run_streamed(client, job.id, "docker", &docker_args, workdir, &secrets).await;
+    let mut succeeded =
+        run_streamed(client, job.id, "docker", &docker_args, workdir, &secrets).await;
     if let Some(docker) = &docker {
         stop_docker_daemon(docker, workdir).await;
+    }
+    if let Some(artifacts) = &job.artifacts
+        && artifacts.applies(succeeded)
+        && !upload_artifacts(client, job.id, &artifacts.paths, workdir).await
+    {
+        succeeded = false;
     }
     if succeeded {
         JobResultStatus::Success
     } else {
         JobResultStatus::Failed
+    }
+}
+
+/// Puts the files the paths match in a `.tar.gz` beside the job's folder, and sends it. Says in the job's log what it
+/// did; false when the job has to fail for it.
+async fn upload_artifacts(
+    client: &RunnerClient,
+    job_id: Uuid,
+    paths: &[String],
+    workdir: &Path,
+) -> bool {
+    let log = |line: String| async move {
+        let _ = client.append_logs(job_id, &format!("{line}\n")).await;
+    };
+    let folder = workdir.to_path_buf();
+    let patterns = paths.to_vec();
+    let archive = workdir.with_extension("artifacts.tar.gz");
+    let target = archive.clone();
+    let written = tokio::task::spawn_blocking(move || {
+        let found = artifacts::collect(&folder, &patterns);
+        if found.is_empty() {
+            return Ok(None);
+        }
+        artifacts::write_archive(&folder, &found, &target).map(|size| Some((found.len(), size)))
+    })
+    .await;
+    let outcome = match written {
+        Ok(Ok(None)) => {
+            log("No file matches the artifacts paths: nothing is uploaded.".to_string()).await;
+            true
+        }
+        Ok(Ok(Some((count, size)))) => {
+            log(format!(
+                "Uploading the artifacts: {count} path(s), {}.",
+                human_size(size)
+            ))
+            .await;
+            match client.upload_artifacts(job_id, &archive).await {
+                Ok(()) => true,
+                Err(reason) => {
+                    log(format!("The artifacts could not be uploaded: {reason}")).await;
+                    false
+                }
+            }
+        }
+        Ok(Err(err)) => {
+            log(format!("The artifacts could not be archived: {err}")).await;
+            false
+        }
+        Err(err) => {
+            log(format!("The artifacts could not be archived: {err}")).await;
+            false
+        }
+    };
+    let _ = std::fs::remove_file(&archive);
+    outcome
+}
+
+fn human_size(bytes: u64) -> String {
+    match bytes {
+        b if b >= 1024 * 1024 => format!("{:.1} MB", b as f64 / (1024.0 * 1024.0)),
+        b if b >= 1024 => format!("{:.1} KB", b as f64 / 1024.0),
+        b => format!("{b} B"),
     }
 }
 

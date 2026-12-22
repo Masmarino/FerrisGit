@@ -75,6 +75,7 @@ Sans identifiant, ces commandes prennent la demande ouverte de la branche couran
 | `fgit pipeline rerun [id]` | Relance un pipeline terminé et affiche l'identifiant du nouveau. `--job` ne relance que ce job échoué et ceux qui l'attendaient, `--mr` prend le pipeline d'une demande. |
 | `fgit pipeline run [workflow]` | Lance un pipeline à la main sur la branche courante, ou sur `--ref`, `--branch` ou `--tag` : celui du fichier principal, ou du [workflow](/docs/ci-cd/workflows) nommé. `-f CLÉ=VALEUR` (ou `--field`, `--var`), répétable, donne une entrée du workflow, ou une variable pour ses jobs s'il n'en déclare pas. `--watch` attend la fin. |
 | `fgit pipeline play [id] --job <nom>` | Lance un job qui attend d'être lancé à la main. `--mr` prend le pipeline d'une demande. |
+| `fgit pipeline artifacts [id] --job <nom>` | Télécharge les [artefacts](/docs/ci-cd/artefacts) d'un job dans `<nom>-artifacts.tar.gz`. `--output` choisit le fichier, `-o -` écrit sur la sortie standard ; `--clobber` remplace un fichier existant ; `--mr` prend le pipeline d'une demande. |
 | `fgit pipeline cancel <id>` | Annule un pipeline. Demande `--yes` sans terminal. |
 
 Avec `--watch` et `--follow`, le code de sortie est 1 si le pipeline ne réussit pas : un script peut s'arrêter là. Le suivi interroge le serveur toutes les 3 secondes, comme l'interface web.

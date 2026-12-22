@@ -141,6 +141,7 @@ Réponse 200 :
   "maxConcurrentJobs": null,
   "jwtTtlHours": 12,
   "maxPushSizeMb": 500,
+  "maxArtifactSizeMb": 100,
   "registrationEnabled": false,
   "publicPagesEnabled": true,
   "seoIndexingEnabled": false,
@@ -159,6 +160,7 @@ Réponse 200 :
 | `maxConcurrentJobs` | Plafond de jobs « en cours » à la fois, appliqué quand un runner Docker demande un job. `null` : pas de plafond (défaut). Sans effet sur le moteur Kubernetes. |
 | `jwtTtlHours` | Durée de vie des JWT de session, en heures (12 par défaut). |
 | `maxPushSizeMb` | Taille maximale d'un `git push`, en Mio (500 par défaut). |
+| `maxArtifactSizeMb` | Taille maximale de l'archive des [artefacts](/docs/ci-cd/artefacts) d'un job, en Mio (100 par défaut), de 1 à 10240. Une archive plus grosse est refusée et le job échoue. |
 | `registrationEnabled` | Inscription libre ouverte (`false` par défaut). |
 | `publicPagesEnabled` | Pages publiques activées (`true` par défaut). |
 | `seoIndexingEnabled` | Indexation par les moteurs de recherche autorisée (`false` par défaut). Elle n'a d'effet que si les pages publiques sont activées. |
@@ -177,7 +179,7 @@ Un nouveau `jwtTtlHours` s'applique aux JWT émis ensuite, sans toucher aux sess
 
 Réponse 200 : les réglages à jour, comme `GET`.
 
-Erreurs : 400 `jwt_ttl_hours must be between 1 and 720`, 400 `unknown execution engine: …`, 400 `log_retention_days must be at least 1`, 400 `max_concurrent_jobs must be at least 1`, 400 `runner_registration_token must not be empty`.
+Erreurs : 400 `jwt_ttl_hours must be between 1 and 720`, 400 `unknown execution engine: …`, 400 `log_retention_days must be at least 1`, 400 `max_concurrent_jobs must be at least 1`, 400 `max_artifact_size_mb must be between 1 and 10240`, 400 `runner_registration_token must not be empty`.
 
 ```bash
 curl -s -X PUT "$BASE/api/admin/settings" -H "Authorization: Bearer $JWT" \

@@ -15,6 +15,7 @@ const SETTINGS: SystemSettings = {
   executionEngine: 'docker-runners',
   jwtTtlHours: 8,
   maxPushSizeMb: 100,
+  maxArtifactSizeMb: 100,
   registrationEnabled: false,
   publicPagesEnabled: true,
   seoIndexingEnabled: false,
@@ -108,12 +109,12 @@ describe('AdminSettings', () => {
       expect(links.map((a) => a.getAttribute('aria-current'))).toEqual(['page', null, null]);
     });
 
-    it('shows the execution section by default: the engine, its own settings, Docker in jobs and the job log cards, each with its icon', async () => {
+    it('shows the execution section by default: the engine, its own settings, Docker in jobs, the job log and artifact cards, each with its icon', async () => {
       const { harness, el } = await setup();
 
       const cards = harness.routeDebugElement!.queryAll(By.css('gbt-card'));
-      expect(cards.map((card) => text(card.nativeElement.querySelector('h2')))).toEqual(["Moteur d'exécution", 'Runners Docker', 'Docker dans les jobs', 'Journaux des jobs']);
-      expect(cards.map((card) => (card.query(By.directive(Icon))?.componentInstance as Icon | undefined)?.name())).toEqual(['server', 'key', 'shield-alert', 'clock']);
+      expect(cards.map((card) => text(card.nativeElement.querySelector('h2')))).toEqual(["Moteur d'exécution", 'Runners Docker', 'Docker dans les jobs', 'Journaux des jobs', 'Artefacts des jobs']);
+      expect(cards.map((card) => (card.query(By.directive(Icon))?.componentInstance as Icon | undefined)?.name())).toEqual(['server', 'key', 'shield-alert', 'clock', 'hard-drive']);
       expect(cards.every((card) => !!text(card.nativeElement.querySelector('.gbt-card__description')))).toBe(true);
       expect(el().querySelector('gbt-slider')).toBeNull();
     });
@@ -195,7 +196,7 @@ describe('AdminSettings', () => {
       http.expectOne('/api/admin/settings').flush(SETTINGS);
       await settle(harness);
       expect(el.querySelector('[aria-busy="true"]')).toBeNull();
-      expect(el.querySelectorAll('gbt-card')).toHaveLength(4);
+      expect(el.querySelectorAll('gbt-card')).toHaveLength(5);
     });
 
     it('shows a toast and a retry card when loading fails; retrying loads again', async () => {
@@ -247,14 +248,14 @@ describe('AdminSettings', () => {
         const { el } = await setup();
 
         expect(checkedEngine(el())).toBe('Docker / runners');
-        expect(cardTitles(el())).toEqual(["Moteur d'exécution", 'Runners Docker', 'Docker dans les jobs', 'Journaux des jobs']);
+        expect(cardTitles(el())).toEqual(["Moteur d'exécution", 'Runners Docker', 'Docker dans les jobs', 'Journaux des jobs', 'Artefacts des jobs']);
       });
 
       it("shows only the cluster's settings for Kubernetes", async () => {
         const { el } = await setup(SETTINGS_URL, { ...SETTINGS, executionEngine: 'kubernetes' });
 
         expect(checkedEngine(el())).toBe('Kubernetes');
-        expect(cardTitles(el())).toEqual(["Moteur d'exécution", 'Kubernetes', 'Docker dans les jobs', 'Journaux des jobs']);
+        expect(cardTitles(el())).toEqual(["Moteur d'exécution", 'Kubernetes', 'Docker dans les jobs', 'Journaux des jobs', 'Artefacts des jobs']);
       });
 
       it('switches the cards at once, saves nothing, and says the engine changes once saved', async () => {
@@ -264,7 +265,7 @@ describe('AdminSettings', () => {
         await settle(harness);
 
         http.expectNone('/api/admin/settings');
-        expect(cardTitles(el())).toEqual(["Moteur d'exécution", 'Kubernetes', 'Docker dans les jobs', 'Journaux des jobs']);
+        expect(cardTitles(el())).toEqual(["Moteur d'exécution", 'Kubernetes', 'Docker dans les jobs', 'Journaux des jobs', 'Artefacts des jobs']);
         expect(text(el().querySelector('[data-field="executionEngine"]'))).toContain('Le moteur change une fois les réglages enregistrés.');
         expect(summary(el())).toBe('Modifications non enregistrées');
       });
@@ -564,6 +565,34 @@ describe('AdminSettings', () => {
         await save(harness, el());
 
         expect(error(el())).toBe('Entrez un nombre entier de jours, 1 ou plus, ou laissez vide pour tout conserver');
+        http.expectNone('/api/admin/settings');
+      });
+    });
+
+    describe('artifact size', () => {
+      const LABEL = "Taille maximale d'une archive (Mio)";
+      const error = (root: HTMLElement) => text(root.querySelector('[data-field="maxArtifactSizeMb"] .gbt-input__error'));
+
+      it('shows the saved limit and saves a new one', async () => {
+        const { harness, el, http } = await setup();
+
+        expect(fieldLabelled(el(), LABEL).value).toBe('100');
+        expect(text(el().querySelector('[data-field="maxArtifactSizeMb"]'))).toContain("Un job dont l'archive dépasse cette taille échoue");
+        type(fieldLabelled(el(), LABEL), '500');
+        await settle(harness);
+        await save(harness, el());
+
+        expect(http.expectOne('/api/admin/settings').request.body).toEqual({ maxArtifactSizeMb: 500 });
+      });
+
+      it.each(['', '0', '10241', '1.5'])('explains on save that "%s" is not valid', async (value) => {
+        const { harness, el, http } = await setup();
+
+        type(fieldLabelled(el(), LABEL), value);
+        await settle(harness);
+        await save(harness, el());
+
+        expect(error(el())).toBe('Entrez un nombre entier de Mio, entre 1 et 10240');
         http.expectNone('/api/admin/settings');
       });
     });

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO jobs (pipeline_id, stage, name, image, script, variables, needs, tags, cache, status, manual, started_by, secrets) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING *",
+  "query": "INSERT INTO jobs (pipeline_id, stage, name, image, script, variables, needs, tags, cache, status, manual, started_by, secrets, artifact_paths, artifact_when, artifact_expire_seconds) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) RETURNING *",
   "describe": {
     "columns": [
       {
@@ -211,6 +211,39 @@
             "name": "secrets"
           }
         }
+      },
+      {
+        "ordinal": 19,
+        "name": "artifact_paths",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "jobs",
+            "name": "artifact_paths"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "artifact_when",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "jobs",
+            "name": "artifact_when"
+          }
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "artifact_expire_seconds",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "jobs",
+            "name": "artifact_expire_seconds"
+          }
+        }
       }
     ],
     "parameters": {
@@ -227,7 +260,10 @@
         "Text",
         "Bool",
         "Uuid",
-        "TextArray"
+        "TextArray",
+        "TextArray",
+        "Text",
+        "Int8"
       ]
     },
     "nullable": [
@@ -249,8 +285,11 @@
       true,
       false,
       true,
+      true,
+      false,
+      true,
       true
     ]
   },
-  "hash": "0fcde415068b8a54fcc32dd04bb98c5550c52d6692b2c975b16158b47d558aef"
+  "hash": "816a55d01754168f50df1a48f311bd8759de8900ac004245b5e3abf3e82a88c0"
 }

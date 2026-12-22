@@ -167,6 +167,7 @@ fn run(job: Job, started_by: Option<Uuid>) -> PlannedJob {
         needs: job.needs,
         tags: job.tags,
         cache: job.cache,
+        artifacts: job.artifacts,
         manual: job.manual,
         started_by: started_by.filter(|_| job.manual),
         secrets: job.secrets,

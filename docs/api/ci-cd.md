@@ -100,13 +100,19 @@ Réponse 200 : les mêmes champs que dans la liste (`commitMessage` est résolu 
       "startedAt": "2026-03-01T10:00:05Z",
       "finishedAt": "2026-03-01T10:02:00Z",
       "manual": false,
-      "startedBy": null
+      "startedBy": null,
+      "artifactPaths": ["target/release/app"],
+      "artifacts": {
+        "sizeBytes": 4718592,
+        "createdAt": "2026-03-01T10:02:00Z",
+        "expiresAt": "2026-03-31T10:02:00Z"
+      }
     }
   ]
 }
 ```
 
-Les journaux de chaque job sont dans le champ `logs`, en un seul texte. Il n'y a pas de route séparée pour les journaux : relisez la pipeline pour suivre un job en cours. Quand la rétention des journaux de l'instance (`logRetentionDays`, voir [API d'administration](/docs/api/administration)) a effacé le journal d'un job terminé, `logs` est vide et `logsPurgedAt` donne la date de l'effacement ; il vaut `null` tant que le journal est intact. `needs` liste les jobs dont celui-ci dépend, `tags` les étiquettes de runner exigées. `manual` vaut `true` pour un job déclaré `rules: { manual: true }`, même après son lancement ; `startedBy` est la personne qui l'a lancé, `null` pour un job qui démarre seul, ou si le compte a été supprimé. Erreur : 404 `pipeline`.
+Les journaux de chaque job sont dans le champ `logs`, en un seul texte. Il n'y a pas de route séparée pour les journaux : relisez la pipeline pour suivre un job en cours. Quand la rétention des journaux de l'instance (`logRetentionDays`, voir [API d'administration](/docs/api/administration)) a effacé le journal d'un job terminé, `logs` est vide et `logsPurgedAt` donne la date de l'effacement ; il vaut `null` tant que le journal est intact. `needs` liste les jobs dont celui-ci dépend, `tags` les étiquettes de runner exigées. `manual` vaut `true` pour un job déclaré `rules: { manual: true }`, même après son lancement ; `startedBy` est la personne qui l'a lancé, `null` pour un job qui démarre seul, ou si le compte a été supprimé. `artifactPaths` reprend les `paths` des [artefacts](/docs/ci-cd/artefacts) du job (vide sans `artifacts`) ; `artifacts` décrit l'archive qu'il a gardée, `null` s'il n'en a pas ou qu'elle a expiré. Erreur : 404 `pipeline`.
 
 ### `POST /api/repositories/{repository_id}/pipelines`
 
@@ -173,6 +179,14 @@ Lance un job `manual`. La pipeline repasse `running` si elle était terminée, e
 Réponse 200 : le job, avec les champs de `jobs` ci-dessus ; `status` vaut `pending` et `startedBy` est la personne qui l'a lancé.
 
 Erreurs : 400 `only a manual job can be started by hand`, 403 `branch '…' is protected: only a Maintainer can start its jobs`, 404 `pipeline`, 404 `job`, 409 `the job isn't waiting to be started` (déjà lancé, ou pipeline annulée).
+
+### `GET /api/pipelines/{id}/jobs/{job_id}/artifacts`
+
+Télécharge l'archive `.tar.gz` des artefacts d'un job, jusqu'à son expiration. Rôle minimal : Lecteur.
+
+Réponse 200, `Content-Type: application/gzip`, avec `Content-Disposition: attachment; filename="<dépôt>-<job>-<8 premiers caractères de la pipeline>-artifacts.tar.gz"`.
+
+Erreurs : 404 `pipeline`, 404 `job`, 404 `artifacts` (le job n'en a pas gardé, ou ils ont expiré).
 
 ### `POST /api/pipelines/{id}/cancel`
 
@@ -514,7 +528,7 @@ Réponse 204 (corps vide) s'il n'y a rien à faire, y compris quand le plafond d
 }
 ```
 
-`variables` vient du fichier de pipeline. `ciVariables` contient les variables CI du dépôt en clair. `maskedValues` liste les valeurs de celles qui sont masquées : le runner les remplace dans chaque ligne de journal. `repositoryOwner` est ce qui précède le nom dans l'adresse de clonage : le propriétaire, ou le chemin du groupe (`acme/equipe`) pour un dépôt de groupe. `dockerImage`, présent seulement quand Docker dans les jobs est activé, est l'image du démon Docker que le runner lance à côté du job (voir [Runners Docker](/docs/ci-cd/runners-docker#docker-dans-les-jobs)).
+`variables` vient du fichier de pipeline. `ciVariables` contient les variables CI du dépôt en clair. `maskedValues` liste les valeurs de celles qui sont masquées : le runner les remplace dans chaque ligne de journal. `repositoryOwner` est ce qui précède le nom dans l'adresse de clonage : le propriétaire, ou le chemin du groupe (`acme/equipe`) pour un dépôt de groupe. `artifacts`, présent seulement quand le job déclare des [artefacts](/docs/ci-cd/artefacts), donne ses `paths` et son `when` : le runner envoie l'archive avec la route ci-dessous avant de rapporter le résultat. `dockerImage`, présent seulement quand Docker dans les jobs est activé, est l'image du démon Docker que le runner lance à côté du job (voir [Runners Docker](/docs/ci-cd/runners-docker#docker-dans-les-jobs)).
 
 ### `POST /api/runner/jobs/{id}/logs`
 
@@ -523,6 +537,16 @@ Ajoute un morceau de journal au job. Authentification : jeton de runner.
 Corps : `{ "chunk": "Compiling…\n" }`. Le texte est ajouté à la suite des journaux déjà reçus. Réponse 204.
 
 Erreur : 404 `job` si le job n'existe pas ou n'a pas été pris par ce runner (la réponse est la même, pour ne pas révéler les identifiants).
+
+### `POST /api/runner/jobs/{id}/artifacts`
+
+Envoie l'archive des artefacts d'un job en cours. Authentification : le jeton du runner qui a pris le job, ou, pour le moteur Kubernetes, le jeton du job lui-même, qui ne vaut que pour ce job et tant qu'il n'est pas terminé.
+
+Corps : l'archive `.tar.gz`, en `application/gzip`. Le serveur l'écrit sur le disque au fil de l'envoi, sans la garder en mémoire. Un second envoi remplace le premier. L'archive expire après le `expire_in` du job.
+
+Réponse 201 : `{ "sizeBytes": 4718592, "createdAt": "…", "expiresAt": "…" }`.
+
+Erreurs : 400 `this job declares no artifacts`, 400 `the artifacts must be a .tar.gz archive` (le corps ne commence pas comme un gzip), 401 `invalid token`, 404 `job` (inconnu, ou pris par un autre runner, ou jeton d'un autre job), 409 `the job is not running: its artifacts can't change any more`, 413 `the artifacts are larger than the <n> MiB this instance accepts` (voir `maxArtifactSizeMb` dans l'[API d'administration](/docs/api/administration)). Après un refus, rien n'est gardé.
 
 ### `POST /api/runner/jobs/{id}/result`
 

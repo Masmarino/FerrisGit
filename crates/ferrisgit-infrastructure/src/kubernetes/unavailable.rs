@@ -42,6 +42,7 @@ mod tests {
             logs: String::new(),
             created_at: Utc::now(),
             cache: vec![],
+            artifacts: None,
             started_at: None,
             finished_at: None,
             manual: false,

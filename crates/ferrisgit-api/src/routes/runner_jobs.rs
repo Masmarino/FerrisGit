@@ -1,18 +1,24 @@
-use axum::extract::{Path, State};
-use axum::http::StatusCode;
+use axum::body::Body;
+use axum::extract::{DefaultBodyLimit, Path, State};
+use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 use axum::{Json, Router};
+use ferrisgit_application::token_hash::hash_token;
 use ferrisgit_application::use_cases::claim_next_job::ClaimNextJobUseCase;
+use ferrisgit_application::use_cases::job_artifacts::ArtifactUpload;
 use ferrisgit_application::use_cases::job_environment::JobEnvironmentSource;
 use ferrisgit_application::use_cases::report_job_result::{
     AppendJobLogsUseCase, ReportJobResultUseCase,
 };
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::job::{Job, JobStatus};
+use ferrisgit_domain::job_artifacts::{ArtifactsWhen, JobArtifact};
 use ferrisgit_domain::job_containers::DOCKER_DAEMON_IMAGE;
+use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use tokio::io::AsyncWriteExt;
 use uuid::Uuid;
 
 use crate::auth_middleware::RunnerAuth;
@@ -39,6 +45,17 @@ struct ClaimedJobResponse {
     /// it, and the job runs without.
     #[serde(skip_serializing_if = "Option::is_none")]
     docker_image: Option<&'static str>,
+    /// What to upload once the script is over, when the job declares `artifacts`. A runner too old to know it uploads
+    /// nothing.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    artifacts: Option<ClaimedArtifacts>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ClaimedArtifacts {
+    paths: Vec<String>,
+    when: ArtifactsWhen,
 }
 
 async fn claim(
@@ -81,6 +98,10 @@ async fn claim(
         ci_variables: environment.ci_variables,
         masked_values,
         docker_image: environment.docker.then_some(DOCKER_DAEMON_IMAGE),
+        artifacts: job.artifacts.map(|spec| ClaimedArtifacts {
+            paths: spec.paths,
+            when: spec.when,
+        }),
     })
     .into_response())
 }
@@ -170,9 +191,150 @@ async fn report_result(
     Ok(StatusCode::NO_CONTENT)
 }
 
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ArtifactResponse {
+    size_bytes: i64,
+    created_at: chrono::DateTime<chrono::Utc>,
+    expires_at: chrono::DateTime<chrono::Utc>,
+}
+
+impl From<&JobArtifact> for ArtifactResponse {
+    fn from(artifact: &JobArtifact) -> Self {
+        Self {
+            size_bytes: artifact.size_bytes,
+            created_at: artifact.created_at,
+            expires_at: artifact.expires_at,
+        }
+    }
+}
+
+/// The two magic bytes every gzip stream starts with.
+const GZIP_MAGIC: [u8; 2] = [0x1f, 0x8b];
+
+/// The archive of a job's artifacts, a `.tar.gz`, sent once its script is over: by the runner that claimed it, or from
+/// its Kubernetes Pod with the job's own token. Sent again, it replaces the first.
+async fn upload_artifacts(
+    State(state): State<AppState>,
+    Path(job_id): Path<Uuid>,
+    headers: HeaderMap,
+    body: Body,
+) -> Result<Response, ApiError> {
+    let token = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.strip_prefix("Bearer "))
+        .ok_or_else(|| DomainError::Unauthorized("expected Bearer token".to_string()))?;
+    let token_hash = hash_token(token);
+    let job = state
+        .jobs
+        .find_by_id(job_id)
+        .await?
+        .ok_or_else(|| DomainError::NotFound("job".to_string()))?;
+    let allowed = if let Some(runner) = state.runners.find_by_token_hash(&token_hash).await? {
+        state.runners.touch_heartbeat(runner.id).await.ok();
+        job.runner_id == Some(runner.id)
+    } else if let Some(token_job) = state.job_clone_tokens.unfinished_job(&token_hash).await? {
+        token_job == job_id
+    } else {
+        return Err(DomainError::Unauthorized("invalid token".to_string()).into());
+    };
+    if !allowed {
+        return Err(DomainError::NotFound("job".to_string()).into());
+    }
+
+    let artifacts = state.job_artifacts_use_case();
+    let upload = artifacts.start_upload(&job).await?;
+    let size = match receive(&upload, body).await {
+        Ok(size) => size,
+        Err(refusal) => return Ok(refusal),
+    };
+    let artifact = artifacts
+        .finish_upload(&upload, size, chrono::Utc::now())
+        .await?;
+    Ok((StatusCode::CREATED, Json(ArtifactResponse::from(&artifact))).into_response())
+}
+
+/// Writes `body` beside `upload.file`, then puts it in place. A body that isn't gzip, or grows past the limit, leaves
+/// nothing behind and gets its answer back as the error.
+async fn receive(upload: &ArtifactUpload, body: Body) -> Result<u64, Response> {
+    let failed = |e: std::io::Error| {
+        tracing::warn!(job_id = %upload.job_id, "failed to store artifacts: {e}");
+        ApiError(DomainError::Infrastructure(
+            "failed to store the artifacts".to_string(),
+        ))
+        .into_response()
+    };
+    let part = upload
+        .file
+        .with_extension(format!("{}.part", Uuid::new_v4()));
+    if let Some(folder) = part.parent() {
+        tokio::fs::create_dir_all(folder).await.map_err(failed)?;
+    }
+    let mut file = tokio::fs::File::create(&part).await.map_err(failed)?;
+    let mut stream = body.into_data_stream();
+    let mut size: u64 = 0;
+    let mut head: Vec<u8> = Vec::with_capacity(2);
+    let outcome: Result<(), Response> = async {
+        while let Some(chunk) = stream.next().await {
+            let chunk = chunk.map_err(|e| {
+                ApiError(DomainError::Validation(format!("the upload broke off: {e}")))
+                    .into_response()
+            })?;
+            if head.len() < 2 {
+                head.extend(chunk.iter().take(2 - head.len()));
+                if head.len() == 2 && head != GZIP_MAGIC {
+                    return Err(not_gzip());
+                }
+            }
+            size += chunk.len() as u64;
+            if size > upload.max_bytes {
+                let limit_mb = upload.max_bytes / (1024 * 1024);
+                return Err((
+                    StatusCode::PAYLOAD_TOO_LARGE,
+                    Json(serde_json::json!({
+                        "error": format!("the artifacts are larger than the {limit_mb} MiB this instance accepts")
+                    })),
+                )
+                    .into_response());
+            }
+            file.write_all(&chunk).await.map_err(failed)?;
+        }
+        if head != GZIP_MAGIC {
+            return Err(not_gzip());
+        }
+        file.flush().await.map_err(failed)?;
+        file.sync_all().await.map_err(failed)?;
+        Ok(())
+    }
+    .await;
+    drop(file);
+    if let Err(refusal) = outcome {
+        tokio::fs::remove_file(&part).await.ok();
+        return Err(refusal);
+    }
+    if let Err(e) = tokio::fs::rename(&part, &upload.file).await {
+        tokio::fs::remove_file(&part).await.ok();
+        return Err(failed(e));
+    }
+    Ok(size)
+}
+
+fn not_gzip() -> Response {
+    ApiError(DomainError::Validation(
+        "the artifacts must be a .tar.gz archive".to_string(),
+    ))
+    .into_response()
+}
+
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/runner/jobs/claim", post(claim))
         .route("/runner/jobs/{id}/logs", post(append_logs))
         .route("/runner/jobs/{id}/result", post(report_result))
+        // Its own limit applies, the admin's, as the archive streams to disk.
+        .route(
+            "/runner/jobs/{id}/artifacts",
+            post(upload_artifacts).layer(DefaultBodyLimit::disable()),
+        )
 }

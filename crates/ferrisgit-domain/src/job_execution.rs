@@ -50,6 +50,7 @@ mod tests {
             needs: vec![],
             tags: vec![],
             cache: vec![],
+            artifacts: None,
             status: JobStatus::Pending,
             runner_id: None,
             logs: String::new(),

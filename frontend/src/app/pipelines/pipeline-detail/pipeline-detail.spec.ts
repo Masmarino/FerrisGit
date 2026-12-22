@@ -226,6 +226,74 @@ describe('PipelineDetail', () => {
     });
   });
 
+  describe('artifacts', () => {
+    const built = makePipeline({
+      status: 'success',
+      finishedAt: '2026-01-01T00:00:10Z',
+      jobs: [
+        makeJob({
+          id: 'j1',
+          status: 'success',
+          finishedAt: '2026-01-01T00:00:10Z',
+          artifactPaths: ['dist/'],
+          artifacts: { sizeBytes: 2048, createdAt: '2026-01-01T00:00:10Z', expiresAt: '2026-01-31T00:00:10Z' },
+        }),
+      ],
+    });
+
+    function load() {
+      TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: LOCALE_ID, useValue: 'fr' }] });
+      TestBed.inject(RepositoryContextService).current.set({ repositoryId: 'repo-1', path: ['admin', 'my-repo'], role: 'reader', ancestors: [], groupId: null });
+      const fixture = TestBed.createComponent(PipelineDetail);
+      fixture.componentRef.setInput('repositoryId', 'repo-1');
+      fixture.componentRef.setInput('pipelineId', 'pipeline-1');
+      fixture.componentRef.setInput('path', ['admin', 'my-repo']);
+      fixture.componentRef.setInput('jobId', 'j1');
+      fixture.detectChanges();
+      const http = TestBed.inject(HttpTestingController);
+      http.expectOne(DETAIL_URL).flush(built);
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      const button = () => el.querySelector('.pipeline-job__artifacts button') as HTMLButtonElement;
+      const toasts = () => TestBed.inject(GbtToastService).toasts().map((toast) => toast.message);
+      return { http, button, toasts };
+    }
+
+    it('lets a Reader save the archive under the job name', () => {
+      const { http, button } = load();
+      const objectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:artifacts');
+      const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+        expect(this.download).toBe('compile-artifacts.tar.gz');
+        expect(this.href).toBe('blob:artifacts');
+      });
+
+      button().click();
+      const request = http.expectOne('/api/pipelines/pipeline-1/jobs/j1/artifacts');
+      expect(request.request.responseType).toBe('blob');
+      request.flush(new Blob(['archive']));
+
+      expect(click).toHaveBeenCalledTimes(1);
+      expect(revoke).toHaveBeenCalledWith('blob:artifacts');
+      objectUrl.mockRestore();
+      revoke.mockRestore();
+      click.mockRestore();
+    });
+
+    it.each([
+      [404, 'Ces artefacts ont expiré.'],
+      [500, 'Impossible de télécharger les artefacts.'],
+    ])('says why it could not (%s) and reloads the pipeline', (status, message) => {
+      const { http, button, toasts } = load();
+
+      button().click();
+      http.expectOne('/api/pipelines/pipeline-1/jobs/j1/artifacts').flush(new Blob(['no']), { status, statusText: 'Refused' });
+
+      expect(toasts()).toContain(message);
+      http.expectOne(DETAIL_URL);
+    });
+  });
+
   describe('manual jobs', () => {
     const waiting = {
       status: 'success',

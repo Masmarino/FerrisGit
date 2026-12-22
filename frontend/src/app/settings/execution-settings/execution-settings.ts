@@ -33,9 +33,18 @@ function parseCount(value: string): number | null | undefined {
 
 const countText = (count: number | null) => String(count ?? '');
 
+/** The server's bound for the size of an archive of artifacts, in MB. */
+export const MAX_ARTIFACT_SIZE_MB = 10_240;
+
+/** A whole number of MB, 1 to the server's bound. `undefined`: invalid. */
+function parseArtifactSize(value: string): number | undefined {
+  const count = parseCount(value);
+  return count !== null && count !== undefined && count <= MAX_ARTIFACT_SIZE_MB ? count : undefined;
+}
+
 /**
  * The "Exécution" section: where jobs run, then the settings of that engine only (the runners' for Docker, the
- * cluster's for Kubernetes), Docker in jobs, and log retention. Nothing is saved until "Enregistrer", which sends what is shown in one
+ * cluster's for Kubernetes), Docker in jobs, log retention and the size of artifacts. Nothing is saved until "Enregistrer", which sends what is shown in one
  * request; generating or removing the runners' registration token stays an action of its own.
  */
 @Component({
@@ -50,6 +59,7 @@ export class ExecutionSettings {
 
   protected settings = this.editor.saved;
   protected readonly engineOptions = engineOptions();
+  protected readonly maxArtifactSize = MAX_ARTIFACT_SIZE_MB;
 
   // Drafts: each follows the saved value until edited, and again after a save.
   protected engine = linkedSignal<Engine>(() => this.settings().executionEngine);
@@ -57,6 +67,7 @@ export class ExecutionSettings {
   protected storageClass = linkedSignal(() => this.storageClassDefault());
   protected maxJobs = linkedSignal(() => countText(this.settings().maxConcurrentJobs));
   protected retention = linkedSignal(() => countText(this.settings().logRetentionDays));
+  protected artifactSize = linkedSignal(() => String(this.settings().maxArtifactSizeMb));
   protected docker = linkedSignal(() => this.settings().dockerInJobs);
   /**
    * A Kubernetes field pre-filled from the cluster is only saved once edited: tabbing through it saves nothing. Saving
@@ -75,9 +86,18 @@ export class ExecutionSettings {
 
   private maxJobsValue = computed(() => parseCount(this.maxJobs()));
   private retentionValue = computed(() => parseCount(this.retention()));
+  private artifactSizeValue = computed(() => parseArtifactSize(this.artifactSize()));
+  protected artifactSizeError = computed(() =>
+    this.submitted() && this.artifactSizeValue() === undefined ? t('settings.execution.artifactSizeError', { max: MAX_ARTIFACT_SIZE_MB }) : null,
+  );
   protected maxJobsError = computed(() => (this.submitted() && this.maxJobsValue() === undefined ? t('settings.execution.maxJobsError') : null));
   protected retentionError = computed(() => (this.submitted() && this.retentionValue() === undefined ? t('settings.execution.retentionError') : null));
-  private invalid = computed(() => this.retentionValue() === undefined || (!this.onKubernetes() && this.maxJobsValue() === undefined));
+  private invalid = computed(
+    () =>
+      this.retentionValue() === undefined ||
+      this.artifactSizeValue() === undefined ||
+      (!this.onKubernetes() && this.maxJobsValue() === undefined),
+  );
 
   /** What "Enregistrer" sends: the changes to the fields shown, and only those. */
   private update = computed<SystemSettingsUpdate>(() => {
@@ -92,6 +112,10 @@ export class ExecutionSettings {
     const retention = this.retentionValue();
     if (retention !== undefined && retention !== saved.logRetentionDays) {
       update.logRetentionDays = retention;
+    }
+    const artifactSize = this.artifactSizeValue();
+    if (artifactSize !== undefined && artifactSize !== saved.maxArtifactSizeMb) {
+      update.maxArtifactSizeMb = artifactSize;
     }
     if (this.onKubernetes()) {
       const namespace = this.k8sValue(this.namespace(), this.namespaceEdited(), saved.k8sNamespace);
@@ -160,6 +184,7 @@ export class ExecutionSettings {
     this.storageClassEdited.set(false);
     this.maxJobs.set(countText(saved.maxConcurrentJobs));
     this.retention.set(countText(saved.logRetentionDays));
+    this.artifactSize.set(String(saved.maxArtifactSizeMb));
     this.docker.set(saved.dockerInJobs);
     this.tokenDraft.set('');
     this.submitted.set(false);

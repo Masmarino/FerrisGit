@@ -706,6 +706,31 @@ Examples:
         #[arg(long, short = 'j')]
         job: String,
     },
+    /// Download the artifacts a job kept, a .tar.gz
+    #[command(after_help = "\
+Artifacts are kept until they expire, 30 days unless the job's `expire_in` says otherwise.
+Without --output, saves <job>-artifacts.tar.gz in the current directory; - writes to standard output.
+
+Examples:
+  fgit pipeline artifacts --job build
+  fgit pipeline artifacts 8c1d07aa --job build --output dist.tar.gz
+  fgit pipeline artifacts --job build -o - | tar -xz")]
+    Artifacts {
+        /// Id, or a unique start of it. Default: the newest pipeline of the repository
+        id: Option<String>,
+        /// The pipeline of this merge request instead
+        #[arg(long, value_name = "ID", conflicts_with = "id")]
+        mr: Option<String>,
+        /// The job, by name
+        #[arg(long, short = 'j')]
+        job: String,
+        /// Where to save the archive, - for standard output
+        #[arg(long, short = 'o')]
+        output: Option<PathBuf>,
+        /// Replace the file if it is already there
+        #[arg(long)]
+        clobber: bool,
+    },
     /// Cancel a pipeline
     #[command(
         after_help = "Examples:\n  fgit pipeline cancel 8c1d07aa\n  fgit pipeline cancel 8c1d07aa --yes"

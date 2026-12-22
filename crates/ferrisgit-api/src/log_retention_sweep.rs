@@ -63,6 +63,7 @@ mod tests {
                 max_concurrent_jobs: None,
                 jwt_ttl_hours: 12,
                 max_push_size_mb: 500,
+                max_artifact_size_mb: 100,
             })
         }
         async fn update(

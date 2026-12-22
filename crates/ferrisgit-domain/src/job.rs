@@ -68,6 +68,8 @@ pub struct Job {
     pub needs: Vec<String>,
     pub tags: Vec<String>,
     pub cache: Vec<String>,
+    /// The files it keeps once it ends, from its file's `artifacts`.
+    pub artifacts: Option<crate::job_artifacts::JobArtifactsSpec>,
     pub status: JobStatus,
     pub runner_id: Option<Uuid>,
     pub logs: String,
@@ -93,6 +95,7 @@ pub struct NewJob {
     pub needs: Vec<String>,
     pub tags: Vec<String>,
     pub cache: Vec<String>,
+    pub artifacts: Option<crate::job_artifacts::JobArtifactsSpec>,
     pub manual: bool,
     /// A manual job created with someone already starting it, as when a failed one is run again: it is `Pending` rather
     /// than `Manual`.
@@ -360,6 +363,7 @@ mod tests {
             needs: needs.iter().map(|n| n.to_string()).collect(),
             tags: vec![],
             cache: vec![],
+            artifacts: None,
             status,
             runner_id: None,
             logs: String::new(),

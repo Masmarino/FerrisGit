@@ -63,6 +63,8 @@ pub trait JobCloneTokenPort: Send + Sync {
         &self,
         token_hash: &str,
     ) -> Result<Option<Uuid>, DomainError>;
+    /// The job a token belongs to, while it is pending or running: it uploads that job's artifacts and no other's.
+    async fn unfinished_job(&self, token_hash: &str) -> Result<Option<Uuid>, DomainError>;
 }
 
 #[cfg(test)]
