@@ -1422,7 +1422,14 @@
       "skipped": "Ignorée",
       "met": "Remplie :",
       "missing": "Manquante :"
-    }
+    },
+    "diffFailed": "Impossible de charger les modifications. Rechargez la page pour réessayer.",
+    "diffTooLong": "Ce diff est long ({{ count }} lignes) : il n'est pas affiché d'office.",
+    "showDiff": "Afficher le diff",
+    "showDiffOf": "Afficher le diff de {{ path }}",
+    "showWholeFile": "Afficher tout le fichier ({{ count }} lignes masquées)",
+    "showWholeFileOf": "Afficher tout le fichier ({{ count }} lignes masquées) : {{ path }}",
+    "fileDiffFailed": "Impossible de charger le diff de ce fichier."
   },
   "repositories": {
     "sections": {

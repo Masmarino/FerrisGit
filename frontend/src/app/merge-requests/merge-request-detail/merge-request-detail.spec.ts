@@ -41,7 +41,7 @@ const noReviews = { reviews: [], liveApprovalCount: 0, requiredApprovals: 0, blo
 const emptyTimeline = { author: null, items: [] };
 const bugLabel = { id: 'l1', name: 'Bug', color: '#dc2626', repositoryId: 'repo-1', groupId: null, createdAt: '2026-01-01T00:00:00Z' };
 const v1 = { id: 'm1', title: 'v1.0', description: '', dueDate: null, state: 'open', repositoryId: 'repo-1', groupId: null, createdAt: '2026-01-01T00:00:00Z' };
-const oneFileDiff = [{ path: 'src/main.rs', change: 'modified', hunks: [{ rows: [{ oldLine: 1, oldContent: 'a\n', newLine: 1, newContent: 'b\n', kind: 'modified' }] }] }];
+const oneFileDiff = [{ path: 'src/main.rs', change: 'modified', hiddenRows: 0, hunks: [{ rows: [{ oldLine: 1, oldContent: 'a\n', newLine: 1, newContent: 'b\n', kind: 'modified' }] }] }];
 
 describe('MergeRequestDetail', () => {
   function setup(role: 'owner' | 'reader' | 'contributor' | 'maintainer' = 'owner') {
@@ -65,7 +65,7 @@ describe('MergeRequestDetail', () => {
     options: { mr?: Record<string, unknown>; diff?: unknown[]; comments?: unknown[]; reviews?: unknown; timeline?: unknown; labels?: unknown[]; milestones?: unknown[] } = {},
   ) {
     httpMock.expectOne('/api/merge-requests/mr-1').flush(mergeRequestBody(options.mr));
-    httpMock.expectOne('/api/merge-requests/mr-1/diff').flush(options.diff ?? []);
+    httpMock.expectOne('/api/merge-requests/mr-1/diff?bounded=true').flush(options.diff ?? []);
     httpMock.expectOne('/api/merge-requests/mr-1/comments').flush(options.comments ?? []);
     httpMock.expectOne('/api/merge-requests/mr-1/reviews').flush(options.reviews ?? noReviews);
     httpMock.expectOne('/api/merge-requests/mr-1/timeline').flush(options.timeline ?? emptyTimeline);
@@ -318,7 +318,7 @@ describe('MergeRequestDetail', () => {
   it('shows the error toast but still renders the tabs, labels and actions when the timeline request fails', () => {
     const { fixture, httpMock } = setup();
     httpMock.expectOne('/api/merge-requests/mr-1').flush(mergeRequestBody());
-    httpMock.expectOne('/api/merge-requests/mr-1/diff').flush([]);
+    httpMock.expectOne('/api/merge-requests/mr-1/diff?bounded=true').flush([]);
     httpMock.expectOne('/api/merge-requests/mr-1/comments').flush([]);
     httpMock.expectOne('/api/merge-requests/mr-1/reviews').flush(noReviews);
     httpMock.expectOne('/api/merge-requests/mr-1/timeline').flush('boom', { status: 500, statusText: 'Server Error' });
@@ -605,6 +605,7 @@ describe('MergeRequestDetail', () => {
       };
       const general = { ...comment, id: 'c2', filePath: null, lineNumber: null, side: null };
       const { fixture } = loaded('owner', { diff: oneFileDiff, comments: [comment, general] });
+      clickTab(fixture, 'Modifications');
 
       const views = fixture.debugElement.queryAll(By.directive(FileDiffView));
       expect(views.length).toBe(1);
@@ -618,11 +619,12 @@ describe('MergeRequestDetail', () => {
       const { fixture } = loaded('owner', {
         diff: [
           oneFileDiff[0],
-          { path: 'README.md', change: 'added', hunks: [] },
-          { path: 'old.txt', change: 'deleted', hunks: [] },
-          { path: 'logo.png', change: 'binary', hunks: [] },
+          { path: 'README.md', change: 'added', hiddenRows: 0, hunks: [] },
+          { path: 'old.txt', change: 'deleted', hiddenRows: 0, hunks: [] },
+          { path: 'logo.png', change: 'binary', hiddenRows: 0, hunks: [] },
         ],
       });
+      clickTab(fixture, 'Modifications');
 
       const files = Array.from(el(fixture).querySelectorAll('.mr-diff__file'));
       expect(files.map((file) => text(file.querySelector('.mr-diff__path')))).toEqual(['src/main.rs', 'README.md', 'old.txt', 'logo.png']);
@@ -634,6 +636,7 @@ describe('MergeRequestDetail', () => {
 
     it('says "1 fichier modifié" in the singular, and "Aucune modification." when the diff is empty', () => {
       const one = loaded('owner', { diff: oneFileDiff });
+      clickTab(one.fixture, 'Modifications');
       expect(text(el(one.fixture).querySelector('.mr-diff__summary'))).toBe('1 fichier modifié');
       TestBed.resetTestingModule();
 
@@ -642,8 +645,81 @@ describe('MergeRequestDetail', () => {
       expect(text(el(none.fixture).querySelector('.mr-diff__empty'))).toBe('Aucune modification.');
     });
 
+    it('builds the diff once the tab is opened, and not before', () => {
+      const { fixture } = loaded('owner', { diff: oneFileDiff });
+      expect(el(fixture).querySelector('.mr-diff__file')).toBeNull();
+
+      clickTab(fixture, 'Modifications');
+      expect(el(fixture).querySelectorAll('.mr-diff__file').length).toBe(1);
+    });
+
+    it('does not say that nothing changed while the diff loads, nor when it could not be', () => {
+      const { fixture, httpMock } = setup();
+      httpMock.expectOne('/api/merge-requests/mr-1').flush(mergeRequestBody());
+      fixture.detectChanges();
+      expect(el(fixture).querySelector('.mr-diff__loading')).not.toBeNull();
+      expect(el(fixture).querySelector('.mr-diff__empty')).toBeNull();
+
+      httpMock.expectOne('/api/merge-requests/mr-1/diff?bounded=true').flush(null, { status: 500, statusText: 'Server Error' });
+      fixture.detectChanges();
+      expect(text(el(fixture).querySelector('.mr-diff__empty'))).toContain('Impossible de charger les modifications');
+    });
+
+    it('fetches a file too long to come with the others when asked, then its unchanged lines', () => {
+      const long = { path: 'src/schema.ts', change: 'modified', hunks: [], hiddenRows: 5000 };
+      const { fixture, httpMock } = loaded('owner', { diff: [oneFileDiff[0], long] });
+      clickTab(fixture, 'Modifications');
+      const file = () => el(fixture).querySelectorAll('.mr-diff__file')[1];
+      expect(text(file())).toContain('Ce diff est long (5000 lignes)');
+      expect(file().querySelector('fg-file-diff-view')).toBeNull();
+
+      const show = file().querySelector<HTMLButtonElement>('button[aria-label="Afficher le diff de src/schema.ts"]')!;
+      show.click();
+      show.click();
+      httpMock.expectOne('/api/merge-requests/mr-1/diff?path=src/schema.ts&full=false').flush([{ ...long, hunks: oneFileDiff[0].hunks, hiddenRows: 4999 }]);
+      fixture.detectChanges();
+      expect(file().querySelector('fg-file-diff-view')).not.toBeNull();
+
+      const whole = file().querySelector<HTMLButtonElement>('.mr-diff__hidden button')!;
+      expect(text(whole)).toBe('Afficher tout le fichier (4999 lignes masquées)');
+      whole.click();
+      httpMock.expectOne('/api/merge-requests/mr-1/diff?path=src/schema.ts&full=true').flush([{ ...long, hunks: oneFileDiff[0].hunks, hiddenRows: 0 }]);
+      fixture.detectChanges();
+      expect(file().querySelector('.mr-diff__hidden')).toBeNull();
+    });
+
+    it('keeps the button of a file that could not be fetched, and says so', () => {
+      const { fixture, httpMock } = loaded('owner', { diff: [{ path: 'a.ts', change: 'modified', hunks: [], hiddenRows: 5000 }] });
+      clickTab(fixture, 'Modifications');
+      const show = () => el(fixture).querySelector<HTMLButtonElement>('.mr-diff__too-long button')!;
+
+      show().click();
+      httpMock.expectOne((r) => r.params.get('path') === 'a.ts').flush(null, { status: 500, statusText: 'Server Error' });
+      fixture.detectChanges();
+
+      expect(show().disabled).toBe(false);
+      expect(toasts()).toContainEqual(['error', 'Impossible de charger le diff de ce fichier.']);
+    });
+
+    it('gives a file the same comments after a reload that changed none of them, so that it is not drawn again', () => {
+      const on = (id: string, filePath: string, body = 'x') => ({ id, authorId: 'u1', author: alice, body, createdAt: '2026-01-02T00:00:00Z', replyToId: null, filePath, lineNumber: 1, endLine: null, side: 'new', outdated: false, resolved: false, suggestedContent: null, appliedAt: null, appliedCommitSha: null });
+      const { fixture, httpMock } = loaded('owner', { diff: [oneFileDiff[0], { ...oneFileDiff[0], path: 'b.rs' }], comments: [on('c1', 'src/main.rs'), on('c2', 'b.rs')] });
+      clickTab(fixture, 'Modifications');
+      const views = () => fixture.debugElement.queryAll(By.directive(FileDiffView)).map((view) => view.componentInstance as FileDiffView);
+      const before = views().map((view) => view.comments());
+
+      views()[1].resolveToggled.emit({ commentId: 'c2', resolved: true });
+      httpMock.expectOne((r) => r.method !== 'GET' && r.url.includes('/c2')).flush({});
+      httpMock.expectOne('/api/merge-requests/mr-1/comments').flush([on('c1', 'src/main.rs'), on('c2', 'b.rs', 'changed')]);
+      fixture.detectChanges();
+
+      expect(views()[0].comments()).toBe(before[0]);
+      expect(views()[1].comments()[0].body).toBe('changed');
+    });
+
     it('posts an inline comment from the diff tab, then reloads comments and the timeline', () => {
       const { fixture, httpMock } = loaded('owner', { diff: oneFileDiff });
+      clickTab(fixture, 'Modifications');
 
       (fixture.debugElement.query(By.directive(FileDiffView)).componentInstance as FileDiffView).commentAdded.emit({ filePath: 'src/main.rs', lineNumber: 1, side: 'new', body: 'Inline' });
 
@@ -670,7 +746,7 @@ describe('MergeRequestDetail', () => {
 
     expect(el(fixture).querySelector<HTMLTextAreaElement>('.mr-timeline__composer textarea')).toBe(textarea);
     expect(textarea.value).toBe('Work in progress');
-    httpMock.expectNone('/api/merge-requests/mr-1/diff');
+    httpMock.expectNone('/api/merge-requests/mr-1/diff?bounded=true');
     Array.from<HTMLButtonElement>(el(fixture).querySelectorAll('.mr-timeline__composer button'))
       .find((b) => b.textContent?.trim() === 'Commenter')!
       .click();

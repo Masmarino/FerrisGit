@@ -183,6 +183,14 @@ Erreurs : 400 `unknown merge method: …`, 400 `the source branch contains merge
 
 Renvoie le diff entre la branche source et la branche cible, en lignes appariées pour un affichage en deux colonnes. Rôle minimal : Lecteur.
 
+Comme Git, il donne les lignes changées et 3 lignes autour, plus celles qui portent un commentaire. Paramètres, tous facultatifs :
+
+| Paramètre | Effet |
+|---|---|
+| `path` | Ce fichier seulement. Un tableau vide s'il n'est pas dans le diff. |
+| `full=true` | Toutes les lignes des fichiers, changées ou non. |
+| `bounded=true` | Un fichier de plus de 1 000 lignes de diff, et ceux qui viennent une fois 10 000 lignes envoyées, sont nommés sans leurs lignes : `hunks` est vide et `hiddenRows` les compte. Demandez-les un par un avec `path`. L'interface l'utilise. |
+
 Réponse 200 :
 
 ```json
@@ -190,6 +198,7 @@ Réponse 200 :
   {
     "path": "src/menu.ts",
     "change": "modified",
+    "hiddenRows": 214,
     "hunks": [
       { "rows": [
         { "oldLine": 12, "oldContent": "const a = 0;", "newLine": 12, "newContent": "const a = 1;", "kind": "modified" }
@@ -199,7 +208,7 @@ Réponse 200 :
 ]
 ```
 
-`change` vaut `added`, `modified`, `deleted` ou `binary`. `kind` vaut `context`, `modified` (une ligne retirée suivie d'une ligne ajoutée), `removed` ou `added`. Les champs absents d'un côté valent `null`.
+`change` vaut `added`, `modified`, `deleted` ou `binary`. `kind` vaut `context`, `modified` (une ligne retirée suivie d'une ligne ajoutée), `removed` ou `added`. Les champs absents d'un côté valent `null`. `hiddenRows` est le nombre de lignes du fichier que `hunks` laisse de côté.
 
 ### `GET /api/merge-requests/{id}/timeline`
 

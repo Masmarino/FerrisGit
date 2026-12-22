@@ -14,7 +14,7 @@ describe('FileDiffView', () => {
   it('renders one row per split diff row, with old and new content in separate cells', () => {
     const file: FileDiff = {
       path: 'README.md',
-      change: 'modified',
+      change: 'modified', hiddenRows: 0,
       hunks: [{ rows: [{ oldLine: 1, oldContent: 'old\n', newLine: 1, newContent: 'new\n', kind: 'modified' }] }],
     };
     const fixture = setup(file);
@@ -30,7 +30,7 @@ describe('FileDiffView', () => {
   it('renders every hunk in one table (one tbody per hunk), with its hidden column headers inside the th', () => {
     const file: FileDiff = {
       path: 'src/lib.rs',
-      change: 'modified',
+      change: 'modified', hiddenRows: 0,
       hunks: [
         { rows: [{ oldLine: 1, oldContent: 'a\n', newLine: 1, newContent: 'a\n', kind: 'context' }] },
         { rows: [{ oldLine: 40, oldContent: 'b\n', newLine: 40, newContent: 'c\n', kind: 'modified' }] },
@@ -52,7 +52,7 @@ describe('FileDiffView', () => {
   it('marks the unchanged lines hidden above a hunk with a hunk header, and none above a hunk starting at line 1', () => {
     const file: FileDiff = {
       path: 'src/lib.rs',
-      change: 'modified',
+      change: 'modified', hiddenRows: 0,
       hunks: [
         { rows: [{ oldLine: 1, oldContent: 'a\n', newLine: 1, newContent: 'a\n', kind: 'context' }] },
         {
@@ -74,7 +74,7 @@ describe('FileDiffView', () => {
   it('shows only the new side of an added file, as one gutter and one code column', () => {
     const file: FileDiff = {
       path: 'src/new.rs',
-      change: 'added',
+      change: 'added', hiddenRows: 0,
       hunks: [{ rows: [{ oldLine: null, oldContent: null, newLine: 1, newContent: 'fn main() {}\n', kind: 'added' }] }],
     };
     const fixture = setup(file);
@@ -93,7 +93,7 @@ describe('FileDiffView', () => {
   it('shows only the old side of a deleted file, and full-width rows span its two columns', () => {
     const file: FileDiff = {
       path: 'src/old.rs',
-      change: 'deleted',
+      change: 'deleted', hiddenRows: 0,
       hunks: [{ rows: [{ oldLine: 1, oldContent: 'gone\n', newLine: null, newContent: null, kind: 'removed' }] }],
     };
     const fixture = setup(file);
@@ -109,7 +109,7 @@ describe('FileDiffView', () => {
   });
 
   it('tints each half on its own: a modified line is a removal on the old side and an addition on the new side', () => {
-    const file: FileDiff = { path: 'README.md', change: 'modified', hunks: [{ rows: [
+    const file: FileDiff = { path: 'README.md', change: 'modified', hiddenRows: 0, hunks: [{ rows: [
       { oldLine: 1, oldContent: 'old\n', newLine: 1, newContent: 'new\n', kind: 'modified' },
       { oldLine: null, oldContent: null, newLine: 2, newContent: 'more\n', kind: 'added' },
     ] }] };
@@ -125,7 +125,7 @@ describe('FileDiffView', () => {
   });
 
   it('shows a comment affordance only on a side that has content', () => {
-    const file: FileDiff = { path: 'README.md', change: 'modified', hunks: [{ rows: [{ oldLine: null, oldContent: null, newLine: 1, newContent: 'new\n', kind: 'added' }] }] };
+    const file: FileDiff = { path: 'README.md', change: 'modified', hiddenRows: 0, hunks: [{ rows: [{ oldLine: null, oldContent: null, newLine: 1, newContent: 'new\n', kind: 'added' }] }] };
     const fixture = setup(file);
     fixture.detectChanges();
 
@@ -134,7 +134,7 @@ describe('FileDiffView', () => {
   });
 
   it('groups comments into a thread under the row they are anchored to', () => {
-    const file: FileDiff = { path: 'README.md', change: 'modified', hunks: [{ rows: [{ oldLine: null, oldContent: null, newLine: 2, newContent: 'new\n', kind: 'added' }] }] };
+    const file: FileDiff = { path: 'README.md', change: 'modified', hiddenRows: 0, hunks: [{ rows: [{ oldLine: null, oldContent: null, newLine: 2, newContent: 'new\n', kind: 'added' }] }] };
     const fixture = setup(file);
     fixture.componentRef.setInput('comments', [
       { id: 'root', authorId: 'u1', body: 'why?', createdAt: '2026-01-01', replyToId: null, filePath: 'README.md', lineNumber: 2, side: 'new', outdated: false, resolved: false, endLine: null, suggestedContent: null, appliedAt: null, appliedCommitSha: null },
@@ -149,7 +149,7 @@ describe('FileDiffView', () => {
 
   // Two roots can anchor to the same file, line and side: every thread must render, not just the last.
   it('renders every independent thread anchored to the same line, not just the last one', () => {
-    const file: FileDiff = { path: 'README.md', change: 'modified', hunks: [{ rows: [{ oldLine: null, oldContent: null, newLine: 2, newContent: 'new\n', kind: 'added' }] }] };
+    const file: FileDiff = { path: 'README.md', change: 'modified', hiddenRows: 0, hunks: [{ rows: [{ oldLine: null, oldContent: null, newLine: 2, newContent: 'new\n', kind: 'added' }] }] };
     const fixture = setup(file);
     fixture.componentRef.setInput('comments', [
       { id: 'root-a', authorId: 'u1', body: 'first reviewer concern', createdAt: '2026-01-01T00:00:00Z', replyToId: null, filePath: 'README.md', lineNumber: 2, side: 'new', outdated: false, resolved: false, endLine: null, suggestedContent: null, appliedAt: null, appliedCommitSha: null },
@@ -163,7 +163,7 @@ describe('FileDiffView', () => {
   });
 
   it('renders a thread anchored to the old side of the diff, not just the new side', () => {
-    const file: FileDiff = { path: 'README.md', change: 'modified', hunks: [{ rows: [{ oldLine: 2, oldContent: 'removed line\n', newLine: null, newContent: null, kind: 'removed' }] }] };
+    const file: FileDiff = { path: 'README.md', change: 'modified', hiddenRows: 0, hunks: [{ rows: [{ oldLine: 2, oldContent: 'removed line\n', newLine: null, newContent: null, kind: 'removed' }] }] };
     const fixture = setup(file);
     fixture.componentRef.setInput('comments', [
       { id: 'root', authorId: 'u1', body: 'why remove this?', createdAt: '2026-01-01', replyToId: null, filePath: 'README.md', lineNumber: 2, side: 'old', outdated: false, resolved: false, endLine: null, suggestedContent: null, appliedAt: null, appliedCommitSha: null },
@@ -174,7 +174,7 @@ describe('FileDiffView', () => {
   });
 
   it('shows an outdated badge when the thread root is outdated', () => {
-    const file: FileDiff = { path: 'README.md', change: 'modified', hunks: [{ rows: [{ oldLine: null, oldContent: null, newLine: 2, newContent: 'new\n', kind: 'added' }] }] };
+    const file: FileDiff = { path: 'README.md', change: 'modified', hiddenRows: 0, hunks: [{ rows: [{ oldLine: null, oldContent: null, newLine: 2, newContent: 'new\n', kind: 'added' }] }] };
     const fixture = setup(file);
     fixture.componentRef.setInput('comments', [
       { id: 'root', authorId: 'u1', body: 'why?', createdAt: '2026-01-01', replyToId: null, filePath: 'README.md', lineNumber: 2, side: 'new', outdated: true, resolved: false, endLine: null, suggestedContent: null, appliedAt: null, appliedCommitSha: null },
@@ -186,7 +186,7 @@ describe('FileDiffView', () => {
   });
 
   it('shows a resolved badge on an expanded resolved thread, and no outdated badge on it', () => {
-    const file: FileDiff = { path: 'README.md', change: 'modified', hunks: [{ rows: [{ oldLine: null, oldContent: null, newLine: 2, newContent: 'new\n', kind: 'added' }] }] };
+    const file: FileDiff = { path: 'README.md', change: 'modified', hiddenRows: 0, hunks: [{ rows: [{ oldLine: null, oldContent: null, newLine: 2, newContent: 'new\n', kind: 'added' }] }] };
     const fixture = setup(file);
     fixture.componentRef.setInput('comments', [
       { id: 'root', authorId: 'u1', body: 'settled now', createdAt: '2026-01-01', replyToId: null, filePath: 'README.md', lineNumber: 2, side: 'new', outdated: false, resolved: true, endLine: null, suggestedContent: null, appliedAt: null, appliedCommitSha: null },
@@ -204,7 +204,7 @@ describe('FileDiffView', () => {
   // gbt-textarea writes a cleared value back into its view in a microtask, and the app is zoneless, so
   // wait for whenStable before reading the field.
   it('clears the reply draft after submitting, even though the thread row is never torn down', () => {
-    const file: FileDiff = { path: 'README.md', change: 'modified', hunks: [{ rows: [{ oldLine: null, oldContent: null, newLine: 2, newContent: 'new\n', kind: 'added' }] }] };
+    const file: FileDiff = { path: 'README.md', change: 'modified', hiddenRows: 0, hunks: [{ rows: [{ oldLine: null, oldContent: null, newLine: 2, newContent: 'new\n', kind: 'added' }] }] };
     const fixture = setup(file);
     fixture.componentRef.setInput('comments', [
       { id: 'root', authorId: 'u1', body: 'why?', createdAt: '2026-01-01', replyToId: null, filePath: 'README.md', lineNumber: 2, side: 'new', outdated: false, resolved: false, endLine: null, suggestedContent: null, appliedAt: null, appliedCommitSha: null },
@@ -225,7 +225,7 @@ describe('FileDiffView', () => {
   });
 
   it('empties the reply box itself once the reply is sent (the thread row is never torn down)', async () => {
-    const file: FileDiff = { path: 'README.md', change: 'modified', hunks: [{ rows: [{ oldLine: null, oldContent: null, newLine: 2, newContent: 'new\n', kind: 'added' }] }] };
+    const file: FileDiff = { path: 'README.md', change: 'modified', hiddenRows: 0, hunks: [{ rows: [{ oldLine: null, oldContent: null, newLine: 2, newContent: 'new\n', kind: 'added' }] }] };
     const fixture = setup(file);
     fixture.componentRef.setInput('comments', [
       { id: 'root', authorId: 'u1', body: 'why?', createdAt: '2026-01-01', replyToId: null, filePath: 'README.md', lineNumber: 2, side: 'new', outdated: false, resolved: false, endLine: null, suggestedContent: null, appliedAt: null, appliedCommitSha: null },
@@ -252,7 +252,7 @@ describe('FileDiffView', () => {
   it('keeps each thread\'s reply draft independent — typing in one does not leak into another', () => {
     const file: FileDiff = {
       path: 'README.md',
-      change: 'modified',
+      change: 'modified', hiddenRows: 0,
       hunks: [{ rows: [{ oldLine: null, oldContent: null, newLine: 2, newContent: 'a\n', kind: 'added' }, { oldLine: null, oldContent: null, newLine: 5, newContent: 'b\n', kind: 'added' }] }],
     };
     const fixture = setup(file);
@@ -274,7 +274,7 @@ describe('FileDiffView', () => {
   });
 
   it('emits resolveToggled with resolved:true when Résoudre is clicked on an open thread', () => {
-    const file: FileDiff = { path: 'README.md', change: 'modified', hunks: [{ rows: [{ oldLine: null, oldContent: null, newLine: 2, newContent: 'new\n', kind: 'added' }] }] };
+    const file: FileDiff = { path: 'README.md', change: 'modified', hiddenRows: 0, hunks: [{ rows: [{ oldLine: null, oldContent: null, newLine: 2, newContent: 'new\n', kind: 'added' }] }] };
     const fixture = setup(file);
     fixture.componentRef.setInput('comments', [
       { id: 'root', authorId: 'u1', body: 'why?', createdAt: '2026-01-01', replyToId: null, filePath: 'README.md', lineNumber: 2, side: 'new', outdated: false, resolved: false, endLine: null, suggestedContent: null, appliedAt: null, appliedCommitSha: null },
@@ -290,7 +290,7 @@ describe('FileDiffView', () => {
   });
 
   it('collapses a resolved thread to a summary line, and expanding it reveals the body again', () => {
-    const file: FileDiff = { path: 'README.md', change: 'modified', hunks: [{ rows: [{ oldLine: null, oldContent: null, newLine: 2, newContent: 'new\n', kind: 'added' }] }] };
+    const file: FileDiff = { path: 'README.md', change: 'modified', hiddenRows: 0, hunks: [{ rows: [{ oldLine: null, oldContent: null, newLine: 2, newContent: 'new\n', kind: 'added' }] }] };
     const fixture = setup(file);
     fixture.componentRef.setInput('comments', [
       { id: 'root', authorId: 'u1', body: 'settled now', createdAt: '2026-01-01', replyToId: null, filePath: 'README.md', lineNumber: 2, side: 'new', outdated: false, resolved: true, endLine: null, suggestedContent: null, appliedAt: null, appliedCommitSha: null },
@@ -314,7 +314,7 @@ describe('FileDiffView', () => {
   it('dragging from one gutter row to another opens the composer for that whole range', () => {
     const file: FileDiff = {
       path: 'README.md',
-      change: 'modified',
+      change: 'modified', hiddenRows: 0,
       hunks: [{ rows: [
         { oldLine: null, oldContent: null, newLine: 1, newContent: 'a\n', kind: 'added' },
         { oldLine: null, oldContent: null, newLine: 2, newContent: 'b\n', kind: 'added' },
@@ -338,7 +338,7 @@ describe('FileDiffView', () => {
   it('emits endLine and suggestedContent when a suggestion is submitted for a multi-line selection', () => {
     const file: FileDiff = {
       path: 'README.md',
-      change: 'modified',
+      change: 'modified', hiddenRows: 0,
       hunks: [{ rows: [
         { oldLine: null, oldContent: null, newLine: 1, newContent: 'a\n', kind: 'added' },
         { oldLine: null, oldContent: null, newLine: 2, newContent: 'b\n', kind: 'added' },
@@ -381,7 +381,7 @@ describe('FileDiffView', () => {
   it('does not offer to propose a replacement when the composer is opened on the old side of the diff', () => {
     const file: FileDiff = {
       path: 'README.md',
-      change: 'modified',
+      change: 'modified', hiddenRows: 0,
       hunks: [{ rows: [{ oldLine: 1, oldContent: 'old\n', newLine: null, newContent: null, kind: 'removed' }] }],
     };
     const fixture = setup(file);
@@ -400,7 +400,7 @@ describe('FileDiffView', () => {
   });
 
   it('renders a pending suggestion with an apply button, keyed to the range end line', () => {
-    const file: FileDiff = { path: 'README.md', change: 'modified', hunks: [{ rows: [
+    const file: FileDiff = { path: 'README.md', change: 'modified', hiddenRows: 0, hunks: [{ rows: [
       { oldLine: null, oldContent: null, newLine: 2, newContent: 'b\n', kind: 'added' },
       { oldLine: null, oldContent: null, newLine: 3, newContent: 'c\n', kind: 'added' },
     ] }] };
@@ -422,7 +422,7 @@ describe('FileDiffView', () => {
   });
 
   it('does not render the apply button for a pending suggestion when the viewer has no write access', () => {
-    const file: FileDiff = { path: 'README.md', change: 'modified', hunks: [{ rows: [{ oldLine: null, oldContent: null, newLine: 2, newContent: 'b\n', kind: 'added' }] }] };
+    const file: FileDiff = { path: 'README.md', change: 'modified', hiddenRows: 0, hunks: [{ rows: [{ oldLine: null, oldContent: null, newLine: 2, newContent: 'b\n', kind: 'added' }] }] };
     const fixture = setup(file);
     // canWrite is left unset on purpose: it must default to false.
     fixture.componentRef.setInput('comments', [
@@ -435,7 +435,7 @@ describe('FileDiffView', () => {
   });
 
   it('renders the apply button for a pending suggestion when the viewer has write access', () => {
-    const file: FileDiff = { path: 'README.md', change: 'modified', hunks: [{ rows: [{ oldLine: null, oldContent: null, newLine: 2, newContent: 'b\n', kind: 'added' }] }] };
+    const file: FileDiff = { path: 'README.md', change: 'modified', hiddenRows: 0, hunks: [{ rows: [{ oldLine: null, oldContent: null, newLine: 2, newContent: 'b\n', kind: 'added' }] }] };
     const fixture = setup(file);
     fixture.componentRef.setInput('canWrite', true);
     fixture.componentRef.setInput('comments', [
@@ -447,7 +447,7 @@ describe('FileDiffView', () => {
   });
 
   it('shows the applied commit sha instead of an apply button once a suggestion is applied', () => {
-    const file: FileDiff = { path: 'README.md', change: 'modified', hunks: [{ rows: [{ oldLine: null, oldContent: null, newLine: 2, newContent: 'b\n', kind: 'added' }] }] };
+    const file: FileDiff = { path: 'README.md', change: 'modified', hiddenRows: 0, hunks: [{ rows: [{ oldLine: null, oldContent: null, newLine: 2, newContent: 'b\n', kind: 'added' }] }] };
     const fixture = setup(file);
     fixture.componentRef.setInput('comments', [
       { id: 'root', authorId: 'u1', body: 'swap this', createdAt: '2026-01-01', replyToId: null, filePath: 'README.md', lineNumber: 2, endLine: null, side: 'new', outdated: false, resolved: false, suggestedContent: 'x\n', appliedAt: '2026-01-02', appliedCommitSha: 'deadbeef' },
@@ -456,5 +456,74 @@ describe('FileDiffView', () => {
 
     expect(fixture.nativeElement.textContent).toContain('deadbeef');
     expect(Array.from(fixture.nativeElement.querySelectorAll('button')).some((b) => (b as HTMLButtonElement).textContent?.trim() === 'Appliquer la suggestion')).toBe(false);
+  });
+
+  it('builds a long file step by step, as its end comes near the screen', () => {
+    let report: (entries: { isIntersecting: boolean }[]) => void = () => {};
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: typeof report) {
+          report = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const rows = Array.from({ length: 450 }, (_, index) => ({ oldLine: index + 1, oldContent: 'x\n', newLine: index + 1, newContent: 'x\n', kind: 'context' as const }));
+    const fixture = setup({ path: 'a.ts', change: 'modified', hiddenRows: 0, hunks: [{ rows: rows.slice(0, 150) }, { rows: rows.slice(150) }] });
+    const built = () => {
+      fixture.detectChanges();
+      return fixture.nativeElement.querySelectorAll('.file-diff-view__row').length;
+    };
+    const rest = () => fixture.nativeElement.querySelector('.file-diff-view__rest') as HTMLElement | null;
+
+    expect(built()).toBe(200);
+    expect(rest()!.style.height, 'the page keeps its length').toBe('5000px');
+    report([{ isIntersecting: true }]);
+    expect(built()).toBe(400);
+    report([{ isIntersecting: true }]);
+    expect(built()).toBe(450);
+    expect(rest()).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  describe('selecting lines', () => {
+    const context = (line: number) => ({ oldLine: line, oldContent: `${line}\n`, newLine: line, newContent: `${line}\n`, kind: 'context' as const });
+    const twoHunks: FileDiff = { path: 'a.ts', change: 'modified', hiddenRows: 90, hunks: [{ rows: [1, 2, 3].map(context) }, { rows: [50, 51].map(context) }] };
+    const release = () => document.dispatchEvent(new MouseEvent('mouseup'));
+
+    function select(from: number, to: number) {
+      const fixture = setup(twoHunks);
+      fixture.detectChanges();
+      const handle = (line: number) => fixture.nativeElement.querySelector(`button[aria-label="Commenter la ligne ${line} (nouvelle version)"]`) as HTMLButtonElement;
+      handle(from).dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      handle(to).dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      release();
+      return fixture.componentInstance['composingAt']();
+    }
+
+    it('ends wherever the button is released', () => {
+      expect(select(1, 3)).toEqual({ startLine: 1, endLine: 3, side: 'new' });
+    });
+
+    it('stays inside its hunk: the lines hidden between two hunks are never part of it', () => {
+      expect(select(2, 51)).toEqual({ startLine: 2, endLine: 2, side: 'new' });
+    });
+
+    it('only listens to the page while a selection is in progress', () => {
+      const added = vi.spyOn(document, 'addEventListener');
+      const removed = vi.spyOn(document, 'removeEventListener');
+      const mouseups = (spy: typeof added | typeof removed) => spy.mock.calls.filter(([type]) => type === 'mouseup').length;
+      const fixture = setup(twoHunks);
+      fixture.detectChanges();
+      expect(mouseups(added)).toBe(0);
+
+      fixture.componentInstance['beginSelecting'](1, 'new');
+      expect(mouseups(added)).toBe(1);
+      release();
+      expect(mouseups(removed)).toBeGreaterThan(0);
+      vi.restoreAllMocks();
+    });
   });
 });

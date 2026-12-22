@@ -1422,7 +1422,14 @@
       "skipped": "Übersprungen",
       "met": "Erfüllt:",
       "missing": "Fehlt:"
-    }
+    },
+    "diffFailed": "Die Änderungen konnten nicht geladen werden. Laden Sie die Seite neu, um es erneut zu versuchen.",
+    "diffTooLong": "Dieser Diff ist lang ({{ count }} Zeilen) und wird nicht sofort angezeigt.",
+    "showDiff": "Diff anzeigen",
+    "showDiffOf": "Diff anzeigen von {{ path }}",
+    "showWholeFile": "Ganze Datei anzeigen ({{ count }} ausgeblendete Zeilen)",
+    "showWholeFileOf": "Ganze Datei anzeigen ({{ count }} ausgeblendete Zeilen): {{ path }}",
+    "fileDiffFailed": "Der Diff dieser Datei konnte nicht geladen werden."
   },
   "repositories": {
     "sections": {

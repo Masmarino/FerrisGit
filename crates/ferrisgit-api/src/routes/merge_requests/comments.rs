@@ -96,7 +96,7 @@ async fn list_comments(
         .merge_request_comments
         .list_comments(merge_request_id)
         .await?;
-    let diffs = live_diffs(&state, &mr, &repo).await?;
+    let diffs = live_diffs(&state, &mr, &repo, &comments).await?;
     let authors = load_user_refs(&state, comments.iter().filter_map(|c| c.author_id)).await;
 
     Ok(Json(
