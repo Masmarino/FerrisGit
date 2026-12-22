@@ -449,6 +449,11 @@ async fn propose(
         .set_head_sha(proposed.merge_request.id, &proposed.commit_sha)
         .await
         .ok();
+    crate::routes::push_mirrors::mirror_after_refs_moved(
+        &state,
+        repo.id,
+        vec![format!("refs/heads/{}", proposed.branch)],
+    );
     Ok(Json(ProposalResponse {
         branch: proposed.branch,
         commit_sha: proposed.commit_sha,

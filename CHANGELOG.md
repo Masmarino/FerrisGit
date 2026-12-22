@@ -14,6 +14,16 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Added
 
+- Push mirrors: a Maintainer publishes some branches and tags of a repository to another Git server over HTTPS, from the
+  repository settings (Mirrors), with `/api/repositories/{id}/push-mirrors`, or with `fgit mirror`. Branch and tag
+  patterns say what is sent, and nothing else ever is. A mirror pushes after a push, a merge or a release that moves what
+  it follows, or at once with "Push now"; with "releases only", it pushes only when a release is published: its tag, and
+  the followed branches moved to its commit. It never force-pushes unless told to: a remote that has diverged makes the
+  push fail and say so. Each mirror shows its last result and error, and a mirror that starts failing notifies the
+  repository's Maintainers and sends the new `push_mirror_failed` webhook. The password or token is stored encrypted and
+  never shown again, and is only ever sent to the address it was given for; the address is checked like a webhook's, so
+  it can't reach the server's own network. Deleting a branch or a tag is not mirrored. The migration is
+  `0018_push_mirrors.sql`.
 - Several pipeline files per repository: besides `.ferrisgit-ci.yml`, each `.ferrisgit/workflows/<key>.yml` is a
   workflow with its own pipelines. A file's `name` is shown with them, and its `on` (`push`, `tag`, `merge_request`,
   `schedule`, `manual`) says what starts it; without `on`, everything does, as before. A file started by hand declares

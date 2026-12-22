@@ -208,6 +208,11 @@ async fn apply_suggestion(
         .await?;
     // The suggestion is a new commit on the source branch, like a push.
     super::run_merge_request_pipeline(&state, &mr, &repo, user_id).await;
+    crate::routes::push_mirrors::mirror_after_refs_moved(
+        &state,
+        repo.id,
+        vec![format!("refs/heads/{}", mr.source_branch)],
+    );
     let author = load_user_refs(&state, comment.author_id)
         .await
         .into_values()

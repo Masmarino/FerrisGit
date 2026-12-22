@@ -20,6 +20,7 @@ pub enum NotificationKind {
     IssueAssigned,
     IssueCommented,
     IssueClosed,
+    PushMirrorFailed,
 }
 
 impl NotificationKind {
@@ -37,6 +38,7 @@ impl NotificationKind {
             "issue_assigned" => Ok(NotificationKind::IssueAssigned),
             "issue_commented" => Ok(NotificationKind::IssueCommented),
             "issue_closed" => Ok(NotificationKind::IssueClosed),
+            "push_mirror_failed" => Ok(NotificationKind::PushMirrorFailed),
             other => Err(DomainError::Validation(format!(
                 "unknown notification kind: {other}"
             ))),
@@ -57,6 +59,7 @@ impl NotificationKind {
             NotificationKind::IssueAssigned => "issue_assigned",
             NotificationKind::IssueCommented => "issue_commented",
             NotificationKind::IssueClosed => "issue_closed",
+            NotificationKind::PushMirrorFailed => "push_mirror_failed",
         }
     }
 }
@@ -150,6 +153,7 @@ mod tests {
             ("issue_assigned", NotificationKind::IssueAssigned),
             ("issue_commented", NotificationKind::IssueCommented),
             ("issue_closed", NotificationKind::IssueClosed),
+            ("push_mirror_failed", NotificationKind::PushMirrorFailed),
         ] {
             assert_eq!(NotificationKind::parse(s).unwrap(), kind);
             assert_eq!(kind.as_str(), s);

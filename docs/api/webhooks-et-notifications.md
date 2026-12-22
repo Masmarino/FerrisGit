@@ -4,7 +4,7 @@ Cette page décrit les routes des webhooks d'un dépôt, des notifications d'un 
 
 ## Types d'événements
 
-Les webhooks et les notifications partagent la même liste de 12 types :
+Les webhooks et les notifications partagent la même liste de 13 types :
 
 | Type | Déclencheur |
 |---|---|
@@ -20,6 +20,7 @@ Les webhooks et les notifications partagent la même liste de 12 types :
 | `issue_assigned` | Un ticket est assigné. |
 | `issue_commented` | Un ticket reçoit un commentaire. |
 | `issue_closed` | Un ticket est fermé. |
+| `push_mirror_failed` | Un [miroir](#miroirs) qui marchait n'arrive plus à pousser. |
 
 ## Webhooks
 
@@ -98,6 +99,70 @@ Réponse 200 :
 
 `httpStatus` vaut `null` si la requête n'a pas pu aboutir ; `errorMessage` dit alors pourquoi. Erreur : 404 (webhook inconnu pour ce dépôt).
 
+## Miroirs
+
+Un miroir publie certaines branches et certains tags du dépôt sur un autre serveur Git (voir [Miroirs](/docs/utilisation/miroirs)). Les routes demandent le rôle Mainteneur sur le dépôt ; avec un jeton d'API, il faut la portée `repositories:write`, même pour lire.
+
+Un miroir est renvoyé sous cette forme. Son mot de passe n'est jamais renvoyé, seulement `hasPassword` :
+
+```json
+{
+  "id": "1c2d…",
+  "url": "https://github.com/team/app.git",
+  "username": "release-bot",
+  "hasPassword": true,
+  "branches": ["main"],
+  "tags": ["v*"],
+  "releasesOnly": false,
+  "forcePush": false,
+  "active": true,
+  "lastRunAt": "2026-12-20T10:00:00Z",
+  "lastSuccessAt": "2026-12-20T10:00:00Z",
+  "lastError": null,
+  "createdAt": "2026-12-01T09:00:00Z",
+  "updatedAt": "2026-12-01T09:00:00Z"
+}
+```
+
+### `GET /api/repositories/{repository_id}/push-mirrors`
+
+Liste les miroirs du dépôt. Réponse 200 : un tableau de miroirs.
+
+### `POST /api/repositories/{repository_id}/push-mirrors`
+
+Crée un miroir. Corps :
+
+| Champ | Type | Description |
+|---|---|---|
+| `url` | texte | Adresse du dépôt distant, en `https://`, sans identifiants, ni `?`, ni `#`. Contrôlée comme celle d'un webhook. |
+| `username` | texte ou `null` | Nom d'utilisateur, sans `:`. |
+| `password` | texte, facultatif | Mot de passe ou jeton, stocké chiffré. |
+| `branches` | tableau de textes | Motifs de branches ; `*` remplace n'importe quelle suite de caractères. |
+| `tags` | tableau de textes | Motifs de tags. Il faut au moins un motif, branche ou tag. |
+| `releasesOnly` | booléen | Ne pousse qu'à la publication d'une release : son tag, et les branches suivies ramenées à son commit. Demande un motif de tags. |
+| `forcePush` | booléen | Écrase le distant quand il a divergé. |
+| `active` | booléen | Un miroir en pause ne pousse rien. |
+
+Réponse 200 : le miroir. Erreurs 400, entre autres : `the address of a mirror starts with https://`, `put the user name and password in their own fields, not in the address`, `a mirror needs at least one branch or tag pattern: it publishes nothing else`, `a mirror that publishes releases only needs a tag pattern for their tags`, `a repository has at most 10 push mirrors`, et celles du contrôle d'adresse des webhooks.
+
+```bash
+curl -s -X POST "$BASE/api/repositories/$REPO_ID/push-mirrors" \
+  -H "Authorization: Bearer $JWT" -H 'Content-Type: application/json' \
+  -d '{"url":"https://github.com/team/app.git","username":"release-bot","password":"'"$GITHUB_TOKEN"'","branches":["main"],"tags":["v*"],"releasesOnly":true,"forcePush":false,"active":true}'
+```
+
+### `PUT /api/repositories/{repository_id}/push-mirrors/{id}`
+
+Remplace un miroir, avec le même corps. Sans `password`, le mot de passe enregistré reste ; `"password": ""` le retire. Changer `url` sans redonner le mot de passe est refusé (400 `give the password again to change the address: …`) : le mot de passe enregistré n'est envoyé qu'à l'adresse pour laquelle il a été donné. Réponse 200 : le miroir. Erreur en plus : 404 (miroir inconnu pour ce dépôt).
+
+### `DELETE /api/repositories/{repository_id}/push-mirrors/{id}`
+
+Supprime le miroir et son mot de passe ; ce qu'il a déjà poussé reste sur le distant. Réponse 204. Erreur : 404.
+
+### `POST /api/repositories/{repository_id}/push-mirrors/{id}/sync`
+
+Pousse tout de suite, et répond une fois l'envoi terminé (5 minutes au plus). Un miroir normal envoie toutes les branches et tous les tags qu'il suit ; un miroir `releasesOnly` envoie la release publiée la plus récente. Réponse 200 : le miroir, dont `lastError` dit si l'envoi a échoué. Erreurs : 400 si le miroir est en pause, ou si un miroir `releasesOnly` n'a pas de release à publier ; 404.
+
 ## Notifications
 
 Les notifications sont personnelles : chaque route ne voit que celles du compte connecté.
@@ -124,7 +189,7 @@ Une notification a cette forme :
 }
 ```
 
-`kind` est l'un des types du tableau plus haut. Les champs qui ne concernent pas ce type valent `null` : `mergeRequest*` pour les demandes de fusion, `pipelineId` et `commitSha` pour une pipeline, `issue*` pour un ticket, `role` pour un changement de rôle de collaborateur. `actorUsername` est la personne à l'origine de l'événement (`null` pour une pipeline).
+`kind` est l'un des types du tableau plus haut. Les champs qui ne concernent pas ce type valent `null` : `mergeRequest*` pour les demandes de fusion, `pipelineId` et `commitSha` pour une pipeline, `issue*` pour un ticket, `role` pour un changement de rôle de collaborateur. `actorUsername` est la personne à l'origine de l'événement (`null` pour une pipeline et pour un miroir). Une notification `push_mirror_failed` ne porte que le dépôt : la raison de l'échec est sur le miroir.
 
 ### `GET /api/notifications`
 

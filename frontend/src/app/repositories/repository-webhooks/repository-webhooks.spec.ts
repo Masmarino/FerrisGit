@@ -184,8 +184,8 @@ describe('RepositoryWebhooks', () => {
       const fieldset = el.querySelector('gbt-checkbox-group.repository-webhooks__webhook-events fieldset')!;
       expect(text(fieldset.querySelector('legend'))).toBe('Événements');
       const groups = Array.from(fieldset.querySelectorAll('[role="group"]'));
-      expect(groups.map((group) => text(el.querySelector(`#${group.getAttribute('aria-labelledby')}`)))).toEqual(['Demandes de fusion', 'Tickets', 'Pipelines', 'Collaborateurs']);
-      expect(groups.map((group) => group.querySelectorAll('input[type="checkbox"]').length)).toEqual([5, 3, 1, 3]);
+      expect(groups.map((group) => text(el.querySelector(`#${group.getAttribute('aria-labelledby')}`)))).toEqual(['Demandes de fusion', 'Tickets', 'Pipelines', 'Miroirs', 'Collaborateurs']);
+      expect(groups.map((group) => group.querySelectorAll('input[type="checkbox"]').length)).toEqual([5, 3, 1, 1, 3]);
       const labels = Array.from(fieldset.querySelectorAll('label')).map(text);
       expect(labels).toContain('Fusionnée');
       expect(labels).toContain('Échouée');

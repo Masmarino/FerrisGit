@@ -1,0 +1,19 @@
+@use '../../shared/layout/list-page';
+
+.mirror-form {
+  @include list-page.create-form;
+  width: min(36rem, 100%);
+}
+
+.mirror-form__pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+
+@media (max-width: 30rem) {
+  .mirror-form__pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

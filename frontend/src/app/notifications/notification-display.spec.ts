@@ -43,6 +43,11 @@ describe('notificationSentence', () => {
     expect(notificationSentence(n)).toBe('bob a fermé un ticket sur alice/hello');
   });
 
+  it('says which repository has a push mirror that fails', () => {
+    const n = makeNotification({ kind: 'push_mirror_failed', actorUsername: null, repositoryOwner: 'alice', repositoryName: 'hello' });
+    expect(notificationSentence(n)).toBe("Un miroir de alice/hello n'arrive plus à pousser");
+  });
+
   describe('collaborator roles', () => {
     const added = (role: string | null) => notificationSentence(makeNotification({ kind: 'collaborator_added', actorUsername: 'bob', role }));
     const changed = (role: string | null) => notificationSentence(makeNotification({ kind: 'collaborator_role_changed', actorUsername: 'bob', role }));
@@ -102,6 +107,12 @@ describe('notificationLink', () => {
 });
 
 describe('notificationQueryParams', () => {
+  it('opens the mirrors section of the settings for a push_mirror_failed notification', () => {
+    const n = makeNotification({ kind: 'push_mirror_failed', actorUsername: null });
+    expect(notificationLink(n)).toEqual(['/repositories', 'alice', 'hello', '-', 'settings']);
+    expect(notificationQueryParams(n)).toEqual({ section: 'mirrors' });
+  });
+
   it('opens the collaborators section of the settings for a collaborator_added notification', () => {
     const n = makeNotification({ kind: 'collaborator_added', role: 'reader' });
     expect(notificationLink(n)).toEqual(['/repositories', 'alice', 'hello', '-', 'settings']);

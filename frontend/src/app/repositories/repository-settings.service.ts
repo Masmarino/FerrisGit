@@ -66,6 +66,40 @@ export interface PipelineScheduleRequest {
   active: boolean;
 }
 
+/** Publishes some of the repository's branches and tags to another Git server. Its password never comes back. */
+export interface PushMirror {
+  id: string;
+  /** An `https://` address with no credentials in it. */
+  url: string;
+  username: string | null;
+  hasPassword: boolean;
+  /** Branch patterns, where `*` stands for any run of characters. */
+  branches: string[];
+  tags: string[];
+  /** Pushes only when a release is published: its tag, and the branches moved to its commit. */
+  releasesOnly: boolean;
+  forcePush: boolean;
+  active: boolean;
+  lastRunAt: string | null;
+  lastSuccessAt: string | null;
+  /** Why the last push failed. */
+  lastError: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PushMirrorRequest {
+  url: string;
+  username: string | null;
+  /** Left out, the stored one stays; `''` removes it. */
+  password?: string;
+  branches: string[];
+  tags: string[];
+  releasesOnly: boolean;
+  forcePush: boolean;
+  active: boolean;
+}
+
 export interface CollaboratorSummary {
   userId: string;
   username: string;
@@ -103,6 +137,7 @@ export const WEBHOOK_EVENT_OPTIONS = [
   'issue_assigned',
   'issue_commented',
   'issue_closed',
+  'push_mirror_failed',
 ] as const;
 
 @Injectable({ providedIn: 'root' })
@@ -153,6 +188,28 @@ export class RepositorySettingsService {
   /** Starts the schedule's pipeline now, with the caller's rights. Answers the new pipeline. */
   runPipelineSchedule(repositoryId: string, id: string) {
     return this.http.post<{ id: string }>(`/api/repositories/${repositoryId}/pipeline-schedules/${id}/run`, null);
+  }
+
+  listPushMirrors(repositoryId: string) {
+    return this.http.get<PushMirror[]>(`/api/repositories/${repositoryId}/push-mirrors`);
+  }
+
+  createPushMirror(repositoryId: string, request: PushMirrorRequest) {
+    return this.http.post<PushMirror>(`/api/repositories/${repositoryId}/push-mirrors`, request);
+  }
+
+  /** Replaces the whole mirror. The password stays unless the request gives one. */
+  updatePushMirror(repositoryId: string, id: string, request: PushMirrorRequest) {
+    return this.http.put<PushMirror>(`/api/repositories/${repositoryId}/push-mirrors/${id}`, request);
+  }
+
+  deletePushMirror(repositoryId: string, id: string) {
+    return this.http.delete<void>(`/api/repositories/${repositoryId}/push-mirrors/${id}`);
+  }
+
+  /** Pushes now; answers once it is over, with the mirror and its result. */
+  syncPushMirror(repositoryId: string, id: string) {
+    return this.http.post<PushMirror>(`/api/repositories/${repositoryId}/push-mirrors/${id}/sync`, null);
   }
 
   listCiVariables(repositoryId: string) {

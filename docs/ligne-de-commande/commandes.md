@@ -106,6 +106,22 @@ Les [programmations](/docs/ci-cd/premiers-pas#programmer-une-pipeline) du dépô
 fgit schedule create --description "Tests de la nuit" --cron "30 2 * * *" --timezone Europe/Paris --branch main
 ```
 
+## `mirror`
+
+Les [miroirs](/docs/utilisation/miroirs) du dépôt, qui demandent le rôle Mainteneur. Un miroir se désigne par son identifiant ou un début unique de celui-ci, d'au moins 4 caractères. Le mot de passe se lit sur l'entrée standard (`--password-stdin`), jamais en argument.
+
+| Commande | Effet |
+|---|---|
+| `fgit mirror list` | Les miroirs : adresse, motifs suivis, « releases only » ou « every push », et l'état (dernier envoi réussi, erreur ou pause). |
+| `fgit mirror create <url>` | Crée un miroir : `-u`/`--username`, `--password-stdin`, `-b`/`--branch` et `-t`/`--tag` répétables, `--releases-only`, `--force` pour écraser le distant, `--paused`. |
+| `fgit mirror edit <id>` | Change ce que vous donnez : `--url`, `-u`, `--password-stdin`, `--clear-password`, `--branch` et `--tag` (qui remplacent la liste), `--releases-only` / `--every-push`, `--force` / `--no-force`, `--pause` / `--resume`. Changer `--url` demande de redonner le mot de passe. |
+| `fgit mirror sync <id>` | Pousse tout de suite et attend le résultat ; sort en erreur si l'envoi échoue. |
+| `fgit mirror delete <id>` | Supprime le miroir ; ce qu'il a poussé reste sur le distant. Demande `--yes` sans terminal. |
+
+```bash
+printf '%s' "$GITHUB_TOKEN" | fgit mirror create https://github.com/team/app.git -u release-bot --password-stdin -b main -t 'v*' --releases-only
+```
+
 ## `release`
 
 | Commande | Effet |

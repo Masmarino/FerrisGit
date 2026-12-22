@@ -28,6 +28,9 @@
       @case ('webhooks') {
         <fg-repository-webhooks [repositoryId]="repositoryId()" />
       }
+      @case ('mirrors') {
+        <fg-repository-push-mirrors [repositoryId]="repositoryId()" />
+      }
       @case ('collaborators') {
         <fg-repository-collaborators-settings [repositoryId]="repositoryId()" />
       }

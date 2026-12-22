@@ -77,6 +77,11 @@ async fn trigger_pipeline_creation(
             return;
         }
     };
+    super::push_mirrors::mirror_after_refs_moved(
+        state,
+        repo.id,
+        updates.iter().map(|u| u.ref_name.clone()).collect(),
+    );
     let mut pushed = pipelines_of_push(&updates, &branches, &tags);
     if pushed.len() > MAX_PIPELINES_PER_PUSH {
         tracing::warn!(repository_id = %repo.id, refs = pushed.len(), "a push moved more refs than get a pipeline");

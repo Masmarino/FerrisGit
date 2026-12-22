@@ -39,6 +39,8 @@ export function notificationSentence(n: Notification): string {
       return t('notifications.kinds.issue_commented', { actor, repository });
     case 'issue_closed':
       return t('notifications.kinds.issue_closed', { actor, repository });
+    case 'push_mirror_failed':
+      return t('notifications.kinds.push_mirror_failed', { repository });
     default:
       return t('notifications.kinds.unknown');
   }
@@ -62,11 +64,15 @@ export function notificationLink(n: Notification): string[] {
 }
 
 const COLLABORATORS_SECTION: Readonly<Record<string, string>> = Object.freeze({ section: 'collaborators' });
+const MIRRORS_SECTION: Readonly<Record<string, string>> = Object.freeze({ section: 'mirrors' });
 
 /** Always the same object, so a template can bind it without giving the router a new value on every change detection. */
 export function notificationQueryParams(n: Notification): Readonly<Record<string, string>> | null {
   if (n.mergeRequestId || n.pipelineId) {
     return null;
+  }
+  if (n.kind === 'push_mirror_failed') {
+    return MIRRORS_SECTION;
   }
   return n.kind === 'collaborator_added' || n.kind === 'collaborator_role_changed' ? COLLABORATORS_SECTION : null;
 }

@@ -17,6 +17,7 @@ use ferrisgit_application::use_cases::passkeys::{PasskeyService, build_webauthn}
 use ferrisgit_application::use_cases::pipeline_schedules::PipelineSchedulesUseCase;
 use ferrisgit_application::use_cases::protected_branches::ProtectedBranches;
 use ferrisgit_application::use_cases::purge_expired_job_logs::PurgeExpiredJobLogsUseCase;
+use ferrisgit_application::use_cases::push_mirrors::{MirrorLocks, PushMirrorsUseCase};
 use ferrisgit_application::use_cases::record_metrics_snapshot::RecordMetricsSnapshotUseCase;
 use ferrisgit_application::use_cases::report_job_result::{
     AppendJobLogsUseCase, ReportJobResultUseCase,
@@ -57,6 +58,7 @@ use ferrisgit_domain::pipeline_events::PipelineEventPublisherPort;
 use ferrisgit_domain::pipeline_file_reader::PipelineFileReaderPort;
 use ferrisgit_domain::pipeline_schedule::PipelineScheduleStorePort;
 use ferrisgit_domain::public_pages::{PublicCatalogPort, PublicPagesSettingsPort};
+use ferrisgit_domain::push_mirror::{PushMirrorPusherPort, PushMirrorStorePort};
 use ferrisgit_domain::registration::RegistrationSettingsPort;
 use ferrisgit_domain::release::ReleaseStorePort;
 use ferrisgit_domain::release_asset_storage::ReleaseAssetStoragePort;
@@ -82,6 +84,7 @@ use ferrisgit_infrastructure::git_apply_suggestion_executor::GitApplySuggestionE
 use ferrisgit_infrastructure::git_backend::GitBackend;
 use ferrisgit_infrastructure::git_branch_file_writer::GitBranchFileWriter;
 use ferrisgit_infrastructure::git_merge_executor::GitMergeExecutor;
+use ferrisgit_infrastructure::git_push_mirror::GitPushMirrorPusher;
 use ferrisgit_infrastructure::git_tag_creator::GitTagCreator;
 use ferrisgit_infrastructure::git_wiki_writer::GitWikiWriter;
 use ferrisgit_infrastructure::gix_merge_request_reader::GixMergeRequestReader;
@@ -122,6 +125,7 @@ use ferrisgit_infrastructure::postgres::pipeline_store::PostgresPipelineStore;
 use ferrisgit_infrastructure::postgres::protected_branch_store::PostgresProtectedBranchStore;
 use ferrisgit_infrastructure::postgres::public_catalog_store::PostgresPublicCatalogStore;
 use ferrisgit_infrastructure::postgres::public_pages_settings_store::PostgresPublicPagesSettingsStore;
+use ferrisgit_infrastructure::postgres::push_mirror_store::PostgresPushMirrorStore;
 use ferrisgit_infrastructure::postgres::registration_settings_store::PostgresRegistrationSettingsStore;
 use ferrisgit_infrastructure::postgres::release_store::PostgresReleaseStore;
 use ferrisgit_infrastructure::postgres::repository_collaborator_store::PostgresRepositoryCollaboratorStore;
@@ -203,6 +207,10 @@ pub struct AppState {
     pub webhooks: Arc<dyn WebhookDispatcherPort>,
     pub webhook_store: Arc<dyn WebhookStorePort>,
     pub pipeline_schedules: Arc<dyn PipelineScheduleStorePort>,
+    pub push_mirrors: Arc<dyn PushMirrorStorePort>,
+    /// Pushes to the mirrors. Tests replace it with one that may push to a server on `127.0.0.1`.
+    pub push_mirror_pusher: Arc<dyn PushMirrorPusherPort>,
+    pub push_mirror_locks: Arc<MirrorLocks>,
     pub releases: Arc<dyn ReleaseStorePort>,
     pub tags: Arc<dyn TagReaderPort>,
     pub tag_creator: Arc<dyn TagCreatorPort>,
@@ -274,6 +282,24 @@ impl AppState {
             self.smtp_settings.clone(),
             self.config.public_url.clone(),
         ))
+    }
+
+    pub fn push_mirrors_use_case(&self) -> PushMirrorsUseCase {
+        PushMirrorsUseCase {
+            mirrors: self.push_mirrors.clone(),
+            pusher: self.push_mirror_pusher.clone(),
+            locks: self.push_mirror_locks.clone(),
+            repositories: self.repositories.clone(),
+            branch_reader: self.branch_reader.clone(),
+            tags: self.tags.clone(),
+            releases: self.releases.clone(),
+            users: self.users.clone(),
+            collaborators: self.repository_collaborators.clone(),
+            groups: self.groups.clone(),
+            group_membership: self.group_membership.clone(),
+            notifications: self.notifications.clone(),
+            webhooks: self.webhooks.clone(),
+        }
     }
 
     pub fn pipeline_schedules_use_case(&self) -> PipelineSchedulesUseCase {
@@ -556,6 +582,12 @@ impl AppState {
             webhooks,
             webhook_store,
             pipeline_schedules: Arc::new(PostgresPipelineScheduleStore::new(pool.clone())),
+            push_mirrors: Arc::new(PostgresPushMirrorStore::new(
+                pool.clone(),
+                secret_encryptor.clone(),
+            )),
+            push_mirror_pusher: Arc::new(GitPushMirrorPusher::new(storage_root.clone())),
+            push_mirror_locks: Arc::new(MirrorLocks::default()),
             releases,
             tags: merge_request_reader.clone(),
             tag_creator,

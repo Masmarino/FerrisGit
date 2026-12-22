@@ -1,0 +1,113 @@
+<gbt-card variant="outlined" icon="git-fork" [heading]="'repositories.mirrors.title' | transloco" [description]="'repositories.mirrors.help' | transloco" [count]="list.state() === 'loaded' ? list.items().length : null" [flush]="list.state() !== 'failed'">
+  <gbt-button card-header-actions iconName="plus" size="small" [text]="'repositories.mirrors.new' | transloco" (clicked)="editing.set('new')" />
+  @switch (list.state()) {
+    @case ('loading') {
+      <gbt-skeleton-list [rows]="2" leadingSize="1rem" [lines]="2" [loadingLabel]="'repositories.mirrors.loading' | transloco" />
+    }
+    @case ('failed') {
+      <gbt-alert variant="error" appearance="subtle" live="off">
+        {{ 'repositories.mirrors.loadFailed' | transloco }}
+        <gbt-button alert-actions variant="secondary" size="small" [text]="'common.retry' | transloco" (clicked)="list.retry()" />
+      </gbt-alert>
+    }
+    @default {
+      @if (list.items().length === 0) {
+        <gbt-empty-state size="compact" icon="git-fork" [heading]="'repositories.mirrors.emptyTitle' | transloco" [message]="'repositories.mirrors.emptyMessage' | transloco" />
+      } @else {
+        <ul class="mirrors__rows" [attr.aria-label]="'repositories.sections.mirrors' | transloco">
+          @for (mirror of list.items(); track mirror.id) {
+            <li class="mirrors__item">
+              <gbt-list-row>
+                <gbt-icon row-leading name="git-fork" aria-hidden="true" />
+                <div class="mirrors__main">
+                  <span class="mirrors__url" [title]="mirror.url">{{ mirror.url }}</span>
+                  <span class="mirrors__meta">
+                    <span class="mirrors__patterns">{{ follows(mirror) }}</span>
+                    <span>·</span>
+                    <span>{{ (mirror.releasesOnly ? 'repositories.mirrors.onRelease' : 'repositories.mirrors.onPush') | transloco }}</span>
+                    @if (mirror.forcePush) {
+                      <span>·</span>
+                      <span>{{ 'repositories.mirrors.forced' | transloco }}</span>
+                    }
+                  </span>
+                  <span class="mirrors__meta">
+                    @if (mirror.lastSuccessAt; as at) {
+                      <span>
+                        {{ 'repositories.mirrors.lastSuccess' | transloco }}
+                        <time [attr.datetime]="at" [title]="at | gbtDateTime: { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }">{{
+                          at | gbtDateTime: { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }
+                        }}</time>
+                      </span>
+                    } @else if (!mirror.lastRunAt) {
+                      <span>{{ 'repositories.mirrors.neverRun' | transloco }}</span>
+                    }
+                  </span>
+                </div>
+                @if (!mirror.active) {
+                  <gbt-badge row-trailing variant="neutral" icon="clock">{{ 'repositories.mirrors.paused' | transloco }}</gbt-badge>
+                } @else if (mirror.lastError) {
+                  <gbt-badge row-trailing variant="error" icon="x">{{ 'repositories.mirrors.failing' | transloco }}</gbt-badge>
+                }
+                <gbt-button
+                  row-trailing
+                  variant="ghost"
+                  size="medium"
+                  [iconOnly]="true"
+                  iconName="refresh-cw"
+                  [title]="'repositories.mirrors.syncNow' | transloco"
+                  [ariaLabel]="'repositories.mirrors.syncNowNamed' | transloco: { url: mirror.url }"
+                  [disabled]="syncing() !== null || !mirror.active"
+                  [loading]="syncing() === mirror.id"
+                  (clicked)="sync(mirror)"
+                />
+                <gbt-button
+                  row-trailing
+                  variant="ghost"
+                  size="medium"
+                  [iconOnly]="true"
+                  iconName="pencil"
+                  [title]="'common.edit' | transloco"
+                  [ariaLabel]="'repositories.mirrors.editNamed' | transloco: { url: mirror.url }"
+                  (clicked)="editing.set(mirror)"
+                />
+                <gbt-button
+                  row-trailing
+                  variant="ghost-danger"
+                  size="medium"
+                  [iconOnly]="true"
+                  iconName="trash-2"
+                  [title]="'common.delete' | transloco"
+                  [ariaLabel]="'repositories.mirrors.deleteNamed' | transloco: { url: mirror.url }"
+                  (clicked)="pendingDelete.set(mirror)"
+                />
+              </gbt-list-row>
+              @if (mirror.lastError; as reason) {
+                <gbt-alert class="mirrors__error" variant="warning" appearance="subtle" live="off">{{ 'repositories.mirrors.lastError' | transloco: { reason: reason } }}</gbt-alert>
+              }
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+</gbt-card>
+
+@if (editing() !== null) {
+  <fg-push-mirror-form [repositoryId]="repositoryId()" [mirror]="editedMirror()" (close)="editing.set(null)" (saved)="onSaved($event)" />
+}
+
+@if (pendingDelete(); as mirror) {
+  <gbt-confirm-danger-modal
+    [isOpen]="true"
+    [heading]="'repositories.mirrors.deleteTitle' | transloco"
+    [message]="'repositories.mirrors.deleteMessage' | transloco: { url: mirror.url }"
+    [confirmLabel]="'common.delete' | transloco"
+    confirmIcon="trash-2"
+    [cancelLabel]="'common.cancel' | transloco"
+    [closeLabel]="'common.close' | transloco"
+    [busyLabel]="'common.deleting' | transloco"
+    [busy]="deleting()"
+    (confirmed)="delete(mirror)"
+    (closed)="pendingDelete.set(null)"
+  />
+}

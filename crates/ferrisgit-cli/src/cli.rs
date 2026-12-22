@@ -78,6 +78,9 @@ pub enum Command {
     /// See the workflows of a repository, which `fgit pipeline run` starts
     #[command(subcommand)]
     Workflow(WorkflowCommand),
+    /// Publish branches and tags to another Git server
+    #[command(subcommand)]
+    Mirror(MirrorCommand),
     /// Work with releases and their assets
     #[command(subcommand)]
     Release(ReleaseCommand),
@@ -1014,6 +1017,117 @@ mod tests {
             assert!(help.contains(code), "{code}");
         }
     }
+}
+
+#[derive(Subcommand)]
+pub enum MirrorCommand {
+    /// List the push mirrors of the repository, with the result of their last run. Takes a Maintainer
+    #[command(
+        after_help = "Examples:\n  fgit mirror list\n  fgit mirror list --jq '.[] | select(.lastError)'"
+    )]
+    List,
+    /// Add a push mirror. It pushes after each push, merge or release that moves what it follows
+    #[command(after_help = "\
+Only the branches and tags that match a pattern are pushed, where * stands for any run of characters. With
+--password-stdin, the password or token is read from stdin: a command line stays in your shell's history.
+
+Examples:
+  printf %s \"$TOKEN\" | fgit mirror create https://github.com/team/app.git --username bot --password-stdin \\
+      --branch main --tag 'v*'
+  fgit mirror create https://git.example.com/app.git --tag 'v*' --branch main --releases-only")]
+    Create {
+        /// The address of the remote repository, https://
+        url: String,
+        /// The user name to push as
+        #[arg(long, short = 'u')]
+        username: Option<String>,
+        /// Read the password or token from stdin
+        #[arg(long)]
+        password_stdin: bool,
+        /// A branch pattern to push, repeatable
+        #[arg(long = "branch", short = 'b', value_name = "PATTERN", action = clap::ArgAction::Append)]
+        branches: Vec<String>,
+        /// A tag pattern to push, repeatable
+        #[arg(long = "tag", short = 't', value_name = "PATTERN", action = clap::ArgAction::Append)]
+        tags: Vec<String>,
+        /// Push only when a release is published: its tag, and the branches moved to its commit
+        #[arg(long)]
+        releases_only: bool,
+        /// Overwrite what the remote has, rather than fail when it has diverged
+        #[arg(long)]
+        force: bool,
+        /// Create it paused
+        #[arg(long)]
+        paused: bool,
+    },
+    /// Change a push mirror
+    #[command(after_help = "\
+Only what you give changes. --branch and --tag replace all the patterns of their kind. To change the address of a
+mirror that has a password, give the password again.
+
+Examples:
+  fgit mirror edit 3f2a9c1e --branch main --branch 'release/*'
+  printf %s \"$TOKEN\" | fgit mirror edit 3f2a9c1e --password-stdin
+  fgit mirror edit 3f2a9c1e --pause")]
+    Edit {
+        /// Id, or a unique start of it
+        id: String,
+        /// The address of the remote repository
+        #[arg(long)]
+        url: Option<String>,
+        /// The user name to push as
+        #[arg(long, short = 'u')]
+        username: Option<String>,
+        /// Read a new password or token from stdin
+        #[arg(long, conflicts_with = "clear_password")]
+        password_stdin: bool,
+        /// Remove the stored password
+        #[arg(long)]
+        clear_password: bool,
+        /// Replace the branch patterns, repeatable
+        #[arg(long = "branch", short = 'b', value_name = "PATTERN", action = clap::ArgAction::Append)]
+        branches: Vec<String>,
+        /// Replace the tag patterns, repeatable
+        #[arg(long = "tag", short = 't', value_name = "PATTERN", action = clap::ArgAction::Append)]
+        tags: Vec<String>,
+        /// Push only when a release is published
+        #[arg(long, conflicts_with = "every_push")]
+        releases_only: bool,
+        /// Push after every push, merge or release again
+        #[arg(long)]
+        every_push: bool,
+        /// Overwrite what the remote has
+        #[arg(long, conflicts_with = "no_force")]
+        force: bool,
+        /// Fail rather than overwrite a remote that has diverged
+        #[arg(long)]
+        no_force: bool,
+        /// Stop pushing
+        #[arg(long, conflicts_with = "resume")]
+        pause: bool,
+        /// Push again
+        #[arg(long)]
+        resume: bool,
+    },
+    /// Push now, and print the result. Fails when the push does
+    #[command(after_help = "\
+A mirror that publishes releases only pushes the newest published release. A paused mirror pushes nothing.
+
+Examples:
+  fgit mirror sync 3f2a9c1e
+  fgit mirror sync 3f2a9c1e --jq .lastSuccessAt")]
+    Sync {
+        /// Id, or a unique start of it
+        id: String,
+    },
+    /// Delete a push mirror. What it pushed stays on the remote
+    #[command(
+        after_help = "Examples:\n  fgit mirror delete 3f2a9c1e\n  fgit mirror delete 3f2a9c1e --yes"
+    )]
+    Delete {
+        /// Id, or a unique start of it
+        id: String,
+    },
 }
 
 #[derive(Subcommand)]

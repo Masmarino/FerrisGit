@@ -288,6 +288,25 @@ pub struct Schedule {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct PushMirror {
+    pub id: String,
+    pub url: String,
+    pub username: Option<String>,
+    pub has_password: bool,
+    pub branches: Vec<String>,
+    pub tags: Vec<String>,
+    pub releases_only: bool,
+    pub force_push: bool,
+    pub active: bool,
+    pub last_run_at: Option<String>,
+    pub last_success_at: Option<String>,
+    pub last_error: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct LastPipeline {
     pub id: String,
     pub status: String,

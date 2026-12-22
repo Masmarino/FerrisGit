@@ -35,6 +35,7 @@ pub mod pipeline_rules;
 pub mod pipeline_schedule;
 pub mod protected_branch;
 pub mod public_pages;
+pub mod push_mirror;
 pub mod registration;
 pub mod release;
 pub mod release_asset_storage;
