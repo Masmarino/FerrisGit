@@ -28,6 +28,16 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
   of every line of the changed files. `full=true` gives the whole files, `path` a single one, `bounded=true` leaves out
   the rows of the longest, and `hiddenRows` counts what is left out. `fgit mr diff` shows the shorter diff too.
 
+- Rust 1.100.1 everywhere, and every crate updated, `kube` 5.3, `k8s-openapi` 0.29, `gix` 0.91,
+  `jsonwebtoken` 12 and `webauthn-rs` 0.6 among them. Passkeys registered before the upgrade keep working. OpenSSL is no
+  longer a dependency, and the Docker image is built without it.
+- Angular 22.3.4 (CLI, build and SSR 22.3.2), Storybook 11, `@analogjs/vite-plugin-angular` 3 and jsdom 31, and Node.js
+  26.15.1 for every build.
+- Images: Alpine 3.25 for the application, PostgreSQL 18.7 on Alpine 3.25 (Helm chart 0.5.2, CI, `docker-compose.yml`),
+  the current `docker:29-dind` daemon and the `alpine/git` v2.56.1 clone image of jobs.
+- GitHub Actions: `actions/setup-node` 7.2.0, `azure/setup-helm` 5.1.0, `anchore/scan-action` 7.4.3,
+  `docker/login-action` 4.8.0, `github/codeql-action/upload-sarif` 4.39.7 and the current `dtolnay/rust-toolchain`.
+
 ### Fixed
 
 - The Modifications tab of a large merge request opens and responds without delay. The page built every line of every
@@ -40,6 +50,12 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 - Since 0.1.9 every pushed branch runs its own pipeline file, so anyone who could push a branch could read every CI
   variable of the repository, by printing or sending it from a job. Protected variables no longer reach those jobs.
   Rotate the sensitive ones if you don't trust everyone who could push.
+- `lettre` 0.11.26 (eleven advisories, among them SMTP command and header injection: RUSTSEC-2026-0561, RUSTSEC-2026-0668
+  and RUSTSEC-2026-0669), `serde_json` 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659), `url` 2.5.9
+  (RUSTSEC-2026-0592) and `kube-client` (RUSTSEC-2026-0600).
+- `dompurify` 3.5.2 in the web app, which sanitises rendered Markdown (CVE-2026-144292, GHSA-qm7q-q8h9-jg8q).
+- Build and development tools, none of them shipped: `vite` 8.3.8 (critical, GHSA-p4f5-76q4-ffq7: remote code execution
+  through a development server exposed to the network), `cross-spawn` 7.1.2, `css-what` 8.1.0 and `minimatch` 11.0.20.
 
 ## [0.1.9] - 2026-11-05
 

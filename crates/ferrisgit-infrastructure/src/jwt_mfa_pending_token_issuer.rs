@@ -62,7 +62,7 @@ impl MfaPendingTokenPort for JwtMfaPendingTokenIssuer {
         encode(
             &Header::default(),
             &claims,
-            &EncodingKey::from_secret(&self.key),
+            &EncodingKey::from_secret(&self.key).map_err(infra)?,
         )
         .map_err(infra)
     }
@@ -71,7 +71,7 @@ impl MfaPendingTokenPort for JwtMfaPendingTokenIssuer {
         let invalid = || DomainError::Unauthorized("invalid or expired token".to_string());
         let data = decode::<Claims>(
             token,
-            &DecodingKey::from_secret(&self.key),
+            &DecodingKey::from_secret(&self.key).map_err(infra)?,
             &Self::validation(),
         )
         .map_err(|_| invalid())?;
@@ -107,7 +107,7 @@ mod tests {
         encode(
             &Header::default(),
             claims,
-            &EncodingKey::from_secret(&issuer.key),
+            &EncodingKey::from_secret(&issuer.key).unwrap(),
         )
         .unwrap()
     }
@@ -138,7 +138,7 @@ mod tests {
 
         let decoded = decode::<Claims>(
             &token,
-            &DecodingKey::from_secret(&issuer.key),
+            &DecodingKey::from_secret(&issuer.key).unwrap(),
             &JwtMfaPendingTokenIssuer::validation(),
         )
         .unwrap();
@@ -209,7 +209,7 @@ mod tests {
         let token = encode(
             &Header::default(),
             &claims(MFA_PENDING_TOKEN_TYPE, Utc::now().timestamp() + 300),
-            &EncodingKey::from_secret(b"test-secret"),
+            &EncodingKey::from_secret(b"test-secret").unwrap(),
         )
         .unwrap();
 
@@ -251,7 +251,7 @@ mod tests {
         let token = encode(
             &Header::default(),
             &extra,
-            &EncodingKey::from_secret(&issuer.key),
+            &EncodingKey::from_secret(&issuer.key).unwrap(),
         )
         .unwrap();
 

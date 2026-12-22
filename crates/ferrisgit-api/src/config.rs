@@ -154,6 +154,8 @@ mod tests {
             std::env::set_var("DATABASE_URL", "postgres://x");
             std::env::set_var("JWT_SECRET", "a".repeat(32));
             std::env::set_var("SETTINGS_ENCRYPTION_KEY", "k".repeat(32));
+            // Left invalid by the should_panic test on it, which can run first.
+            std::env::remove_var("TRUSTED_PROXY_CIDRS");
         }
     }
 

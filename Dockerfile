@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM node:26.12.1-alpine3.24 AS frontend-build
+FROM --platform=$BUILDPLATFORM node:26.15.1-alpine3.25 AS frontend-build
 
 WORKDIR /app/frontend
 
@@ -12,14 +12,11 @@ COPY docs/ ../docs/
 
 RUN npm run build -- --configuration production
 
-FROM rust:1.99.1-alpine3.24 AS backend-build
+FROM rust:1.100.1-alpine3.25 AS backend-build
 
 WORKDIR /app
 
-RUN apk add --no-cache pkgconfig build-base git openssl-dev openssl-libs-static
-
-# OpenSSL is linked statically (WebAuthn needs it) so the musl binary runs on plain alpine.
-ENV OPENSSL_STATIC=1
+RUN apk add --no-cache pkgconfig build-base git
 
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
 COPY .sqlx ./.sqlx
@@ -30,7 +27,7 @@ ENV SQLX_OFFLINE=true
 
 RUN cargo build --release -p ferrisgit-api --locked
 
-FROM alpine:3.24 AS runtime
+FROM alpine:3.25 AS runtime
 
 WORKDIR /app
 

@@ -208,7 +208,7 @@ async fn registration_ceremony(
     user_id: Uuid,
 ) -> (Uuid, RegisterPublicKeyCredential) {
     let (challenge_id, challenge) = passkeys.start_registration(user_id).await.unwrap();
-    let credential = WebauthnAuthenticator::new(SoftPasskey::new(true))
+    let credential = SoftPasskey::new(true)
         .do_registration(Url::parse("http://localhost:4200").unwrap(), challenge)
         .unwrap();
     (challenge_id, credential)
