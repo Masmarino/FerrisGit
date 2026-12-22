@@ -66,6 +66,11 @@
           "description": "Notifier un service externe des événements d'un dépôt."
         },
         {
+          "slug": "miroirs",
+          "title": "Miroirs",
+          "description": "Publier des branches et des tags sur un autre serveur Git."
+        },
+        {
           "slug": "notifications-et-recherche",
           "title": "Notifications et recherche",
           "description": "Suivre l'activité et retrouver un dépôt, un ticket ou une demande."

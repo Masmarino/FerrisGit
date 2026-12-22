@@ -49,6 +49,12 @@ const eventGroups = (): { label: string; events: { value: WebhookEvent; label: s
     ],
   },
   {
+    label: t('repositories.webhooks.groupMirrors'),
+    events: [
+      { value: 'push_mirror_failed', label: t('repositories.webhooks.mirrorFailed'), full: t('repositories.webhooks.mirrorFailedFull') },
+    ],
+  },
+  {
     label: t('repositories.webhooks.groupCollaborators'),
     events: [
       { value: 'collaborator_added', label: t('repositories.webhooks.collaboratorAdded'), full: t('repositories.webhooks.collaboratorAddedFull') },

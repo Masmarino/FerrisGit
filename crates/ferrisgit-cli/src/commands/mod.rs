@@ -1,6 +1,7 @@
 mod api;
 mod auth;
 mod issue;
+mod mirror;
 mod mr;
 mod pipeline;
 mod release;
@@ -25,6 +26,7 @@ pub async fn run(context: &mut Context, command: Command) -> Result<()> {
         Command::Release(command) => release::run(context, command).await,
         Command::Schedule(command) => schedule::run(context, command).await,
         Command::Workflow(command) => workflow::run(context, command).await,
+        Command::Mirror(command) => mirror::run(context, command).await,
         Command::Variable(command) => variable::run_variable(context, command).await,
         Command::Secret(command) => variable::run_secret(context, command).await,
         Command::Api(args) => api::run(context, args).await,

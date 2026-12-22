@@ -84,6 +84,8 @@ fn repository_area(area: &str, level: ScopeLevel) -> TokenAccess {
         "releases" | "tags" => scoped(ScopeArea::Releases, level),
         // A webhook's URL often carries a secret, and its deliveries hold whole payloads.
         "webhooks" => scoped(ScopeArea::Repositories, ScopeLevel::Write),
+        // A mirror pushes with stored credentials, to a server outside: reading them is managing them.
+        "push-mirrors" => scoped(ScopeArea::Repositories, ScopeLevel::Write),
         _ => scoped(ScopeArea::Repositories, level),
     }
 }
@@ -245,6 +247,18 @@ mod tests {
     fn a_webhook_needs_write_even_to_read_it() {
         assert_eq!(
             get("/api/repositories/{repository_id}/webhooks"),
+            scope("repositories:write")
+        );
+    }
+
+    #[test]
+    fn a_push_mirror_needs_write_even_to_read_it() {
+        assert_eq!(
+            get("/api/repositories/{repository_id}/push-mirrors"),
+            scope("repositories:write")
+        );
+        assert_eq!(
+            post("/api/repositories/{repository_id}/push-mirrors/{id}/sync"),
             scope("repositories:write")
         );
     }

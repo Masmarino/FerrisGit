@@ -301,6 +301,20 @@ async fn create(
             user_id,
         )
         .await?;
+    // A draft isn't published: only its tag, which it may have just created, is mirrored.
+    if release.draft {
+        crate::routes::push_mirrors::mirror_after_refs_moved(
+            &state,
+            repository_id,
+            vec![format!("refs/tags/{}", release.tag_name)],
+        );
+    } else {
+        crate::routes::push_mirrors::mirror_after_release(
+            &state,
+            repository_id,
+            release.tag_name.clone(),
+        );
+    }
     Ok(Json(ReleaseSummaryResponse::build(&state, release).await?))
 }
 
@@ -410,6 +424,11 @@ async fn update(
     }
     if req.draft == Some(false) && current.draft {
         current = state.releases.publish(release.id, repository_id).await?;
+        crate::routes::push_mirrors::mirror_after_release(
+            &state,
+            repository_id,
+            current.tag_name.clone(),
+        );
     }
 
     Ok(Json(

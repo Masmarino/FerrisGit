@@ -475,6 +475,11 @@ async fn merge(
     );
     match use_case.execute(merge_request_id, user_id, method).await? {
         MergeMergeRequestResult::Merged(mr, method) => {
+            crate::routes::push_mirrors::mirror_after_refs_moved(
+                &state,
+                mr.repository_id,
+                vec![format!("refs/heads/{}", mr.target_branch)],
+            );
             state
                 .merge_request_activity
                 .merged(mr.id, user_id, mr.merge_commit_sha.as_deref(), method)

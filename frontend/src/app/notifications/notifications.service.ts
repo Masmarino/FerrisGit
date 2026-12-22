@@ -15,7 +15,8 @@ export interface Notification {
     | 'pipeline_failed'
     | 'issue_assigned'
     | 'issue_commented'
-    | 'issue_closed';
+    | 'issue_closed'
+    | 'push_mirror_failed';
   repositoryOwner: string;
   repositoryName: string;
   actorUsername: string | null;

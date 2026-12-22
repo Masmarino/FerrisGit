@@ -1,0 +1,58 @@
+<form (submit)="$event.preventDefault(); submit()">
+  <gbt-modal
+    [isOpen]="true"
+    [heading]="(mirror() ? 'repositories.mirrors.editTitle' : 'repositories.mirrors.createTitle') | transloco"
+    [closeLabel]="'common.close' | transloco"
+    [busy]="saving()"
+    [busyLabel]="'common.saving' | transloco"
+    (closed)="close.emit()"
+  >
+    <div class="mirror-form">
+      <gbt-input
+        name="url"
+        mono
+        type="url"
+        [label]="'repositories.mirrors.url' | transloco"
+        placeholder="https://git.example.com/team/app.git"
+        [hint]="'repositories.mirrors.urlHint' | transloco"
+        autocomplete="off"
+        [ngModel]="url()"
+        (ngModelChange)="url.set($event)"
+      />
+      <div class="mirror-form__pair">
+        <gbt-input name="username" [label]="'repositories.mirrors.username' | transloco" autocomplete="off" [ngModel]="username()" (ngModelChange)="username.set($event)" />
+        <gbt-input
+          name="password"
+          type="password"
+          [label]="'repositories.mirrors.password' | transloco"
+          [hint]="(hasPassword() ? 'repositories.mirrors.passwordKept' : 'repositories.mirrors.passwordHint') | transloco"
+          autocomplete="new-password"
+          [disabled]="clearPassword()"
+          [ngModel]="password()"
+          (ngModelChange)="password.set($event)"
+        />
+      </div>
+      @if (hasPassword()) {
+        <gbt-switch name="clearPassword" [label]="'repositories.mirrors.clearPassword' | transloco" [ngModel]="clearPassword()" (ngModelChange)="clearPassword.set($event)" />
+      }
+      @if (needsPasswordAgain()) {
+        <gbt-alert variant="info" appearance="subtle" live="off">{{ 'repositories.mirrors.passwordAgain' | transloco }}</gbt-alert>
+      }
+      <div class="mirror-form__pair">
+        <gbt-input name="branches" mono [label]="'repositories.mirrors.branches' | transloco" placeholder="main, release/*" [hint]="'repositories.mirrors.patternsHint' | transloco" autocomplete="off" [ngModel]="branches()" (ngModelChange)="branches.set($event)" />
+        <gbt-input name="tags" mono [label]="'repositories.mirrors.tags' | transloco" placeholder="v*" [hint]="'repositories.mirrors.patternsHint' | transloco" autocomplete="off" [ngModel]="tags()" (ngModelChange)="tags.set($event)" />
+      </div>
+      <gbt-switch name="releasesOnly" [label]="'repositories.mirrors.releasesOnly' | transloco" [hint]="'repositories.mirrors.releasesOnlyHint' | transloco" [ngModel]="releasesOnly()" (ngModelChange)="releasesOnly.set($event)" />
+      <gbt-switch name="forcePush" [label]="'repositories.mirrors.forcePush' | transloco" [hint]="'repositories.mirrors.forcePushHint' | transloco" [ngModel]="forcePush()" (ngModelChange)="forcePush.set($event)" />
+      <gbt-switch name="active" [label]="'repositories.mirrors.active' | transloco" [ngModel]="active()" (ngModelChange)="active.set($event)" />
+
+      @if (error(); as message) {
+        <gbt-alert variant="error">{{ message }}</gbt-alert>
+      }
+    </div>
+    <div modal-footer>
+      <gbt-button variant="secondary" [text]="'common.cancel' | transloco" [disabled]="saving()" (clicked)="close.emit()" />
+      <gbt-button type="submit" iconName="check" [text]="(mirror() ? 'common.save' : 'repositories.mirrors.create') | transloco" [disabled]="!canSave()" [loading]="saving()" [loadingLabel]="'common.saving' | transloco" />
+    </div>
+  </gbt-modal>
+</form>

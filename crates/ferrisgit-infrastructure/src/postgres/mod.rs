@@ -21,6 +21,7 @@ pub mod pipeline_store;
 pub mod protected_branch_store;
 pub mod public_catalog_store;
 pub mod public_pages_settings_store;
+pub mod push_mirror_store;
 pub mod registration_settings_store;
 pub mod release_store;
 pub mod repository_collaborator_store;

@@ -103,6 +103,15 @@ pub enum WebhookEvent {
         issue_id: Uuid,
         issue_title: String,
     },
+    /// A push mirror that was working failed. Sent once, not at every failed run that follows.
+    #[serde(rename = "push_mirror_failed")]
+    PushMirrorFailed {
+        repository_owner: String,
+        repository_name: String,
+        mirror_id: Uuid,
+        url: String,
+        error: String,
+    },
 }
 
 impl WebhookEvent {
@@ -120,6 +129,7 @@ impl WebhookEvent {
             WebhookEvent::IssueAssigned { .. } => "issue_assigned",
             WebhookEvent::IssueCommented { .. } => "issue_commented",
             WebhookEvent::IssueClosed { .. } => "issue_closed",
+            WebhookEvent::PushMirrorFailed { .. } => "push_mirror_failed",
         }
     }
 
@@ -138,6 +148,7 @@ impl WebhookEvent {
         "issue_assigned",
         "issue_commented",
         "issue_closed",
+        "push_mirror_failed",
     ];
 }
 
@@ -230,6 +241,13 @@ mod tests {
                 issue_id: Uuid::nil(),
                 issue_title: String::new(),
             },
+            "push_mirror_failed" => WebhookEvent::PushMirrorFailed {
+                repository_owner: String::new(),
+                repository_name: String::new(),
+                mirror_id: Uuid::nil(),
+                url: String::new(),
+                error: String::new(),
+            },
             other => panic!("unhandled kind in test helper: {other}"),
         }
     }
@@ -249,6 +267,7 @@ mod tests {
             NotificationKind::IssueAssigned,
             NotificationKind::IssueCommented,
             NotificationKind::IssueClosed,
+            NotificationKind::PushMirrorFailed,
         ];
         for nk in notification_kinds {
             let webhook_event = sample(nk.as_str());
@@ -310,6 +329,7 @@ mod tests {
             NotificationKind::IssueAssigned,
             NotificationKind::IssueCommented,
             NotificationKind::IssueClosed,
+            NotificationKind::PushMirrorFailed,
         ];
         for nk in notification_kinds {
             assert!(
@@ -340,6 +360,7 @@ mod tests {
             "issue_assigned",
             "issue_commented",
             "issue_closed",
+            "push_mirror_failed",
         ] {
             let event = sample(kind);
             let json = serde_json::to_string(&event).unwrap();

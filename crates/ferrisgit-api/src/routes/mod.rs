@@ -27,6 +27,7 @@ pub mod pipeline_schedules;
 pub mod pipelines;
 pub mod protected_branches;
 pub mod public;
+pub mod push_mirrors;
 pub mod releases;
 pub mod repositories;
 pub mod resolve;
@@ -94,6 +95,7 @@ pub fn api_router(state: AppState) -> Router<AppState> {
         .merge(pipeline_definitions::router())
         .merge(pipelines::router())
         .merge(pipeline_schedules::router())
+        .merge(push_mirrors::router())
         .merge(protected_branches::router())
         .merge(releases::router())
         .merge(merge_requests::router())

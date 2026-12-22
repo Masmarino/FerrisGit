@@ -9,6 +9,7 @@ import { RepositoryPipelineSettings } from '../repository-pipeline-settings/repo
 import { RepositoryCiVariables } from '../repository-ci-variables/repository-ci-variables';
 import { RepositoryPipelineSchedules } from '../repository-pipeline-schedules/repository-pipeline-schedules';
 import { RepositoryWebhooks } from '../repository-webhooks/repository-webhooks';
+import { RepositoryPushMirrors } from '../repository-push-mirrors/repository-push-mirrors';
 import { RepositoryCollaboratorsSettings } from '../repository-collaborators-settings/repository-collaborators-settings';
 import { RepositoryLabelsSettings } from '../repository-labels-settings/repository-labels-settings';
 import { RepositoryMilestonesSettings } from '../repository-milestones-settings/repository-milestones-settings';
@@ -18,7 +19,7 @@ import { PageLayout } from '@masmarino/gabarit/page-layout';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { t } from '../../shared/i18n/translator';
 
-export type SettingsSectionKey = 'general' | 'branches' | 'pipeline' | 'variables' | 'schedules' | 'webhooks' | 'collaborators' | 'labels' | 'milestones';
+export type SettingsSectionKey = 'general' | 'branches' | 'pipeline' | 'variables' | 'schedules' | 'webhooks' | 'mirrors' | 'collaborators' | 'labels' | 'milestones';
 
 const SECTIONS: { key: SettingsSectionKey; label: string; icon: string }[] = [
   {
@@ -64,6 +65,13 @@ const SECTIONS: { key: SettingsSectionKey; label: string; icon: string }[] = [
     icon: 'globe',
   },
   {
+    key: 'mirrors',
+    get label() {
+      return t('repositories.sections.mirrors');
+    },
+    icon: 'git-fork',
+  },
+  {
     key: 'collaborators',
     get label() {
       return t('repositories.sections.collaborators');
@@ -103,6 +111,7 @@ const DEFAULT_SECTION: SettingsSectionKey = 'general';
     RepositoryCiVariables,
     RepositoryPipelineSchedules,
     RepositoryWebhooks,
+    RepositoryPushMirrors,
     RepositoryCollaboratorsSettings,
     RepositoryLabelsSettings,
     RepositoryMilestonesSettings,

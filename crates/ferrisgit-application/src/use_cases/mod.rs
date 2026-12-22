@@ -70,6 +70,7 @@ pub mod predefined_variables;
 pub mod protected_branches;
 pub mod public_pages;
 pub mod purge_expired_job_logs;
+pub mod push_mirrors;
 pub mod record_metrics_snapshot;
 pub mod register_runner;
 pub mod register_user;

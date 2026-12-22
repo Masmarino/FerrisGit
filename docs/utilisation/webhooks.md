@@ -34,6 +34,7 @@ L'interface permet d'ajouter, de supprimer et de consulter l'historique. L'API p
 | `collaborator_added` | un collaborateur est ajouté |
 | `collaborator_role_changed` | le rôle d'un collaborateur change |
 | `collaborator_removed` | un collaborateur est retiré |
+| `push_mirror_failed` | un [miroir](/docs/utilisation/miroirs) qui marchait n'arrive plus à pousser |
 
 Il n'y a pas d'événement pour une poussée, la création d'un ticket ou d'une demande de fusion, une release, ni pour une pipeline réussie. Une revue identique à la précédente de la même personne sur le même commit ne redéclenche pas d'événement.
 
@@ -61,6 +62,7 @@ Les champs communs à tous les événements sont `event`, `repositoryOwner` et `
 | `collaborator_added`, `collaborator_role_changed` | `actorUsername`, `targetUsername`, `role` (`reader`, `contributor` ou `maintainer`) |
 | `collaborator_removed` | `actorUsername`, `targetUsername` |
 | `pipeline_failed` | `pipelineId`, `commitSha` (pas d'`actorUsername`) |
+| `push_mirror_failed` | `mirrorId`, `url`, `error` (la raison de l'échec ; pas d'`actorUsername`) |
 
 Le numéro d'un ticket n'est pas dans l'envoi, seulement son identifiant.
 

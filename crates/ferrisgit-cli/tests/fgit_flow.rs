@@ -1747,3 +1747,132 @@ async fn a_token_given_on_stdin_is_checked_before_it_is_stored(pool: PgPool) {
         "0"
     );
 }
+
+#[sqlx::test]
+async fn a_push_mirror_is_managed_and_synced_from_the_terminal(pool: PgPool) {
+    let app = common::spawn_app_with(pool, common::Options::default(), |state| {
+        state.push_mirror_pusher = std::sync::Arc::new(
+            ferrisgit_infrastructure::git_push_mirror::GitPushMirrorPusher::allowing_local_targets(
+                PathBuf::from(&state.config.storage_root),
+            ),
+        );
+    })
+    .await;
+    let addr = app.addr;
+    let (machine, parent, work, session) = repository_with_a_commit(addr).await;
+    machine
+        .fgit(
+            parent.path(),
+            &[
+                "repo",
+                "create",
+                "copy",
+                "--hostname",
+                &format!("http://{addr}"),
+            ],
+        )
+        .await
+        .ok();
+    let token = new_token(addr, &session, &ALL_SCOPES).await;
+    let url = format!("http://{addr}/admin/copy.git");
+
+    let created = machine
+        .fgit_with_stdin(
+            &work,
+            &[
+                "mirror",
+                "create",
+                &url,
+                "--username",
+                "admin",
+                "--password-stdin",
+                "--branch",
+                "main",
+                "--tag",
+                "v*",
+                "--json",
+            ],
+            &format!("{token}\n"),
+        )
+        .await
+        .json();
+    assert_eq!(created["hasPassword"], true);
+    assert_eq!(created["branches"], json!(["main"]));
+    assert!(!created.to_string().contains(&token));
+    let id = created["id"].as_str().unwrap().to_string();
+
+    let synced = machine
+        .fgit(&work, &["mirror", "sync", &id[..8], "--json"])
+        .await
+        .json();
+    assert_eq!(synced["lastError"], Value::Null, "{synced}");
+    let main = machine.git(&work, &["rev-parse", "HEAD"]).await;
+    let listed = machine.git(&work, &["ls-remote", &url]).await;
+    assert!(
+        listed.contains(&format!("{main}\trefs/heads/main")),
+        "{listed}"
+    );
+
+    let edited = machine
+        .fgit(
+            &work,
+            &[
+                "mirror",
+                "edit",
+                &id[..8],
+                "--releases-only",
+                "--pause",
+                "--json",
+            ],
+        )
+        .await
+        .json();
+    assert_eq!(edited["releasesOnly"], true);
+    assert_eq!(edited["active"], false);
+    assert_eq!(edited["hasPassword"], true, "kept when not given");
+    assert_eq!(edited["tags"], json!(["v*"]));
+
+    let refused = machine
+        .fgit(
+            &work,
+            &[
+                "mirror",
+                "edit",
+                &id[..8],
+                "--url",
+                "http://127.0.0.1:1/other.git",
+            ],
+        )
+        .await;
+    assert_eq!(refused.code, 5);
+    assert!(
+        refused.stderr.contains("give the password again"),
+        "{}",
+        refused.stderr
+    );
+
+    let rows = machine.fgit(&work, &["mirror", "list"]).await;
+    rows.ok();
+    assert!(
+        rows.stdout.contains("releases only") && rows.stdout.contains("paused"),
+        "{}",
+        rows.stdout
+    );
+
+    machine
+        .fgit(&work, &["mirror", "delete", &id[..8], "--yes"])
+        .await
+        .ok();
+    let listed = machine
+        .fgit(&work, &["mirror", "list", "--json"])
+        .await
+        .json();
+    assert_eq!(listed, json!([]));
+    assert_eq!(
+        machine
+            .fgit(&work, &["mirror", "sync", &id[..8]])
+            .await
+            .code,
+        4
+    );
+}
