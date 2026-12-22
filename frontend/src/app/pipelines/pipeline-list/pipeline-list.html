@@ -58,6 +58,9 @@
                 @if (row.pipeline.error) {
                   <span class="pipeline-list__invalid">{{ 'pipelines.invalidFile' | transloco }}</span>&ngsp;
                 }
+                @if (row.pipeline.workflow; as workflow) {
+                  <gbt-badge truncate class="pipeline-list__workflow" icon="layers" [fullText]="workflow.name ?? workflow.key">{{ workflow.name ?? workflow.key }}</gbt-badge>&ngsp;
+                }
                 @if (row.pipeline.source === 'schedule') {
                   <gbt-badge truncate class="pipeline-list__scheduled" icon="clock" [fullText]="row.pipeline.schedule?.description ?? null">{{ 'pipelines.scheduled' | transloco }}</gbt-badge>&ngsp;
                 }

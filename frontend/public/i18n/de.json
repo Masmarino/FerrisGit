@@ -1864,7 +1864,10 @@
       "takesOver": "Er läuft mit den Rechten von {{ owner }}. Durch das Speichern werden Sie sein Besitzer: seine Pipelines laufen dann mit Ihren Rechten.",
       "branchesFailed": "Die Branches konnten nicht geladen werden.",
       "protected": "Dieser Branch ist geschützt: nur ein Maintainer kann dort Pipelines starten.",
-      "saveFailed": "Der Zeitplan konnte nicht gespeichert werden."
+      "saveFailed": "Der Zeitplan konnte nicht gespeichert werden.",
+      "workflow": "Gestartete Pipeline",
+      "workflowHint": "Die Hauptdatei oder ein Workflow des Branches, dessen on schedule nennt. Seine Eingaben werden als Variablen übergeben.",
+      "mainFile": "Hauptdatei"
     }
   },
   "pipelines": {
@@ -2612,10 +2615,16 @@
       "started": "Pipeline gestartet.",
       "refsFailed": "Branches und Tags konnten nicht geladen werden.",
       "protected": "Dieser Branch ist geschützt: nur ein Maintainer kann darauf eine Pipeline starten.",
-      "failed": "Die Pipeline konnte nicht gestartet werden."
+      "failed": "Die Pipeline konnte nicht gestartet werden.",
+      "workflow": "Zu startende Pipeline",
+      "mainFile": "Hauptdatei ({{ path }})",
+      "nothingByHand": "Auf dieser Referenz lässt sich nichts von Hand starten: keine Pipeline-Datei nennt manual in ihrem on.",
+      "inputs": "Eingaben",
+      "inputsHint": "Der Workflow erhält sie als Variablen. Wer die Pipeline liest, sieht sie: keine Geheimnisse eintragen."
     },
     "scheduled": "Geplant",
     "scheduledFrom": "gestartet vom Zeitplan „{{ description }}“",
-    "scheduledGone": "gestartet von einem gelöschten Zeitplan"
+    "scheduledGone": "gestartet von einem gelöschten Zeitplan",
+    "workflowOf": "Workflow „{{ name }}“"
   }
 }

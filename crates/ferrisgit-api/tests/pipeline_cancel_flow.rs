@@ -47,6 +47,7 @@ async fn canceling_a_pending_pipeline_cancels_it_and_its_jobs_over_http(pool: Pg
     let pipeline = state
         .pipelines
         .create(NewPipeline {
+            workflow: Default::default(),
             repository_id,
             commit_sha: "abc123".to_string(),
             execution_engine: ExecutionEngine::DockerRunners,
@@ -64,6 +65,7 @@ async fn canceling_a_pending_pipeline_cancels_it_and_its_jobs_over_http(pool: Pg
     let job = state
         .jobs
         .create(NewJob {
+            secrets: None,
             pipeline_id: pipeline.id,
             stage: "build".to_string(),
             name: "compile".to_string(),
@@ -143,6 +145,7 @@ async fn canceling_an_already_terminal_pipeline_over_http_is_a_no_op(pool: PgPoo
         let pipeline = state
             .pipelines
             .create(NewPipeline {
+                workflow: Default::default(),
                 repository_id,
                 commit_sha: "abc123".to_string(),
                 execution_engine: ExecutionEngine::DockerRunners,
@@ -163,6 +166,7 @@ async fn canceling_an_already_terminal_pipeline_over_http_is_a_no_op(pool: PgPoo
         let job = state
             .jobs
             .create(NewJob {
+                secrets: None,
                 pipeline_id: pipeline.id,
                 stage: "build".to_string(),
                 name: "compile".to_string(),
@@ -260,6 +264,7 @@ async fn canceling_a_pipeline_requires_contributor_access_to_its_repository(pool
     let pipeline = state
         .pipelines
         .create(NewPipeline {
+            workflow: Default::default(),
             repository_id,
             commit_sha: "abc123".to_string(),
             execution_engine: ExecutionEngine::DockerRunners,

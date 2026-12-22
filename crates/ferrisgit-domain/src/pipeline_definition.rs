@@ -2,28 +2,119 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 use crate::pipeline_rules::JobRules;
+use crate::workflow::{InputDefinition, Trigger, check_call};
 
-#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
 pub struct PipelineDefinition {
+    /// What the pipelines of this file are called. A workflow without one goes by its file's name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// What starts its pipelines; all of it when left out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub on: Option<Vec<Trigger>>,
+    /// What someone gives when starting it by hand, or a caller in `with`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub inputs: BTreeMap<String, InputDefinition>,
     pub stages: Vec<String>,
     pub jobs: BTreeMap<String, JobDefinition>,
 }
 
-#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+/// A job: a command run in an image, or, with `workflow`, the jobs of another workflow, which then has no `image` nor
+/// `script`.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(try_from = "RawJobDefinition", into = "RawJobDefinition")]
 pub struct JobDefinition {
     pub stage: String,
     pub image: String,
     pub script: Vec<String>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub variables: BTreeMap<String, String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub needs: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tags: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cache: Vec<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rules: Option<JobRules>,
+    /// The workflow this job runs in its place: the key of a file under `.ferrisgit/workflows/`.
+    pub workflow: Option<String>,
+    /// The inputs given to `workflow`.
+    pub with: BTreeMap<String, String>,
+    /// The CI variables of the repository the called workflow's jobs receive; they get no other.
+    pub secrets: Vec<String>,
+}
+
+/// A job as the file writes it: `image` and `script` are required, unless it calls a workflow, which has neither.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+struct RawJobDefinition {
+    stage: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    workflow: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    image: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    script: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    variables: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    needs: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    tags: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    cache: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    rules: Option<JobRules>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    with: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    secrets: Vec<String>,
+}
+
+impl TryFrom<RawJobDefinition> for JobDefinition {
+    type Error = String;
+
+    fn try_from(raw: RawJobDefinition) -> Result<Self, String> {
+        let (image, script) = match (&raw.workflow, raw.image, raw.script) {
+            (Some(_), None, None) => (String::new(), Vec::new()),
+            (Some(_), _, _) => {
+                return Err("a job that calls a workflow has no `image` nor `script`".to_string());
+            }
+            (None, None, _) => return Err("missing field `image`".to_string()),
+            (None, _, None) => return Err("missing field `script`".to_string()),
+            (None, Some(image), Some(script)) => (image, script),
+        };
+        if raw.workflow.is_none() && (!raw.with.is_empty() || !raw.secrets.is_empty()) {
+            return Err("`with` and `secrets` go with `workflow`".to_string());
+        }
+        Ok(Self {
+            stage: raw.stage,
+            image,
+            script,
+            variables: raw.variables,
+            needs: raw.needs,
+            tags: raw.tags,
+            cache: raw.cache,
+            rules: raw.rules,
+            workflow: raw.workflow,
+            with: raw.with,
+            secrets: raw.secrets,
+        })
+    }
+}
+
+impl From<JobDefinition> for RawJobDefinition {
+    fn from(job: JobDefinition) -> Self {
+        let calls = job.workflow.is_some();
+        Self {
+            stage: job.stage,
+            workflow: job.workflow,
+            image: (!calls).then_some(job.image),
+            script: (!calls).then_some(job.script),
+            variables: job.variables,
+            needs: job.needs,
+            tags: job.tags,
+            cache: job.cache,
+            rules: job.rules,
+            with: job.with,
+            secrets: job.secrets,
+        }
+    }
 }
 
 #[derive(Debug, Clone, thiserror::Error, PartialEq)]
@@ -46,6 +137,10 @@ pub enum PipelineDefinitionError {
     InvalidCacheKey { job: String, key: String },
     #[error("job '{job}' has invalid `rules`: {reason}")]
     InvalidRules { job: String, reason: String },
+    #[error("job '{job}' can't call its workflow: {reason}")]
+    InvalidCall { job: String, reason: String },
+    #[error("{0}")]
+    InvalidWorkflow(String),
 }
 
 /// Renders a cycle as `a -> b -> a`.
@@ -120,7 +215,24 @@ pub fn check_pipeline_definition(definition: &PipelineDefinition) -> Vec<Pipelin
         }
     };
 
+    if let Some(problem) = definition.check_workflow_keys() {
+        report(PipelineDefinitionError::InvalidWorkflow(problem));
+    }
+    let calls = definition.calls_workflows();
     for (job_name, job) in &definition.jobs {
+        if let Some(reason) = check_call(job) {
+            report(PipelineDefinitionError::InvalidCall {
+                job: job_name.clone(),
+                reason,
+            });
+        }
+        if calls && job_name.contains('/') {
+            report(PipelineDefinitionError::InvalidCall {
+                job: job_name.clone(),
+                reason: "a file that calls a workflow has no `/` in its job names, which name the jobs a call brings"
+                    .to_string(),
+            });
+        }
         let job_stage_index = definition.stages.iter().position(|s| s == &job.stage);
         if job_stage_index.is_none() {
             report(PipelineDefinitionError::UnknownStage {
@@ -303,7 +415,11 @@ pub fn pipeline_definition_warnings(
             });
         }
     }
-    for (name, job) in &definition.jobs {
+    for (name, job) in definition
+        .jobs
+        .iter()
+        .filter(|(_, job)| job.workflow.is_none())
+    {
         if job.image.trim().is_empty() {
             warnings.push(PipelineDefinitionWarning::EmptyImage { job: name.clone() });
         }
@@ -339,6 +455,24 @@ pub fn render_pipeline_definition(
         );
     }
     let mut root = serde_yaml_ng::Mapping::new();
+    if let Some(name) = &definition.name {
+        root.insert(
+            serde_yaml_ng::Value::String("name".to_string()),
+            serde_yaml_ng::Value::String(name.clone()),
+        );
+    }
+    if let Some(on) = &definition.on {
+        root.insert(
+            serde_yaml_ng::Value::String("on".to_string()),
+            serde_yaml_ng::to_value(on).map_err(invalid)?,
+        );
+    }
+    if !definition.inputs.is_empty() {
+        root.insert(
+            serde_yaml_ng::Value::String("inputs".to_string()),
+            serde_yaml_ng::to_value(&definition.inputs).map_err(invalid)?,
+        );
+    }
     root.insert(
         serde_yaml_ng::Value::String("stages".to_string()),
         serde_yaml_ng::to_value(&definition.stages).map_err(invalid)?,
@@ -350,8 +484,11 @@ pub fn render_pipeline_definition(
     serde_yaml_ng::to_string(&serde_yaml_ng::Value::Mapping(root)).map_err(invalid)
 }
 
-const TOP_LEVEL_FIELDS: [&str; 2] = ["stages", "jobs"];
-const JOB_FIELDS: [&str; 8] = [
+const TOP_LEVEL_FIELDS: [&str; 5] = ["name", "on", "inputs", "stages", "jobs"];
+const JOB_FIELDS: [&str; 11] = [
+    "workflow",
+    "with",
+    "secrets",
     "stage",
     "image",
     "script",
@@ -724,6 +861,7 @@ jobs:
             tags: Vec::new(),
             cache: Vec::new(),
             rules: None,
+            ..JobDefinition::default()
         }
     }
 
@@ -731,6 +869,7 @@ jobs:
         PipelineDefinition {
             stages: stages.iter().map(|s| s.to_string()).collect(),
             jobs: jobs.into_iter().map(|(n, j)| (n.to_string(), j)).collect(),
+            ..PipelineDefinition::default()
         }
     }
 

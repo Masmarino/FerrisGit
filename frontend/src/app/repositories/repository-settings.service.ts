@@ -40,6 +40,8 @@ export interface PipelineSchedule {
   /** IANA name, such as `Europe/Paris`. */
   timezone: string;
   branch: string;
+  /** The workflow it starts, under `.ferrisgit/workflows/`. Null, or absent on older servers, for the main pipeline file. */
+  workflow?: string | null;
   variables: Record<string, string>;
   active: boolean;
   /** Whose rights its pipelines run with: whoever saved it last. `null` once that account is deleted. */
@@ -59,6 +61,7 @@ export interface PipelineScheduleRequest {
   cron: string;
   timezone: string;
   branch: string;
+  workflow: string | null;
   variables: Record<string, string>;
   active: boolean;
 }

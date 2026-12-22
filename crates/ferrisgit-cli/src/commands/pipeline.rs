@@ -86,27 +86,31 @@ pub async fn run(context: &Context, command: PipelineCommand) -> Result<()> {
                 .result(&started, || context.out.line(&started.id))
         }
         PipelineCommand::Run {
+            workflow,
+            git_ref,
             branch,
             tag,
             variables,
             watch,
         } => {
             let variables = parse_variables(&variables)?;
-            let target = match (branch, tag) {
-                (_, Some(tag)) => serde_json::json!({ "tag": tag, "variables": variables }),
-                (Some(branch), None) => {
-                    serde_json::json!({ "branch": branch, "variables": variables })
-                }
-                (None, None) => {
+            let mut target = match (git_ref, branch, tag) {
+                (Some(git_ref), _, _) => serde_json::json!({ "ref": git_ref }),
+                (None, _, Some(tag)) => serde_json::json!({ "tag": tag }),
+                (None, Some(branch), None) => serde_json::json!({ "branch": branch }),
+                (None, None, None) => {
                     let branch = current_branch().await.map_err(|_| {
                         CliError::Usage(
-                            "no current branch: name one with --branch, or a tag with --tag"
-                                .to_string(),
+                            "no current branch: name one with --ref, --branch or --tag".to_string(),
                         )
                     })?;
-                    serde_json::json!({ "branch": branch, "variables": variables })
+                    serde_json::json!({ "branch": branch })
                 }
             };
+            target["variables"] = serde_json::json!(variables);
+            if let Some(workflow) = workflow {
+                target["workflow"] = serde_json::json!(workflow);
+            }
             let (client, repo) = context.repo().await?;
             let started: Pipeline = client.post(&repo.route("/pipelines"), &target).await?;
             context
@@ -339,12 +343,17 @@ async fn logs(
 
 pub(crate) fn print_detail(context: &Context, detail: &PipelineDetail) {
     let pipeline = &detail.pipeline;
-    context.out.table(&[
+    let mut rows = vec![
         vec!["id".to_string(), pipeline.id.clone()],
         vec!["status".to_string(), pipeline.status.clone()],
         vec!["commit".to_string(), pipeline.commit_sha.clone()],
         vec!["created".to_string(), pipeline.created_at.clone()],
-    ]);
+    ];
+    if let Some(workflow) = &pipeline.workflow {
+        let name = workflow.name.as_deref().unwrap_or(&workflow.key);
+        rows.insert(1, vec!["workflow".to_string(), name.to_string()]);
+    }
+    context.out.table(&rows);
     if let Some(error) = &pipeline.error {
         context.out.line(&format!("error: {}", clean(error)));
     }

@@ -658,6 +658,7 @@ mod tests {
         let early = comment(Uuid::new_v4(), at(0), None, None, None, None, false);
         let late = comment(Uuid::new_v4(), at(20), None, None, None, None, false);
         let pipeline = Pipeline {
+            workflow: Default::default(),
             id: Uuid::new_v4(),
             repository_id: Uuid::new_v4(),
             commit_sha: "merge".to_string(),

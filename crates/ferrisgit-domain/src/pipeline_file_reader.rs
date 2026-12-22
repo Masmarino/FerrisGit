@@ -13,6 +13,17 @@ pub trait PipelineFileReaderPort: Send + Sync {
         path: &str,
     ) -> Result<Option<Vec<u8>>, DomainError>;
 
+    /// The names of the files directly in `directory` at `revision`, sorted. Empty when it isn't there, or isn't a
+    /// directory.
+    async fn list_directory(
+        &self,
+        _repository_disk_path: &str,
+        _revision: &str,
+        _directory: &str,
+    ) -> Result<Vec<String>, DomainError> {
+        Ok(Vec::new())
+    }
+
     /// The files that differ between two commits, `/`-separated and repo-relative. `Ok(None)` when it can't be told,
     /// because one of them doesn't exist or isn't a commit.
     async fn changed_paths(

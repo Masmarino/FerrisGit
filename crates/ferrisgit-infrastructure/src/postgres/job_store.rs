@@ -36,13 +36,14 @@ struct Row {
     finished_at: Option<chrono::DateTime<chrono::Utc>>,
     manual: bool,
     started_by: Option<Uuid>,
+    secrets: Option<Vec<String>>,
 }
 
 /// Everything but `logs`, which can be large.
 macro_rules! select_without_logs {
     ($tail:literal) => {
         concat!(
-            "SELECT id, pipeline_id, stage, name, image, script, variables, needs, tags, cache, status, runner_id, ''::text AS logs, created_at, started_at, finished_at, manual, started_by FROM jobs ",
+            "SELECT id, pipeline_id, stage, name, image, script, variables, needs, tags, cache, status, runner_id, ''::text AS logs, created_at, started_at, finished_at, manual, started_by, secrets FROM jobs ",
             $tail
         )
     };
@@ -88,6 +89,7 @@ impl TryFrom<Row> for Job {
             finished_at: row.finished_at,
             manual: row.manual,
             started_by: row.started_by,
+            secrets: row.secrets,
         })
     }
 }
@@ -104,7 +106,7 @@ impl JobStorePort for PostgresJobStore {
         };
         let row = sqlx::query_as!(
             Row,
-            "INSERT INTO jobs (pipeline_id, stage, name, image, script, variables, needs, tags, cache, status, manual, started_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *",
+            "INSERT INTO jobs (pipeline_id, stage, name, image, script, variables, needs, tags, cache, status, manual, started_by, secrets) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING *",
             new_job.pipeline_id,
             new_job.stage,
             new_job.name,
@@ -117,6 +119,7 @@ impl JobStorePort for PostgresJobStore {
             status.as_str(),
             new_job.manual,
             new_job.started_by,
+            new_job.secrets.as_deref(),
         )
         .fetch_one(&self.pool)
         .await
@@ -127,8 +130,8 @@ impl JobStorePort for PostgresJobStore {
     async fn copy_finished(&self, id: Uuid, pipeline_id: Uuid) -> Result<Job, DomainError> {
         let mut tx = self.pool.begin().await.map_err(infra)?;
         let row: Row = sqlx::query_as(
-            "INSERT INTO jobs (pipeline_id, stage, name, image, script, variables, needs, tags, cache, status, runner_id, logs, started_at, finished_at, manual, started_by) \
-             SELECT $2, stage, name, image, script, variables, needs, tags, cache, status, runner_id, logs, started_at, finished_at, manual, started_by \
+            "INSERT INTO jobs (pipeline_id, stage, name, image, script, variables, needs, tags, cache, status, runner_id, logs, started_at, finished_at, manual, started_by, secrets) \
+             SELECT $2, stage, name, image, script, variables, needs, tags, cache, status, runner_id, logs, started_at, finished_at, manual, started_by, secrets \
              FROM jobs WHERE id = $1 AND status IN ('success', 'failed', 'canceled', 'skipped') \
              RETURNING *",
         )
@@ -324,6 +327,7 @@ mod tests {
         let pipelines = PostgresPipelineStore::new(pool.clone());
         pipelines
             .create(NewPipeline {
+                workflow: Default::default(),
                 repository_id,
                 commit_sha: "abc".to_string(),
                 execution_engine: ExecutionEngine::DockerRunners,
@@ -341,6 +345,7 @@ mod tests {
 
     fn job(pipeline_id: Uuid, name: &str, needs: Vec<String>, tags: Vec<String>) -> NewJob {
         NewJob {
+            secrets: None,
             pipeline_id,
             stage: "test".to_string(),
             name: name.to_string(),

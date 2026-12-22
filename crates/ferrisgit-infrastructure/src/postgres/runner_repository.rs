@@ -173,6 +173,7 @@ mod tests {
         let pipelines = crate::postgres::pipeline_store::PostgresPipelineStore::new(pool.clone());
         let pipeline_id = pipelines
             .create(ferrisgit_domain::pipeline::NewPipeline {
+                workflow: Default::default(),
                 repository_id,
                 commit_sha: "abc".to_string(),
                 execution_engine: ferrisgit_domain::settings::ExecutionEngine::DockerRunners,
@@ -189,6 +190,7 @@ mod tests {
 
         let jobs = crate::postgres::job_store::PostgresJobStore::new(pool.clone());
         jobs.create(ferrisgit_domain::job::NewJob {
+            secrets: None,
             pipeline_id,
             stage: "build".to_string(),
             name: "compile".to_string(),

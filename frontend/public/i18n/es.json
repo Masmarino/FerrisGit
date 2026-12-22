@@ -1864,7 +1864,10 @@
       "takesOver": "Se ejecuta con los permisos de {{ owner }}. Al guardarla pasa a ser su propietario: sus pipelines se ejecutarán con sus permisos.",
       "branchesFailed": "No se pudieron cargar las ramas.",
       "protected": "Esta rama está protegida: solo un Maintainer puede iniciar pipelines en ella.",
-      "saveFailed": "No se pudo guardar la programación."
+      "saveFailed": "No se pudo guardar la programación.",
+      "workflow": "Pipeline que lanza",
+      "workflowHint": "El archivo principal, o un workflow de la rama cuyo on incluye schedule. Sus entradas se dan como variables.",
+      "mainFile": "Archivo principal"
     }
   },
   "pipelines": {
@@ -2612,10 +2615,16 @@
       "started": "Pipeline iniciada.",
       "refsFailed": "No se han podido cargar las ramas y las etiquetas.",
       "protected": "Esta rama está protegida: solo un Maintainer puede iniciar una pipeline en ella.",
-      "failed": "No se ha podido iniciar la pipeline."
+      "failed": "No se ha podido iniciar la pipeline.",
+      "workflow": "Pipeline que lanzar",
+      "mainFile": "Archivo principal ({{ path }})",
+      "nothingByHand": "Nada se lanza a mano en esta referencia: ningún archivo de pipeline incluye manual en su on.",
+      "inputs": "Entradas",
+      "inputsHint": "El workflow las recibe como variables. Quien lea la pipeline las ve: no ponga secretos."
     },
     "scheduled": "Programado",
     "scheduledFrom": "iniciado por la programación «{{ description }}»",
-    "scheduledGone": "iniciado por una programación eliminada"
+    "scheduledGone": "iniciado por una programación eliminada",
+    "workflowOf": "workflow «{{ name }}»"
   }
 }

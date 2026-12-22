@@ -73,11 +73,22 @@ Sans identifiant, ces commandes prennent la demande ouverte de la branche couran
 | `fgit pipeline view [id]` | Un pipeline et ses jobs, le plus récent sans identifiant. `--mr` prend celui d'une demande. `--watch` attend la fin. |
 | `fgit pipeline logs [id]` | Les journaux des jobs. `--job` pour un seul, `--mr` pour une demande, `--follow` pour les suivre jusqu'à la fin. |
 | `fgit pipeline rerun [id]` | Relance un pipeline terminé et affiche l'identifiant du nouveau. `--job` ne relance que ce job échoué et ceux qui l'attendaient, `--mr` prend le pipeline d'une demande. |
-| `fgit pipeline run` | Lance un pipeline à la main sur la branche courante, ou sur `--branch` ou `--tag`. `--var CLÉ=VALEUR`, répétable, ajoute une variable pour ses jobs. `--watch` attend la fin. |
+| `fgit pipeline run [workflow]` | Lance un pipeline à la main sur la branche courante, ou sur `--ref`, `--branch` ou `--tag` : celui du fichier principal, ou du [workflow](/docs/ci-cd/workflows) nommé. `-f CLÉ=VALEUR` (ou `--field`, `--var`), répétable, donne une entrée du workflow, ou une variable pour ses jobs s'il n'en déclare pas. `--watch` attend la fin. |
 | `fgit pipeline play [id] --job <nom>` | Lance un job qui attend d'être lancé à la main. `--mr` prend le pipeline d'une demande. |
 | `fgit pipeline cancel <id>` | Annule un pipeline. Demande `--yes` sans terminal. |
 
 Avec `--watch` et `--follow`, le code de sortie est 1 si le pipeline ne réussit pas : un script peut s'arrêter là. Le suivi interroge le serveur toutes les 3 secondes, comme l'interface web.
+
+## `workflow`
+
+| Commande | Effet |
+|---|---|
+| `fgit workflow list` | Le fichier principal et les [workflows](/docs/ci-cd/workflows) de la branche par défaut, ou de `--ref` : leur clé (`-` pour le fichier principal), leur nom, ce qui les lance et leurs entrées, ou pourquoi le fichier est invalide. |
+
+```bash
+fgit workflow list --ref main
+fgit pipeline run release --ref main -f version=1.4.0 -f dry_run=false
+```
 
 ## `schedule`
 
@@ -86,8 +97,8 @@ Les [programmations](/docs/ci-cd/premiers-pas#programmer-une-pipeline) du dépô
 | Commande | Effet |
 |---|---|
 | `fgit schedule list` | Les programmations : expression et fuseau, branche, prochaine exécution, et l'erreur de la dernière ou le statut de son pipeline. |
-| `fgit schedule create` | Crée une programmation, à votre nom : `--description`, `--cron`, `--timezone` (`UTC` par défaut), `--branch` (la branche courante par défaut), `--var CLÉ=VALEUR` répétable, `--paused`. |
-| `fgit schedule edit <id>` | Change ce que vous donnez, avec les mêmes options, et vous en rend propriétaire. `--var` remplace toutes les variables, `--clear-vars` les retire. `--pause` et `--resume` l'arrêtent et la reprennent. |
+| `fgit schedule create` | Crée une programmation, à votre nom : `--description`, `--cron`, `--timezone` (`UTC` par défaut), `--branch` (la branche courante par défaut), `--workflow` pour lancer un workflow plutôt que le fichier principal, `--var CLÉ=VALEUR` répétable, `--paused`. |
+| `fgit schedule edit <id>` | Change ce que vous donnez, avec les mêmes options, et vous en rend propriétaire. `--var` remplace toutes les variables, `--clear-vars` les retire. `--pause` et `--resume` l'arrêtent et la reprennent. `--workflow` change le workflow lancé, `--main-file` revient au fichier principal. |
 | `fgit schedule run <id>` | Lance son pipeline tout de suite, avec vos droits. `--watch` attend la fin. |
 | `fgit schedule delete <id>` | Supprime la programmation ; ses pipelines restent. Demande `--yes` sans terminal. |
 

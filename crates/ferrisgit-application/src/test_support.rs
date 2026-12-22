@@ -2194,6 +2194,7 @@ impl FakeJobs {
 impl JobStorePort for FakeJobs {
     async fn create(&self, new_job: NewJob) -> Result<Job, DomainError> {
         let job = Job {
+            secrets: new_job.secrets,
             id: Uuid::new_v4(),
             pipeline_id: new_job.pipeline_id,
             stage: new_job.stage,
@@ -3030,6 +3031,7 @@ impl Default for FakePipelines {
 impl PipelineStorePort for FakePipelines {
     async fn create(&self, new_pipeline: NewPipeline) -> Result<Pipeline, DomainError> {
         let pipeline = Pipeline {
+            workflow: new_pipeline.workflow.clone(),
             id: Uuid::new_v4(),
             repository_id: new_pipeline.repository_id,
             commit_sha: new_pipeline.commit_sha,

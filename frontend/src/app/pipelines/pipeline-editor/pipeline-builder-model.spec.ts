@@ -87,6 +87,27 @@ describe('pipeline builder model', () => {
       expect('rules' in back.jobs['compile']).toBe(false);
     });
 
+    it("keeps a workflow's name, on and inputs, and a job that calls a workflow, there and back", () => {
+      const definition: DefinitionDto = {
+        name: 'Release',
+        on: ['manual'],
+        inputs: { version: { required: true }, dry_run: { type: 'boolean', default: false } },
+        stages: ['test', 'build'],
+        jobs: {
+          tests: { stage: 'test', image: '', script: [], variables: {}, needs: [], tags: [], cache: [], workflow: 'tests', with: { SUITE: 'full' }, secrets: ['TOKEN'] },
+          build: { stage: 'build', image: 'alpine', script: ['make'], variables: {}, needs: [], tags: [], cache: [] },
+        },
+      };
+
+      const back = toDefinition(fromDefinition(definition));
+
+      expect(back.name).toBe('Release');
+      expect(back.on).toEqual(['manual']);
+      expect(back.inputs).toEqual(definition.inputs);
+      expect(back.jobs['tests']).toEqual(expect.objectContaining({ workflow: 'tests', with: { SUITE: 'full' }, secrets: ['TOKEN'] }));
+      expect(back.jobs['build'].workflow).toBeUndefined();
+    });
+
     it('does not share the rules with its input, and a copy of a job gets its own', () => {
       const rules = { branches: ['main'] };
       const state = fromDefinition({ ...definition, jobs: { unit: { ...definition.jobs['unit'], rules } } });

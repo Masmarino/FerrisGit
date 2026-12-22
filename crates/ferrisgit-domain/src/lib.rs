@@ -55,3 +55,4 @@ pub mod webhook_dispatcher;
 pub mod webhook_event;
 pub mod wiki;
 pub mod wiki_page;
+pub mod workflow;

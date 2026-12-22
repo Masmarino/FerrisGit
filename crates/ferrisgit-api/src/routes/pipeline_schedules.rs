@@ -26,6 +26,8 @@ struct ScheduleResponse {
     cron: String,
     timezone: String,
     branch: String,
+    /// The workflow it starts, `null` for the main pipeline file.
+    workflow: Option<String>,
     variables: BTreeMap<String, String>,
     active: bool,
     /// Whose rights its pipelines run with. `null` once that account is deleted: nothing runs until someone saves it.
@@ -69,6 +71,7 @@ impl ScheduleResponse {
                 cron: s.cron,
                 timezone: s.timezone,
                 branch: s.branch,
+                workflow: s.workflow,
                 variables: s.variables,
                 active: s.active,
                 next_run_at: s.next_run_at,
@@ -93,6 +96,9 @@ struct ScheduleRequest {
     #[serde(default = "utc")]
     timezone: String,
     branch: String,
+    /// The workflow to start, by key. Left out, the main pipeline file.
+    #[serde(default)]
+    workflow: Option<String>,
     #[serde(default)]
     variables: BTreeMap<String, String>,
     #[serde(default = "active")]
@@ -114,6 +120,7 @@ impl From<ScheduleRequest> for ScheduleInput {
             cron: req.cron,
             timezone: req.timezone,
             branch: req.branch,
+            workflow: req.workflow,
             variables: req.variables,
             active: req.active,
         }

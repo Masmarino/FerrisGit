@@ -1864,7 +1864,10 @@
       "takesOver": "Viene eseguita con i permessi di {{ owner }}. Salvandola ne diventi il proprietario: le sue pipeline verranno eseguite con i tuoi permessi.",
       "branchesFailed": "Impossibile caricare i branch.",
       "protected": "Questo branch è protetto: solo un Maintainer può avviarvi pipeline.",
-      "saveFailed": "Impossibile salvare la pianificazione."
+      "saveFailed": "Impossibile salvare la pianificazione.",
+      "workflow": "Pipeline avviata",
+      "workflowHint": "Il file principale, o un workflow del branch il cui on elenca schedule. I suoi input si danno come variabili.",
+      "mainFile": "File principale"
     }
   },
   "pipelines": {
@@ -2612,10 +2615,16 @@
       "started": "Pipeline avviata.",
       "refsFailed": "Impossibile caricare branch e tag.",
       "protected": "Questo branch è protetto: solo un Maintainer può avviarvi una pipeline.",
-      "failed": "Impossibile avviare la pipeline."
+      "failed": "Impossibile avviare la pipeline.",
+      "workflow": "Pipeline da avviare",
+      "mainFile": "File principale ({{ path }})",
+      "nothingByHand": "Su questo riferimento non si avvia nulla a mano: nessun file di pipeline elenca manual nel suo on.",
+      "inputs": "Input",
+      "inputsHint": "Il workflow li riceve come variabili. Chi legge la pipeline li vede: non inserite segreti."
     },
     "scheduled": "Pianificata",
     "scheduledFrom": "avviata dalla pianificazione «{{ description }}»",
-    "scheduledGone": "avviata da una pianificazione eliminata"
+    "scheduledGone": "avviata da una pianificazione eliminata",
+    "workflowOf": "workflow «{{ name }}»"
   }
 }

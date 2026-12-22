@@ -23,6 +23,12 @@ const NIGHTLY: PipelineSchedule = {
 };
 
 describe('PipelineScheduleForm', () => {
+  const WORKFLOWS = [
+    { key: null, path: '.ferrisgit-ci.yml', name: null, on: ['push', 'schedule'], inputs: {}, error: null },
+    { key: 'nightly', path: '.ferrisgit/workflows/nightly.yml', name: 'Nightly', on: ['schedule'], inputs: {}, error: null },
+    { key: 'release', path: '.ferrisgit/workflows/release.yml', name: 'Release', on: ['manual'], inputs: {}, error: null },
+  ];
+
   function setup(schedule: PipelineSchedule | null = null, me = 'carol') {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), { provide: LOCALE_ID, useValue: 'fr' }] });
     const fixture = TestBed.createComponent(PipelineScheduleForm);
@@ -37,6 +43,7 @@ describe('PipelineScheduleForm', () => {
       { name: 'feature', isDefault: false, tipSha: 'abc' },
       { name: 'main', isDefault: true, tipSha: 'abc' },
     ]);
+    http.expectOne((request) => request.url === '/api/repositories/repo-1/workflows').flush({ ref: 'main', workflows: WORKFLOWS });
     fixture.detectChanges();
     return { fixture, component: fixture.componentInstance, http, saved, el: fixture.nativeElement as HTMLElement };
   }
@@ -61,7 +68,7 @@ describe('PipelineScheduleForm', () => {
     component.submit();
     const request = http.expectOne('/api/repositories/repo-1/pipeline-schedules');
     expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({ description: 'Nuit', cron: '0 2 * * *', timezone: 'Europe/Paris', branch: 'main', variables: { SUITE: 'full' }, active: true });
+    expect(request.request.body).toEqual({ description: 'Nuit', cron: '0 2 * * *', timezone: 'Europe/Paris', branch: 'main', workflow: null, variables: { SUITE: 'full' }, active: true });
     request.flush({ ...NIGHTLY, id: 's2' });
 
     expect(saved.map((s) => s.id)).toEqual(['s2']);
@@ -78,6 +85,24 @@ describe('PipelineScheduleForm', () => {
     expect(request.request.method).toBe('PUT');
     expect(request.request.body.active).toBe(false);
     expect(request.request.body.branch).toBe('release');
+  });
+
+  it('offers the workflows a schedule can start, and sends the chosen one', () => {
+    const { component, http } = setup();
+    component.description.set('Nuit');
+
+    expect(component['workflowOptions']().map((option) => option.value)).toEqual(['', 'nightly']);
+    component.workflow.set('nightly');
+    component.submit();
+
+    expect(http.expectOne('/api/repositories/repo-1/pipeline-schedules').request.body.workflow).toBe('nightly');
+  });
+
+  it('keeps showing the workflow of a schedule that its branch no longer has', () => {
+    const { component } = setup({ ...NIGHTLY, workflow: 'gone' });
+
+    expect(component.workflow()).toBe('gone');
+    expect(component['workflowOptions']().map((option) => option.value)).toEqual(['', 'gone', 'nightly']);
   });
 
   it('warns that saving a schedule someone else owns makes it yours', () => {

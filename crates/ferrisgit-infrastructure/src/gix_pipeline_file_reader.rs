@@ -34,6 +34,30 @@ impl PipelineFileReaderPort for GixPipelineFileReader {
             .await
     }
 
+    async fn list_directory(
+        &self,
+        repository_disk_path: &str,
+        revision: &str,
+        directory: &str,
+    ) -> Result<Vec<String>, DomainError> {
+        let full_path = self.storage_root.join(repository_disk_path);
+        let revision = revision.to_string();
+        let directory = directory.to_string();
+        blocking(move || {
+            let entries = GixRepositoryReader
+                .list_tree_names_at_revision(&full_path, &revision, &directory)?
+                .unwrap_or_default();
+            let mut names: Vec<String> = entries
+                .into_iter()
+                .filter(|entry| !entry.is_dir)
+                .map(|entry| entry.name)
+                .collect();
+            names.sort();
+            Ok::<_, crate::gix_reader::GitReadError>(names)
+        })
+        .await
+    }
+
     async fn changed_paths(
         &self,
         repository_disk_path: &str,

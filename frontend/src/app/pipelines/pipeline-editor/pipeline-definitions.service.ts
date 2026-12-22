@@ -11,6 +11,19 @@ export interface JobDto {
   tags: string[];
   cache: string[];
   rules?: JobRulesDto;
+  /** The workflow this job calls, by key: its jobs run in its place, with `with` as inputs and only the `secrets` named. */
+  workflow?: string;
+  with?: Record<string, string>;
+  secrets?: string[];
+}
+
+/** What a workflow takes when started by hand, as its file says. */
+export interface InputDefinitionDto {
+  type?: 'string' | 'boolean' | 'choice';
+  description?: string;
+  required?: boolean;
+  default?: string | number | boolean;
+  options?: string[];
 }
 
 /** When a job runs. A key left out is no condition. */
@@ -27,6 +40,10 @@ export interface JobRulesDto {
 
 /** A pipeline as the server's parser reads it: stages in order, jobs by name. */
 export interface DefinitionDto {
+  /** A workflow's name, what starts it, and its inputs. The editor keeps them as they are. */
+  name?: string;
+  on?: string[];
+  inputs?: Record<string, InputDefinitionDto>;
   stages: string[];
   jobs: Record<string, JobDto>;
 }

@@ -97,6 +97,11 @@
           "description": "Toutes les clés du fichier de pipeline."
         },
         {
+          "slug": "workflows",
+          "title": "Workflows",
+          "description": "Plusieurs fichiers de pipeline, lancés à la main avec des entrées ou appelés par un autre."
+        },
+        {
           "slug": "editeur-visuel",
           "title": "Éditeur visuel",
           "description": "Composer une pipeline en déplaçant des jobs entre des étapes."

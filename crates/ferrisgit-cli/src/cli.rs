@@ -75,6 +75,9 @@ pub enum Command {
     /// Start pipelines on a schedule
     #[command(subcommand)]
     Schedule(ScheduleCommand),
+    /// See the workflows of a repository, which `fgit pipeline run` starts
+    #[command(subcommand)]
+    Workflow(WorkflowCommand),
     /// Work with releases and their assets
     #[command(subcommand)]
     Release(ReleaseCommand),
@@ -651,26 +654,33 @@ Examples:
         #[arg(long, short = 'j')]
         job: Option<String>,
     },
-    /// Start a pipeline by hand, on a branch or a tag, with variables for its jobs
+    /// Start a pipeline by hand, of the pipeline file or of a workflow, on a branch or a tag
     #[command(after_help = "\
-Without --branch or --tag, runs on the current branch, as it is on the server.
-A variable can't take the name of a protected or masked one of the repository, nor start with CI_.
-Whoever reads the pipeline sees its variables: don't pass a secret this way.
+Without --ref, --branch or --tag, runs on the current branch, as it is on the server.
+A workflow that declares inputs takes them with -f; `fgit workflow list` shows them. Otherwise -f gives variables
+to the jobs. A variable can't take the name of a protected or masked one of the repository, nor start with CI_.
+Whoever reads the pipeline sees its inputs and variables: don't pass a secret this way.
 On a protected branch, it takes a Maintainer.
 
 Examples:
   fgit pipeline run
   fgit pipeline run --branch main --var DEPLOY_ENV=staging
+  fgit pipeline run release --ref main -f version=1.4.0 -f dry_run=false
   fgit pipeline run --tag v1.2.0 --watch")]
     Run {
+        /// The workflow to run, by the name of its file under .ferrisgit/workflows. Default: the pipeline file
+        workflow: Option<String>,
+        /// The branch or tag to run on, a branch when both have that name
+        #[arg(long = "ref", short = 'r', value_name = "REF", conflicts_with_all = ["branch", "tag"])]
+        git_ref: Option<String>,
         /// The branch to run on
         #[arg(long, short = 'b', conflicts_with = "tag")]
         branch: Option<String>,
         /// The tag to run on
         #[arg(long, short = 't')]
         tag: Option<String>,
-        /// A variable for the jobs, repeatable
-        #[arg(long = "var", value_name = "KEY=VALUE", action = clap::ArgAction::Append)]
+        /// An input of the workflow, or a variable for the jobs, repeatable
+        #[arg(long = "var", short = 'f', visible_alias = "field", value_name = "KEY=VALUE", action = clap::ArgAction::Append)]
         variables: Vec<String>,
         /// Wait until it finishes
         #[arg(long, short = 'w')]
@@ -789,7 +799,8 @@ The expression has 5 fields: minute, hour, day of month, month, day of week. A s
 
 Examples:
   fgit schedule create --description Nightly --cron '30 2 * * *' --timezone Europe/Paris
-  fgit schedule create -d 'Weekly audit' --cron '0 6 * * MON' --branch main --var SUITE=full")]
+  fgit schedule create -d 'Weekly audit' --cron '0 6 * * MON' --branch main --var SUITE=full
+  fgit schedule create -d 'Nightly release' --cron '0 1 * * *' --workflow release --var channel=nightly")]
     Create {
         /// What it is for
         #[arg(long, short = 'd')]
@@ -803,7 +814,10 @@ Examples:
         /// The branch to run on. Default: the current branch
         #[arg(long, short = 'b')]
         branch: Option<String>,
-        /// A variable for the jobs, repeatable
+        /// The workflow to start, by the name of its file. Default: the pipeline file
+        #[arg(long)]
+        workflow: Option<String>,
+        /// An input of the workflow, or a variable for the jobs, repeatable
         #[arg(long = "var", value_name = "KEY=VALUE", action = clap::ArgAction::Append)]
         variables: Vec<String>,
         /// Create it paused
@@ -833,6 +847,12 @@ Examples:
         /// The branch to run on
         #[arg(long, short = 'b')]
         branch: Option<String>,
+        /// The workflow to start, by the name of its file
+        #[arg(long, conflicts_with = "main_file")]
+        workflow: Option<String>,
+        /// Start the pipeline file rather than a workflow
+        #[arg(long)]
+        main_file: bool,
         /// Replace the variables, repeatable
         #[arg(long = "var", value_name = "KEY=VALUE", action = clap::ArgAction::Append, conflicts_with = "clear_vars")]
         variables: Vec<String>,
@@ -994,4 +1014,21 @@ mod tests {
             assert!(help.contains(code), "{code}");
         }
     }
+}
+
+#[derive(Subcommand)]
+pub enum WorkflowCommand {
+    /// List the pipeline file and the workflows of a branch or a tag, with what starts them and their inputs
+    #[command(after_help = "\
+Workflows are the files under .ferrisgit/workflows. Those whose `on` lists manual start with `fgit pipeline run`.
+
+Examples:
+  fgit workflow list
+  fgit workflow list --ref v1.2.0
+  fgit workflow list --jq '.workflows[] | select(.on | index(\"manual\")) | .key'")]
+    List {
+        /// The branch or tag to read them on. Default: the repository's default branch
+        #[arg(long = "ref", short = 'r', value_name = "REF")]
+        git_ref: Option<String>,
+    },
 }

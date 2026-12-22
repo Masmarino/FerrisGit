@@ -1192,6 +1192,81 @@ async fn a_pipeline_and_a_release_job_are_started_from_the_terminal(pool: PgPool
 }
 
 #[sqlx::test]
+async fn a_workflow_is_listed_and_started_with_its_inputs_from_the_terminal(pool: PgPool) {
+    let addr = common::spawn_app(pool).await.addr;
+    let (machine, _parent, work, session) = repository_with_a_commit(addr).await;
+    let runner = new_runner(addr, &session).await;
+    std::fs::create_dir_all(work.join(".ferrisgit/workflows")).unwrap();
+    machine
+        .commit(
+            &work,
+            ".ferrisgit/workflows/release.yml",
+            "name: Release\non: [manual]\ninputs:\n  version: {required: true}\n  dry_run: {type: boolean, default: true}\nstages: [build]\njobs:\n  build:\n    stage: build\n    image: alpine\n    script: [\"true\"]\n",
+        )
+        .await;
+    machine
+        .git(&work, &["push", "-q", "origin", "HEAD:main"])
+        .await;
+
+    let listed = machine
+        .fgit(&work, &["workflow", "list", "--json"])
+        .await
+        .json();
+    assert_eq!(listed["workflows"][0]["key"], "release");
+    assert_eq!(
+        listed["workflows"][0]["inputs"]["version"]["required"],
+        true
+    );
+    let table = machine.fgit(&work, &["workflow", "list"]).await;
+    assert!(
+        table.stdout.contains("version (required)"),
+        "{}",
+        table.stdout
+    );
+    assert!(table.stdout.contains("dry_run=true"), "{}", table.stdout);
+
+    let started = machine
+        .fgit(
+            &work,
+            &[
+                "pipeline",
+                "run",
+                "release",
+                "--ref",
+                "main",
+                "-f",
+                "version=1.4.0",
+                "--field",
+                "dry_run=false",
+                "--json",
+            ],
+        )
+        .await
+        .json();
+    assert_eq!(started["workflow"]["key"], "release");
+    let id = started["id"].as_str().unwrap().to_string();
+    run_pending_jobs(addr, &runner, "success").await;
+    let viewed = machine
+        .fgit(&work, &["pipeline", "view", &id, "--json"])
+        .await
+        .json();
+    assert_eq!(viewed["status"], "success");
+    assert_eq!(viewed["variables"]["version"], "1.4.0");
+    assert_eq!(viewed["variables"]["dry_run"], "false");
+    let shown = machine.fgit(&work, &["pipeline", "view", &id]).await;
+    assert!(shown.stdout.contains("Release"), "{}", shown.stdout);
+
+    let missing_input = machine
+        .fgit(&work, &["pipeline", "run", "release", "--ref", "main"])
+        .await;
+    assert_eq!(missing_input.code, 5);
+    let unknown = machine
+        .fgit(&work, &["pipeline", "run", "deploy", "--ref", "main"])
+        .await;
+    assert_eq!(unknown.code, 4);
+}
+
+#[sqlx::test]
 async fn a_schedule_is_managed_and_run_from_the_terminal(pool: PgPool) {
     let addr = common::spawn_app(pool).await.addr;
     let (machine, _parent, work, session) = repository_with_a_commit(addr).await;

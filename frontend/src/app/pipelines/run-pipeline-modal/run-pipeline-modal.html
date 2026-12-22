@@ -1,16 +1,56 @@
 <form (submit)="$event.preventDefault(); submit()">
   <gbt-modal [isOpen]="true" [heading]="'pipelines.run.title' | transloco" [closeLabel]="'common.close' | transloco" [busy]="starting()" [busyLabel]="'pipelines.run.starting' | transloco" (closed)="close.emit()">
     <div class="run-pipeline">
-      <gbt-segmented-control [ariaLabel]="'pipelines.run.refKind' | transloco" [options]="kindOptions()" [value]="kind()" (valueChange)="kind.set($event)" />
+      <gbt-segmented-control [ariaLabel]="'pipelines.run.refKind' | transloco" [options]="kindOptions()" [value]="kind()" (valueChange)="chooseKind($event)" />
       @if (kind() === 'branch') {
-        <gbt-select name="branch" [label]="'pipelines.run.branch' | transloco" [options]="branchOptions()" [disabled]="loading() || branches().length === 0" [ngModel]="branch()" (ngModelChange)="branch.set($event)" />
+        <gbt-select name="branch" [label]="'pipelines.run.branch' | transloco" [options]="branchOptions()" [disabled]="loading() || branches().length === 0" [ngModel]="branch()" (ngModelChange)="chooseBranch($event)" />
       } @else {
-        <gbt-select name="tag" [label]="'pipelines.run.tag' | transloco" [options]="tagOptions()" [disabled]="loading() || tags().length === 0" [ngModel]="tag()" (ngModelChange)="tag.set($event)" />
+        <gbt-select name="tag" [label]="'pipelines.run.tag' | transloco" [options]="tagOptions()" [disabled]="loading() || tags().length === 0" [ngModel]="tag()" (ngModelChange)="chooseTag($event)" />
         @if (!loading() && tags().length === 0) {
           <p class="run-pipeline__hint">{{ 'pipelines.run.noTag' | transloco }}</p>
         }
       }
 
+      @if (runnable()?.length === 0) {
+        <p class="run-pipeline__hint" role="status">{{ 'pipelines.run.nothingByHand' | transloco }}</p>
+      } @else if (showWorkflows()) {
+        <gbt-select name="workflow" [label]="'pipelines.run.workflow' | transloco" [options]="workflowOptions()" [ngModel]="workflowKey()" (ngModelChange)="chooseWorkflow($event)" />
+      }
+
+      @if (inputEntries().length > 0) {
+        <fieldset class="run-pipeline__variables">
+          <legend class="run-pipeline__legend">{{ 'pipelines.run.inputs' | transloco }}</legend>
+          @for (entry of inputEntries(); track entry.name) {
+            @switch (entry.input.type) {
+              @case ('boolean') {
+                <gbt-switch [name]="'input-' + entry.name" [label]="entry.name" [hint]="entry.input.description ?? ''" [ngModel]="inputs()[entry.name] === 'true'" (ngModelChange)="setInput(entry.name, $event ? 'true' : 'false')" />
+              }
+              @case ('choice') {
+                <gbt-select
+                  [name]="'input-' + entry.name"
+                  [label]="entry.name"
+                  [hint]="entry.input.description ?? ''"
+                  [required]="entry.input.required"
+                  [options]="choiceOptions(entry.input)"
+                  [ngModel]="inputs()[entry.name] ?? ''"
+                  (ngModelChange)="setInput(entry.name, $event)"
+                />
+              }
+              @default {
+                <gbt-input
+                  [name]="'input-' + entry.name"
+                  [label]="entry.name"
+                  [hint]="entry.input.description ?? ''"
+                  [required]="entry.input.required"
+                  [ngModel]="inputs()[entry.name] ?? ''"
+                  (ngModelChange)="setInput(entry.name, $event)"
+                />
+              }
+            }
+          }
+          <p class="run-pipeline__hint">{{ 'pipelines.run.inputsHint' | transloco }}</p>
+        </fieldset>
+      } @else {
       <fieldset class="run-pipeline__variables">
         <legend class="run-pipeline__legend">{{ 'pipelines.run.variables' | transloco }}</legend>
         <p class="run-pipeline__hint">{{ 'pipelines.run.variablesHint' | transloco }}</p>
@@ -44,6 +84,7 @@
         }
         <gbt-button class="run-pipeline__add" variant="secondary" size="small" iconName="plus" [text]="'pipelines.jobForm.addVariable' | transloco" (clicked)="addVariable()" />
       </fieldset>
+      }
 
       @if (error(); as message) {
         <gbt-alert variant="error">{{ message }}</gbt-alert>

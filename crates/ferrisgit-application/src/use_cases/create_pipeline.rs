@@ -7,7 +7,7 @@ use ferrisgit_domain::job::{JobStatus, JobStorePort, NewJob};
 use ferrisgit_domain::notification::NotificationStorePort;
 use ferrisgit_domain::pipeline::{
     MergeRequestPipeline, NewPipeline, Pipeline, PipelineRef, PipelineSource, PipelineStatus,
-    PipelineStorePort,
+    PipelineStorePort, PipelineWorkflow,
 };
 use ferrisgit_domain::pipeline_definition::{PipelineDefinition, parse_pipeline_definition};
 use ferrisgit_domain::pipeline_events::{JobEvent, PipelineEvent, PipelineEventPublisherPort};
@@ -19,6 +19,10 @@ use ferrisgit_domain::settings::{RepositorySettingsStorePort, SystemSettingsStor
 use ferrisgit_domain::tag::TagInfo;
 use ferrisgit_domain::user::UserRepositoryPort;
 use ferrisgit_domain::webhook_dispatcher::WebhookDispatcherPort;
+use ferrisgit_domain::workflow::{
+    CalledWorkflow, MAX_WORKFLOWS, Trigger, WORKFLOWS_DIR, expand_calls, is_workflow_key,
+    workflow_key_of_file, workflow_paths,
+};
 use uuid::Uuid;
 
 use crate::job_execution_resolver::JobExecutionResolver;
@@ -113,6 +117,36 @@ pub fn pipelines_of_push(
         .collect()
 }
 
+/// A pipeline file at a commit: the main one, or a workflow.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PipelineFile {
+    /// The workflow's key; `None` for the main pipeline file.
+    pub key: Option<String>,
+    pub path: String,
+    /// What it says, or why it can't be read.
+    pub definition: Result<PipelineDefinition, String>,
+}
+
+impl PipelineFile {
+    fn describe(&self) -> String {
+        match &self.key {
+            Some(key) => format!("workflow '{key}'"),
+            None => "the pipeline file".to_string(),
+        }
+    }
+}
+
+/// What a pipeline is being created for, whatever its file.
+struct Run<'a> {
+    repository_id: Uuid,
+    repository_disk_path: &'a str,
+    commit_sha: &'a str,
+    triggered_by: Uuid,
+    trigger: PipelineTrigger,
+    source: PipelineSource,
+    variables: BTreeMap<String, String>,
+}
+
 /// A job of a pipeline about to be created.
 pub(crate) enum PlannedJob {
     /// To run. Its `pipeline_id` isn't known yet and is filled in with the pipeline's.
@@ -165,9 +199,10 @@ impl CreatePipelineUseCase {
         }
     }
 
-    /// `Ok(None)` when there's nothing to run (CI off, no pipeline file, or no job left by the `rules`). An invalid file
-    /// still gives a pipeline, failed from the start with the parser's message and no jobs, so the pusher sees why. `Err`
-    /// is for real failures. The pipeline file that counts is the one in `commit_sha`.
+    /// The pipelines a push, a merge, a tag or a merge request starts: one for each pipeline file, the main one and the
+    /// workflows, whose `on` names that event. None when CI is off, or no file starts on it or keeps a job. An invalid
+    /// file still gives a pipeline, failed from the start with the parser's message and no jobs, so the pusher sees why.
+    /// `Err` is for real failures. The files that count are those in `commit_sha`.
     pub async fn execute(
         &self,
         repository_id: Uuid,
@@ -175,25 +210,63 @@ impl CreatePipelineUseCase {
         commit_sha: &str,
         triggered_by: Uuid,
         trigger: PipelineTrigger,
-    ) -> Result<Option<Pipeline>, DomainError> {
-        let source = match trigger {
-            PipelineTrigger::MergeRequest { .. } => PipelineSource::MergeRequest,
-            _ => PipelineSource::Push,
+    ) -> Result<Vec<Pipeline>, DomainError> {
+        let (source, event) = match trigger {
+            PipelineTrigger::MergeRequest { .. } => {
+                (PipelineSource::MergeRequest, Trigger::MergeRequest)
+            }
+            PipelineTrigger::Tag { .. } => (PipelineSource::Push, Trigger::Tag),
+            PipelineTrigger::Branch { .. } => (PipelineSource::Push, Trigger::Push),
         };
-        self.create(
-            repository_id,
-            repository_disk_path,
-            commit_sha,
-            triggered_by,
-            trigger,
-            source,
-            BTreeMap::new(),
-        )
-        .await
+        let settings = self
+            .repository_settings
+            .get_or_create_default(repository_id)
+            .await?;
+        if !settings.ci_enabled {
+            return Ok(Vec::new());
+        }
+        let files = self
+            .pipeline_files(
+                repository_disk_path,
+                commit_sha,
+                &settings.pipeline_file_path,
+            )
+            .await?;
+        let mut pipelines = Vec::new();
+        for file in files {
+            if file
+                .definition
+                .as_ref()
+                .is_ok_and(|definition| !definition.starts_on(event))
+            {
+                continue;
+            }
+            // Nobody is there to fill in the inputs: they take their defaults.
+            let variables = file
+                .definition
+                .as_ref()
+                .map(PipelineDefinition::input_defaults)
+                .unwrap_or_default();
+            let run = Run {
+                repository_id,
+                repository_disk_path,
+                commit_sha,
+                triggered_by,
+                trigger: trigger.clone(),
+                source,
+                variables,
+            };
+            if let Some(pipeline) = self.create(run, file).await? {
+                pipelines.push(pipeline);
+            }
+        }
+        Ok(pipelines)
     }
 
-    /// A pipeline someone starts on a branch or a tag, with `variables` for its jobs. The caller has checked who may, and
-    /// the variables. Unlike after a push, nothing to run is an error that says why.
+    /// A pipeline someone starts on a branch or a tag: of the main pipeline file, or of `workflow`, with `variables`,
+    /// which are its inputs when it declares some. The caller has checked who may, and the variables' names. Unlike
+    /// after a push, nothing to run is an error that says why.
+    #[allow(clippy::too_many_arguments)]
     pub async fn run_by_hand(
         &self,
         repository_id: Uuid,
@@ -201,27 +274,30 @@ impl CreatePipelineUseCase {
         commit_sha: &str,
         triggered_by: Uuid,
         trigger: PipelineTrigger,
+        workflow: Option<&str>,
         variables: BTreeMap<String, String>,
     ) -> Result<Pipeline, DomainError> {
-        self.create(
+        let run = Run {
             repository_id,
             repository_disk_path,
             commit_sha,
             triggered_by,
             trigger,
-            PipelineSource::Web,
+            source: PipelineSource::Web,
             variables,
-        )
-        .await?
-        .ok_or_else(|| {
-            DomainError::Validation(
-                "the pipeline file has no job for this branch or tag".to_string(),
-            )
-        })
+        };
+        self.create_for(run, workflow, Trigger::Manual)
+            .await?
+            .ok_or_else(|| {
+                DomainError::Validation(
+                    "the pipeline file has no job for this branch or tag".to_string(),
+                )
+            })
     }
 
-    /// The pipeline a schedule starts on the tip of `branch`, with the rights of `triggered_by`. `None` when the
-    /// pipeline file keeps no job for scheduled pipelines of this branch; an error says why nothing could start.
+    /// The pipeline a schedule starts on the tip of `branch`, of the main pipeline file or of `workflow`, with the rights
+    /// of `triggered_by`. `None` when the file keeps no job for scheduled pipelines of this branch; an error says why
+    /// nothing could start.
     #[allow(clippy::too_many_arguments)]
     pub async fn run_on_schedule(
         &self,
@@ -230,134 +306,306 @@ impl CreatePipelineUseCase {
         commit_sha: &str,
         triggered_by: Uuid,
         branch: String,
+        workflow: Option<&str>,
         variables: BTreeMap<String, String>,
         schedule_id: Uuid,
     ) -> Result<Option<Pipeline>, DomainError> {
-        self.create(
+        let run = Run {
             repository_id,
             repository_disk_path,
             commit_sha,
             triggered_by,
-            PipelineTrigger::Branch {
+            trigger: PipelineTrigger::Branch {
                 name: branch,
                 previous_sha: None,
             },
-            PipelineSource::Schedule(Some(schedule_id)),
+            source: PipelineSource::Schedule(Some(schedule_id)),
             variables,
-        )
-        .await
+        };
+        self.create_for(run, workflow, Trigger::Schedule).await
     }
 
-    #[allow(clippy::too_many_arguments)]
-    async fn create(
+    /// The pipeline files of the repository at `commit_sha`, for a list of what can be started. Errors are what CI
+    /// being off means: no file.
+    pub async fn files_at(
         &self,
         repository_id: Uuid,
         repository_disk_path: &str,
         commit_sha: &str,
-        triggered_by: Uuid,
-        trigger: PipelineTrigger,
-        source: PipelineSource,
-        variables: BTreeMap<String, String>,
-    ) -> Result<Option<Pipeline>, DomainError> {
-        let by_hand = source.is_without_push();
-        let merge_request = match &trigger {
-            PipelineTrigger::MergeRequest { run, .. } => Some(run.clone()),
-            _ => None,
-        };
+    ) -> Result<Vec<PipelineFile>, DomainError> {
         let settings = self
             .repository_settings
             .get_or_create_default(repository_id)
             .await?;
-        if !settings.ci_enabled {
-            return match by_hand {
-                true => Err(DomainError::Validation(
-                    "CI is turned off for this repository".to_string(),
-                )),
-                false => Ok(None),
-            };
-        }
+        self.pipeline_files(
+            repository_disk_path,
+            commit_sha,
+            &settings.pipeline_file_path,
+        )
+        .await
+    }
 
-        let Some(yaml_bytes) = self
+    /// A pipeline of one file, started on `event` rather than by what changed in the repository.
+    async fn create_for(
+        &self,
+        run: Run<'_>,
+        workflow: Option<&str>,
+        event: Trigger,
+    ) -> Result<Option<Pipeline>, DomainError> {
+        let settings = self
+            .repository_settings
+            .get_or_create_default(run.repository_id)
+            .await?;
+        if !settings.ci_enabled {
+            return Err(DomainError::Validation(
+                "CI is turned off for this repository".to_string(),
+            ));
+        }
+        let file = match workflow {
+            None => self
+                .read_file(
+                    run.repository_disk_path,
+                    run.commit_sha,
+                    None,
+                    &settings.pipeline_file_path,
+                )
+                .await?
+                .ok_or_else(|| {
+                    DomainError::Validation(format!(
+                        "there is no pipeline file '{}' in this commit",
+                        settings.pipeline_file_path
+                    ))
+                })?,
+            Some(key) => self
+                .read_workflow(run.repository_disk_path, run.commit_sha, key)
+                .await?
+                .ok_or_else(|| DomainError::NotFound(format!("workflow '{key}'")))?,
+        };
+        if let Ok(definition) = &file.definition {
+            if !definition.starts_on(event) {
+                return Err(DomainError::Validation(format!(
+                    "{} can't be started this way: its `on` doesn't list {}",
+                    file.describe(),
+                    event.as_str()
+                )));
+            }
+            let variables = definition
+                .resolve_inputs(&run.variables)
+                .map_err(DomainError::Validation)?;
+            return self.create(Run { variables, ..run }, file).await;
+        }
+        self.create(run, file).await
+    }
+
+    /// The main pipeline file, then the workflows, by key. At most `MAX_WORKFLOWS` workflows are read.
+    async fn pipeline_files(
+        &self,
+        repository_disk_path: &str,
+        commit_sha: &str,
+        main_path: &str,
+    ) -> Result<Vec<PipelineFile>, DomainError> {
+        let mut files = Vec::new();
+        if let Some(main) = self
+            .read_file(repository_disk_path, commit_sha, None, main_path)
+            .await?
+        {
+            files.push(main);
+        }
+        let names = self
             .file_reader
-            .read_file_at_revision(
-                repository_disk_path,
-                commit_sha,
-                &settings.pipeline_file_path,
-            )
+            .list_directory(repository_disk_path, commit_sha, WORKFLOWS_DIR)
+            .await?;
+        let mut keys: Vec<&str> = names
+            .iter()
+            .filter(|name| format!("{WORKFLOWS_DIR}/{name}") != main_path)
+            .filter_map(|name| workflow_key_of_file(name))
+            .collect();
+        keys.dedup();
+        for key in keys.into_iter().take(MAX_WORKFLOWS) {
+            if let Some(file) = self
+                .read_workflow(repository_disk_path, commit_sha, key)
+                .await?
+            {
+                files.push(file);
+            }
+        }
+        Ok(files)
+    }
+
+    async fn read_workflow(
+        &self,
+        repository_disk_path: &str,
+        commit_sha: &str,
+        key: &str,
+    ) -> Result<Option<PipelineFile>, DomainError> {
+        if !is_workflow_key(key) {
+            return Ok(None);
+        }
+        for path in workflow_paths(key) {
+            if let Some(file) = self
+                .read_file(repository_disk_path, commit_sha, Some(key), &path)
+                .await?
+            {
+                return Ok(Some(file));
+            }
+        }
+        Ok(None)
+    }
+
+    async fn read_file(
+        &self,
+        repository_disk_path: &str,
+        commit_sha: &str,
+        key: Option<&str>,
+        path: &str,
+    ) -> Result<Option<PipelineFile>, DomainError> {
+        let Some(bytes) = self
+            .file_reader
+            .read_file_at_revision(repository_disk_path, commit_sha, path)
             .await?
         else {
-            return match by_hand {
-                true => Err(DomainError::Validation(format!(
-                    "there is no pipeline file '{}' in this commit",
-                    settings.pipeline_file_path
-                ))),
-                false => Ok(None),
-            };
+            return Ok(None);
         };
-        let engine = self.system_settings.get().await?.execution_engine;
-        let new_pipeline = NewPipeline {
-            repository_id,
-            commit_sha: commit_sha.to_string(),
-            execution_engine: engine,
-            triggered_by,
-            merge_request,
-            git_ref: trigger.git_ref(),
-            rerun_of: None,
-            source,
-            variables,
-        };
-
-        let definition = match String::from_utf8(yaml_bytes) {
+        let definition = match String::from_utf8(bytes) {
             Ok(yaml) => parse_pipeline_definition(&yaml).map_err(|e| e.to_string()),
             Err(e) => Err(format!("pipeline file is not valid UTF-8: {e}")),
         };
-        let definition = match definition {
+        Ok(Some(PipelineFile {
+            key: key.map(str::to_string),
+            path: path.to_string(),
+            definition,
+        }))
+    }
+
+    async fn create(
+        &self,
+        run: Run<'_>,
+        file: PipelineFile,
+    ) -> Result<Option<Pipeline>, DomainError> {
+        let merge_request = match &run.trigger {
+            PipelineTrigger::MergeRequest { run, .. } => Some(run.clone()),
+            _ => None,
+        };
+        let engine = self.system_settings.get().await?.execution_engine;
+        let new_pipeline = NewPipeline {
+            repository_id: run.repository_id,
+            commit_sha: run.commit_sha.to_string(),
+            execution_engine: engine,
+            triggered_by: run.triggered_by,
+            merge_request,
+            git_ref: run.trigger.git_ref(),
+            rerun_of: None,
+            source: run.source,
+            variables: run.variables,
+            workflow: PipelineWorkflow {
+                key: file.key.clone(),
+                name: file
+                    .definition
+                    .as_ref()
+                    .ok()
+                    .and_then(|definition| definition.name.clone()),
+            },
+        };
+        let definition = match file.definition {
             Ok(definition) => definition,
             Err(message) => return self.record_invalid_pipeline(new_pipeline, &message).await,
         };
 
-        let changed_paths = self
-            .changed_paths(&definition, repository_disk_path, commit_sha, &trigger)
-            .await;
-        let event = match (&source, &trigger) {
+        let event = match (&run.source, &run.trigger) {
             (PipelineSource::Schedule(_), PipelineTrigger::Branch { name, .. }) => {
                 RuleEvent::Schedule(name)
             }
-            _ => trigger.rule_event(),
+            _ => run.trigger.rule_event(),
+        };
+        let mut calls: BTreeMap<String, (PipelineDefinition, BTreeMap<String, String>)> =
+            BTreeMap::new();
+        for (name, job) in &definition.jobs {
+            let Some(key) = &job.workflow else { continue };
+            let called = match self
+                .read_workflow(run.repository_disk_path, run.commit_sha, key)
+                .await?
+            {
+                None => Err(format!("there is no workflow '{key}' in this commit")),
+                Some(PipelineFile {
+                    definition: Err(message),
+                    ..
+                }) => Err(format!("workflow '{key}' is invalid: {message}")),
+                Some(PipelineFile {
+                    definition: Ok(called),
+                    ..
+                }) if called.calls_workflows() => Err(format!(
+                    "workflow '{key}' calls another workflow, and a called workflow can't"
+                )),
+                Some(PipelineFile {
+                    definition: Ok(called),
+                    ..
+                }) => called
+                    .resolve_inputs(&job.with)
+                    .map(|inputs| (called, inputs)),
+            };
+            match called {
+                Ok(called) => {
+                    calls.insert(name.clone(), called);
+                }
+                Err(reason) => {
+                    let message = format!("job '{name}' can't call its workflow: {reason}");
+                    return self.record_invalid_pipeline(new_pipeline, &message).await;
+                }
+            }
+        }
+
+        let reads_changes = reads_changed_paths(&definition)
+            || calls
+                .values()
+                .any(|(called, _)| reads_changed_paths(called));
+        let changed_paths = match reads_changes {
+            true => {
+                self.changed_paths(run.repository_disk_path, run.commit_sha, &run.trigger)
+                    .await
+            }
+            false => None,
         };
         let selected = select_jobs(&definition, event, changed_paths.as_deref());
-        if selected.is_empty() {
+        let called: BTreeMap<String, CalledWorkflow<'_>> = calls
+            .iter()
+            .map(|(name, (called, inputs))| {
+                (
+                    name.clone(),
+                    CalledWorkflow {
+                        definition: called,
+                        jobs: select_jobs(called, event, changed_paths.as_deref()),
+                        inputs: inputs.clone(),
+                    },
+                )
+            })
+            .collect();
+        let planned = expand_calls(&definition, &selected, &called);
+        if planned.is_empty() {
             return match new_pipeline.merge_request {
                 Some(_) => self.record_pipeline_with_nothing_to_run(new_pipeline).await,
                 None => Ok(None),
             };
         }
 
-        // Create in stage order, then by name. Jobs are listed by creation time, and that's the only place the
-        // pipeline page can read the stage order from.
-        let mut ordered_jobs: Vec<_> = selected.into_iter().collect();
-        ordered_jobs.sort_by_key(|(job_name, job_def)| {
-            (
-                definition.stages.iter().position(|s| s == &job_def.stage),
-                *job_name,
-            )
-        });
-
-        let jobs = ordered_jobs
+        // Jobs are listed by creation time, and that's the only place the pipeline page can read the stage order from:
+        // `expand_calls` gives them in that order.
+        let jobs = planned
             .into_iter()
-            .map(|(job_name, job_def)| {
+            .map(|planned| {
+                let job = planned.job;
                 PlannedJob::Run(Box::new(NewJob {
                     pipeline_id: Uuid::nil(),
-                    stage: job_def.stage.clone(),
-                    name: job_name.to_string(),
-                    image: job_def.image.clone(),
-                    script: job_def.script.clone(),
-                    variables: job_def.variables.clone(),
-                    needs: job_def.needs.clone(),
-                    tags: job_def.tags.clone(),
-                    cache: job_def.cache.clone(),
-                    manual: job_def.rules.as_ref().is_some_and(JobRules::is_manual),
+                    manual: job.rules.as_ref().is_some_and(JobRules::is_manual),
+                    stage: job.stage,
+                    name: planned.name,
+                    image: job.image,
+                    script: job.script,
+                    variables: job.variables,
+                    needs: job.needs,
+                    tags: job.tags,
+                    cache: job.cache,
                     started_by: None,
+                    secrets: planned.secrets,
                 }))
             })
             .collect();
@@ -391,6 +639,7 @@ impl CreatePipelineUseCase {
                 rerun_of: Some(original.id),
                 source: original.source,
                 variables: self.pipelines.variables(original.id).await?,
+                workflow: original.workflow.clone(),
             },
             jobs,
         )
@@ -487,14 +736,10 @@ impl CreatePipelineUseCase {
     /// What this pipeline changes, when a job asks. `None` when it can't be told, which runs the job rather than skips it.
     async fn changed_paths(
         &self,
-        definition: &PipelineDefinition,
         repository_disk_path: &str,
         commit_sha: &str,
         trigger: &PipelineTrigger,
     ) -> Option<Vec<String>> {
-        if !reads_changed_paths(definition) {
-            return None;
-        }
         let base_sha = trigger.base_sha()?;
         self.file_reader
             .changed_paths(repository_disk_path, base_sha, commit_sha)
@@ -677,6 +922,8 @@ mod tests {
             )
             .await
             .unwrap()
+            .into_iter()
+            .next()
     }
 
     async fn push(setup: &Setup) -> Option<Pipeline> {
@@ -857,6 +1104,8 @@ mod tests {
             )
             .await
             .unwrap()
+            .into_iter()
+            .next()
     }
 
     #[tokio::test]
@@ -1154,6 +1403,7 @@ mod tests {
                 "abc123",
                 Uuid::new_v4(),
                 pushed_branch("main"),
+                None,
                 variables
                     .iter()
                     .map(|(key, value)| (key.to_string(), value.to_string()))
@@ -1243,6 +1493,7 @@ mod tests {
                 "abc123",
                 Uuid::new_v4(),
                 "main".to_string(),
+                None,
                 BTreeMap::from([("SUITE".to_string(), "full".to_string())]),
                 schedule_id,
             )
@@ -1294,6 +1545,7 @@ mod tests {
                 "abc123",
                 Uuid::new_v4(),
                 "main".to_string(),
+                None,
                 BTreeMap::new(),
                 Uuid::new_v4(),
             )

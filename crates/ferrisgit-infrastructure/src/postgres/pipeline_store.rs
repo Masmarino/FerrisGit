@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use ferrisgit_domain::pipeline::{
     MergeRequestPipeline, NewPipeline, Pipeline, PipelineRef, PipelineSource, PipelineStatus,
-    PipelineStorePort,
+    PipelineStorePort, PipelineWorkflow,
 };
 use ferrisgit_domain::settings::ExecutionEngine;
 use sqlx::PgPool;
@@ -40,6 +40,8 @@ struct Row {
     rerun_of: Option<Uuid>,
     source: String,
     schedule_id: Option<Uuid>,
+    workflow: Option<String>,
+    workflow_name: Option<String>,
 }
 
 impl TryFrom<Row> for Pipeline {
@@ -72,6 +74,10 @@ impl TryFrom<Row> for Pipeline {
                 PipelineSource::Schedule(_) => PipelineSource::Schedule(row.schedule_id),
                 source => source,
             },
+            workflow: PipelineWorkflow {
+                key: row.workflow,
+                name: row.workflow_name,
+            },
         })
     }
 }
@@ -82,7 +88,7 @@ impl PipelineStorePort for PostgresPipelineStore {
     async fn create(&self, new_pipeline: NewPipeline) -> Result<Pipeline, DomainError> {
         let mut tx = self.pool.begin().await.map_err(infra)?;
         let row: Row = sqlx::query_as(
-            "INSERT INTO pipelines (repository_id, commit_sha, execution_engine, triggered_by, merge_request_id, source_sha, ref_kind, ref_name, rerun_of, source, schedule_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *",
+            "INSERT INTO pipelines (repository_id, commit_sha, execution_engine, triggered_by, merge_request_id, source_sha, ref_kind, ref_name, rerun_of, source, schedule_id, workflow, workflow_name) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING *",
         )
         .bind(new_pipeline.repository_id)
         .bind(new_pipeline.commit_sha)
@@ -95,6 +101,8 @@ impl PipelineStorePort for PostgresPipelineStore {
         .bind(new_pipeline.rerun_of)
         .bind(new_pipeline.source.as_str())
         .bind(new_pipeline.source.schedule_id())
+        .bind(new_pipeline.workflow.key)
+        .bind(new_pipeline.workflow.name)
         .fetch_one(&mut *tx)
         .await
         .map_err(infra)?;
@@ -118,7 +126,7 @@ impl PipelineStorePort for PostgresPipelineStore {
         error: &str,
     ) -> Result<Pipeline, DomainError> {
         let row: Row = sqlx::query_as(
-            "INSERT INTO pipelines (repository_id, commit_sha, execution_engine, triggered_by, status, finished_at, error, merge_request_id, source_sha, ref_kind, ref_name, source, schedule_id) VALUES ($1, $2, $3, $4, 'failed', now(), $5, $6, $7, $8, $9, $10, $11) RETURNING *",
+            "INSERT INTO pipelines (repository_id, commit_sha, execution_engine, triggered_by, status, finished_at, error, merge_request_id, source_sha, ref_kind, ref_name, source, schedule_id, workflow, workflow_name) VALUES ($1, $2, $3, $4, 'failed', now(), $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING *",
         )
         .bind(new_pipeline.repository_id)
         .bind(new_pipeline.commit_sha)
@@ -131,6 +139,8 @@ impl PipelineStorePort for PostgresPipelineStore {
         .bind(new_pipeline.git_ref.as_ref().map(PipelineRef::name))
         .bind(new_pipeline.source.as_str())
         .bind(new_pipeline.source.schedule_id())
+        .bind(new_pipeline.workflow.key)
+        .bind(new_pipeline.workflow.name)
         .fetch_one(&self.pool)
         .await
         .map_err(infra)?;
@@ -236,9 +246,21 @@ impl PipelineStorePort for PostgresPipelineStore {
         &self,
         merge_request_ids: &[Uuid],
     ) -> Result<Vec<Pipeline>, DomainError> {
+        // Of the pipelines of its newest source commit, the newest of each workflow, the worst one says how the merge
+        // request is.
         let rows: Vec<Row> = sqlx::query_as(
-            "SELECT DISTINCT ON (merge_request_id) * FROM pipelines WHERE merge_request_id = ANY($1) \
-             ORDER BY merge_request_id, created_at DESC, id",
+            "WITH newest AS ( \
+                 SELECT DISTINCT ON (merge_request_id) merge_request_id, source_sha FROM pipelines \
+                 WHERE merge_request_id = ANY($1) ORDER BY merge_request_id, created_at DESC, id \
+             ), per_workflow AS ( \
+                 SELECT DISTINCT ON (p.merge_request_id, p.workflow) p.* FROM pipelines p \
+                 JOIN newest n ON n.merge_request_id = p.merge_request_id AND n.source_sha = p.source_sha \
+                 ORDER BY p.merge_request_id, p.workflow, p.created_at DESC, p.id \
+             ) \
+             SELECT DISTINCT ON (p.merge_request_id) p.* FROM per_workflow p \
+             ORDER BY p.merge_request_id, \
+                 CASE p.status WHEN 'failed' THEN 0 WHEN 'canceled' THEN 1 WHEN 'running' THEN 2 WHEN 'pending' THEN 3 ELSE 4 END, \
+                 p.created_at DESC, p.id",
         )
         .bind(merge_request_ids)
         .fetch_all(&self.pool)
@@ -264,6 +286,7 @@ mod tests {
         let store = PostgresPipelineStore::new(pool);
         let created = store
             .create(NewPipeline {
+                workflow: Default::default(),
                 repository_id,
                 commit_sha: "abc123".to_string(),
                 execution_engine: ExecutionEngine::DockerRunners,
@@ -292,6 +315,7 @@ mod tests {
             None,
         ] {
             let new = || NewPipeline {
+                workflow: Default::default(),
                 repository_id,
                 commit_sha: "abc123".to_string(),
                 execution_engine: ExecutionEngine::DockerRunners,
@@ -317,6 +341,7 @@ mod tests {
         let store = PostgresPipelineStore::new(pool);
         let created = store
             .create(NewPipeline {
+                workflow: Default::default(),
                 repository_id,
                 commit_sha: "abc123".to_string(),
                 execution_engine: ExecutionEngine::DockerRunners,
@@ -345,6 +370,7 @@ mod tests {
         let store = PostgresPipelineStore::new(pool);
         let created = store
             .create(NewPipeline {
+                workflow: Default::default(),
                 repository_id,
                 commit_sha: "abc123".to_string(),
                 execution_engine: ExecutionEngine::DockerRunners,
@@ -393,6 +419,7 @@ mod tests {
         let store = PostgresPipelineStore::new(pool);
         store
             .create(NewPipeline {
+                workflow: Default::default(),
                 repository_id,
                 commit_sha: "a".to_string(),
                 execution_engine: ExecutionEngine::DockerRunners,
@@ -407,6 +434,7 @@ mod tests {
             .unwrap();
         store
             .create(NewPipeline {
+                workflow: Default::default(),
                 repository_id,
                 commit_sha: "b".to_string(),
                 execution_engine: ExecutionEngine::DockerRunners,
@@ -431,6 +459,7 @@ mod tests {
 
         let created = store
             .create(NewPipeline {
+                workflow: Default::default(),
                 repository_id,
                 commit_sha: "abc".to_string(),
                 execution_engine: ExecutionEngine::Kubernetes,
@@ -471,6 +500,7 @@ mod tests {
 
         let created = store
             .create(NewPipeline {
+                workflow: Default::default(),
                 repository_id,
                 commit_sha: "abc".to_string(),
                 execution_engine: ExecutionEngine::DockerRunners,
@@ -495,6 +525,7 @@ mod tests {
         let store = PostgresPipelineStore::new(pool);
         let old = store
             .create(NewPipeline {
+                workflow: Default::default(),
                 repository_id,
                 commit_sha: "old".to_string(),
                 execution_engine: ExecutionEngine::DockerRunners,
@@ -513,6 +544,7 @@ mod tests {
 
         store
             .create(NewPipeline {
+                workflow: Default::default(),
                 repository_id,
                 commit_sha: "new".to_string(),
                 execution_engine: ExecutionEngine::DockerRunners,
@@ -540,6 +572,7 @@ mod tests {
         let created = store
             .create_failed(
                 NewPipeline {
+                    workflow: Default::default(),
                     repository_id,
                     commit_sha: "abc".to_string(),
                     execution_engine: ExecutionEngine::DockerRunners,
@@ -570,6 +603,7 @@ mod tests {
         let store = PostgresPipelineStore::new(pool);
         let created = store
             .create(NewPipeline {
+                workflow: Default::default(),
                 repository_id,
                 commit_sha: "abc".to_string(),
                 execution_engine: ExecutionEngine::DockerRunners,
@@ -591,6 +625,7 @@ mod tests {
         let store = PostgresPipelineStore::new(pool);
         let created = store
             .create(NewPipeline {
+                workflow: Default::default(),
                 repository_id,
                 commit_sha: "abc".to_string(),
                 execution_engine: ExecutionEngine::DockerRunners,

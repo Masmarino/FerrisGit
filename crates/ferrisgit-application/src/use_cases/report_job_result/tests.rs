@@ -25,6 +25,7 @@ impl JobExecutionPort for FailingExecution {
 
 fn job(pipeline_id: Uuid, status: JobStatus) -> Job {
     Job {
+        secrets: None,
         id: Uuid::new_v4(),
         pipeline_id,
         stage: "build".to_string(),
@@ -69,6 +70,7 @@ fn staged_job(
 
 fn pipeline(pipeline_id: Uuid) -> Pipeline {
     Pipeline {
+        workflow: Default::default(),
         id: pipeline_id,
         repository_id: Uuid::new_v4(),
         commit_sha: "abc".to_string(),

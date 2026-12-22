@@ -26,6 +26,10 @@
                     <span>{{ schedule.timezone }}</span>
                     <span>·</span>
                     <span class="schedules__branch">{{ schedule.branch }}</span>
+                    @if (schedule.workflow; as workflow) {
+                      <span>·</span>
+                      <span class="schedules__workflow">{{ workflow }}</span>
+                    }
                     @if (schedule.owner; as owner) {
                       <span>·</span>
                       <span>{{ 'repositories.schedules.ownedBy' | transloco: { owner: owner.username } }}</span>

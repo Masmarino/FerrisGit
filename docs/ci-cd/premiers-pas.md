@@ -110,6 +110,8 @@ Un job qui ne démarre pas reste **En attente** : voir [Dépannage](/docs/ci-cd/
 
 Le bouton **Lancer une pipeline**, en haut de la liste des pipelines, en démarre une sans rien pousser. Choisissez une branche (sa dernière version) ou un tag, et ajoutez si besoin des variables pour ses jobs. La pipeline garde les jobs que les [`rules`](/docs/ci-cd/reference-yaml#rules) prévoient pour cette branche ou ce tag ; une règle `changes` est toujours remplie, puisque rien n'a été poussé. Elle porte la mention « lancée à la main », et ses jobs reçoivent `CI_PIPELINE_SOURCE=web`.
 
+Si le dépôt a des [workflows](/docs/ci-cd/workflows) que l'on peut lancer à la main, la fenêtre propose de choisir lequel, puis de remplir ses entrées.
+
 Les variables saisies s'affichent sur la page de la pipeline : n'y mettez pas de secret. Elles ne peuvent pas prendre le nom d'une variable protégée ou masquée du dépôt, ni commencer par `CI_` ou `FERRISGIT_`. Voir [Variables saisies au lancement](/docs/ci-cd/variables-et-secrets#variables-saisies-au-lancement).
 
 ## Programmer une pipeline
@@ -120,6 +122,7 @@ Une programmation lance une pipeline sur une branche à heures fixes, par exempl
 - une **expression cron** de cinq champs : minute, heure, jour du mois, mois, jour de la semaine. `30 2 * * *` tourne chaque nuit à 2 h 30, `0 6 * * MON` chaque lundi à 6 h. Une programmation tourne au plus une fois toutes les 5 minutes ;
 - un **fuseau horaire**, comme `Europe/Paris`, dans lequel l'expression est lue. Les changements d'heure sont suivis : `30 2 * * *` tourne toujours à 2 h 30 heure de Paris ;
 - une **branche**, dont elle lance la dernière version ;
+- le **fichier** qu'elle lance : le fichier principal, ou un [workflow](/docs/ci-cd/workflows) dont `on` liste `schedule` ;
 - des **variables** si besoin, reçues par les jobs comme celles d'une pipeline [lancée à la main](#lancer-une-pipeline-à-la-main) ;
 - un interrupteur **Active** : en pause, elle ne lance rien et garde ses réglages.
 

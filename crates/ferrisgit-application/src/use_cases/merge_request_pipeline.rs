@@ -17,9 +17,10 @@ pub fn merge_request_ref(merge_request_id: Uuid) -> String {
     format!("refs/merge-requests/{merge_request_id}/merge")
 }
 
-/// Starts the pipeline of a merge request: the source branch merged into the target one, run with the pipeline file of
-/// that merge. A merge request has one pipeline per source commit: a push to the source branch starts a new one and
-/// cancels the ones still running for older commits, which no longer say anything about what would be merged.
+/// Starts the pipelines of a merge request: the source branch merged into the target one, run with the pipeline files of
+/// that merge whose `on` lists merge requests, one pipeline each. A merge request has those pipelines once per source
+/// commit: a push to the source branch starts new ones and cancels those still running for older commits, which no
+/// longer say anything about what would be merged.
 pub struct RunMergeRequestPipelineUseCase {
     merge_executor: Arc<dyn MergeExecutorPort>,
     branch_reader: Arc<dyn BranchReaderPort>,
@@ -45,16 +46,16 @@ impl RunMergeRequestPipelineUseCase {
         }
     }
 
-    /// `Ok(None)` when nothing was started: the merge request is not open, its source commit already has a pipeline,
+    /// Empty when nothing was started: the merge request is not open, its source commit already has a pipeline,
     /// the branches conflict, or the repository runs no pipeline (CI off, no pipeline file).
     pub async fn execute(
         &self,
         mr: &MergeRequest,
         repo: &Repository,
         triggered_by: Uuid,
-    ) -> Result<Option<Pipeline>, DomainError> {
+    ) -> Result<Vec<Pipeline>, DomainError> {
         if mr.status != MergeRequestStatus::Open {
-            return Ok(None);
+            return Ok(Vec::new());
         }
         let source_sha = source_branch_tip(
             self.branch_reader.as_ref(),
@@ -69,7 +70,7 @@ impl RunMergeRequestPipelineUseCase {
                 .as_ref()
                 .is_some_and(|run| run.source_sha == source_sha)
         }) {
-            return Ok(None);
+            return Ok(Vec::new());
         }
 
         // Before the ref moves: a pipeline still running fetches the commit it was given, and stops being worth it.
@@ -92,7 +93,7 @@ impl RunMergeRequestPipelineUseCase {
             )
             .await?
         else {
-            return Ok(None);
+            return Ok(Vec::new());
         };
         self.create_pipeline
             .execute(
@@ -259,6 +260,7 @@ mod tests {
             .execute(&w.mr, &w.repo, Uuid::new_v4())
             .await
             .unwrap()
+            .pop()
             .expect("a pipeline");
 
         assert_eq!(started.commit_sha, "merge-1");
@@ -289,7 +291,7 @@ mod tests {
                 .execute(&w.mr, &w.repo, Uuid::new_v4())
                 .await
                 .unwrap()
-                .is_none()
+                .is_empty()
         );
         assert!(w.merge_refs.written.lock().unwrap().is_empty());
     }
@@ -309,7 +311,7 @@ mod tests {
             .await
             .unwrap();
 
-        assert!(started.is_some());
+        assert_eq!(started.len(), 1);
         assert_eq!(
             w.pipelines.get(old_running.id).unwrap().status,
             PipelineStatus::Canceled
@@ -330,7 +332,7 @@ mod tests {
                 .execute(&w.mr, &w.repo, Uuid::new_v4())
                 .await
                 .unwrap()
-                .is_none()
+                .is_empty()
         );
 
         let w = world(false, Some(PIPELINE_FILE));
@@ -343,7 +345,7 @@ mod tests {
                 .execute(&closed, &w.repo, Uuid::new_v4())
                 .await
                 .unwrap()
-                .is_none()
+                .is_empty()
         );
 
         let w = world(false, None);
@@ -352,7 +354,7 @@ mod tests {
                 .execute(&w.mr, &w.repo, Uuid::new_v4())
                 .await
                 .unwrap()
-                .is_none()
+                .is_empty()
         );
         assert!(w.pipelines.snapshot().is_empty());
     }

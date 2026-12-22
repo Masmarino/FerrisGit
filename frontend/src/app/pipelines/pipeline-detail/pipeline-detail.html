@@ -20,6 +20,9 @@
           {{ 'common.by' | transloco }} <span class="pipeline-detail__author">{{ user.username }}</span>
         }
       </span>
+      @if (p.workflow; as workflow) {
+        <span class="pipeline-detail__workflow"><span aria-hidden="true"> · </span>{{ 'pipelines.workflowOf' | transloco: { name: workflow.name ?? workflow.key } }}</span>
+      }
       @if (p.source === 'schedule') {
         <span class="pipeline-detail__scheduled"><span aria-hidden="true"> · </span>{{ (p.schedule ? 'pipelines.scheduledFrom' : 'pipelines.scheduledGone') | transloco: { description: p.schedule?.description } }}</span>
       }

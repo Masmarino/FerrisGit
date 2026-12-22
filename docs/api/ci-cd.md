@@ -33,7 +33,8 @@ Réponse 200 :
     "sourceSha": null,
     "rerunOf": null,
     "source": "push",
-    "schedule": null
+    "schedule": null,
+    "workflow": null
   }
 ]
 ```
@@ -47,6 +48,8 @@ Réponse 200 :
 `source` dit d'où vient la pipeline : `push` (un push, une fusion, le tag d'une release), `merge_request_event` (une demande de fusion), `web` (lancée à la main) ou `schedule` (une [programmation](#programmations)). C'est la valeur de `CI_PIPELINE_SOURCE` pour ses jobs ; une pipeline relancée garde celle de l'originale.
 
 `schedule` vaut `{ "id", "description" }` pour une pipeline lancée par une programmation, tant que celle-ci existe ; sinon `null`.
+
+`workflow` vaut `{ "key", "name" }` pour la pipeline d'un [workflow](/docs/ci-cd/workflows), `name` étant `null` si son fichier n'en donne pas ; `null` pour le fichier principal.
 
 `finishedAt` est `null` tant que la pipeline n'est pas terminée. `triggeredBy` est `null` si le compte a été supprimé. `commitMessage` n'est résolu que pour les 50 pipelines les plus récentes ; pour les autres, il vaut `null`.
 
@@ -107,25 +110,61 @@ Les journaux de chaque job sont dans le champ `logs`, en un seul texte. Il n'y a
 
 ### `POST /api/repositories/{repository_id}/pipelines`
 
-Lance une pipeline à la main, sur la dernière version d'une branche ou sur un tag. Rôle minimal : Contributeur, ou Mainteneur sur une branche protégée.
+Lance une pipeline à la main, sur la dernière version d'une branche ou sur un tag, du fichier principal ou d'un [workflow](/docs/ci-cd/workflows). Rôle minimal : Contributeur, ou Mainteneur sur une branche protégée.
 
 ```json
 { "branch": "main", "variables": { "DEPLOY_ENV": "staging" } }
 ```
 
-Donnez soit `branch`, soit `tag`. `variables` est facultatif : au plus 50 variables, de 10 000 octets chacune au plus. Elles sont visibles par quiconque lit la pipeline ; voir [Variables saisies au lancement](/docs/ci-cd/variables-et-secrets#variables-saisies-au-lancement).
+```json
+{ "ref": "main", "workflow": "release", "variables": { "version": "1.4.0" } }
+```
+
+Donnez soit `branch`, soit `tag`, soit `ref`, qui est une branche, ou un tag si aucune branche ne porte ce nom. `workflow` est la clé du workflow à lancer ; sans lui, c'est le fichier principal. Le fichier doit lister `manual` dans son `on`. S'il déclare des [entrées](/docs/ci-cd/workflows#entrées), `variables` les donne ; sinon ce sont des variables libres. `variables` est facultatif : au plus 50 variables, de 10 000 octets chacune au plus. Elles sont visibles par quiconque lit la pipeline ; voir [Variables saisies au lancement](/docs/ci-cd/variables-et-secrets#variables-saisies-au-lancement).
 
 Réponse 201 : la nouvelle pipeline, avec les champs de la liste et `source` à `web`.
 
 Erreurs :
 
-- 400 `give either a branch or a tag to run the pipeline on` ;
+- 400 `give one of a branch, a tag or a ref to run the pipeline on` ;
+- 400 `workflow '…' can't be started this way: its `on` doesn't list manual` ;
+- 400 sur une entrée : `input '…' is required`, `'…' is not an input of this workflow, which takes …`, `input '…' is true or false, not '…'`, `input '…' is one of …, not '…'` ;
 - 400 `CI is turned off for this repository`, 400 `there is no pipeline file '…' in this commit`, 400 `the pipeline file has no job for this branch or tag` ;
 - 400 sur une variable : `a pipeline can be started with at most 50 variables`, `'…': a variable name is letters, digits and _, not starting with a digit`, `'…': names starting with CI_ or FERRISGIT_ are set by FerrisGit`, `'…' is a protected or masked variable of the repository and can't be set when starting a pipeline`, `'…': a value is at most 10000 bytes` ;
 - 403 `branch '…' is protected: only a Maintainer can start its pipelines` ;
-- 404 `repository`, 404 `branch '…'`, 404 `tag '…'`.
+- 404 `repository`, 404 `branch '…'`, 404 `tag '…'`, 404 `branch or tag '…'`, 404 `workflow '…'`.
 
 Un fichier de pipeline invalide ne renvoie pas d'erreur : la pipeline est créée `failed`, avec `error`, comme pour un push.
+
+### `GET /api/repositories/{repository_id}/workflows`
+
+Les fichiers de pipeline d'une branche ou d'un tag : le fichier principal, puis les [workflows](/docs/ci-cd/workflows) par clé. Rôle minimal : Lecteur. Le paramètre `ref` nomme la branche, ou le tag si aucune branche ne porte ce nom ; sans lui, c'est la branche par défaut.
+
+Réponse 200 :
+
+```json
+{
+  "ref": "main",
+  "workflows": [
+    { "key": null, "path": ".ferrisgit-ci.yml", "name": null, "on": ["push", "tag", "merge_request", "schedule", "manual"], "inputs": {}, "error": null },
+    {
+      "key": "release",
+      "path": ".ferrisgit/workflows/release.yml",
+      "name": "Release",
+      "on": ["manual"],
+      "inputs": {
+        "version": { "type": "string", "description": "La version à publier", "required": true, "default": null, "options": [] },
+        "channel": { "type": "choice", "description": null, "required": false, "default": "stable", "options": ["stable", "beta"] }
+      },
+      "error": null
+    }
+  ]
+}
+```
+
+`default` est toujours du texte, comme les jobs le reçoivent. Un fichier invalide a `error`, le message de l'analyseur, avec `on` et `inputs` vides.
+
+Erreurs : 404 `repository`, 404 `branch or tag '…'`, 404 `default branch`.
 
 ### `POST /api/pipelines/{id}/jobs/{job_id}/play`
 
@@ -168,6 +207,7 @@ Une programmation se présente ainsi :
   "cron": "30 2 * * *",
   "timezone": "Europe/Paris",
   "branch": "main",
+  "workflow": null,
   "variables": { "SUITE": "full" },
   "active": true,
   "owner": { "id": "0b6c…", "username": "carol" },
@@ -198,6 +238,7 @@ Crée une programmation, au nom de l'appelant. Au plus 20 par dépôt.
 | `cron` | texte | oui | Cinq champs : minute, heure, jour du mois, mois, jour de la semaine. Au plus une exécution toutes les 5 minutes. |
 | `timezone` | texte | non | Nom IANA, comme `Europe/Paris`. Défaut : `UTC`. |
 | `branch` | texte | oui | Une branche existante. |
+| `workflow` | texte | non | La clé du [workflow](/docs/ci-cd/workflows) à lancer, dont `on` liste `schedule`. Sans lui, le fichier principal. |
 | `variables` | objet | non | Comme pour [lancer une pipeline](#post-apirepositoriesrepository_idpipelines). |
 | `active` | booléen | non | Défaut : `true`. |
 
@@ -210,7 +251,8 @@ Erreurs :
 - 400 `unknown time zone '…'` ;
 - 400 sur une variable : les messages de [lancer une pipeline](#post-apirepositoriesrepository_idpipelines) ;
 - 403 `branch '…' is protected: only a Maintainer can start its pipelines` ;
-- 404 `repository`, 404 `branch '…'`.
+- 400 `a schedule can't start this pipeline file: its `on` doesn't list schedule`, et les erreurs d'[entrées](#post-apirepositoriesrepository_idpipelines) ;
+- 404 `repository`, 404 `branch '…'`, 404 `workflow '…' on this branch`.
 
 ### `PUT /api/repositories/{repository_id}/pipeline-schedules/{id}`
 

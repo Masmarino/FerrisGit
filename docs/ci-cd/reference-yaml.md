@@ -4,7 +4,7 @@ Cette page décrit tout ce que FerrisGit accepte dans un fichier de pipeline : l
 
 ## Structure du fichier
 
-Le fichier est un document YAML (un seul document). Il a deux clés de premier niveau, toutes deux obligatoires : `stages` et `jobs`.
+Le fichier est un document YAML (un seul document). Il a deux clés de premier niveau obligatoires, `stages` et `jobs`, et trois facultatives, `name`, `on` et `inputs`, qui servent surtout aux [workflows](/docs/ci-cd/workflows).
 
 ```yaml ferrisgit-ci
 stages: [build, test]
@@ -36,6 +36,9 @@ jobs:
 |---|---|---|---|
 | `stages` | liste de chaînes | oui | Les étapes de la pipeline, dans l'ordre. |
 | `jobs` | table `nom du job` vers définition | oui | Les jobs. Le nom du job est la clé de la table. |
+| `name` | chaîne | non | Le nom affiché pour les pipelines de ce fichier. Voir [Workflows](/docs/ci-cd/workflows#où-les-mettre). |
+| `on` | liste | non | Ce qui lance ce fichier : `push`, `tag`, `merge_request`, `schedule`, `manual`. Sans `on`, tout le lance. Voir [Ce qui lance un fichier](/docs/ci-cd/workflows#ce-qui-lance-un-fichier). |
+| `inputs` | table | non | Ce qu'il faut remplir pour le lancer à la main. Voir [Entrées](/docs/ci-cd/workflows#entrées). |
 
 `stages` peut être vide et `jobs` peut être vide. Sans aucun job à lancer, voir [Quand aucun job ne reste](#quand-aucun-job-ne-reste).
 
@@ -51,6 +54,9 @@ jobs:
 | `tags` | liste de chaînes | non | liste vide | Étiquettes qu'un runner doit porter pour prendre le job (runners Docker seulement). |
 | `cache` | liste de clés de cache | non | liste vide | Volumes de cache à monter (Kubernetes seulement). |
 | `rules` | table de conditions | non | aucune | Les pipelines où le job existe : voir [rules](#rules). Sans `rules`, il est de toutes. |
+| `workflow` | chaîne | non | aucune | Le workflow que ce job appelle : ses jobs prennent la place de celui-ci, qui n'a alors ni `image` ni `script`. Voir [Appeler un workflow](/docs/ci-cd/workflows#appeler-un-workflow-depuis-un-autre). |
+| `with` | table chaîne vers chaîne | non | table vide | Les entrées du workflow appelé. Seulement avec `workflow`. |
+| `secrets` | liste de noms de variables | non | liste vide | Les seules variables du dépôt que reçoivent les jobs du workflow appelé. Seulement avec `workflow`. |
 
 Il n'y a pas d'autre clé de job. En particulier, FerrisGit n'a ni `before_script`, `after_script`, `artifacts`, `services`, `only`, `except`, `when`, `allow_failure`, `retry`, `timeout`, `extends`, `include`, ni valeurs globales par défaut : ces clés, si vous les écrivez, sont ignorées.
 

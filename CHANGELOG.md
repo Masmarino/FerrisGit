@@ -14,6 +14,16 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Added
 
+- Several pipeline files per repository: besides `.ferrisgit-ci.yml`, each `.ferrisgit/workflows/<key>.yml` is a
+  workflow with its own pipelines. A file's `name` is shown with them, and its `on` (`push`, `tag`, `merge_request`,
+  `schedule`, `manual`) says what starts it; without `on`, everything does, as before. A file started by hand declares
+  typed `inputs` (string, boolean, choice, with a default and a description), which its jobs receive as variables. The
+  run dialog, `GET /api/repositories/{id}/workflows`, `POST /api/repositories/{id}/pipelines` with `workflow` and `ref`,
+  `fgit workflow list` and `fgit pipeline run <workflow> --ref main -f key=value` list and start them; a schedule can
+  start one too. A job with `workflow: <key>` calls another workflow as a step of its pipeline, with `with` for its
+  inputs: its jobs take the call's place, and receive only the repository variables that `secrets` names. A merge
+  request runs every file whose `on` lists it, and its `pipeline` check passes once they all do; a workflow adds the
+  checks `workflow/<key>` and `workflow/<key>/<job>`. The migration is `0017_workflows.sql`.
 - Scheduled pipelines: a Maintainer sets, in the repository settings (Schedules), with
   `/api/repositories/{id}/pipeline-schedules`, or with `fgit schedule`, a cron expression, a time zone, a branch and
   variables; the pipeline then starts on its own and shows as scheduled. Its jobs get `CI_PIPELINE_SOURCE=schedule`, and

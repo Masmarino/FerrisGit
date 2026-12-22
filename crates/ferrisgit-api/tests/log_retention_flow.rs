@@ -96,6 +96,7 @@ impl Harness {
             .state
             .pipelines
             .create(NewPipeline {
+                workflow: Default::default(),
                 repository_id: repo["id"].as_str().unwrap().parse().unwrap(),
                 commit_sha: "abc123".to_string(),
                 execution_engine: ExecutionEngine::DockerRunners,
@@ -114,6 +115,7 @@ impl Harness {
                 .state
                 .jobs
                 .create(NewJob {
+                    secrets: None,
                     pipeline_id: pipeline.id,
                     stage: "test".to_string(),
                     name: name.to_string(),

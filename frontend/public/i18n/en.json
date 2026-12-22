@@ -1864,7 +1864,10 @@
       "takesOver": "It runs with the rights of {{ owner }}. Saving it makes you its owner: its pipelines will run with your rights.",
       "branchesFailed": "Could not load the branches.",
       "protected": "This branch is protected: only a Maintainer can start its pipelines.",
-      "saveFailed": "The schedule could not be saved."
+      "saveFailed": "The schedule could not be saved.",
+      "workflow": "Pipeline it starts",
+      "workflowHint": "The main file, or a workflow of the branch whose on lists schedule. Its inputs are given as variables.",
+      "mainFile": "Main file"
     }
   },
   "pipelines": {
@@ -2612,10 +2615,16 @@
       "started": "Pipeline started.",
       "refsFailed": "Couldn't load the branches and tags.",
       "protected": "This branch is protected: only a Maintainer can run a pipeline on it.",
-      "failed": "Couldn't run the pipeline."
+      "failed": "Couldn't run the pipeline.",
+      "workflow": "Pipeline to run",
+      "mainFile": "Main file ({{ path }})",
+      "nothingByHand": "Nothing starts by hand on this ref: no pipeline file lists manual in its on.",
+      "inputs": "Inputs",
+      "inputsHint": "The workflow gets them as variables. Whoever reads the pipeline sees them: don't put a secret there."
     },
     "scheduled": "Scheduled",
     "scheduledFrom": "started by the schedule \"{{ description }}\"",
-    "scheduledGone": "started by a deleted schedule"
+    "scheduledGone": "started by a deleted schedule",
+    "workflowOf": "workflow “{{ name }}”"
   }
 }
