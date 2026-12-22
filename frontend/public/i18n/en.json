@@ -1422,7 +1422,14 @@
       "skipped": "Skipped",
       "met": "Met:",
       "missing": "Missing:"
-    }
+    },
+    "diffFailed": "The changes couldn't be loaded. Reload the page to try again.",
+    "diffTooLong": "This diff is long ({{ count }} lines), so it isn't shown right away.",
+    "showDiff": "Show the diff",
+    "showDiffOf": "Show the diff of {{ path }}",
+    "showWholeFile": "Show the whole file ({{ count }} hidden lines)",
+    "showWholeFileOf": "Show the whole file ({{ count }} hidden lines): {{ path }}",
+    "fileDiffFailed": "This file's diff couldn't be loaded."
   },
   "repositories": {
     "sections": {

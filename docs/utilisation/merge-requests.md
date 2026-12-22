@@ -35,7 +35,7 @@ Le titre et la description ne se modifient pas dans l'interface actuelle (seule 
 La page d'une demande a deux onglets :
 
 - **Vue d'ensemble** : la description, la chronologie, le champ pour ajouter un commentaire, et un panneau latéral (**Approbations**, **Labels**, **Milestone**, **Auteur**, **Participants**).
-- **Modifications** : le diff fichier par fichier, avec l'ancienne version à gauche et la nouvelle à droite. Un fichier ajouté ou supprimé n'affiche qu'une colonne. Les fichiers binaires sont signalés « Fichier binaire modifié. ».
+- **Modifications** : le diff fichier par fichier, avec l'ancienne version à gauche et la nouvelle à droite. Un fichier ajouté ou supprimé n'affiche qu'une colonne. Les fichiers binaires sont signalés « Fichier binaire modifié. ». Seules les lignes changées, quelques lignes autour et les lignes commentées sont affichées : **Afficher tout le fichier** montre le reste. Un diff très long s'ouvre avec **Afficher le diff**.
 
 Une barre au-dessus du diff rappelle l'état des revues et reprend les boutons **Approuver** et **Demander des changements**.
 
@@ -47,7 +47,7 @@ Dans la vue d'ensemble, écrivez dans **Ajouter un commentaire** puis cliquez su
 
 ### Commentaire en ligne
 
-Dans l'onglet **Modifications**, passez sur une ligne : un bouton **+** apparaît dans la marge. Cliquez dessus pour commenter cette ligne. Pour commenter plusieurs lignes, appuyez sur le **+** et faites glisser jusqu'à la dernière ligne, du même côté.
+Dans l'onglet **Modifications**, passez sur une ligne : un bouton **+** apparaît dans la marge. Cliquez dessus pour commenter cette ligne. Pour commenter plusieurs lignes, appuyez sur le **+** et faites glisser jusqu'à la dernière ligne, du même côté et sans passer par-dessus des lignes masquées.
 
 Vous ne pouvez commenter que des lignes présentes dans le diff, et sur l'ancienne ou la nouvelle version. Si la ligne a disparu entre-temps, l'envoi échoue et l'interface vous invite à recharger.
 

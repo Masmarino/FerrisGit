@@ -68,10 +68,21 @@
               }
             </gbt-alert>
           }
-          @if (diffEntries().length === 0) {
+          @if (diffs() === null) {
+            <h2 id="mr-diff-heading" class="sr-only">{{ 'mergeRequests.changesTab' | transloco }}</h2>
+            @if (diffFailed()) {
+              <p class="mr-diff__empty">{{ 'mergeRequests.diffFailed' | transloco }}</p>
+            } @else {
+              <div class="mr-diff__loading" aria-hidden="true">
+                @for (width of skeletonLines; track $index) {
+                  <gbt-skeleton [width]="width" height="0.875rem" />
+                }
+              </div>
+            }
+          } @else if (diffEntries().length === 0) {
             <h2 id="mr-diff-heading" class="sr-only">{{ 'mergeRequests.changesTab' | transloco }}</h2>
             <p class="mr-diff__empty">{{ 'mergeRequests.noChange' | transloco }}</p>
-          } @else {
+          } @else if (changesOpened()) {
             <h2 id="mr-diff-heading" class="mr-diff__summary">{{ diffSummary() }}</h2>
             @for (entry of diffEntries(); track entry.file.path) {
               <article class="mr-diff__file">
@@ -83,16 +94,44 @@
                   </div>
                   @if (entry.file.change === 'binary') {
                     <p class="mr-diff__binary">{{ 'mergeRequests.binaryChanged' | transloco }}</p>
+                  } @else if (entry.tooLong) {
+                    <div class="mr-diff__too-long">
+                      <p>{{ 'mergeRequests.diffTooLong' | transloco: { count: entry.file.hiddenRows } }}</p>
+                      <gbt-button
+                        variant="secondary"
+                        size="small"
+                        [text]="'mergeRequests.showDiff' | transloco"
+                        [ariaLabel]="'mergeRequests.showDiffOf' | transloco: { path: entry.file.path }"
+                        [disabled]="loadingFiles().has(entry.file.path)"
+                        (clicked)="loadFile(entry.file.path, false)"
+                      />
+                    </div>
                   } @else {
-                    <fg-file-diff-view
-                      [file]="entry.file"
-                      [comments]="entry.comments"
-                      [canWrite]="canWrite()"
-                      (commentAdded)="onCommentAdded($event)"
-                      (replyAdded)="onReplyAdded($event)"
-                      (resolveToggled)="onResolveToggled($event)"
-                      (applySuggestionClicked)="onApplySuggestionClicked($event)"
-                    />
+                    <div fgNearViewport #near="fgNearViewport" [style.min-height.px]="near.reached() ? null : entry.height">
+                      @if (near.reached()) {
+                        <fg-file-diff-view
+                          [file]="entry.file"
+                          [comments]="entry.comments"
+                          [canWrite]="canWrite()"
+                          (commentAdded)="onCommentAdded($event)"
+                          (replyAdded)="onReplyAdded($event)"
+                          (resolveToggled)="onResolveToggled($event)"
+                          (applySuggestionClicked)="onApplySuggestionClicked($event)"
+                        />
+                      }
+                    </div>
+                    @if (entry.file.hiddenRows > 0) {
+                      <div class="mr-diff__hidden">
+                        <gbt-button
+                          variant="ghost"
+                          size="small"
+                          [text]="'mergeRequests.showWholeFile' | transloco: { count: entry.file.hiddenRows }"
+                          [ariaLabel]="'mergeRequests.showWholeFileOf' | transloco: { count: entry.file.hiddenRows, path: entry.file.path }"
+                          [disabled]="loadingFiles().has(entry.file.path)"
+                          (clicked)="loadFile(entry.file.path, true)"
+                        />
+                      </div>
+                    }
                   }
                 </gbt-card>
               </article>

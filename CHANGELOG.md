@@ -24,6 +24,10 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Changed
 
+- `GET /api/merge-requests/{id}/diff` sends the changed lines with 3 lines around them, and the commented ones, instead
+  of every line of the changed files. `full=true` gives the whole files, `path` a single one, `bounded=true` leaves out
+  the rows of the longest, and `hiddenRows` counts what is left out. `fgit mr diff` shows the shorter diff too.
+
 - Rust 1.100.1 everywhere, and every crate updated, `kube` 5.3, `k8s-openapi` 0.29, `gix` 0.91,
   `jsonwebtoken` 12 and `webauthn-rs` 0.6 among them. Passkeys registered before the upgrade keep working. OpenSSL is no
   longer a dependency, and the Docker image is built without it.
@@ -33,6 +37,13 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
   the current `docker:29-dind` daemon and the `alpine/git` v2.56.1 clone image of jobs.
 - GitHub Actions: `actions/setup-node` 7.2.0, `azure/setup-helm` 5.1.0, `anchore/scan-action` 7.4.3,
   `docker/login-action` 4.8.0, `github/codeql-action/upload-sarif` 4.39.7 and the current `dtolnay/rust-toolchain`.
+
+### Fixed
+
+- The Modifications tab of a large merge request opens and responds without delay. The page built every line of every
+  changed file before showing anything, even on the overview. It now shows the changes only, builds files as they come
+  near the screen, and opens a very long one, or the unchanged lines of a file, when asked.
+- The Modifications tab no longer says that nothing changed while the diff loads or when it can't be loaded.
 
 ### Security
 

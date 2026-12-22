@@ -1422,7 +1422,14 @@
       "skipped": "Omitida",
       "met": "Cumplida:",
       "missing": "Pendiente:"
-    }
+    },
+    "diffFailed": "No se pudieron cargar los cambios. Recarga la página para volver a intentarlo.",
+    "diffTooLong": "Este diff es largo ({{ count }} líneas), así que no se muestra de entrada.",
+    "showDiff": "Mostrar el diff",
+    "showDiffOf": "Mostrar el diff de {{ path }}",
+    "showWholeFile": "Mostrar todo el archivo ({{ count }} líneas ocultas)",
+    "showWholeFileOf": "Mostrar todo el archivo ({{ count }} líneas ocultas): {{ path }}",
+    "fileDiffFailed": "No se pudo cargar el diff de este archivo."
   },
   "repositories": {
     "sections": {

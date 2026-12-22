@@ -56,6 +56,8 @@ export interface FileDiff {
   path: string;
   change: 'added' | 'modified' | 'deleted' | 'binary';
   hunks: Hunk[];
+  /** Rows of the file left out of `hunks`: unchanged ones, or all of them when the file is too long to show at once. */
+  hiddenRows: number;
 }
 
 export interface Comment {
@@ -201,7 +203,12 @@ export class MergeRequestsService {
   }
 
   diff(id: string) {
-    return this.http.get<FileDiff[]>(`/api/merge-requests/${id}/diff`);
+    return this.http.get<FileDiff[]>(`/api/merge-requests/${id}/diff`, { params: { bounded: true } });
+  }
+
+  /** One file, however long: its changes, or with `full` every line of it. Empty when the file is no longer in the diff. */
+  fileDiff(id: string, path: string, full: boolean) {
+    return this.http.get<FileDiff[]>(`/api/merge-requests/${id}/diff`, { params: { path, full } });
   }
 
   timeline(id: string) {

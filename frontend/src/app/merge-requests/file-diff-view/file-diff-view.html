@@ -112,6 +112,9 @@
       </tbody>
     }
   </table>
+  @for (step of rest(); track step.rows) {
+    <div fgNearViewport class="file-diff-view__rest" [style.height.px]="step.height" (nearViewport)="buildMore()"></div>
+  }
 }
 
 <ng-template #threadRow let-thread>
