@@ -220,6 +220,34 @@ impl CreatePipelineUseCase {
         })
     }
 
+    /// The pipeline a schedule starts on the tip of `branch`, with the rights of `triggered_by`. `None` when the
+    /// pipeline file keeps no job for scheduled pipelines of this branch; an error says why nothing could start.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn run_on_schedule(
+        &self,
+        repository_id: Uuid,
+        repository_disk_path: &str,
+        commit_sha: &str,
+        triggered_by: Uuid,
+        branch: String,
+        variables: BTreeMap<String, String>,
+        schedule_id: Uuid,
+    ) -> Result<Option<Pipeline>, DomainError> {
+        self.create(
+            repository_id,
+            repository_disk_path,
+            commit_sha,
+            triggered_by,
+            PipelineTrigger::Branch {
+                name: branch,
+                previous_sha: None,
+            },
+            PipelineSource::Schedule(Some(schedule_id)),
+            variables,
+        )
+        .await
+    }
+
     #[allow(clippy::too_many_arguments)]
     async fn create(
         &self,
@@ -231,7 +259,7 @@ impl CreatePipelineUseCase {
         source: PipelineSource,
         variables: BTreeMap<String, String>,
     ) -> Result<Option<Pipeline>, DomainError> {
-        let by_hand = source == PipelineSource::Web;
+        let by_hand = source.is_without_push();
         let merge_request = match &trigger {
             PipelineTrigger::MergeRequest { run, .. } => Some(run.clone()),
             _ => None,
@@ -291,7 +319,13 @@ impl CreatePipelineUseCase {
         let changed_paths = self
             .changed_paths(&definition, repository_disk_path, commit_sha, &trigger)
             .await;
-        let selected = select_jobs(&definition, trigger.rule_event(), changed_paths.as_deref());
+        let event = match (&source, &trigger) {
+            (PipelineSource::Schedule(_), PipelineTrigger::Branch { name, .. }) => {
+                RuleEvent::Schedule(name)
+            }
+            _ => trigger.rule_event(),
+        };
+        let selected = select_jobs(&definition, event, changed_paths.as_deref());
         if selected.is_empty() {
             return match new_pipeline.merge_request {
                 Some(_) => self.record_pipeline_with_nothing_to_run(new_pipeline).await,
@@ -1193,6 +1227,81 @@ mod tests {
             }
             assert!(setup.pipelines.snapshot().is_empty());
         }
+    }
+
+    #[tokio::test]
+    async fn a_scheduled_pipeline_keeps_the_jobs_of_its_branch_and_those_for_schedules() {
+        let yaml = b"stages: [build]\njobs:\n  everywhere:\n    stage: build\n    image: alpine\n    script: [\"true\"]\n  nightly:\n    stage: build\n    image: alpine\n    script: [\"true\"]\n    rules: {schedules: true}\n  on-main:\n    stage: build\n    image: alpine\n    script: [\"true\"]\n    rules: {branches: [main], changes: ['src/**']}\n  on-tags:\n    stage: build\n    image: alpine\n    script: [\"true\"]\n    rules: {tags: ['v*']}\n";
+        let setup = setup(Config::with_file(yaml));
+        let schedule_id = Uuid::new_v4();
+
+        let pipeline = setup
+            .use_case
+            .run_on_schedule(
+                setup.repository_id,
+                "path",
+                "abc123",
+                Uuid::new_v4(),
+                "main".to_string(),
+                BTreeMap::from([("SUITE".to_string(), "full".to_string())]),
+                schedule_id,
+            )
+            .await
+            .unwrap()
+            .unwrap();
+
+        assert_eq!(pipeline.source, PipelineSource::Schedule(Some(schedule_id)));
+        assert_eq!(
+            pipeline.git_ref,
+            Some(PipelineRef::Branch("main".to_string()))
+        );
+        let mut names: Vec<String> = setup
+            .jobs
+            .snapshot()
+            .into_iter()
+            .map(|job| job.name)
+            .collect();
+        names.sort();
+        assert_eq!(names, ["everywhere", "nightly", "on-main"]);
+        assert_eq!(
+            setup.pipelines.variables(pipeline.id).await.unwrap()["SUITE"],
+            "full"
+        );
+
+        let pushed = setup_with_file(Some(yaml.to_vec()));
+        push(&pushed).await.unwrap();
+        assert!(
+            !pushed
+                .jobs
+                .snapshot()
+                .iter()
+                .any(|job| job.name == "nightly"),
+            "a job for schedules stays out of a push"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_schedule_whose_branch_keeps_no_job_starts_nothing() {
+        let setup = setup(Config::with_file(
+            b"stages: [deploy]\njobs:\n  release:\n    stage: deploy\n    image: alpine\n    script: [\"true\"]\n    rules: {tags: ['v*']}\n",
+        ));
+
+        let pipeline = setup
+            .use_case
+            .run_on_schedule(
+                setup.repository_id,
+                "path",
+                "abc123",
+                Uuid::new_v4(),
+                "main".to_string(),
+                BTreeMap::new(),
+                Uuid::new_v4(),
+            )
+            .await
+            .unwrap();
+
+        assert!(pipeline.is_none());
+        assert!(setup.pipelines.snapshot().is_empty());
     }
 
     #[tokio::test]

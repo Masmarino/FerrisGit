@@ -64,7 +64,7 @@ impl RunPipelineUseCase {
                 "branch '{branch}' is protected: only a Maintainer can start its pipelines"
             )));
         }
-        self.check_variables(repo, &variables).await?;
+        check_run_variables(self.repository_settings.as_ref(), repo, &variables).await?;
 
         let (commit_sha, trigger) = match git_ref {
             PipelineRef::Branch(name) => {
@@ -99,51 +99,50 @@ impl RunPipelineUseCase {
             )
             .await
     }
+}
 
-    /// What the jobs receive must not pass for what the repository or FerrisGit set: a protected or masked variable is
-    /// a secret its Maintainers chose, and a predefined one says what the job runs for.
-    async fn check_variables(
-        &self,
-        repo: &Repository,
-        variables: &BTreeMap<String, String>,
-    ) -> Result<(), DomainError> {
-        if variables.len() > MAX_RUN_VARIABLES {
+/// What the jobs receive must not pass for what the repository or FerrisGit set: a protected or masked variable is
+/// a secret its Maintainers chose, and a predefined one says what the job runs for.
+pub(crate) async fn check_run_variables(
+    repository_settings: &dyn RepositorySettingsStorePort,
+    repo: &Repository,
+    variables: &BTreeMap<String, String>,
+) -> Result<(), DomainError> {
+    if variables.len() > MAX_RUN_VARIABLES {
+        return Err(DomainError::Validation(format!(
+            "a pipeline can be started with at most {MAX_RUN_VARIABLES} variables"
+        )));
+    }
+    let secrets: Vec<String> = repository_settings
+        .list_ci_variables(repo.id)
+        .await?
+        .into_iter()
+        .filter(|variable| variable.protected || variable.masked)
+        .map(|variable| variable.key)
+        .collect();
+    for (key, value) in variables {
+        if !is_env_name(key) {
             return Err(DomainError::Validation(format!(
-                "a pipeline can be started with at most {MAX_RUN_VARIABLES} variables"
+                "'{key}': a variable name is letters, digits and _, not starting with a digit"
             )));
         }
-        let secrets: Vec<String> = self
-            .repository_settings
-            .list_ci_variables(repo.id)
-            .await?
-            .into_iter()
-            .filter(|variable| variable.protected || variable.masked)
-            .map(|variable| variable.key)
-            .collect();
-        for (key, value) in variables {
-            if !is_env_name(key) {
-                return Err(DomainError::Validation(format!(
-                    "'{key}': a variable name is letters, digits and _, not starting with a digit"
-                )));
-            }
-            if is_predefined(key) {
-                return Err(DomainError::Validation(format!(
-                    "'{key}': names starting with CI_ or FERRISGIT_ are set by FerrisGit"
-                )));
-            }
-            if secrets.contains(key) {
-                return Err(DomainError::Validation(format!(
-                    "'{key}' is a protected or masked variable of the repository and can't be set when starting a pipeline"
-                )));
-            }
-            if value.len() > MAX_RUN_VARIABLE_VALUE {
-                return Err(DomainError::Validation(format!(
-                    "'{key}': a value is at most {MAX_RUN_VARIABLE_VALUE} bytes"
-                )));
-            }
+        if is_predefined(key) {
+            return Err(DomainError::Validation(format!(
+                "'{key}': names starting with CI_ or FERRISGIT_ are set by FerrisGit"
+            )));
         }
-        Ok(())
+        if secrets.contains(key) {
+            return Err(DomainError::Validation(format!(
+                "'{key}' is a protected or masked variable of the repository and can't be set when starting a pipeline"
+            )));
+        }
+        if value.len() > MAX_RUN_VARIABLE_VALUE {
+            return Err(DomainError::Validation(format!(
+                "'{key}': a value is at most {MAX_RUN_VARIABLE_VALUE} bytes"
+            )));
+        }
     }
+    Ok(())
 }
 
 fn is_predefined(key: &str) -> bool {

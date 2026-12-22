@@ -313,6 +313,16 @@ describe('PipelineDetail', () => {
       expect(variables.querySelector('dt')!.textContent).toBe('DEPLOY_ENV');
       expect(variables.querySelector('dd')!.textContent).toBe('staging');
     });
+
+    it('says which schedule started a scheduled pipeline, or that it was deleted since', () => {
+      const named = load({ pipeline: { source: 'schedule', schedule: { id: 's1', description: 'Tests de la nuit' } } });
+      expect(named.el.querySelector('.pipeline-detail__scheduled')!.textContent).toContain('lancée par la programmation « Tests de la nuit »');
+    });
+
+    it('says a scheduled pipeline comes from a deleted schedule once it is gone', () => {
+      const gone = load({ pipeline: { source: 'schedule', schedule: null } });
+      expect(gone.el.querySelector('.pipeline-detail__scheduled')!.textContent).toContain('lancée par une programmation supprimée');
+    });
   });
 
   describe('views', () => {

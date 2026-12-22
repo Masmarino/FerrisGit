@@ -32,7 +32,8 @@ Réponse 200 :
     "mergeRequestId": null,
     "sourceSha": null,
     "rerunOf": null,
-    "source": "push"
+    "source": "push",
+    "schedule": null
   }
 ]
 ```
@@ -43,7 +44,9 @@ Réponse 200 :
 
 `rerunOf` est l'identifiant de la pipeline que celle-ci relance, sinon `null`.
 
-`source` dit d'où vient la pipeline : `push` (un push, une fusion, le tag d'une release), `merge_request_event` (une demande de fusion) ou `web` (lancée à la main). C'est la valeur de `CI_PIPELINE_SOURCE` pour ses jobs ; une pipeline relancée garde celle de l'originale.
+`source` dit d'où vient la pipeline : `push` (un push, une fusion, le tag d'une release), `merge_request_event` (une demande de fusion), `web` (lancée à la main) ou `schedule` (une [programmation](#programmations)). C'est la valeur de `CI_PIPELINE_SOURCE` pour ses jobs ; une pipeline relancée garde celle de l'originale.
+
+`schedule` vaut `{ "id", "description" }` pour une pipeline lancée par une programmation, tant que celle-ci existe ; sinon `null`.
 
 `finishedAt` est `null` tant que la pipeline n'est pas terminée. `triggeredBy` est `null` si le compte a été supprimé. `commitMessage` n'est résolu que pour les 50 pipelines les plus récentes ; pour les autres, il vaut `null`.
 
@@ -151,6 +154,81 @@ Erreurs : 400 `the pipeline has not finished`, 400 `the pipeline has no job to r
 Relance un job `failed` d'une pipeline terminée, avec les jobs `skipped` qui l'attendaient. Les autres sont repris dans la nouvelle pipeline avec leur statut, leurs dates et leur journal, sous un nouvel identifiant. Un job qui attend aussi un autre job en échec reste `skipped`.
 
 Rôles, réponse et erreurs : comme ci-dessus, plus 400 `only a failed job can be run again on its own` et 404 `job`.
+
+## Programmations
+
+Une programmation lance une pipeline sur une branche aux heures d'une expression cron. Toutes ces routes demandent le rôle Mainteneur. Voir [Programmer une pipeline](/docs/ci-cd/premiers-pas#programmer-une-pipeline).
+
+Une programmation se présente ainsi :
+
+```json
+{
+  "id": "5d0e…",
+  "description": "Tests complets de la nuit",
+  "cron": "30 2 * * *",
+  "timezone": "Europe/Paris",
+  "branch": "main",
+  "variables": { "SUITE": "full" },
+  "active": true,
+  "owner": { "id": "0b6c…", "username": "carol" },
+  "nextRunAt": "2026-12-23T01:30:00Z",
+  "lastRunAt": "2026-12-22T01:30:04Z",
+  "lastError": null,
+  "lastPipeline": { "id": "8f1a…", "status": "success" },
+  "createdAt": "2026-12-01T09:00:00Z",
+  "updatedAt": "2026-12-01T09:00:00Z"
+}
+```
+
+- `owner` est la dernière personne qui l'a enregistrée : ses pipelines tournent avec ses droits. `null` si son compte a été supprimé.
+- `nextRunAt` est `null` en pause, ou si l'expression ne peut plus être lue.
+- `lastError` dit pourquoi la dernière exécution n'a lancé aucune pipeline, sinon `null`. `lastPipeline` est la dernière pipeline lancée, et reste après une exécution en échec.
+
+### `GET /api/repositories/{repository_id}/pipeline-schedules`
+
+Liste les programmations du dépôt, de la plus ancienne à la plus récente. Réponse 200 : un tableau de programmations.
+
+### `POST /api/repositories/{repository_id}/pipeline-schedules`
+
+Crée une programmation, au nom de l'appelant. Au plus 20 par dépôt.
+
+| Champ | Type | Obligatoire | Description |
+|---|---|---|---|
+| `description` | texte | oui | 255 caractères au plus. |
+| `cron` | texte | oui | Cinq champs : minute, heure, jour du mois, mois, jour de la semaine. Au plus une exécution toutes les 5 minutes. |
+| `timezone` | texte | non | Nom IANA, comme `Europe/Paris`. Défaut : `UTC`. |
+| `branch` | texte | oui | Une branche existante. |
+| `variables` | objet | non | Comme pour [lancer une pipeline](#post-apirepositoriesrepository_idpipelines). |
+| `active` | booléen | non | Défaut : `true`. |
+
+Réponse 201 : la programmation.
+
+Erreurs :
+
+- 400 `a schedule needs a description`, `a description is at most 255 characters`, `a repository has at most 20 schedules` ;
+- 400 sur l'expression : `a cron expression has 5 fields (minute, hour, day of month, month, day of week), not …`, `invalid cron expression: …`, `the cron expression never matches a date`, `a schedule runs at most once every 5 minutes` ;
+- 400 `unknown time zone '…'` ;
+- 400 sur une variable : les messages de [lancer une pipeline](#post-apirepositoriesrepository_idpipelines) ;
+- 403 `branch '…' is protected: only a Maintainer can start its pipelines` ;
+- 404 `repository`, 404 `branch '…'`.
+
+### `PUT /api/repositories/{repository_id}/pipeline-schedules/{id}`
+
+Remplace une programmation : corps et erreurs comme pour la création, plus 404 `schedule`. L'appelant en devient le propriétaire. L'heure suivante est recalculée.
+
+Réponse 200 : la programmation.
+
+### `DELETE /api/repositories/{repository_id}/pipeline-schedules/{id}`
+
+Supprime une programmation. Ses pipelines restent, avec `schedule` à `null`. Réponse 204. Erreur : 404 `schedule`.
+
+### `POST /api/repositories/{repository_id}/pipeline-schedules/{id}/run`
+
+Lance la pipeline de la programmation tout de suite, avec les droits de l'appelant, même en pause. `nextRunAt` ne change pas ; `lastRunAt`, `lastError` et `lastPipeline` sont mis à jour.
+
+Réponse 201 : la nouvelle pipeline, avec les champs de la liste et `source` à `schedule`.
+
+Erreurs : 400 `CI is turned off for this repository`, 400 `there is no pipeline file '…' in this commit`, 400 `the pipeline file has no job for scheduled pipelines of this branch`, 400 sur une variable, 403 `branch '…' is protected: only a Maintainer can start its pipelines`, 404 `schedule`, 404 `branch '…' no longer exists`.
 
 ## Lire et écrire un fichier de pipeline
 

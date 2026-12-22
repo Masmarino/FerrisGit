@@ -58,6 +58,9 @@
                 @if (row.pipeline.error) {
                   <span class="pipeline-list__invalid">{{ 'pipelines.invalidFile' | transloco }}</span>&ngsp;
                 }
+                @if (row.pipeline.source === 'schedule') {
+                  <gbt-badge truncate class="pipeline-list__scheduled" icon="clock" [fullText]="row.pipeline.schedule?.description ?? null">{{ 'pipelines.scheduled' | transloco }}</gbt-badge>&ngsp;
+                }
                 @if (row.pipeline.mergeRequestId) {
                   <gbt-badge class="pipeline-list__merge-request" icon="git-pull-request">{{ 'pipelines.mergeRequest' | transloco }}</gbt-badge>&ngsp;
                 }

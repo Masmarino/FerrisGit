@@ -45,7 +45,7 @@ async fn find_accessible_pipeline(
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct PipelineResponse {
+pub(crate) struct PipelineResponse {
     id: Uuid,
     commit_sha: String,
     /// What was pushed: a branch, or a tag. Neither on a merge request pipeline, nor on one older than this field.
@@ -64,8 +64,17 @@ struct PipelineResponse {
     source_sha: Option<String>,
     /// The pipeline this one runs again.
     rerun_of: Option<Uuid>,
-    /// What started it: `push`, `merge_request_event`, or `web` when someone did by hand.
+    /// What started it: `push`, `merge_request_event`, `web` when someone did by hand, or `schedule`.
     source: &'static str,
+    /// The schedule that started it, while it exists.
+    schedule: Option<ScheduleRef>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ScheduleRef {
+    id: Uuid,
+    description: String,
 }
 
 impl PipelineResponse {
@@ -78,6 +87,15 @@ impl PipelineResponse {
         resolve_limit: usize,
     ) -> Vec<Self> {
         let users = load_user_refs(state, pipelines.iter().map(|p| p.triggered_by)).await;
+        let schedule_ids: Vec<Uuid> = pipelines
+            .iter()
+            .filter_map(|p| p.source.schedule_id())
+            .collect();
+        let schedules = state
+            .pipeline_schedules
+            .descriptions(&schedule_ids)
+            .await
+            .unwrap_or_default();
 
         let shas: Vec<String> = pipelines
             .iter()
@@ -132,12 +150,18 @@ impl PipelineResponse {
                     source_sha: p.merge_request.map(|mr| mr.source_sha),
                     rerun_of: p.rerun_of,
                     source: p.source.as_str(),
+                    schedule: p.source.schedule_id().and_then(|id| {
+                        schedules.get(&id).map(|description| ScheduleRef {
+                            id,
+                            description: description.clone(),
+                        })
+                    }),
                 }
             })
             .collect()
     }
 
-    async fn build(state: &AppState, disk_path: &str, pipeline: Pipeline) -> Self {
+    pub(crate) async fn build(state: &AppState, disk_path: &str, pipeline: Pipeline) -> Self {
         Self::build_many(state, disk_path, vec![pipeline], 1)
             .await
             .remove(0)

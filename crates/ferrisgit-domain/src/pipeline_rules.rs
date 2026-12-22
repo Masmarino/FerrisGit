@@ -7,8 +7,8 @@ use serde::{Deserialize, Serialize};
 use crate::pipeline_definition::{JobDefinition, PipelineDefinition};
 use crate::protected_branch::{check_ref_pattern, pattern_matches};
 
-/// When a job runs. `branches`, `tags` and `merge_requests` name the pipelines it belongs to, any one of them being
-/// enough; with none of them it belongs to all. `changes` also asks for a changed file to match. The lists are optional
+/// When a job runs. `branches`, `tags`, `merge_requests` and `schedules` name the pipelines it belongs to, any one of
+/// them being enough; with none of them it belongs to all. A scheduled pipeline is also one of its branch. `changes` also asks for a changed file to match. The lists are optional
 /// because a key left out is no condition, while an empty list would be one that nothing meets: that one is refused.
 ///
 /// `manual: true` doesn't choose the pipelines: in those the job belongs to, it waits for someone to start it.
@@ -22,6 +22,8 @@ pub struct JobRules {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub merge_requests: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub schedules: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub changes: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub manual: Option<bool>,
@@ -33,6 +35,8 @@ pub enum RuleEvent<'a> {
     Branch(&'a str),
     Tag(&'a str),
     MergeRequest,
+    /// A schedule, on this branch.
+    Schedule(&'a str),
 }
 
 impl JobRules {
@@ -40,13 +44,19 @@ impl JobRules {
     pub fn check(&self) -> Result<(), String> {
         if self == &Self::default() {
             return Err(
-                "it sets none of `branches`, `tags`, `merge_requests`, `changes` and `manual`"
+                "it sets none of `branches`, `tags`, `merge_requests`, `schedules`, `changes` and `manual`"
                     .into(),
             );
         }
         if self.merge_requests == Some(false) {
             return Err(
                 "`merge_requests` can only be true: to leave merge requests out, list `branches` or `tags`"
+                    .into(),
+            );
+        }
+        if self.schedules == Some(false) {
+            return Err(
+                "`schedules` can only be true: to leave scheduled pipelines out, list `branches` or `tags`"
                     .into(),
             );
         }
@@ -69,8 +79,10 @@ impl JobRules {
     /// `changed_paths` is `None` when what changed can't be told, as for a new branch or a tag: `changes` is then met,
     /// since running a job for nothing costs less than silently skipping one that was needed.
     pub fn apply_to(&self, event: RuleEvent, changed_paths: Option<&[String]>) -> bool {
-        let names_pipelines =
-            self.branches.is_some() || self.tags.is_some() || self.merge_requests.is_some();
+        let names_pipelines = self.branches.is_some()
+            || self.tags.is_some()
+            || self.merge_requests.is_some()
+            || self.schedules.is_some();
         let any_matches = |patterns: &Option<Vec<String>>, name: &str| {
             patterns
                 .iter()
@@ -82,6 +94,9 @@ impl JobRules {
                 RuleEvent::Branch(name) => any_matches(&self.branches, name),
                 RuleEvent::Tag(name) => any_matches(&self.tags, name),
                 RuleEvent::MergeRequest => self.merge_requests == Some(true),
+                RuleEvent::Schedule(branch) => {
+                    self.schedules == Some(true) || any_matches(&self.branches, branch)
+                }
             };
         let changed = match (&self.changes, changed_paths) {
             (Some(patterns), Some(paths)) => paths.iter().any(|path| {
@@ -247,9 +262,30 @@ mod tests {
     }
 
     #[test]
+    fn a_scheduled_pipeline_takes_the_jobs_of_its_branch_and_those_for_schedules() {
+        let nightly = rules("{schedules: true}");
+        assert!(nightly.apply_to(RuleEvent::Schedule("main"), None));
+        assert!(!nightly.apply_to(RuleEvent::Branch("main"), None));
+        assert!(!nightly.apply_to(RuleEvent::MergeRequest, None));
+
+        let on_main = rules("{branches: [main]}");
+        assert!(on_main.apply_to(RuleEvent::Schedule("main"), None));
+        assert!(!on_main.apply_to(RuleEvent::Schedule("develop"), None));
+        assert!(!rules("{merge_requests: true}").apply_to(RuleEvent::Schedule("main"), None));
+        assert!(!rules("{tags: ['v*']}").apply_to(RuleEvent::Schedule("main"), None));
+        assert!(rules("{changes: ['src/**']}").apply_to(RuleEvent::Schedule("main"), None));
+    }
+
+    #[test]
+    fn schedules_can_only_be_true() {
+        assert!(reason_of("{schedules: false}").starts_with("`schedules` can only be true"));
+        assert!(reason_of("{}").contains("`schedules`"));
+    }
+
+    #[test]
     fn reads_all_the_keys_of_rules() {
         let rules = rules(
-            "{branches: [main, 'release/*'], tags: ['v*'], merge_requests: true, changes: ['src/**']}",
+            "{branches: [main, 'release/*'], tags: ['v*'], merge_requests: true, schedules: true, changes: ['src/**']}",
         );
 
         assert_eq!(
@@ -258,6 +294,7 @@ mod tests {
                 branches: Some(vec!["main".into(), "release/*".into()]),
                 tags: Some(vec!["v*".into()]),
                 merge_requests: Some(true),
+                schedules: Some(true),
                 changes: Some(vec!["src/**".into()]),
                 manual: None,
             }

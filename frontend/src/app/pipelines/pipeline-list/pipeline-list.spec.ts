@@ -234,6 +234,14 @@ describe('PipelineList', () => {
       expect(text(rows(el)[0])).not.toContain('null');
     });
 
+    it('marks a scheduled pipeline, with the schedule named on hover', () => {
+      const { el } = loaded([pipeline({ id: 'a', source: 'schedule', schedule: { id: 's1', description: 'Tests de la nuit' } }), pipeline({ id: 'b', source: 'push' })]);
+
+      const badges = rows(el).map((row) => row.querySelector('.pipeline-list__scheduled'));
+      expect(text(badges[0])).toBe('Programmée');
+      expect(badges[1]).toBeNull();
+    });
+
     it('names the branch or the tag of each pipeline, and nothing for one that has neither', () => {
       const { el } = loaded([pipeline({ id: 'a', branch: 'feature/x' }), pipeline({ id: 'b', tag: 'v1.0' }), pipeline({ id: 'c', branch: null, tag: null })]);
 

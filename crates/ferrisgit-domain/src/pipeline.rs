@@ -78,14 +78,30 @@ pub enum PipelineSource {
     MergeRequest,
     /// Someone, from the interface, the API or `fgit`.
     Web,
+    /// A [schedule](crate::pipeline_schedule), or someone who ran one at once. `None` once the schedule is deleted.
+    Schedule(Option<Uuid>),
 }
 
 impl PipelineSource {
+    /// The schedule that started the pipeline, if it still exists.
+    pub fn schedule_id(&self) -> Option<Uuid> {
+        match self {
+            Self::Schedule(id) => *id,
+            _ => None,
+        }
+    }
+
+    /// No push started it: nothing was pushed, so the `changes` of a rule can't be read and are taken as met.
+    pub fn is_without_push(&self) -> bool {
+        matches!(self, Self::Web | Self::Schedule(_))
+    }
+
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::Push => "push",
             Self::MergeRequest => "merge_request_event",
             Self::Web => "web",
+            Self::Schedule(_) => "schedule",
         }
     }
 
@@ -94,6 +110,7 @@ impl PipelineSource {
             "push" => Ok(Self::Push),
             "merge_request_event" => Ok(Self::MergeRequest),
             "web" => Ok(Self::Web),
+            "schedule" => Ok(Self::Schedule(None)),
             other => Err(DomainError::Validation(format!(
                 "unknown pipeline source: {other}"
             ))),
@@ -213,10 +230,15 @@ mod tests {
             PipelineSource::Push,
             PipelineSource::MergeRequest,
             PipelineSource::Web,
+            PipelineSource::Schedule(None),
         ] {
             assert_eq!(PipelineSource::parse(source.as_str()).unwrap(), source);
         }
-        assert!(PipelineSource::parse("schedule").is_err());
+        assert_eq!(
+            PipelineSource::Schedule(Some(Uuid::nil())).as_str(),
+            "schedule"
+        );
+        assert!(PipelineSource::parse("api").is_err());
     }
 
     #[test]

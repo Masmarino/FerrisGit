@@ -80,10 +80,12 @@ Les identifiants sont des UUID, les dates sont au format ISO 8601. `UserRef` vau
 | `pipeline` d'une demande | `id`, `status`, `commitSha`, `sourceSha`, `createdAt`, `finishedAt`. |
 | `mr review` | `userId`, `username`, `decision`, `stale`, `createdAt`. |
 | `mr diff` | Tableau de `path`, `change`, `hunks`. Chaque hunk a des `rows` : `oldLine`, `oldContent`, `newLine`, `newContent`, `kind`. |
-| `pipeline list`, `run`, `rerun`, `cancel` | `id`, `commitSha`, `status`, `createdAt`, `finishedAt`, `triggeredBy`, `commitMessage`, `error`, `mergeRequestId`, `sourceSha`, `rerunOf`, `source`. |
+| `pipeline list`, `run`, `rerun`, `cancel` | `id`, `commitSha`, `status`, `createdAt`, `finishedAt`, `triggeredBy`, `commitMessage`, `error`, `mergeRequestId`, `sourceSha`, `rerunOf`, `source`, `schedule`. |
 | `pipeline view` | Les mêmes, avec `variables` et `jobs` : `id`, `stage`, `name`, `status`, `needs`, `logs`, `logsPurgedAt`, `createdAt`, `startedAt`, `finishedAt`, `manual`, `startedBy`. |
 | `pipeline play` | Le job lancé : les champs d'un job de `pipeline view`. |
 | `pipeline logs` | Tableau de `name`, `status`, `logs`. Avec `--follow`, il sort une fois, à la fin du pipeline. |
+| `schedule list`, `create`, `edit` | `id`, `description`, `cron`, `timezone`, `branch`, `variables`, `active`, `owner`, `nextRunAt`, `lastRunAt`, `lastError`, `lastPipeline`, `createdAt`, `updatedAt`. `list` en donne un tableau. |
+| `schedule run` | Le pipeline lancé, comme `pipeline run`. |
 | `release list` | `id`, `tagName`, `title`, `draft`, `prerelease`, `author`, `notesExcerpt`, `assetCount`, `createdAt`, `publishedAt`. |
 | `release view`, `create` | `id`, `tagName`, `title`, `notes`, `draft`, `prerelease`, `author`, `targetCommitSha`, `assets`, `createdAt`, `publishedAt`. |
 | `release upload`, et `assets` ci-dessus | `id`, `filename`, `contentType`, `sizeBytes`, `createdAt`. |

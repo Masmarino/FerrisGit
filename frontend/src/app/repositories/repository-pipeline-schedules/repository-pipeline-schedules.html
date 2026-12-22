@@ -1,0 +1,116 @@
+<gbt-card variant="outlined" icon="clock" [heading]="'repositories.schedules.title' | transloco" [description]="'repositories.schedules.help' | transloco" [count]="list.state() === 'loaded' ? list.items().length : null" [flush]="list.state() !== 'failed'">
+  <gbt-button card-header-actions iconName="plus" size="small" [text]="'repositories.schedules.new' | transloco" (clicked)="editing.set('new')" />
+  @switch (list.state()) {
+    @case ('loading') {
+      <gbt-skeleton-list [rows]="2" leadingSize="1rem" [lines]="2" [loadingLabel]="'repositories.schedules.loading' | transloco" />
+    }
+    @case ('failed') {
+      <gbt-alert variant="error" appearance="subtle" live="off">
+        {{ 'repositories.schedules.loadFailed' | transloco }}
+        <gbt-button alert-actions variant="secondary" size="small" [text]="'common.retry' | transloco" (clicked)="list.retry()" />
+      </gbt-alert>
+    }
+    @default {
+      @if (list.items().length === 0) {
+        <gbt-empty-state size="compact" icon="clock" [heading]="'repositories.schedules.emptyTitle' | transloco" [message]="'repositories.schedules.emptyMessage' | transloco" />
+      } @else {
+        <ul class="schedules__rows" [attr.aria-label]="'repositories.sections.schedules' | transloco">
+          @for (schedule of list.items(); track schedule.id) {
+            <li class="schedules__item">
+              <gbt-list-row>
+                <gbt-icon row-leading name="clock" aria-hidden="true" />
+                <div class="schedules__main">
+                  <span class="schedules__description" [title]="schedule.description">{{ schedule.description }}</span>
+                  <span class="schedules__meta">
+                    <code class="schedules__cron">{{ schedule.cron }}</code>
+                    <span>{{ schedule.timezone }}</span>
+                    <span>·</span>
+                    <span class="schedules__branch">{{ schedule.branch }}</span>
+                    @if (schedule.owner; as owner) {
+                      <span>·</span>
+                      <span>{{ 'repositories.schedules.ownedBy' | transloco: { owner: owner.username } }}</span>
+                    }
+                  </span>
+                  <span class="schedules__meta">
+                    @if (schedule.nextRunAt; as next) {
+                      <span class="schedules__next">
+                        {{ 'repositories.schedules.next' | transloco }}
+                        <time [attr.datetime]="next" [title]="next | gbtDateTime: { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }">{{
+                          next | gbtDateTime: { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }
+                        }}</time>
+                      </span>
+                    }
+                    @if (schedule.lastPipeline; as last) {
+                      <span>·</span>
+                      <a class="schedules__last" [routerLink]="pipelineLink(last.id)">{{ 'repositories.schedules.lastPipeline' | transloco }}</a>
+                      <fg-status-badge kind="pipeline" [status]="last.status" />
+                    }
+                  </span>
+                </div>
+                @if (!schedule.active) {
+                  <gbt-badge row-trailing variant="neutral" icon="clock">{{ 'repositories.schedules.paused' | transloco }}</gbt-badge>
+                } @else if (!schedule.owner) {
+                  <gbt-badge row-trailing variant="warning" icon="user">{{ 'repositories.schedules.noOwner' | transloco }}</gbt-badge>
+                }
+                <gbt-button
+                  row-trailing
+                  variant="ghost"
+                  size="medium"
+                  [iconOnly]="true"
+                  iconName="circle-play"
+                  [title]="'repositories.schedules.runNow' | transloco"
+                  [ariaLabel]="'repositories.schedules.runNowNamed' | transloco: { description: schedule.description }"
+                  [disabled]="running() !== null"
+                  (clicked)="runNow(schedule)"
+                />
+                <gbt-button
+                  row-trailing
+                  variant="ghost"
+                  size="medium"
+                  [iconOnly]="true"
+                  iconName="pencil"
+                  [title]="'common.edit' | transloco"
+                  [ariaLabel]="'repositories.schedules.editNamed' | transloco: { description: schedule.description }"
+                  (clicked)="editing.set(schedule)"
+                />
+                <gbt-button
+                  row-trailing
+                  variant="ghost-danger"
+                  size="medium"
+                  [iconOnly]="true"
+                  iconName="trash-2"
+                  [title]="'common.delete' | transloco"
+                  [ariaLabel]="'repositories.schedules.deleteNamed' | transloco: { description: schedule.description }"
+                  (clicked)="pendingDelete.set(schedule)"
+                />
+              </gbt-list-row>
+              @if (schedule.lastError; as reason) {
+                <gbt-alert class="schedules__error" variant="warning" appearance="subtle" live="off">{{ 'repositories.schedules.lastError' | transloco: { reason: reason } }}</gbt-alert>
+              }
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+</gbt-card>
+
+@if (editing() !== null) {
+  <fg-pipeline-schedule-form [repositoryId]="repositoryId()" [schedule]="editedSchedule()" [currentUsername]="me.username()" (close)="editing.set(null)" (saved)="onSaved($event)" />
+}
+
+@if (pendingDelete(); as schedule) {
+  <gbt-confirm-danger-modal
+    [isOpen]="true"
+    [heading]="'repositories.schedules.deleteTitle' | transloco"
+    [message]="'repositories.schedules.deleteMessage' | transloco: { description: schedule.description }"
+    [confirmLabel]="'common.delete' | transloco"
+    confirmIcon="trash-2"
+    [cancelLabel]="'common.cancel' | transloco"
+    [closeLabel]="'common.close' | transloco"
+    [busyLabel]="'common.deleting' | transloco"
+    [busy]="deleting()"
+    (confirmed)="delete(schedule)"
+    (closed)="pendingDelete.set(null)"
+  />
+}

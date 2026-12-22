@@ -14,6 +14,7 @@ use ferrisgit_application::use_cases::create_pipeline::CreatePipelineUseCase;
 use ferrisgit_application::use_cases::job_environment::JobEnvironments;
 use ferrisgit_application::use_cases::mfa::MfaService;
 use ferrisgit_application::use_cases::passkeys::{PasskeyService, build_webauthn};
+use ferrisgit_application::use_cases::pipeline_schedules::PipelineSchedulesUseCase;
 use ferrisgit_application::use_cases::protected_branches::ProtectedBranches;
 use ferrisgit_application::use_cases::purge_expired_job_logs::PurgeExpiredJobLogsUseCase;
 use ferrisgit_application::use_cases::record_metrics_snapshot::RecordMetricsSnapshotUseCase;
@@ -54,6 +55,7 @@ use ferrisgit_domain::password_reset::PasswordResetPort;
 use ferrisgit_domain::pipeline::PipelineStorePort;
 use ferrisgit_domain::pipeline_events::PipelineEventPublisherPort;
 use ferrisgit_domain::pipeline_file_reader::PipelineFileReaderPort;
+use ferrisgit_domain::pipeline_schedule::PipelineScheduleStorePort;
 use ferrisgit_domain::public_pages::{PublicCatalogPort, PublicPagesSettingsPort};
 use ferrisgit_domain::registration::RegistrationSettingsPort;
 use ferrisgit_domain::release::ReleaseStorePort;
@@ -115,6 +117,7 @@ use ferrisgit_infrastructure::postgres::milestone_store::PostgresMilestoneStore;
 use ferrisgit_infrastructure::postgres::notification_store::PostgresNotificationStore;
 use ferrisgit_infrastructure::postgres::password_reset_store::PostgresPasswordResetStore;
 use ferrisgit_infrastructure::postgres::pending_account_store::PostgresPendingAccountStore;
+use ferrisgit_infrastructure::postgres::pipeline_schedule_store::PostgresPipelineScheduleStore;
 use ferrisgit_infrastructure::postgres::pipeline_store::PostgresPipelineStore;
 use ferrisgit_infrastructure::postgres::protected_branch_store::PostgresProtectedBranchStore;
 use ferrisgit_infrastructure::postgres::public_catalog_store::PostgresPublicCatalogStore;
@@ -199,6 +202,7 @@ pub struct AppState {
     pub branch_file_writer: Arc<dyn BranchFileWriterPort>,
     pub webhooks: Arc<dyn WebhookDispatcherPort>,
     pub webhook_store: Arc<dyn WebhookStorePort>,
+    pub pipeline_schedules: Arc<dyn PipelineScheduleStorePort>,
     pub releases: Arc<dyn ReleaseStorePort>,
     pub tags: Arc<dyn TagReaderPort>,
     pub tag_creator: Arc<dyn TagCreatorPort>,
@@ -270,6 +274,17 @@ impl AppState {
             self.smtp_settings.clone(),
             self.config.public_url.clone(),
         ))
+    }
+
+    pub fn pipeline_schedules_use_case(&self) -> PipelineSchedulesUseCase {
+        PipelineSchedulesUseCase::new(
+            self.pipeline_schedules.clone(),
+            self.repositories.clone(),
+            self.branch_reader.clone(),
+            self.repository_settings.clone(),
+            self.protected_branches.clone(),
+            self.create_pipeline(),
+        )
     }
 
     pub fn create_pipeline(&self) -> CreatePipelineUseCase {
@@ -540,6 +555,7 @@ impl AppState {
             branch_file_writer: Arc::new(GitBranchFileWriter::new(storage_root.clone())),
             webhooks,
             webhook_store,
+            pipeline_schedules: Arc::new(PostgresPipelineScheduleStore::new(pool.clone())),
             releases,
             tags: merge_request_reader.clone(),
             tag_creator,

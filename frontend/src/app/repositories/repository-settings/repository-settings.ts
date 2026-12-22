@@ -7,6 +7,7 @@ import { RepositoryGeneralSettings } from '../repository-general-settings/reposi
 import { RepositoryProtectedBranches } from '../repository-protected-branches/repository-protected-branches';
 import { RepositoryPipelineSettings } from '../repository-pipeline-settings/repository-pipeline-settings';
 import { RepositoryCiVariables } from '../repository-ci-variables/repository-ci-variables';
+import { RepositoryPipelineSchedules } from '../repository-pipeline-schedules/repository-pipeline-schedules';
 import { RepositoryWebhooks } from '../repository-webhooks/repository-webhooks';
 import { RepositoryCollaboratorsSettings } from '../repository-collaborators-settings/repository-collaborators-settings';
 import { RepositoryLabelsSettings } from '../repository-labels-settings/repository-labels-settings';
@@ -17,7 +18,7 @@ import { PageLayout } from '@masmarino/gabarit/page-layout';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { t } from '../../shared/i18n/translator';
 
-export type SettingsSectionKey = 'general' | 'branches' | 'pipeline' | 'variables' | 'webhooks' | 'collaborators' | 'labels' | 'milestones';
+export type SettingsSectionKey = 'general' | 'branches' | 'pipeline' | 'variables' | 'schedules' | 'webhooks' | 'collaborators' | 'labels' | 'milestones';
 
 const SECTIONS: { key: SettingsSectionKey; label: string; icon: string }[] = [
   {
@@ -47,6 +48,13 @@ const SECTIONS: { key: SettingsSectionKey; label: string; icon: string }[] = [
       return t('repositories.sections.variables');
     },
     icon: 'key',
+  },
+  {
+    key: 'schedules',
+    get label() {
+      return t('repositories.sections.schedules');
+    },
+    icon: 'clock',
   },
   {
     key: 'webhooks',
@@ -93,6 +101,7 @@ const DEFAULT_SECTION: SettingsSectionKey = 'general';
     RepositoryProtectedBranches,
     RepositoryPipelineSettings,
     RepositoryCiVariables,
+    RepositoryPipelineSchedules,
     RepositoryWebhooks,
     RepositoryCollaboratorsSettings,
     RepositoryLabelsSettings,

@@ -56,6 +56,8 @@ struct JobRulesDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     merge_requests: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    schedules: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     changes: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     manual: Option<bool>,
@@ -67,6 +69,7 @@ impl From<JobRules> for JobRulesDto {
             branches: rules.branches,
             tags: rules.tags,
             merge_requests: rules.merge_requests,
+            schedules: rules.schedules,
             changes: rules.changes,
             manual: rules.manual,
         }
@@ -79,6 +82,7 @@ impl From<JobRulesDto> for JobRules {
             branches: dto.branches,
             tags: dto.tags,
             merge_requests: dto.merge_requests,
+            schedules: dto.schedules,
             changes: dto.changes,
             manual: dto.manual,
         }

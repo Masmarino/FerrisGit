@@ -79,6 +79,22 @@ Sans identifiant, ces commandes prennent la demande ouverte de la branche couran
 
 Avec `--watch` et `--follow`, le code de sortie est 1 si le pipeline ne réussit pas : un script peut s'arrêter là. Le suivi interroge le serveur toutes les 3 secondes, comme l'interface web.
 
+## `schedule`
+
+Les [programmations](/docs/ci-cd/premiers-pas#programmer-une-pipeline) du dépôt, qui demandent le rôle Mainteneur. Une programmation se désigne par son identifiant ou un début unique de celui-ci, d'au moins 4 caractères.
+
+| Commande | Effet |
+|---|---|
+| `fgit schedule list` | Les programmations : expression et fuseau, branche, prochaine exécution, et l'erreur de la dernière ou le statut de son pipeline. |
+| `fgit schedule create` | Crée une programmation, à votre nom : `--description`, `--cron`, `--timezone` (`UTC` par défaut), `--branch` (la branche courante par défaut), `--var CLÉ=VALEUR` répétable, `--paused`. |
+| `fgit schedule edit <id>` | Change ce que vous donnez, avec les mêmes options, et vous en rend propriétaire. `--var` remplace toutes les variables, `--clear-vars` les retire. `--pause` et `--resume` l'arrêtent et la reprennent. |
+| `fgit schedule run <id>` | Lance son pipeline tout de suite, avec vos droits. `--watch` attend la fin. |
+| `fgit schedule delete <id>` | Supprime la programmation ; ses pipelines restent. Demande `--yes` sans terminal. |
+
+```bash
+fgit schedule create --description "Tests de la nuit" --cron "30 2 * * *" --timezone Europe/Paris --branch main
+```
+
 ## `release`
 
 | Commande | Effet |
