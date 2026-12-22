@@ -16,6 +16,7 @@ use ferrisgit_domain::pipeline_definition::{
 use ferrisgit_domain::pipeline_rules::JobRules;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
 use ferrisgit_domain::repository_profile::RepositoryProfile;
+use ferrisgit_domain::workflow::{InputDefinition, Trigger};
 use serde::{Deserialize, Serialize};
 
 use uuid::Uuid;
@@ -42,6 +43,13 @@ struct JobDto {
     cache: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     rules: Option<JobRulesDto>,
+    /// The workflow this job calls, by key; such a job has no image nor script.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    workflow: Option<String>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    with: BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    secrets: Vec<String>,
 }
 
 /// The `rules` of a job. As in the file, a key left out is no condition, and unlike the rest of a draft an unknown key
@@ -92,6 +100,12 @@ impl From<JobRulesDto> for JobRules {
 #[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 struct DefinitionDto {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    on: Option<Vec<Trigger>>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    inputs: BTreeMap<String, InputDefinition>,
     stages: Vec<String>,
     jobs: BTreeMap<String, JobDto>,
 }
@@ -99,6 +113,9 @@ struct DefinitionDto {
 impl From<PipelineDefinition> for DefinitionDto {
     fn from(definition: PipelineDefinition) -> Self {
         Self {
+            name: definition.name,
+            on: definition.on,
+            inputs: definition.inputs,
             stages: definition.stages,
             jobs: definition
                 .jobs
@@ -115,6 +132,9 @@ impl From<PipelineDefinition> for DefinitionDto {
                             tags: job.tags,
                             cache: job.cache,
                             rules: job.rules.map(JobRulesDto::from),
+                            workflow: job.workflow,
+                            with: job.with,
+                            secrets: job.secrets,
                         },
                     )
                 })
@@ -126,6 +146,9 @@ impl From<PipelineDefinition> for DefinitionDto {
 impl From<DefinitionDto> for PipelineDefinition {
     fn from(dto: DefinitionDto) -> Self {
         Self {
+            name: dto.name,
+            on: dto.on,
+            inputs: dto.inputs,
             stages: dto.stages,
             jobs: dto
                 .jobs
@@ -142,6 +165,9 @@ impl From<DefinitionDto> for PipelineDefinition {
                             tags: job.tags,
                             cache: job.cache,
                             rules: job.rules.map(JobRules::from),
+                            workflow: job.workflow,
+                            with: job.with,
+                            secrets: job.secrets,
                         },
                     )
                 })
@@ -214,6 +240,11 @@ impl From<&PipelineDefinitionError> for ProblemDto {
                 job: Some(job.clone()),
                 ..Self::new("invalid_rules", error)
             },
+            PipelineDefinitionError::InvalidCall { job, .. } => Self {
+                job: Some(job.clone()),
+                ..Self::new("invalid_call", error)
+            },
+            PipelineDefinitionError::InvalidWorkflow(_) => Self::new("invalid_workflow", error),
         }
     }
 }

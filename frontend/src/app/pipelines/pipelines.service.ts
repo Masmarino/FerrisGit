@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { UserRef } from '../shared/user-ref';
 
@@ -26,6 +26,39 @@ export interface PipelineSummary {
   source?: 'push' | 'merge_request_event' | 'web' | 'schedule';
   /** The schedule that started it, while it exists. */
   schedule?: { id: string; description: string } | null;
+  /** The workflow it ran, under `.ferrisgit/workflows/`. Null for the main pipeline file, absent on older servers. */
+  workflow?: { key: string; name: string | null } | null;
+}
+
+/** What a workflow takes when started by hand. The value always travels as text. */
+export interface WorkflowInput {
+  type: 'string' | 'boolean' | 'choice';
+  description: string | null;
+  required: boolean;
+  default: string | null;
+  options: string[];
+}
+
+/** A pipeline file of a branch or a tag: the main one when `key` is null, or a workflow. */
+export interface WorkflowFile {
+  key: string | null;
+  path: string;
+  name: string | null;
+  /** What starts it: `push`, `tag`, `merge_request`, `schedule`, `manual`. Empty when the file is invalid. */
+  on: string[];
+  inputs: Record<string, WorkflowInput>;
+  /** Why it can't be used. */
+  error: string | null;
+}
+
+export interface WorkflowList {
+  ref: string;
+  workflows: WorkflowFile[];
+}
+
+/** A workflow's name, else its key, else the main file's path. */
+export function workflowLabel(file: Pick<WorkflowFile, 'key' | 'name'> & { path?: string }): string {
+  return file.name ?? file.key ?? file.path ?? '';
 }
 
 export interface JobSummary {
@@ -57,10 +90,11 @@ export interface PipelineDetail extends PipelineSummary {
   variables?: Record<string, string>;
 }
 
-/** Exactly one of `branch` and `tag`. */
+/** Exactly one of `branch` and `tag`. `variables` are the inputs of a workflow that declares some. */
 export interface RunPipelineRequest {
   branch?: string;
   tag?: string;
+  workflow?: string;
   variables: Record<string, string>;
 }
 
@@ -83,6 +117,12 @@ export class PipelinesService {
   /** Runs a finished pipeline again: answers with the new one. */
   rerun(id: string) {
     return this.http.post<PipelineSummary>(`/api/pipelines/${id}/rerun`, {});
+  }
+
+  /** The pipeline files of a branch or a tag, the default branch when `ref` is left out. */
+  workflows(repositoryId: string, ref?: string) {
+    const params = ref ? new HttpParams().set('ref', ref) : undefined;
+    return this.http.get<WorkflowList>(`/api/repositories/${repositoryId}/workflows`, { params });
   }
 
   /** Starts a pipeline by hand: answers with the new one. */

@@ -12,6 +12,7 @@ use ferrisgit_domain::pipeline_schedule::{
 use ferrisgit_domain::repository::{Repository, RepositoryStorePort};
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
 use ferrisgit_domain::settings::RepositorySettingsStorePort;
+use ferrisgit_domain::workflow::Trigger;
 use uuid::Uuid;
 
 use crate::use_cases::create_pipeline::CreatePipelineUseCase;
@@ -29,6 +30,8 @@ pub struct ScheduleInput {
     pub cron: String,
     pub timezone: String,
     pub branch: String,
+    /// The workflow to start, by key; `None` for the main pipeline file.
+    pub workflow: Option<String>,
     pub variables: BTreeMap<String, String>,
     pub active: bool,
 }
@@ -198,6 +201,7 @@ impl PipelineSchedulesUseCase {
                 &tip,
                 user_id,
                 schedule.branch.clone(),
+                schedule.workflow.as_deref(),
                 schedule.variables.clone(),
                 schedule.id,
             )
@@ -208,6 +212,42 @@ impl PipelineSchedulesUseCase {
                         .to_string(),
                 )
             })
+    }
+
+    /// The file the schedule starts must be on its branch and let a schedule start it, with inputs it takes. An invalid
+    /// file is let through: the schedule's runs will say why it can't start, and a fix may come before the first one.
+    async fn check_workflow(
+        &self,
+        repo: &Repository,
+        tip: &str,
+        workflow: Option<&str>,
+        variables: &BTreeMap<String, String>,
+    ) -> Result<(), DomainError> {
+        let files = self
+            .create_pipeline
+            .files_at(repo.id, &repo.disk_path, tip)
+            .await?;
+        let Some(file) = files.iter().find(|file| file.key.as_deref() == workflow) else {
+            return match workflow {
+                Some(key) => Err(DomainError::NotFound(format!(
+                    "workflow '{key}' on this branch"
+                ))),
+                None => Ok(()),
+            };
+        };
+        let Ok(definition) = &file.definition else {
+            return Ok(());
+        };
+        if !definition.starts_on(Trigger::Schedule) {
+            return Err(DomainError::Validation(
+                "a schedule can't start this pipeline file: its `on` doesn't list schedule"
+                    .to_string(),
+            ));
+        }
+        definition
+            .resolve_inputs(variables)
+            .map(|_| ())
+            .map_err(DomainError::Validation)
     }
 
     /// A protected branch gets the protected variables: its schedules are for whoever may start its pipelines.
@@ -251,16 +291,23 @@ impl PipelineSchedulesUseCase {
         let timezone = input.timezone.trim().to_string();
         let schedule = CronSchedule::parse(&cron, &timezone).map_err(DomainError::Validation)?;
         let branch = input.branch.trim().to_string();
-        source_branch_tip(self.branch_reader.as_ref(), &repo.disk_path, &branch)
+        let tip = source_branch_tip(self.branch_reader.as_ref(), &repo.disk_path, &branch)
             .await
             .map_err(|_| DomainError::NotFound(format!("branch '{branch}'")))?;
         self.check_branch(repo, &branch, user_id).await?;
         check_run_variables(self.repository_settings.as_ref(), repo, &input.variables).await?;
+        let workflow = input
+            .workflow
+            .map(|key| key.trim().to_string())
+            .filter(|key| !key.is_empty());
+        self.check_workflow(repo, &tip, workflow.as_deref(), &input.variables)
+            .await?;
         Ok(PipelineScheduleFields {
             description,
             cron,
             timezone,
             branch,
+            workflow,
             variables: input.variables,
             active: input.active,
             owner_id: user_id,

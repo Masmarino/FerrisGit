@@ -105,10 +105,10 @@ impl CreateReleaseUseCase {
         repo: &Repository,
         tag_name: &str,
         author_id: Uuid,
-    ) -> Result<Option<Pipeline>, DomainError> {
+    ) -> Result<Vec<Pipeline>, DomainError> {
         let tags = self.tags.list_tags(&repo.disk_path).await?;
         let Some(tag) = tags.iter().find(|t| t.name == tag_name) else {
-            return Ok(None);
+            return Ok(Vec::new());
         };
         self.create_pipeline
             .execute(

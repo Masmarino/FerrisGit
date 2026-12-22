@@ -7,6 +7,7 @@ mod release;
 mod repo;
 mod schedule;
 mod variable;
+mod workflow;
 
 use crate::cli::Command;
 use crate::context::Context;
@@ -23,6 +24,7 @@ pub async fn run(context: &mut Context, command: Command) -> Result<()> {
         Command::Pipeline(command) => pipeline::run(context, command).await,
         Command::Release(command) => release::run(context, command).await,
         Command::Schedule(command) => schedule::run(context, command).await,
+        Command::Workflow(command) => workflow::run(context, command).await,
         Command::Variable(command) => variable::run_variable(context, command).await,
         Command::Secret(command) => variable::run_secret(context, command).await,
         Command::Api(args) => api::run(context, args).await,

@@ -66,6 +66,17 @@ pub struct Pipeline {
     pub rerun_of: Option<Uuid>,
     #[serde(skip)]
     pub source: PipelineSource,
+    #[serde(skip)]
+    pub workflow: PipelineWorkflow,
+}
+
+/// The pipeline file a pipeline ran: the main one, or a workflow under `.ferrisgit/workflows/`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PipelineWorkflow {
+    /// The workflow's key, the name of its file without `.yml`. `None` for the main pipeline file.
+    pub key: Option<String>,
+    /// The `name` its file gave it, at that commit.
+    pub name: Option<String>,
 }
 
 /// The branch or tag a pipeline was created for.
@@ -170,6 +181,7 @@ pub struct NewPipeline {
     pub source: PipelineSource,
     /// Set by whoever started the pipeline by hand, for its jobs. Not secret: anyone who can read the pipeline sees them.
     pub variables: BTreeMap<String, String>,
+    pub workflow: PipelineWorkflow,
 }
 
 impl PipelineStatus {
@@ -204,7 +216,8 @@ pub trait PipelineStorePort: Send + Sync {
         &self,
         merge_request_id: Uuid,
     ) -> Result<Vec<Pipeline>, DomainError>;
-    /// The newest pipeline of each of the merge requests that have one.
+    /// For each merge request that has a pipeline, the one that says how it stands: of those of its newest source
+    /// commit, the worst.
     async fn latest_for_merge_requests(
         &self,
         merge_request_ids: &[Uuid],

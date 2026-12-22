@@ -214,6 +214,47 @@ pub struct Pipeline {
     /// The schedule that started it, while it exists.
     #[serde(default)]
     pub schedule: Option<ScheduleRef>,
+    /// The workflow it ran. Absent for the pipeline file, and from servers older than it.
+    #[serde(default)]
+    pub workflow: Option<WorkflowRef>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkflowRef {
+    pub key: String,
+    pub name: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Workflows {
+    #[serde(rename = "ref")]
+    pub git_ref: String,
+    pub workflows: Vec<Workflow>,
+}
+
+/// A pipeline file of a branch or a tag: the main one when `key` is null, or a workflow.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Workflow {
+    pub key: Option<String>,
+    pub path: String,
+    pub name: Option<String>,
+    pub on: Vec<String>,
+    pub inputs: std::collections::BTreeMap<String, WorkflowInput>,
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkflowInput {
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub description: Option<String>,
+    pub required: bool,
+    pub default: Option<String>,
+    pub options: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -231,6 +272,9 @@ pub struct Schedule {
     pub cron: String,
     pub timezone: String,
     pub branch: String,
+    /// The workflow it starts. Absent for the pipeline file, and from servers older than it.
+    #[serde(default)]
+    pub workflow: Option<String>,
     pub variables: std::collections::BTreeMap<String, String>,
     pub active: bool,
     pub owner: Option<UserRef>,

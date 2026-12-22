@@ -219,7 +219,12 @@ impl JobEnvironmentSource for JobEnvironments {
                 ci_variables.insert(variable.key, value);
             }
         }
-        ci_variables.extend(run_variables);
+        // A job another workflow brought gets only the secrets its call names, and its inputs in its own variables in
+        // place of what the pipeline was started with. Masking still covers every masked value.
+        match &job.secrets {
+            Some(secrets) => ci_variables.retain(|key, _| secrets.contains(key)),
+            None => ci_variables.extend(run_variables),
+        }
         ci_variables.extend(predefined_variables(&JobContext {
             job,
             pipeline: &pipeline,

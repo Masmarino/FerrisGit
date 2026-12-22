@@ -182,6 +182,7 @@ async fn a_pipeline_whose_commit_cannot_be_resolved_has_a_null_commit_message_an
         .state
         .pipelines
         .create(NewPipeline {
+            workflow: Default::default(),
             repository_id: f.repository_id,
             commit_sha: "0123456789abcdef0123456789abcdef01234567".to_string(),
             execution_engine: ExecutionEngine::DockerRunners,
@@ -198,6 +199,7 @@ async fn a_pipeline_whose_commit_cannot_be_resolved_has_a_null_commit_message_an
         .state
         .pipelines
         .create(NewPipeline {
+            workflow: Default::default(),
             repository_id: f.repository_id,
             commit_sha: "abc123".to_string(),
             execution_engine: ExecutionEngine::DockerRunners,
@@ -240,6 +242,7 @@ async fn the_list_resolves_commit_messages_for_the_50_newest_pipelines_only(pool
             .state
             .pipelines
             .create(NewPipeline {
+                workflow: Default::default(),
                 repository_id: f.repository_id,
                 commit_sha: sha.clone(),
                 execution_engine: ExecutionEngine::DockerRunners,

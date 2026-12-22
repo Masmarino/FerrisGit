@@ -13,7 +13,10 @@
         <gbt-input name="cron" mono [label]="'repositories.schedules.cron' | transloco" placeholder="0 2 * * *" [hint]="'repositories.schedules.cronHint' | transloco" autocomplete="off" [ngModel]="cron()" (ngModelChange)="cron.set($event)" />
         <gbt-input name="timezone" mono [label]="'repositories.schedules.timezone' | transloco" placeholder="Europe/Paris" [hint]="'repositories.schedules.timezoneHint' | transloco" autocomplete="off" [ngModel]="timezone()" (ngModelChange)="timezone.set($event)" />
       </div>
-      <gbt-select name="branch" [label]="'repositories.schedules.branch' | transloco" [options]="branchOptions()" [disabled]="branchOptions().length === 0" [ngModel]="branch()" (ngModelChange)="branch.set($event)" />
+      <gbt-select name="branch" [label]="'repositories.schedules.branch' | transloco" [options]="branchOptions()" [disabled]="branchOptions().length === 0" [ngModel]="branch()" (ngModelChange)="chooseBranch($event)" />
+      @if (workflowOptions().length > 1) {
+        <gbt-select name="workflow" [label]="'repositories.schedules.workflow' | transloco" [hint]="'repositories.schedules.workflowHint' | transloco" [options]="workflowOptions()" [ngModel]="workflow()" (ngModelChange)="workflow.set($event)" />
+      }
 
       <fieldset class="schedule-form__variables">
         <legend class="schedule-form__legend">{{ 'pipelines.run.variables' | transloco }}</legend>

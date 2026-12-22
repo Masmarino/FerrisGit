@@ -271,7 +271,7 @@ Corps :
 |---|---|---|---|
 | `pattern` | texte | oui | Un nom de branche, sans `refs/heads/`, où `*` remplace n'importe quelle suite de caractères, `/` compris. Les espaces autour sont retirés. |
 | `requiredApprovals` | entier | non | Approbations qu'une fusion vers ces branches exige, de 0 (par défaut) à 100. |
-| `requiredChecks` | liste de textes | non | Vérifications qui doivent avoir réussi sur le commit source de la demande : `pipeline` pour sa pipeline, `pipeline/<job>` pour l'un de ses jobs. Les noms sont nettoyés de leurs espaces et des doublons ; 50 au plus. |
+| `requiredChecks` | liste de textes | non | Vérifications qui doivent avoir réussi sur le commit source de la demande : `pipeline` pour ses pipelines, `pipeline/<job>` pour l'un des jobs du fichier principal, `workflow/<clé>` et `workflow/<clé>/<job>` pour un [workflow](/docs/ci-cd/workflows#demandes-de-fusion). Les noms sont nettoyés de leurs espaces et des doublons ; 50 au plus. |
 
 Réponse 201 : la règle, comme dans la liste. Erreurs : 400 `invalid branch pattern: …` (vide, plus de 255 caractères, commence par `refs/`, `-` ou `/`, contient `..`, `//`, un espace ou l'un de `~ ^ : ? [ \`), 400 `required approvals must be between 0 and 100`, 400 `invalid check name: …`, 400 `a rule names at most 50 checks`, 404 `repository`, 409 si le motif est déjà protégé.
 

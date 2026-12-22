@@ -9,7 +9,8 @@ use ferrisgit_domain::settings::{RepositorySettingsStorePort, is_env_name};
 use ferrisgit_domain::tag::TagReaderPort;
 use uuid::Uuid;
 
-use crate::use_cases::create_pipeline::{CreatePipelineUseCase, PipelineTrigger};
+use crate::use_cases::create_pipeline::{CreatePipelineUseCase, PipelineFile, PipelineTrigger};
+use crate::use_cases::pipeline_definition_proposal::default_branch;
 use crate::use_cases::protected_branches::ProtectedBranches;
 use crate::use_cases::source_branch_tip::source_branch_tip;
 
@@ -46,11 +47,13 @@ impl RunPipelineUseCase {
     }
 
     /// The caller has checked that `user_id` is at least a Contributor. A protected branch is for whoever may start its
-    /// pipelines; on a tag, the protected variables only go to a Maintainer, as for one they push.
+    /// pipelines; on a tag, the protected variables only go to a Maintainer, as for one they push. `workflow` names the
+    /// workflow to run, `None` the main pipeline file; `variables` are its inputs when it declares some.
     pub async fn execute(
         &self,
         repo: &Repository,
         git_ref: PipelineRef,
+        workflow: Option<&str>,
         variables: BTreeMap<String, String>,
         user_id: Uuid,
     ) -> Result<Pipeline, DomainError> {
@@ -66,7 +69,63 @@ impl RunPipelineUseCase {
         }
         check_run_variables(self.repository_settings.as_ref(), repo, &variables).await?;
 
-        let (commit_sha, trigger) = match git_ref {
+        let (commit_sha, trigger) = self.resolve(repo, git_ref).await?;
+        self.create_pipeline
+            .run_by_hand(
+                repo.id,
+                &repo.disk_path,
+                &commit_sha,
+                user_id,
+                trigger,
+                workflow,
+                variables,
+            )
+            .await
+    }
+
+    /// The pipeline files of a branch's tip or of a tag: what can be started there, and with which inputs.
+    pub async fn files(
+        &self,
+        repo: &Repository,
+        git_ref: PipelineRef,
+    ) -> Result<Vec<PipelineFile>, DomainError> {
+        let (commit_sha, _) = self.resolve(repo, git_ref).await?;
+        self.create_pipeline
+            .files_at(repo.id, &repo.disk_path, &commit_sha)
+            .await
+    }
+
+    /// Branch first, as Git does when a name is both. `None` is the default branch.
+    pub async fn ref_named(
+        &self,
+        repo: &Repository,
+        name: Option<&str>,
+    ) -> Result<PipelineRef, DomainError> {
+        let Some(name) = name else {
+            return default_branch(self.branch_reader.as_ref(), &repo.disk_path)
+                .await?
+                .map(|branch| PipelineRef::Branch(branch.name))
+                .ok_or_else(|| DomainError::NotFound("default branch".to_string()));
+        };
+        if source_branch_tip(self.branch_reader.as_ref(), &repo.disk_path, name)
+            .await
+            .is_ok()
+        {
+            return Ok(PipelineRef::Branch(name.to_string()));
+        }
+        let tags = self.tags.list_tags(&repo.disk_path).await?;
+        match tags.iter().any(|tag| tag.name == name) {
+            true => Ok(PipelineRef::Tag(name.to_string())),
+            false => Err(DomainError::NotFound(format!("branch or tag '{name}'"))),
+        }
+    }
+
+    async fn resolve(
+        &self,
+        repo: &Repository,
+        git_ref: PipelineRef,
+    ) -> Result<(String, PipelineTrigger), DomainError> {
+        Ok(match git_ref {
             PipelineRef::Branch(name) => {
                 let tip = source_branch_tip(self.branch_reader.as_ref(), &repo.disk_path, &name)
                     .await
@@ -87,17 +146,7 @@ impl RunPipelineUseCase {
                     .ok_or_else(|| DomainError::NotFound(format!("tag '{name}'")))?;
                 (tag.target_sha, PipelineTrigger::Tag { name })
             }
-        };
-        self.create_pipeline
-            .run_by_hand(
-                repo.id,
-                &repo.disk_path,
-                &commit_sha,
-                user_id,
-                trigger,
-                variables,
-            )
-            .await
+        })
     }
 }
 

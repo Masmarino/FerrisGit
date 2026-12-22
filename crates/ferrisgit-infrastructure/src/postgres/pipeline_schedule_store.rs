@@ -31,6 +31,7 @@ struct Row {
     cron: String,
     timezone: String,
     branch: String,
+    workflow: Option<String>,
     variables: Json<BTreeMap<String, String>>,
     active: bool,
     owner_id: Option<Uuid>,
@@ -51,6 +52,7 @@ impl From<Row> for PipelineSchedule {
             cron: row.cron,
             timezone: row.timezone,
             branch: row.branch,
+            workflow: row.workflow,
             variables: row.variables.0,
             active: row.active,
             owner_id: row.owner_id,
@@ -92,8 +94,8 @@ impl PipelineScheduleStorePort for PostgresPipelineScheduleStore {
         fields: PipelineScheduleFields,
     ) -> Result<PipelineSchedule, DomainError> {
         let row: Row = sqlx::query_as(
-            "INSERT INTO pipeline_schedules (repository_id, description, cron, timezone, branch, variables, active, owner_id, next_run_at) \
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *",
+            "INSERT INTO pipeline_schedules (repository_id, description, cron, timezone, branch, variables, active, owner_id, next_run_at, workflow) \
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *",
         )
         .bind(repository_id)
         .bind(fields.description)
@@ -104,6 +106,7 @@ impl PipelineScheduleStorePort for PostgresPipelineScheduleStore {
         .bind(fields.active)
         .bind(fields.owner_id)
         .bind(fields.next_run_at)
+        .bind(fields.workflow)
         .fetch_one(&self.pool)
         .await
         .map_err(infra)?;
@@ -117,7 +120,7 @@ impl PipelineScheduleStorePort for PostgresPipelineScheduleStore {
     ) -> Result<Option<PipelineSchedule>, DomainError> {
         let row: Option<Row> = sqlx::query_as(
             "UPDATE pipeline_schedules SET description = $2, cron = $3, timezone = $4, branch = $5, variables = $6, \
-             active = $7, owner_id = $8, next_run_at = $9, updated_at = now() WHERE id = $1 RETURNING *",
+             active = $7, owner_id = $8, next_run_at = $9, workflow = $10, updated_at = now() WHERE id = $1 RETURNING *",
         )
         .bind(id)
         .bind(fields.description)
@@ -128,6 +131,7 @@ impl PipelineScheduleStorePort for PostgresPipelineScheduleStore {
         .bind(fields.active)
         .bind(fields.owner_id)
         .bind(fields.next_run_at)
+        .bind(fields.workflow)
         .fetch_optional(&self.pool)
         .await
         .map_err(infra)?;
@@ -224,6 +228,7 @@ mod tests {
 
     fn fields(owner_id: Uuid, next_run_at: Option<DateTime<Utc>>) -> PipelineScheduleFields {
         PipelineScheduleFields {
+            workflow: Default::default(),
             description: "Nightly".to_string(),
             cron: "0 2 * * *".to_string(),
             timezone: "UTC".to_string(),

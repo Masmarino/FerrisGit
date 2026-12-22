@@ -78,6 +78,9 @@ pub struct Job {
     pub manual: bool,
     /// Who started a manual job. `None` for every other job, and once that account is deleted.
     pub started_by: Option<Uuid>,
+    /// For a job a call to another workflow brought: the only CI variables of the repository it receives, and none of
+    /// those its pipeline was started with. `None` for every other job.
+    pub secrets: Option<Vec<String>>,
 }
 
 pub struct NewJob {
@@ -94,6 +97,7 @@ pub struct NewJob {
     /// A manual job created with someone already starting it, as when a failed one is run again: it is `Pending` rather
     /// than `Manual`.
     pub started_by: Option<Uuid>,
+    pub secrets: Option<Vec<String>>,
 }
 
 /// The one place that decides which jobs may start, for every engine: `claim_next` (runners poll) and `list_runnable`
@@ -345,6 +349,7 @@ mod tests {
 
     fn job(stage: &str, name: &str, needs: &[&str], status: JobStatus) -> Job {
         Job {
+            secrets: None,
             id: Uuid::new_v4(),
             pipeline_id: Uuid::nil(),
             stage: stage.to_string(),

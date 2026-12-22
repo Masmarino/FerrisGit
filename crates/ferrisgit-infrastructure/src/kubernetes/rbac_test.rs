@@ -16,6 +16,7 @@ mod tests {
 
     fn job() -> Job {
         Job {
+            secrets: None,
             id: Uuid::new_v4(),
             pipeline_id: Uuid::new_v4(),
             stage: "build".to_string(),

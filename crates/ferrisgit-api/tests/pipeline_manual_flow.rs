@@ -345,9 +345,9 @@ async fn what_a_pipeline_started_by_hand_may_not_do(pool: PgPool) {
         (
             json!({ "branch": "feature", "tag": "v1" }),
             400,
-            "either a branch or a tag",
+            "one of a branch, a tag or a ref",
         ),
-        (json!({}), 400, "either a branch or a tag"),
+        (json!({}), 400, "one of a branch, a tag or a ref"),
         (json!({ "branch": "nowhere" }), 404, "branch 'nowhere'"),
         (json!({ "tag": "v9" }), 404, "tag 'v9'"),
         (

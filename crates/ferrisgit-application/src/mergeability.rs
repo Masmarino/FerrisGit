@@ -6,9 +6,10 @@ use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::job::{JobStatus, JobStorePort};
 use ferrisgit_domain::merge_conditions::{
     CheckStatus, Mergeability, PIPELINE_CHECK, evaluate_mergeability, job_check_name,
+    workflow_check_name, workflow_job_check_name,
 };
 use ferrisgit_domain::merge_request::{MergeRequest, MergeRequestReviewPort, ReviewDecision};
-use ferrisgit_domain::pipeline::{PipelineStatus, PipelineStorePort};
+use ferrisgit_domain::pipeline::{Pipeline, PipelineStatus, PipelineStorePort};
 use ferrisgit_domain::repository::Repository;
 use ferrisgit_domain::settings::RepositorySettingsStorePort;
 
@@ -110,37 +111,63 @@ impl MergeabilityChecker {
         ))
     }
 
-    /// The checks the source commit `tip_sha` has: its merge request pipeline as `pipeline`, and each of that pipeline's
-    /// jobs as `pipeline/<job>`.
+    /// The checks the source commit `tip_sha` has: its merge request pipelines together as `pipeline`, the jobs of the
+    /// main pipeline file's as `pipeline/<job>`, and a workflow's pipeline as `workflow/<key>` with its jobs as
+    /// `workflow/<key>/<job>`.
     async fn checks_of(
         &self,
         mr: &MergeRequest,
         tip_sha: &str,
     ) -> Result<BTreeMap<String, CheckStatus>, DomainError> {
         let mut checks = BTreeMap::new();
-        let pipeline = self
-            .pipelines
-            .list_for_merge_request(mr.id)
-            .await?
-            .into_iter()
-            .find(|pipeline| {
-                pipeline
-                    .merge_request
-                    .as_ref()
-                    .is_some_and(|run| run.source_sha == tip_sha)
-            });
-        let Some(pipeline) = pipeline else {
+        // Newest first: a workflow run again on this commit is judged on its latest pipeline only.
+        let mut pipelines: Vec<_> = Vec::new();
+        for pipeline in self.pipelines.list_for_merge_request(mr.id).await? {
+            let of_tip = pipeline
+                .merge_request
+                .as_ref()
+                .is_some_and(|run| run.source_sha == tip_sha);
+            let newer_seen = pipelines
+                .iter()
+                .any(|seen: &Pipeline| seen.workflow.key == pipeline.workflow.key);
+            if of_tip && !newer_seen {
+                pipelines.push(pipeline);
+            }
+        }
+        let Some(status) = summed_up(pipelines.iter().map(|pipeline| pipeline.status)) else {
             return Ok(checks);
         };
-        checks.insert(
-            PIPELINE_CHECK.to_string(),
-            pipeline_check_status(pipeline.status),
-        );
-        for job in self.jobs.list_for_pipeline(pipeline.id).await? {
-            checks.insert(job_check_name(&job.name), job_check_status(job.status));
+        checks.insert(PIPELINE_CHECK.to_string(), pipeline_check_status(status));
+        for pipeline in &pipelines {
+            let key = pipeline.workflow.key.as_deref();
+            if let Some(key) = key {
+                checks.insert(
+                    workflow_check_name(key),
+                    pipeline_check_status(pipeline.status),
+                );
+            }
+            for job in self.jobs.list_for_pipeline(pipeline.id).await? {
+                let name = match key {
+                    Some(key) => workflow_job_check_name(key, &job.name),
+                    None => job_check_name(&job.name),
+                };
+                checks.insert(name, job_check_status(job.status));
+            }
         }
         Ok(checks)
     }
+}
+
+/// The status of several pipelines as one: the worst of them. `None` for none.
+pub fn summed_up(statuses: impl IntoIterator<Item = PipelineStatus>) -> Option<PipelineStatus> {
+    let rank = |status: &PipelineStatus| match status {
+        PipelineStatus::Failed => 0,
+        PipelineStatus::Canceled => 1,
+        PipelineStatus::Running => 2,
+        PipelineStatus::Pending => 3,
+        PipelineStatus::Success => 4,
+    };
+    statuses.into_iter().min_by_key(rank)
 }
 
 fn pipeline_check_status(status: PipelineStatus) -> CheckStatus {

@@ -9,6 +9,7 @@ import { Modal } from '@masmarino/gabarit/modal';
 import { Select, SelectOption } from '@masmarino/gabarit/select';
 import { Switch } from '@masmarino/gabarit/switch';
 import { MergeRequestsService } from '../../merge-requests/merge-requests.service';
+import { PipelinesService, WorkflowFile, workflowLabel } from '../../pipelines/pipelines.service';
 import { t } from '../../shared/i18n/translator';
 import { PipelineSchedule, PipelineScheduleRequest, RepositorySettingsService } from '../repository-settings.service';
 import { envNameProblem } from '../ci-variable-name';
@@ -50,6 +51,7 @@ export class PipelineScheduleForm implements OnInit {
 
   private settings = inject(RepositorySettingsService);
   private branchSource = inject(MergeRequestsService);
+  private pipelines = inject(PipelinesService);
 
   // Public so the spec can drive them.
   description = signal('');
@@ -58,6 +60,10 @@ export class PipelineScheduleForm implements OnInit {
   branch = signal('');
   branches = signal<string[]>([]);
   variables = signal<VariableRow[]>([]);
+  /** The workflow it starts, `''` for the main pipeline file. */
+  workflow = signal('');
+  /** The branch's files that a schedule can start; empty while loading or when they can't be listed. */
+  workflows = signal<WorkflowFile[]>([]);
   active = signal(true);
   error = signal<string | null>(null);
   saving = signal(false);
@@ -67,6 +73,16 @@ export class PipelineScheduleForm implements OnInit {
     // A branch deleted since keeps showing, so the dialog doesn't change it behind the user's back.
     const all = this.branch() && !names.includes(this.branch()) ? [this.branch(), ...names] : names;
     return all.map((name) => ({ value: name, label: name }));
+  });
+  protected workflowOptions = computed<SelectOption<string>[]>(() => {
+    const options = this.workflows()
+      .filter((file) => file.key !== null)
+      .map((file) => ({ value: file.key!, label: workflowLabel(file) }));
+    // One no longer on the branch keeps showing, so the dialog doesn't change it behind the user's back.
+    if (this.workflow() && !options.some((option) => option.value === this.workflow())) {
+      options.unshift({ value: this.workflow(), label: this.workflow() });
+    }
+    return [{ value: '', label: t('repositories.schedules.mainFile') }, ...options];
   });
   protected badNames = computed(() =>
     this.variables()
@@ -88,6 +104,7 @@ export class PipelineScheduleForm implements OnInit {
       this.cron.set(schedule.cron);
       this.timezone.set(schedule.timezone);
       this.branch.set(schedule.branch);
+      this.workflow.set(schedule.workflow ?? '');
       this.variables.set(Object.entries(schedule.variables).map(([key, value]) => ({ key, value })));
       this.active.set(schedule.active);
     }
@@ -97,8 +114,30 @@ export class PipelineScheduleForm implements OnInit {
         if (!this.branch()) {
           this.branch.set(branches.find((branch) => branch.isDefault)?.name ?? branches[0]?.name ?? '');
         }
+        this.loadWorkflows();
       },
       error: () => this.error.set(t('repositories.schedules.branchesFailed')),
+    });
+  }
+
+  chooseBranch(branch: string): void {
+    this.branch.set(branch);
+    this.loadWorkflows();
+  }
+
+  /** The workflows of the branch whose `on` lets a schedule start them. Without them, only the main file is offered. */
+  private loadWorkflows(): void {
+    const branch = this.branch();
+    if (!branch) {
+      return;
+    }
+    this.pipelines.workflows(this.repositoryId(), branch).subscribe({
+      next: (list) => {
+        if (branch === this.branch()) {
+          this.workflows.set(list.workflows.filter((file) => file.error === null && file.on.includes('schedule')));
+        }
+      },
+      error: () => this.workflows.set([]),
     });
   }
 
@@ -129,6 +168,7 @@ export class PipelineScheduleForm implements OnInit {
       cron: this.cron().trim(),
       timezone: this.timezone().trim(),
       branch: this.branch(),
+      workflow: this.workflow() || null,
       variables,
       active: this.active(),
     };

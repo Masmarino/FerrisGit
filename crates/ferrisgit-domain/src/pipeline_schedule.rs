@@ -32,7 +32,9 @@ pub struct PipelineSchedule {
     /// An IANA name, such as `Europe/Paris`, in which the cron expression is read.
     pub timezone: String,
     pub branch: String,
-    /// Given to the jobs, as the variables of a pipeline run by hand.
+    /// The workflow it starts, by key. `None` for the main pipeline file.
+    pub workflow: Option<String>,
+    /// Given to the jobs, as the variables of a pipeline run by hand: the inputs of a workflow that declares some.
     pub variables: BTreeMap<String, String>,
     pub active: bool,
     /// Whose rights the pipelines run with: the last person to save the schedule. `None` once that account is gone.
@@ -54,6 +56,7 @@ pub struct PipelineScheduleFields {
     pub cron: String,
     pub timezone: String,
     pub branch: String,
+    pub workflow: Option<String>,
     pub variables: BTreeMap<String, String>,
     pub active: bool,
     pub owner_id: Uuid,

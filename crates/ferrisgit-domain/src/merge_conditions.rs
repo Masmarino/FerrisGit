@@ -38,6 +38,16 @@ pub fn job_check_name(job_name: &str) -> String {
     format!("{PIPELINE_CHECK}/{job_name}")
 }
 
+/// The check the pipeline of a workflow reports, `workflow/<key>`, beside `pipeline`, which sums up them all.
+pub fn workflow_check_name(key: &str) -> String {
+    format!("workflow/{key}")
+}
+
+/// The check a job of a workflow's pipeline reports: `workflow/<key>/<job name>`.
+pub fn workflow_job_check_name(key: &str, job_name: &str) -> String {
+    format!("workflow/{key}/{job_name}")
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MergeCondition {
     /// Approvals given on the current source commit, against those required.

@@ -149,6 +149,7 @@ pub(crate) fn removed_line(line_number: u32) -> DiffLine {
 /// A `build` / `compile` job of `pipeline_id` that no runner has claimed.
 pub(crate) fn job(pipeline_id: Uuid, status: JobStatus) -> Job {
     Job {
+        secrets: None,
         id: Uuid::new_v4(),
         pipeline_id,
         stage: "build".to_string(),
@@ -173,6 +174,7 @@ pub(crate) fn job(pipeline_id: Uuid, status: JobStatus) -> Job {
 /// A pipeline on the Docker runners for commit `abc`, not finished.
 pub(crate) fn pipeline(id: Uuid, status: PipelineStatus) -> Pipeline {
     Pipeline {
+        workflow: Default::default(),
         id,
         repository_id: Uuid::new_v4(),
         commit_sha: "abc".to_string(),

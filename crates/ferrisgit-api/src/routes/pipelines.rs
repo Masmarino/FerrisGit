@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -15,6 +15,7 @@ use ferrisgit_domain::job::Job;
 use ferrisgit_domain::pipeline::{Pipeline, PipelineRef};
 use ferrisgit_domain::repository::Repository;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
+use ferrisgit_domain::workflow::{InputType, Trigger};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -68,6 +69,16 @@ pub(crate) struct PipelineResponse {
     source: &'static str,
     /// The schedule that started it, while it exists.
     schedule: Option<ScheduleRef>,
+    /// The workflow it ran, `null` for the main pipeline file.
+    workflow: Option<WorkflowRef>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct WorkflowRef {
+    key: String,
+    /// The `name` its file gave it, if any.
+    name: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -155,6 +166,10 @@ impl PipelineResponse {
                             id,
                             description: description.clone(),
                         })
+                    }),
+                    workflow: p.workflow.key.map(|key| WorkflowRef {
+                        key,
+                        name: p.workflow.name,
                     }),
                 }
             })
@@ -265,12 +280,17 @@ async fn detail(
     }))
 }
 
-/// Exactly one of `branch` and `tag`.
+/// Exactly one of `branch`, `tag` and `ref`, which is a branch, or a tag when no branch has that name.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RunPipelineRequest {
     branch: Option<String>,
     tag: Option<String>,
+    #[serde(rename = "ref")]
+    git_ref: Option<String>,
+    /// The workflow to run, by key. Left out, the main pipeline file.
+    workflow: Option<String>,
+    /// The inputs of a workflow that declares some; otherwise variables for its jobs.
     #[serde(default)]
     variables: BTreeMap<String, String>,
 }
@@ -288,25 +308,26 @@ async fn run(
         CollaboratorRole::Contributor,
     )
     .await?;
-    let git_ref = match (req.branch, req.tag) {
-        (Some(branch), None) => PipelineRef::Branch(branch),
-        (None, Some(tag)) => PipelineRef::Tag(tag),
+    let use_case = run_pipeline_use_case(&state);
+    let git_ref = match (req.branch, req.tag, req.git_ref) {
+        (Some(branch), None, None) => PipelineRef::Branch(branch),
+        (None, Some(tag), None) => PipelineRef::Tag(tag),
+        (None, None, Some(name)) => use_case.ref_named(&repo, Some(&name)).await?,
         _ => {
             return Err(DomainError::Validation(
-                "give either a branch or a tag to run the pipeline on".to_string(),
+                "give one of a branch, a tag or a ref to run the pipeline on".to_string(),
             )
             .into());
         }
     };
-    let use_case = RunPipelineUseCase::new(
-        state.branch_reader.clone(),
-        state.tags.clone(),
-        state.repository_settings.clone(),
-        state.protected_branches.clone(),
-        state.create_pipeline(),
-    );
     let pipeline = use_case
-        .execute(&repo, git_ref, req.variables, user_id)
+        .execute(
+            &repo,
+            git_ref,
+            req.workflow.as_deref(),
+            req.variables,
+            user_id,
+        )
         .await?;
     let response = PipelineResponse::build(&state, &repo.disk_path, pipeline).await;
     Ok((StatusCode::CREATED, Json(response)))
@@ -389,11 +410,122 @@ async fn run_again(
     Ok((StatusCode::CREATED, Json(response)))
 }
 
+fn run_pipeline_use_case(state: &AppState) -> RunPipelineUseCase {
+    RunPipelineUseCase::new(
+        state.branch_reader.clone(),
+        state.tags.clone(),
+        state.repository_settings.clone(),
+        state.protected_branches.clone(),
+        state.create_pipeline(),
+    )
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct WorkflowsQuery {
+    /// A branch, or a tag when no branch has that name. Left out, the default branch.
+    #[serde(rename = "ref")]
+    git_ref: Option<String>,
+}
+
+/// A pipeline file of a branch or a tag: the main one, `key` null, or a workflow.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct WorkflowResponse {
+    key: Option<String>,
+    path: String,
+    name: Option<String>,
+    /// What starts it: `push`, `tag`, `merge_request`, `schedule`, `manual`. Empty when the file is invalid.
+    on: Vec<Trigger>,
+    /// What to fill in to start it by hand. Empty when it takes free variables instead.
+    inputs: BTreeMap<String, InputResponse>,
+    /// Why the file can't be used, as the parser says.
+    error: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct InputResponse {
+    #[serde(rename = "type")]
+    kind: InputType,
+    description: Option<String>,
+    required: bool,
+    /// As text, as it is given to the jobs.
+    default: Option<String>,
+    options: Vec<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct WorkflowsResponse {
+    #[serde(rename = "ref")]
+    git_ref: String,
+    workflows: Vec<WorkflowResponse>,
+}
+
+/// What can be started on a branch or a tag, and with which inputs. Any reader may see it, as they can read the files.
+async fn list_workflows(
+    AuthUser(user_id): AuthUser,
+    State(state): State<AppState>,
+    Path(repository_id): Path<Uuid>,
+    Query(query): Query<WorkflowsQuery>,
+) -> Result<Json<WorkflowsResponse>, ApiError> {
+    let repo = require_role_by_id(&state, user_id, repository_id, CollaboratorRole::Reader).await?;
+    let use_case = run_pipeline_use_case(&state);
+    let git_ref = use_case.ref_named(&repo, query.git_ref.as_deref()).await?;
+    let name = git_ref.name().to_string();
+    let files = use_case.files(&repo, git_ref).await?;
+    let workflows = files
+        .into_iter()
+        .map(|file| match file.definition {
+            Ok(definition) => WorkflowResponse {
+                on: definition.triggers(),
+                inputs: definition
+                    .inputs
+                    .iter()
+                    .map(|(name, input)| {
+                        (
+                            name.clone(),
+                            InputResponse {
+                                kind: input.kind,
+                                description: input.description.clone(),
+                                required: input.required,
+                                default: input.default_text(),
+                                options: input.options.clone(),
+                            },
+                        )
+                    })
+                    .collect(),
+                name: definition.name,
+                key: file.key,
+                path: file.path,
+                error: None,
+            },
+            Err(error) => WorkflowResponse {
+                key: file.key,
+                path: file.path,
+                name: None,
+                on: Vec::new(),
+                inputs: BTreeMap::new(),
+                error: Some(error),
+            },
+        })
+        .collect();
+    Ok(Json(WorkflowsResponse {
+        git_ref: name,
+        workflows,
+    }))
+}
+
 pub fn router() -> Router<AppState> {
     Router::new()
         .route(
             "/repositories/{repository_id}/pipelines",
             get(list_for_repository).post(run),
+        )
+        .route(
+            "/repositories/{repository_id}/workflows",
+            get(list_workflows),
         )
         .route("/pipelines/{id}", get(detail))
         .route("/pipelines/{id}/cancel", post(cancel))

@@ -20,12 +20,16 @@ export interface BuilderJob {
   cache: string[];
   /** Absent for a job that runs in every pipeline, the same as in the file. */
   rules?: JobRulesDto;
+  /** Set on a job that calls a workflow, which the editor keeps as it is. */
+  call?: Pick<JobDto, 'workflow' | 'with' | 'secrets'>;
 }
 
 /** What the editor edits: the stages in order, and the jobs, which keep their order within a stage. */
 export interface BuilderState {
   stages: string[];
   jobs: BuilderJob[];
+  /** The file's `name`, `on` and `inputs`, which the editor doesn't change but must not lose. */
+  header?: Pick<DefinitionDto, 'name' | 'on' | 'inputs'>;
 }
 
 export const NEW_PIPELINE: BuilderState = { stages: ['build', 'test'], jobs: [] };
@@ -52,8 +56,11 @@ export function fromDefinition(definition: DefinitionDto): BuilderState {
     tags: [...job.tags],
     cache: [...job.cache],
     ...(job.rules ? { rules: structuredClone(job.rules) } : {}),
+    ...(job.workflow ? { call: structuredClone({ workflow: job.workflow, with: job.with, secrets: job.secrets }) } : {}),
   }));
-  return { stages: [...definition.stages], jobs: grouped(definition.stages, jobs) };
+  const { name, on, inputs } = definition;
+  const header = name !== undefined || on !== undefined || inputs !== undefined ? { header: structuredClone({ name, on, inputs }) } : {};
+  return { stages: [...definition.stages], jobs: grouped(definition.stages, jobs), ...header };
 }
 
 export function toDefinition(state: BuilderState): DefinitionDto {
@@ -70,9 +77,10 @@ export function toDefinition(state: BuilderState): DefinitionDto {
       tags: [...job.tags],
       cache: [...job.cache],
       ...(job.rules ? { rules: structuredClone(job.rules) } : {}),
+      ...(job.call ? structuredClone(job.call) : {}),
     };
   }
-  return { stages: [...state.stages], jobs };
+  return { ...(state.header ? structuredClone(state.header) : {}), stages: [...state.stages], jobs };
 }
 
 /** The commands a job runs, without blank lines (those are kept while editing, never written). */

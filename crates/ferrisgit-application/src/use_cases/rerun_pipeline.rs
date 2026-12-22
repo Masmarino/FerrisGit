@@ -75,7 +75,7 @@ impl RerunPipelineUseCase {
             ));
         }
         if let Some(run) = &original.merge_request {
-            self.check_merge_request(run, repo).await?;
+            self.check_merge_request(run, original, repo).await?;
         }
 
         // A manual job waits again to be started, unless it is the failed one someone runs again now.
@@ -111,10 +111,12 @@ impl RerunPipelineUseCase {
             .await
     }
 
-    /// The newest pipeline of a merge request is the one it shows and is judged on, so an older commit must not get it.
+    /// The newest pipeline of a merge request, for each workflow, is the one it shows and is judged on, so an older commit
+    /// must not get it.
     async fn check_merge_request(
         &self,
         run: &MergeRequestPipeline,
+        pipeline: &Pipeline,
         repo: &Repository,
     ) -> Result<(), DomainError> {
         let mr = self
@@ -143,7 +145,7 @@ impl RerunPipelineUseCase {
             .list_for_merge_request(mr.id)
             .await?
             .iter()
-            .any(|pipeline| pipeline.status.is_active());
+            .any(|other| other.status.is_active() && other.workflow.key == pipeline.workflow.key);
         if running {
             return Err(DomainError::Conflict(
                 "the merge request already has a pipeline running".to_string(),
@@ -167,5 +169,6 @@ fn run(job: Job, started_by: Option<Uuid>) -> PlannedJob {
         cache: job.cache,
         manual: job.manual,
         started_by: started_by.filter(|_| job.manual),
+        secrets: job.secrets,
     }))
 }

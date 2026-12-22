@@ -1864,7 +1864,10 @@
       "takesOver": "Elle s'exécute avec les droits de {{ owner }}. En l'enregistrant, vous en devenez le propriétaire : ses pipelines s'exécuteront avec vos droits.",
       "branchesFailed": "Impossible de charger les branches.",
       "protected": "Cette branche est protégée : seul un Mainteneur peut y lancer des pipelines.",
-      "saveFailed": "La programmation n'a pas pu être enregistrée."
+      "saveFailed": "La programmation n'a pas pu être enregistrée.",
+      "workflow": "Pipeline lancée",
+      "workflowHint": "Le fichier principal, ou un workflow de la branche dont le on liste schedule. Ses entrées se donnent comme variables.",
+      "mainFile": "Fichier principal"
     }
   },
   "pipelines": {
@@ -2612,10 +2615,16 @@
       "started": "Pipeline lancée.",
       "refsFailed": "Impossible de charger les branches et les tags.",
       "protected": "Cette branche est protégée : seul un Mainteneur peut y lancer une pipeline.",
-      "failed": "Impossible de lancer la pipeline."
+      "failed": "Impossible de lancer la pipeline.",
+      "workflow": "Pipeline à lancer",
+      "mainFile": "Fichier principal ({{ path }})",
+      "nothingByHand": "Rien ne se lance à la main sur cette référence : aucun fichier de pipeline ne liste manual dans son on.",
+      "inputs": "Entrées",
+      "inputsHint": "Le workflow les reçoit comme variables. Quiconque lit la pipeline les voit : n'y mettez pas de secret."
     },
     "scheduled": "Programmée",
     "scheduledFrom": "lancée par la programmation « {{ description }} »",
-    "scheduledGone": "lancée par une programmation supprimée"
+    "scheduledGone": "lancée par une programmation supprimée",
+    "workflowOf": "workflow « {{ name }} »"
   }
 }

@@ -91,6 +91,7 @@ mod tests {
 
     fn fake_job(id: Uuid) -> Job {
         Job {
+            secrets: None,
             id,
             pipeline_id: Uuid::new_v4(),
             stage: "test".to_string(),

@@ -25,6 +25,7 @@ pub async fn run(context: &Context, command: ScheduleCommand) -> Result<()> {
             cron,
             timezone,
             branch,
+            workflow,
             variables,
             paused,
         } => {
@@ -39,6 +40,7 @@ pub async fn run(context: &Context, command: ScheduleCommand) -> Result<()> {
                 "cron": cron,
                 "timezone": timezone,
                 "branch": branch,
+                "workflow": workflow,
                 "variables": parse_variables(&variables)?,
                 "active": !paused,
             });
@@ -58,6 +60,8 @@ pub async fn run(context: &Context, command: ScheduleCommand) -> Result<()> {
             cron,
             timezone,
             branch,
+            workflow,
+            main_file,
             variables,
             clear_vars,
             pause,
@@ -74,6 +78,7 @@ pub async fn run(context: &Context, command: ScheduleCommand) -> Result<()> {
                 "cron": cron.unwrap_or(current.cron),
                 "timezone": timezone.unwrap_or(current.timezone),
                 "branch": branch.unwrap_or(current.branch),
+                "workflow": if main_file { None } else { workflow.or(current.workflow) },
                 "variables": variables,
                 "active": (current.active || resume) && !pause,
             });
@@ -152,7 +157,10 @@ fn row(schedule: &Schedule) -> Vec<String> {
         short_id(&schedule.id),
         schedule.description.clone(),
         format!("{} ({})", schedule.cron, schedule.timezone),
-        schedule.branch.clone(),
+        match &schedule.workflow {
+            Some(workflow) => format!("{} ({workflow})", schedule.branch),
+            None => schedule.branch.clone(),
+        },
         schedule.next_run_at.clone().unwrap_or_default(),
         state,
     ]

@@ -201,6 +201,7 @@ mod tests {
 
     fn job(script: Vec<String>) -> Job {
         Job {
+            secrets: None,
             id: Uuid::new_v4(),
             pipeline_id: Uuid::new_v4(),
             stage: "build".to_string(),
@@ -224,6 +225,7 @@ mod tests {
 
     fn pipeline_for(the_job: &Job) -> Pipeline {
         Pipeline {
+            workflow: Default::default(),
             id: the_job.pipeline_id,
             repository_id: Uuid::new_v4(),
             commit_sha: "abc".to_string(),
