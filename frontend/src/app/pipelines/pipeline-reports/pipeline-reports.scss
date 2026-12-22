@@ -1,0 +1,54 @@
+.pipeline-reports {
+  display: block;
+  margin-top: 1.5rem;
+}
+
+.pipeline-reports__title {
+  margin: 0 0 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.pipeline-reports__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border-color);
+  border-radius: var(--gbt-radius-tile);
+}
+
+// Format, name, then where it comes from; the button keeps to the right, and the line wraps on a narrow screen.
+.pipeline-reports__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.5rem 0.75rem;
+
+  & + & {
+    border-top: 1px solid var(--border-color);
+  }
+}
+
+.pipeline-reports__format {
+  flex: none;
+}
+
+.pipeline-reports__name {
+  min-width: 0;
+  font-family: var(--gbt-font-mono);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.pipeline-reports__meta {
+  flex: 1 1 12rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.pipeline-reports__download {
+  margin-left: auto;
+}

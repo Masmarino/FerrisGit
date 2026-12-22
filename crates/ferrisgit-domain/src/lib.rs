@@ -17,6 +17,7 @@ pub mod job;
 pub mod job_artifacts;
 pub mod job_containers;
 pub mod job_execution;
+pub mod job_reports;
 pub mod label;
 pub mod merge_conditions;
 pub mod merge_executor;

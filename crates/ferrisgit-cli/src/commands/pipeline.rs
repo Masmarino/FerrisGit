@@ -7,7 +7,7 @@ use crate::commands::mr;
 use crate::context::{Context, is_full_id, short_id, unique_match};
 use crate::error::{CliError, Result};
 use crate::git::current_branch;
-use crate::model::{Job, MergeRequest, Pipeline, PipelineDetail, is_finished};
+use crate::model::{Job, MergeRequest, Pipeline, PipelineDetail, Report, is_finished};
 use crate::output::{clean, confirm};
 
 /// What the web interface polls at. Each poll carries all the logs, so more often wouldn't be kind to the server.
@@ -167,7 +167,57 @@ pub async fn run(context: &Context, command: PipelineCommand) -> Result<()> {
                 )));
             }
             let route = format!("/pipelines/{id}/jobs/{}/artifacts", found.id);
-            let saved = download_artifacts(&client, &route, &job, output, clobber).await?;
+            let default_name = format!("{}-artifacts.tar.gz", file_safe(&job));
+            let saved = download(&client, &route, default_name, output, clobber).await?;
+            if let Some(path) = &saved {
+                context.out.message(&format!("Saved {}.", path.display()));
+            }
+            let saved = saved.map(|path| path.display().to_string());
+            context.out.result(&saved, || {})
+        }
+        PipelineCommand::Reports {
+            id,
+            mr,
+            download: wanted,
+            output,
+            clobber,
+        } => {
+            let (client, id) = resolve(context, id.as_deref(), mr.as_deref()).await?;
+            let reports: Vec<Report> = client.get(&format!("/pipelines/{id}/reports")).await?;
+            let Some(wanted) = wanted else {
+                return context.out.result(&reports, || {
+                    if reports.is_empty() {
+                        context.out.message(&format!(
+                            "No job of pipeline {} attached a report.",
+                            short_id(&id)
+                        ));
+                        return;
+                    }
+                    let rows: Vec<Vec<String>> = reports
+                        .iter()
+                        .map(|r| {
+                            vec![
+                                short_id(&r.id),
+                                r.format.clone(),
+                                r.name.clone(),
+                                r.job_name.clone().unwrap_or_else(|| "-".to_string()),
+                                human_size(r.size_bytes),
+                            ]
+                        })
+                        .collect();
+                    context.out.table(&rows);
+                });
+            };
+            let report = pick_report(&reports, &wanted, &id)?;
+            let route = format!("/pipelines/{id}/reports/{}", report.id);
+            let saved = download(
+                &client,
+                &route,
+                file_safe(&report.file_name),
+                output,
+                clobber,
+            )
+            .await?;
             if let Some(path) = &saved {
                 context.out.message(&format!("Saved {}.", path.display()));
             }
@@ -193,10 +243,69 @@ pub async fn run(context: &Context, command: PipelineCommand) -> Result<()> {
 }
 
 /// Saves the archive at `output`, or `<job>-artifacts.tar.gz`, or writes it out for `-`. Returns where it went.
-async fn download_artifacts(
+/// `name` with only the characters a file name takes everywhere.
+fn file_safe(name: &str) -> String {
+    let safe: String = name
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.') {
+                c
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    safe.trim_matches(['.', '-']).to_string()
+}
+
+/// `1.5 KiB`, `12 MiB`: what a list shows of a size.
+fn human_size(bytes: u64) -> String {
+    const UNITS: [&str; 4] = ["B", "KiB", "MiB", "GiB"];
+    let mut size = bytes as f64;
+    let mut unit = 0;
+    while size >= 1024.0 && unit < UNITS.len() - 1 {
+        size /= 1024.0;
+        unit += 1;
+    }
+    if unit == 0 {
+        format!("{bytes} B")
+    } else {
+        format!("{size:.1} {}", UNITS[unit])
+    }
+}
+
+/// The report `wanted` names: its id or a unique start of it, or `<format>/<name>` when one job only attached it.
+fn pick_report<'a>(reports: &'a [Report], wanted: &str, pipeline_id: &str) -> Result<&'a Report> {
+    if let Some((format, name)) = wanted.split_once('/') {
+        let matching: Vec<&Report> = reports
+            .iter()
+            .filter(|r| r.format == format && r.name == name)
+            .collect();
+        return match matching.as_slice() {
+            [report] => Ok(report),
+            [] => Err(CliError::NotFound(format!(
+                "no {format} report named {name} in pipeline {}",
+                short_id(pipeline_id)
+            ))),
+            several => Err(CliError::Usage(format!(
+                "several jobs attached a {format} report named {name}: give its id, one of {}",
+                several
+                    .iter()
+                    .map(|r| short_id(&r.id))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ))),
+        };
+    }
+    let id = unique_match("report", wanted, reports.iter().map(|r| r.id.as_str()))?;
+    Ok(reports.iter().find(|r| r.id == id).expect("matched"))
+}
+
+/// Saves what `route` sends under `output`, or `default_name` in the current directory, or on standard output for `-`.
+async fn download(
     client: &Client,
     route: &str,
-    job: &str,
+    default_name: String,
     output: Option<std::path::PathBuf>,
     clobber: bool,
 ) -> Result<Option<std::path::PathBuf>> {
@@ -204,22 +313,7 @@ async fn download_artifacts(
     use tokio::io::AsyncWriteExt;
 
     let to_stdout = output.as_deref() == Some(std::path::Path::new("-"));
-    let path = output.unwrap_or_else(|| {
-        let name: String = job
-            .chars()
-            .map(|c| {
-                if c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.') {
-                    c
-                } else {
-                    '-'
-                }
-            })
-            .collect();
-        std::path::PathBuf::from(format!(
-            "{}-artifacts.tar.gz",
-            name.trim_matches(['.', '-'])
-        ))
-    });
+    let path = output.unwrap_or_else(|| std::path::PathBuf::from(default_name));
     if !to_stdout && path.exists() && !clobber {
         return Err(CliError::Usage(format!(
             "{} already exists: pass --clobber to replace it",
@@ -486,6 +580,48 @@ pub(crate) fn print_detail(context: &Context, detail: &PipelineDetail) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn report(id: &str, job: &str, format: &str, name: &str) -> Report {
+        Report {
+            id: id.to_string(),
+            job_id: format!("{job}-id"),
+            job_name: Some(job.to_string()),
+            format: format.to_string(),
+            name: name.to_string(),
+            size_bytes: 1,
+            created_at: String::new(),
+            file_name: format!("{job}-{name}.{format}.xml"),
+        }
+    }
+
+    #[test]
+    fn a_report_is_named_by_id_or_by_format_and_name_when_that_is_unique() {
+        let reports = [
+            report("aaaa1111", "unit", "junit", "junit"),
+            report("bbbb2222", "e2e", "junit", "junit"),
+            report("cccc3333", "unit", "sarif", "scan"),
+        ];
+        assert_eq!(
+            pick_report(&reports, "sarif/scan", "p").unwrap().id,
+            "cccc3333"
+        );
+        assert_eq!(pick_report(&reports, "bbbb", "p").unwrap().id, "bbbb2222");
+        assert!(matches!(
+            pick_report(&reports, "junit/junit", "p"),
+            Err(CliError::Usage(message)) if message.contains("aaaa1111") && message.contains("bbbb2222")
+        ));
+        assert!(matches!(
+            pick_report(&reports, "lcov/x", "p"),
+            Err(CliError::NotFound(_))
+        ));
+    }
+
+    #[test]
+    fn a_size_reads_in_binary_units() {
+        assert_eq!(human_size(512), "512 B");
+        assert_eq!(human_size(1536), "1.5 KiB");
+        assert_eq!(human_size(12 * 1024 * 1024), "12.0 MiB");
+    }
 
     #[test]
     fn variables_are_key_equals_value_each_once() {

@@ -2693,6 +2693,14 @@
       "none": "No hay artefactos: ningún archivo coincidía, el job no los conservó o han caducado.",
       "expired": "Estos artefactos han caducado.",
       "failed": "No se han podido descargar los artefactos."
+    },
+    "reports": {
+      "title": "Informes ({{ count }})",
+      "fromJob": "del job {{ job }}",
+      "download": "Descargar",
+      "downloadFor": "Descargar el informe {{ format }} {{ name }}",
+      "downloading": "Descargando…",
+      "failed": "No se pudo descargar el informe."
     }
   }
 }

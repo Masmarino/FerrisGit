@@ -2,7 +2,7 @@
 
 Cette page décrit les routes des pipelines et de leurs jobs, des variables CI d'un dépôt, des runners (côté administration) et l'API que `ferrisgit-runner` appelle sur le serveur. Pour la configuration d'une pipeline, voir [Référence de .ferrisgit-ci.yml](/docs/ci-cd/reference-yaml). Pour installer un runner, voir [Runners Docker](/docs/ci-cd/runners-docker).
 
-Les routes de pipeline, de variables et d'administration demandent un JWT (voir [Authentification](/docs/api/authentification)). Un rôle insuffisant sur un dépôt répond 404, jamais 403. Les routes `/api/runner/jobs/*` s'authentifient avec un jeton de runner (voir plus bas).
+Les routes de pipeline, de variables et d'administration demandent un JWT (voir [Authentification](/docs/api/authentification)). Un rôle insuffisant sur un dépôt répond 404, jamais 403. Les routes `/api/runner/jobs/*` s'authentifient avec un jeton de runner (voir plus bas), et `POST /api/jobs/{job_id}/reports/{format}` avec le `CI_JOB_TOKEN` du job.
 
 Une pipeline démarre quand un `git push` réussit, après la fusion d'une demande de fusion, quand une release crée son tag, et à la main avec `POST /api/repositories/{repository_id}/pipelines`.
 
@@ -207,6 +207,43 @@ Erreurs : 400 `the pipeline has not finished`, 400 `the pipeline has no job to r
 Relance un job `failed` d'une pipeline terminée, avec les jobs `skipped` qui l'attendaient. Les autres sont repris dans la nouvelle pipeline avec leur statut, leurs dates et leur journal, sous un nouvel identifiant. Un job qui attend aussi un autre job en échec reste `skipped`.
 
 Rôles, réponse et erreurs : comme ci-dessus, plus 400 `only a failed job can be run again on its own` et 404 `job`.
+
+## Rapports
+
+Les rapports SARIF, LCOV, Cobertura, CycloneDX et JUnit qu'un job joint à sa pipeline. Voir [Rapports](/docs/ci-cd/rapports).
+
+### `POST /api/jobs/{job_id}/reports/{format}`
+
+Joint un rapport au job `job_id`, qui doit être en cours. Authentification : le `CI_JOB_TOKEN` de ce job, et lui seul (ni un jeton d'API, ni celui du runner, ni celui d'un autre job). `format` vaut `sarif`, `lcov`, `cobertura`, `cyclonedx` ou `junit`.
+
+Paramètre de requête `name` (facultatif) : distingue deux rapports du même format ; par défaut, le nom du format. Corps : le fichier, 50 Mio au plus. Un rapport du même format et du même nom remplace le précédent, qui garde son identifiant.
+
+Réponse 201 :
+
+```json
+{
+  "id": "3f2a91c4-…",
+  "jobId": "a1b2c3d4-…",
+  "jobName": "test",
+  "format": "junit",
+  "name": "unit",
+  "sizeBytes": 18432,
+  "createdAt": "2026-03-01T10:02:00Z",
+  "fileName": "test-unit.junit.xml"
+}
+```
+
+Erreurs : 400 `unknown report format '<format>': use sarif, lcov, cobertura, cyclonedx or junit`, 400 `invalid report name '<name>': …`, 400 `this is not a valid <format> report: <raison>`, 400 `a job attaches 50 reports at most`, 401 `expected Bearer token`, 401 `invalid token` (jeton inconnu, ou job terminé), 404 `job` (jeton d'un autre job), 409 `the job is not running: it can't attach reports any more`, 413 `the report is larger than 50 MiB`.
+
+### `GET /api/pipelines/{id}/reports`
+
+Les rapports de la pipeline, du plus ancien au plus récent, sous la forme de la réponse ci-dessus. `jobName` est `null` si le job n'existe plus. Rôle minimal : Lecteur. Erreur : 404 `pipeline`.
+
+### `GET /api/pipelines/{id}/reports/{report_id}`
+
+Télécharge un rapport. Rôle minimal : Lecteur. Réponse 200 avec `Content-Type` `application/json`, `application/xml` ou `text/plain; charset=utf-8` selon le contenu, `Content-Disposition: attachment; filename="<fileName>"` et `X-Content-Type-Options: nosniff`.
+
+Erreurs : 404 `pipeline`, 404 `report` (inconnu, ou d'une autre pipeline).
 
 ## Programmations
 
@@ -528,7 +565,7 @@ Réponse 204 (corps vide) s'il n'y a rien à faire, y compris quand le plafond d
 }
 ```
 
-`variables` vient du fichier de pipeline. `ciVariables` contient les variables CI du dépôt en clair. `maskedValues` liste les valeurs de celles qui sont masquées : le runner les remplace dans chaque ligne de journal. `repositoryOwner` est ce qui précède le nom dans l'adresse de clonage : le propriétaire, ou le chemin du groupe (`acme/equipe`) pour un dépôt de groupe. `artifacts`, présent seulement quand le job déclare des [artefacts](/docs/ci-cd/artefacts), donne ses `paths` et son `when` : le runner envoie l'archive avec la route ci-dessous avant de rapporter le résultat. `dockerImage`, présent seulement quand Docker dans les jobs est activé, est l'image du démon Docker que le runner lance à côté du job (voir [Runners Docker](/docs/ci-cd/runners-docker#docker-dans-les-jobs)).
+`variables` vient du fichier de pipeline. `ciVariables` contient les variables CI du dépôt en clair, puis les variables prédéfinies, dont le `CI_JOB_TOKEN` émis pour ce job. `maskedValues` liste les valeurs de celles qui sont masquées, ce jeton compris : le runner les remplace dans chaque ligne de journal. `repositoryOwner` est ce qui précède le nom dans l'adresse de clonage : le propriétaire, ou le chemin du groupe (`acme/equipe`) pour un dépôt de groupe. `artifacts`, présent seulement quand le job déclare des [artefacts](/docs/ci-cd/artefacts), donne ses `paths` et son `when` : le runner envoie l'archive avec la route ci-dessous avant de rapporter le résultat. `dockerImage`, présent seulement quand Docker dans les jobs est activé, est l'image du démon Docker que le runner lance à côté du job (voir [Runners Docker](/docs/ci-cd/runners-docker#docker-dans-les-jobs)).
 
 ### `POST /api/runner/jobs/{id}/logs`
 

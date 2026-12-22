@@ -72,7 +72,13 @@ async fn claim(
         return Ok(StatusCode::NO_CONTENT.into_response());
     };
 
-    let environment = state.job_environments.environment(&job).await?;
+    let mut environment = state.job_environments.environment(&job).await?;
+    // The script's own credentials: it attaches reports to this job, and to no other. The runner masks it in the log.
+    let job_token = state.job_environments.issue_job_token(job.id).await?;
+    environment.masked_values.push(job_token.clone());
+    environment
+        .ci_variables
+        .insert("CI_JOB_TOKEN".to_string(), job_token);
     let (repository_owner, repository_name) = environment
         .repository_path
         .rsplit_once('/')

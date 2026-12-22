@@ -4797,3 +4797,95 @@ impl ferrisgit_domain::job_artifacts::JobArtifactStorePort for FakeJobArtifacts 
         Ok(taken.to_vec())
     }
 }
+
+#[derive(Default)]
+pub struct FakeJobReports {
+    reports: Mutex<Vec<ferrisgit_domain::job_reports::JobReport>>,
+}
+
+#[async_trait]
+impl ferrisgit_domain::job_reports::JobReportStorePort for FakeJobReports {
+    async fn save(
+        &self,
+        report: &ferrisgit_domain::job_reports::JobReport,
+    ) -> Result<ferrisgit_domain::job_reports::SavedReport, DomainError> {
+        let mut reports = self.reports.lock().unwrap();
+        let earlier = reports.iter().position(|kept| {
+            kept.job_id == report.job_id && kept.format == report.format && kept.name == report.name
+        });
+        let mut kept = report.clone();
+        let replaced_disk_path = earlier.map(|index| {
+            let earlier = reports.remove(index);
+            kept.id = earlier.id;
+            earlier.disk_path
+        });
+        reports.push(kept.clone());
+        Ok(ferrisgit_domain::job_reports::SavedReport {
+            report: kept,
+            replaced_disk_path,
+        })
+    }
+
+    async fn find(
+        &self,
+        id: Uuid,
+    ) -> Result<Option<ferrisgit_domain::job_reports::JobReport>, DomainError> {
+        Ok(self
+            .reports
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|r| r.id == id)
+            .cloned())
+    }
+
+    async fn list_for_pipeline(
+        &self,
+        pipeline_id: Uuid,
+    ) -> Result<Vec<ferrisgit_domain::job_reports::JobReport>, DomainError> {
+        Ok(self
+            .reports
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|r| r.pipeline_id == pipeline_id)
+            .cloned()
+            .collect())
+    }
+
+    async fn count_for_job(&self, job_id: Uuid) -> Result<usize, DomainError> {
+        Ok(self
+            .reports
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|r| r.job_id == job_id)
+            .count())
+    }
+}
+
+/// Job tokens by hash, each naming its job; `finished` jobs' tokens no longer count.
+#[derive(Default)]
+pub struct FakeJobTokens {
+    pub tokens: Mutex<Vec<(Uuid, String)>>,
+}
+
+#[async_trait]
+impl ferrisgit_domain::job_reports::JobTokenPort for FakeJobTokens {
+    async fn issue(&self, job_id: Uuid, token_hash: &str) -> Result<(), DomainError> {
+        let mut tokens = self.tokens.lock().unwrap();
+        tokens.retain(|(job, _)| *job != job_id);
+        tokens.push((job_id, token_hash.to_string()));
+        Ok(())
+    }
+
+    async fn unfinished_job(&self, token_hash: &str) -> Result<Option<Uuid>, DomainError> {
+        Ok(self
+            .tokens
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|(_, hash)| hash == token_hash)
+            .map(|(job, _)| *job))
+    }
+}

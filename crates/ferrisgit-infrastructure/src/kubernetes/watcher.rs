@@ -7,6 +7,7 @@ use ferrisgit_application::use_cases::report_job_result::{
 };
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::job::{JobStatus, JobStorePort};
+use ferrisgit_domain::job_reports::mask_job_tokens;
 use ferrisgit_domain::notification::NotificationStorePort;
 use ferrisgit_domain::pipeline::PipelineStorePort;
 use ferrisgit_domain::repository::RepositoryStorePort;
@@ -100,7 +101,8 @@ impl PodWatcher {
         let pipeline_id = job.as_ref().map(|j| j.pipeline_id);
 
         let logs = self.logs_of(pods, &name, job_id).await;
-        // Kubernetes does not mask anything: the values of the masked CI variables are hidden here, before storing.
+        // Kubernetes does not mask anything: the values of the masked CI variables, and the job's token, are hidden here,
+        // before storing.
         let masked = match &job {
             Some(job) => match self.environments.environment(job).await {
                 Ok(environment) => environment.masked_values,
@@ -113,7 +115,7 @@ impl PodWatcher {
         };
         if !logs.is_empty() {
             self.append_logs
-                .execute(job_id, &mask_values(&logs, &masked))
+                .execute(job_id, &mask_job_tokens(&mask_values(&logs, &masked)))
                 .await?;
         }
 

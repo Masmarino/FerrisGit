@@ -136,11 +136,25 @@ impl World {
     }
 }
 
+/// The values the runner masks, besides the job's own token, which it always masks.
+fn masked_besides_the_job_token(job: &Value) -> Value {
+    let token = &job["ciVariables"]["CI_JOB_TOKEN"];
+    Value::Array(
+        job["maskedValues"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|value| *value != token)
+            .cloned()
+            .collect(),
+    )
+}
+
 fn gets_the_secret(job: &Value) -> bool {
     let given = job["ciVariables"]["DEPLOY_TOKEN"] == "s3cret-value";
     // Whatever tells the runner about it follows: the value to mask, and the variable that says why.
     assert_eq!(
-        job["maskedValues"] == json!(["s3cret-value"]),
+        masked_besides_the_job_token(job) == json!(["s3cret-value"]),
         given,
         "{job:#}"
     );
@@ -273,5 +287,5 @@ async fn a_maintainer_changes_the_protection_without_the_value(pool: PgPool) {
     w.bob_pushes("a.txt", "HEAD:refs/heads/feature/x").await;
     let job = w.claim().await;
     assert_eq!(job["ciVariables"]["DEPLOY_TOKEN"], "s3cret-value");
-    assert_eq!(job["maskedValues"], json!(["s3cret-value"]));
+    assert_eq!(masked_besides_the_job_token(&job), json!(["s3cret-value"]));
 }

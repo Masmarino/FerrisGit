@@ -32,7 +32,7 @@ use crate::state::AppState;
 /// and the cost would grow with history. Older ones get `null`.
 const COMMIT_MESSAGE_LIST_LIMIT: usize = 50;
 
-async fn find_accessible_pipeline(
+pub(crate) async fn find_accessible_pipeline(
     state: &AppState,
     user_id: Uuid,
     pipeline_id: Uuid,

@@ -42,6 +42,7 @@ FerrisGit donne à chaque job, avec l'un ou l'autre moteur, des variables qui d�
 | `CI_JOB_ID`, `CI_JOB_URL` | L'identifiant du job et l'adresse de sa page | toujours |
 | `CI_JOB_NAME`, `CI_JOB_STAGE`, `CI_JOB_IMAGE` | Son nom, son étape et son image, tels que dans le fichier | toujours |
 | `CI_JOB_MANUAL` | `true` | [job à lancer à la main](/docs/ci-cd/premiers-pas#jobs-à-lancer-à-la-main) |
+| `CI_JOB_TOKEN` | Le jeton du job : il [joint des rapports](/docs/ci-cd/rapports) à ce job, et rien d'autre, jusqu'à la fin du job. Masqué dans le journal. | toujours |
 | `CI_PROJECT_ID`, `CI_PROJECT_NAME` | L'identifiant et le nom du dépôt | toujours |
 | `CI_PROJECT_NAMESPACE` | Ce qui précède le nom : l'utilisateur, ou le chemin du groupe | toujours |
 | `CI_PROJECT_PATH`, `CI_PROJECT_URL` | Le chemin complet, et l'adresse du dépôt | toujours |
@@ -138,6 +139,8 @@ Ce masquage est un garde-fou contre les fuites accidentelles, pas une protection
 > **Attention** : quiconque peut modifier le fichier de pipeline qui s'exécute peut écrire un script qui affiche ou envoie ailleurs les variables que son job reçoit. Gardez [protégés](#variables-protégées) les secrets de déploiement, protégez la branche qui déploie, et exigez une approbation avant d'y fusionner. Les runners reçoivent en clair les variables du dépôt dont ils exécutent un job : voir [Runners Docker](/docs/ci-cd/runners-docker#sécurité).
 
 Avec Kubernetes, le serveur fait le même remplacement sur le journal du Pod, avant de l'enregistrer. Comme il travaille sur le journal entier, une valeur sur plusieurs lignes y est aussi masquée.
+
+Le `CI_JOB_TOKEN` du job est masqué de la même façon, avec l'un ou l'autre moteur.
 
 ## Utiliser un secret dans un job
 

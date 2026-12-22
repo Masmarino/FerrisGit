@@ -8,6 +8,7 @@ pub mod issue_store;
 pub mod job_artifact_store;
 pub mod job_containers_store;
 pub mod job_log_retention_store;
+pub mod job_report_store;
 pub mod job_store;
 pub mod label_store;
 pub mod merge_request_event_store;

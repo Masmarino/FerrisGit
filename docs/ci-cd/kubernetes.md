@@ -121,7 +121,7 @@ Les volumes que le job monte dans un `docker run` sont ceux du démon, pas les s
 
 ## Journaux
 
-FerrisGit lit les journaux du Pod une fois, quand il est terminé (`Succeeded` ou `Failed`) : ceux du clonage s'il a échoué, puis ceux du job, puis ceux du conteneur `artifacts` s'il y en a un, et les enregistre dans le job. Pendant l'exécution, la page du job affiche « (pas encore de logs) ». Le journal mélange sortie standard et sortie d'erreur. Les valeurs des variables CI masquées y sont remplacées par `***` avant l'enregistrement.
+FerrisGit lit les journaux du Pod une fois, quand il est terminé (`Succeeded` ou `Failed`) : ceux du clonage s'il a échoué, puis ceux du job, puis ceux du conteneur `artifacts` s'il y en a un, et les enregistre dans le job. Pendant l'exécution, la page du job affiche « (pas encore de logs) ». Le journal mélange sortie standard et sortie d'erreur. Les valeurs des variables CI masquées, et le `CI_JOB_TOKEN` du job, y sont remplacés par `***` avant l'enregistrement.
 
 ## Nettoyage
 

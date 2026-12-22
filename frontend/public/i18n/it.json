@@ -2693,6 +2693,14 @@
       "none": "Nessun artefatto: nessun file corrispondeva, il job non li ha conservati, oppure sono scaduti.",
       "expired": "Questi artefatti sono scaduti.",
       "failed": "Impossibile scaricare gli artefatti."
+    },
+    "reports": {
+      "title": "Report ({{ count }})",
+      "fromJob": "dal job {{ job }}",
+      "download": "Scarica",
+      "downloadFor": "Scarica il report {{ format }} {{ name }}",
+      "downloading": "Download in corso…",
+      "failed": "Impossibile scaricare il report."
     }
   }
 }

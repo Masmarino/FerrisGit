@@ -331,5 +331,9 @@ async fn a_secret_reaches_a_job_and_is_masked_there(pool: PgPool) {
 
     assert_eq!(claimed["ciVariables"]["DEPLOY_TOKEN"], "s3cret-value");
     assert_eq!(claimed["ciVariables"]["PLAIN"], "open-value");
-    assert_eq!(claimed["maskedValues"], json!(["s3cret-value"]));
+    // The job's own token is masked too.
+    assert_eq!(
+        claimed["maskedValues"],
+        json!(["s3cret-value", claimed["ciVariables"]["CI_JOB_TOKEN"]])
+    );
 }

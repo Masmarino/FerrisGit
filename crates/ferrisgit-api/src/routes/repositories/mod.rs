@@ -521,9 +521,10 @@ async fn delete_by_id(
 }
 
 /// A filesystem failure is only logged, the deletion already happened. Also used when an admin deletes a user.
-/// Also drops the repository's job artifacts, in the background: their rows went with the repository's.
+/// Also drops the repository's job artifacts and reports, in the background: their rows went with the repository's.
 pub(crate) fn remove_git_storage(state: &AppState, repo: &Repository) {
     let artifact_storage = state.job_artifact_storage.clone();
+    let report_storage = state.job_report_storage.clone();
     let repository_id = repo.id;
     tokio::spawn(async move {
         if let Err(e) = artifact_storage
@@ -531,6 +532,12 @@ pub(crate) fn remove_git_storage(state: &AppState, repo: &Repository) {
             .await
         {
             tracing::warn!(error = %e, %repository_id, "failed to remove repository's job artifacts");
+        }
+        if let Err(e) = report_storage
+            .delete_all_for_repository(repository_id)
+            .await
+        {
+            tracing::warn!(error = %e, %repository_id, "failed to remove repository's job reports");
         }
     });
     let git_backend = state.git_backend.clone();

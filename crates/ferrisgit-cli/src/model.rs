@@ -342,6 +342,20 @@ pub struct JobArtifacts {
     pub expires_at: String,
 }
 
+/// A report a job attached to its pipeline.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Report {
+    pub id: String,
+    pub job_id: String,
+    pub job_name: Option<String>,
+    pub format: String,
+    pub name: String,
+    pub size_bytes: u64,
+    pub created_at: String,
+    pub file_name: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PipelineDetail {
     #[serde(flatten)]

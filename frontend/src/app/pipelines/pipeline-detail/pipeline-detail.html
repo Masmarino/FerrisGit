@@ -88,6 +88,7 @@
             (stageSelected)="selectStage($event)"
             (jobOpened)="openJob($event)"
           />
+          <fg-pipeline-reports [reports]="reports()" [downloading]="downloadingReport()" (downloadRequested)="downloadReport($event)" />
         } @else if (currentJob(); as job) {
           <fg-pipeline-job [job]="job" [groups]="groups()" [activeStageIndex]="activeStage()" [now]="now()" [canRerun]="canRerun()" [rerunning]="rerunning()" [canPlay]="canPlay()" [playing]="playing() === job.id" [downloading]="downloading() === job.id" (stageSelected)="selectStage($event)" (rerunRequested)="rerun(job.id)" (playRequested)="play(job.id)" (artifactsRequested)="downloadArtifacts(job)" />
         } @else {

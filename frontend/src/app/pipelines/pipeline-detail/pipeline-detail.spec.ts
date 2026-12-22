@@ -7,7 +7,7 @@ import { Router, provideRouter } from '@angular/router';
 import { formatDateTime, formatRelativeTime } from '@masmarino/gabarit/format';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { PipelineDetail } from './pipeline-detail';
-import { JobSummary, PipelineDetail as PipelineDetailModel } from '../pipelines.service';
+import { JobSummary, PipelineDetail as PipelineDetailModel, PipelineReport } from '../pipelines.service';
 import { RepositoryContextService } from '../../repositories/repository-context.service';
 import { PageTitleService } from '../../shell/page-title.service';
 
@@ -17,6 +17,7 @@ const relativeTime = (iso: string) => formatRelativeTime(iso, 'fr', undefined, R
 const absoluteDateTime = (iso: string) => formatDateTime(iso, 'fr', ABSOLUTE_OPTIONS);
 
 const DETAIL_URL = '/api/pipelines/pipeline-1';
+const REPORTS_URL = '/api/pipelines/pipeline-1/reports';
 
 function makeJob(overrides: Partial<JobSummary> = {}): JobSummary {
   return {
@@ -291,6 +292,81 @@ describe('PipelineDetail', () => {
 
       expect(toasts()).toContain(message);
       http.expectOne(DETAIL_URL);
+    });
+  });
+
+  describe('reports', () => {
+    const report = (overrides: Partial<PipelineReport> = {}): PipelineReport => ({
+      id: 'r1',
+      jobId: 'j1',
+      jobName: 'unit',
+      format: 'junit',
+      name: 'unit',
+      sizeBytes: 2048,
+      createdAt: '2026-01-01T00:00:10Z',
+      fileName: 'unit-unit.junit.xml',
+      ...overrides,
+    });
+
+    function load(reports: PipelineReport[]) {
+      const { fixture } = setup();
+      const http = TestBed.inject(HttpTestingController);
+      http.expectOne(DETAIL_URL).flush(makePipeline({ status: 'success', finishedAt: '2026-01-01T00:00:10Z' }));
+      http.expectOne(REPORTS_URL).flush(reports);
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      const toasts = () => TestBed.inject(GbtToastService).toasts().map((toast) => toast.message);
+      return { http, el, toasts };
+    }
+
+    it('lists what the jobs attached on the summary, and nothing when there is none', () => {
+      const { el } = load([report(), report({ id: 'r2', format: 'sarif', name: 'sarif', jobName: 'scan' })]);
+      const items = Array.from(el.querySelectorAll('[data-report]'));
+      expect(el.querySelector('.pipeline-reports__title')?.textContent).toContain('Rapports (2)');
+      expect(items.map((item) => item.querySelector('.pipeline-reports__format')?.textContent?.trim())).toEqual(['JUnit', 'SARIF']);
+      expect(items[1].textContent).toContain('du job scan');
+
+      TestBed.resetTestingModule();
+      expect(load([]).el.querySelector('.pipeline-reports')).toBeNull();
+    });
+
+    it('keeps the page when the list fails to load', () => {
+      const { fixture } = setup();
+      const http = TestBed.inject(HttpTestingController);
+      http.expectOne(DETAIL_URL).flush(makePipeline({ status: 'success', finishedAt: '2026-01-01T00:00:10Z' }));
+      http.expectOne(REPORTS_URL).flush('no', { status: 500, statusText: 'Error' });
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('fg-pipeline-summary')).not.toBeNull();
+      expect(el.querySelector('.pipeline-reports')).toBeNull();
+      expect(TestBed.inject(GbtToastService).toasts()).toHaveLength(0);
+    });
+
+    it('saves a report under the name the server gives it', () => {
+      const { http, el } = load([report()]);
+      const objectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:report');
+      const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+        expect(this.download).toBe('unit-unit.junit.xml');
+      });
+
+      (el.querySelector('.pipeline-reports__download button') as HTMLButtonElement).click();
+      const request = http.expectOne('/api/pipelines/pipeline-1/reports/r1');
+      expect(request.request.responseType).toBe('blob');
+      request.flush(new Blob(['<testsuites/>'], { type: 'application/xml' }));
+
+      expect(click).toHaveBeenCalledTimes(1);
+      expect(revoke).toHaveBeenCalledWith('blob:report');
+      objectUrl.mockRestore();
+      revoke.mockRestore();
+      click.mockRestore();
+    });
+
+    it('says when a report could not be downloaded', () => {
+      const { http, el, toasts } = load([report()]);
+      (el.querySelector('.pipeline-reports__download button') as HTMLButtonElement).click();
+      http.expectOne('/api/pipelines/pipeline-1/reports/r1').flush(new Blob(['no']), { status: 500, statusText: 'Error' });
+      expect(toasts()).toContain('Impossible de télécharger le rapport.');
     });
   });
 
@@ -592,6 +668,8 @@ describe('PipelineDetail', () => {
       httpMock.expectOne(DETAIL_URL).flush(makePipeline({ status: 'pending' }));
       fixture.detectChanges();
 
+      // The reports are read again with each poll: a running job attaches them as it goes.
+      expect(httpMock.match(REPORTS_URL)).toHaveLength(3);
       httpMock.verify();
     });
 
