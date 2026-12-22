@@ -1,0 +1,67 @@
+<form (submit)="$event.preventDefault(); submit()">
+  <gbt-modal
+    [isOpen]="true"
+    [heading]="(schedule() ? 'repositories.schedules.editTitle' : 'repositories.schedules.createTitle') | transloco"
+    [closeLabel]="'common.close' | transloco"
+    [busy]="saving()"
+    [busyLabel]="'common.saving' | transloco"
+    (closed)="close.emit()"
+  >
+    <div class="schedule-form">
+      <gbt-input name="description" [label]="'repositories.schedules.description' | transloco" [placeholder]="'repositories.schedules.descriptionPlaceholder' | transloco" [maxlength]="255" [ngModel]="description()" (ngModelChange)="description.set($event)" />
+      <div class="schedule-form__when">
+        <gbt-input name="cron" mono [label]="'repositories.schedules.cron' | transloco" placeholder="0 2 * * *" [hint]="'repositories.schedules.cronHint' | transloco" autocomplete="off" [ngModel]="cron()" (ngModelChange)="cron.set($event)" />
+        <gbt-input name="timezone" mono [label]="'repositories.schedules.timezone' | transloco" placeholder="Europe/Paris" [hint]="'repositories.schedules.timezoneHint' | transloco" autocomplete="off" [ngModel]="timezone()" (ngModelChange)="timezone.set($event)" />
+      </div>
+      <gbt-select name="branch" [label]="'repositories.schedules.branch' | transloco" [options]="branchOptions()" [disabled]="branchOptions().length === 0" [ngModel]="branch()" (ngModelChange)="branch.set($event)" />
+
+      <fieldset class="schedule-form__variables">
+        <legend class="schedule-form__legend">{{ 'pipelines.run.variables' | transloco }}</legend>
+        <p class="schedule-form__hint">{{ 'pipelines.run.variablesHint' | transloco }}</p>
+        @for (row of variables(); track $index; let index = $index) {
+          <div class="schedule-form__variable">
+            <gbt-input
+              [name]="'key-' + index"
+              [label]="'pipelines.jobForm.variableName' | transloco: { number: index + 1 }"
+              hideLabel
+              mono
+              placeholder="SUITE"
+              [ngModel]="row.key"
+              (ngModelChange)="setVariable(index, { key: $event })"
+            />
+            <gbt-input
+              [name]="'value-' + index"
+              [label]="'pipelines.jobForm.variableValue' | transloco: { number: index + 1 }"
+              hideLabel
+              mono
+              placeholder="full"
+              [ngModel]="row.value"
+              (ngModelChange)="setVariable(index, { value: $event })"
+            />
+            <gbt-button variant="ghost" size="small" [iconOnly]="true" iconName="trash-2" [ariaLabel]="'pipelines.jobForm.removeVariable' | transloco: { number: index + 1 }" (clicked)="removeVariable(index)" />
+          </div>
+        }
+        @if (badNames().length > 0) {
+          <p class="schedule-form__invalid" role="alert">{{ 'pipelines.run.badName' | transloco: { names: badNames().join(', ') } }}</p>
+        }
+        <gbt-button class="schedule-form__add" variant="secondary" size="small" iconName="plus" [text]="'pipelines.jobForm.addVariable' | transloco" (clicked)="addVariable()" />
+      </fieldset>
+
+      <gbt-switch name="active" [label]="'repositories.schedules.active' | transloco" [hint]="'repositories.schedules.activeHint' | transloco" [ngModel]="active()" (ngModelChange)="active.set($event)" />
+
+      @if (takesOver()) {
+        <gbt-alert variant="info" appearance="subtle" live="off">{{ 'repositories.schedules.takesOver' | transloco: { owner: schedule()?.owner?.username ?? ('repositories.schedules.noOwner' | transloco) } }}</gbt-alert>
+      } @else if (!schedule()) {
+        <p class="schedule-form__hint">{{ 'repositories.schedules.runsAsYou' | transloco }}</p>
+      }
+
+      @if (error(); as message) {
+        <gbt-alert variant="error">{{ message }}</gbt-alert>
+      }
+    </div>
+    <div modal-footer>
+      <gbt-button variant="secondary" [text]="'common.cancel' | transloco" [disabled]="saving()" (clicked)="close.emit()" />
+      <gbt-button type="submit" iconName="check" [text]="(schedule() ? 'common.save' : 'repositories.schedules.create') | transloco" [disabled]="!canSave()" [loading]="saving()" [loadingLabel]="'common.saving' | transloco" />
+    </div>
+  </gbt-modal>
+</form>

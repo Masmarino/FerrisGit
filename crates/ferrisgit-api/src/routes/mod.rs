@@ -23,6 +23,7 @@ pub mod mfa;
 pub mod milestones;
 pub mod notifications;
 pub mod pipeline_definitions;
+pub mod pipeline_schedules;
 pub mod pipelines;
 pub mod protected_branches;
 pub mod public;
@@ -92,6 +93,7 @@ pub fn api_router(state: AppState) -> Router<AppState> {
         .merge(runner_jobs::router())
         .merge(pipeline_definitions::router())
         .merge(pipelines::router())
+        .merge(pipeline_schedules::router())
         .merge(protected_branches::router())
         .merge(releases::router())
         .merge(merge_requests::router())

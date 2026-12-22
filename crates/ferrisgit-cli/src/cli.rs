@@ -72,6 +72,9 @@ pub enum Command {
     /// Follow and cancel pipelines
     #[command(subcommand)]
     Pipeline(PipelineCommand),
+    /// Start pipelines on a schedule
+    #[command(subcommand)]
+    Schedule(ScheduleCommand),
     /// Work with releases and their assets
     #[command(subcommand)]
     Release(ReleaseCommand),
@@ -769,6 +772,98 @@ pub enum ReleaseCommand {
         /// Replace files already there
         #[arg(long)]
         clobber: bool,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum ScheduleCommand {
+    /// List the schedules of the repository. Takes a Maintainer
+    #[command(
+        after_help = "Examples:\n  fgit schedule list\n  fgit schedule list --jq '.[] | select(.lastError)'"
+    )]
+    List,
+    /// Create a schedule, which runs with your rights
+    #[command(after_help = "\
+The expression has 5 fields: minute, hour, day of month, month, day of week. A schedule runs at most once every
+5 minutes. Missed runs, while the server was stopped, start one pipeline when it comes back.
+
+Examples:
+  fgit schedule create --description Nightly --cron '30 2 * * *' --timezone Europe/Paris
+  fgit schedule create -d 'Weekly audit' --cron '0 6 * * MON' --branch main --var SUITE=full")]
+    Create {
+        /// What it is for
+        #[arg(long, short = 'd')]
+        description: String,
+        /// When it runs, as a cron expression
+        #[arg(long)]
+        cron: String,
+        /// The IANA time zone the expression is read in. Default: UTC
+        #[arg(long, default_value = "UTC")]
+        timezone: String,
+        /// The branch to run on. Default: the current branch
+        #[arg(long, short = 'b')]
+        branch: Option<String>,
+        /// A variable for the jobs, repeatable
+        #[arg(long = "var", value_name = "KEY=VALUE", action = clap::ArgAction::Append)]
+        variables: Vec<String>,
+        /// Create it paused
+        #[arg(long)]
+        paused: bool,
+    },
+    /// Change a schedule. You become its owner: it runs with your rights from then on
+    #[command(after_help = "\
+Only what you give changes. --var replaces all the variables; --clear-vars removes them.
+
+Examples:
+  fgit schedule edit 3f2a9c1e --cron '0 3 * * *'
+  fgit schedule edit 3f2a9c1e --pause
+  fgit schedule edit 3f2a9c1e --resume")]
+    Edit {
+        /// Id, or a unique start of it
+        id: String,
+        /// What it is for
+        #[arg(long, short = 'd')]
+        description: Option<String>,
+        /// When it runs, as a cron expression
+        #[arg(long)]
+        cron: Option<String>,
+        /// The IANA time zone the expression is read in
+        #[arg(long)]
+        timezone: Option<String>,
+        /// The branch to run on
+        #[arg(long, short = 'b')]
+        branch: Option<String>,
+        /// Replace the variables, repeatable
+        #[arg(long = "var", value_name = "KEY=VALUE", action = clap::ArgAction::Append, conflicts_with = "clear_vars")]
+        variables: Vec<String>,
+        /// Remove all the variables
+        #[arg(long)]
+        clear_vars: bool,
+        /// Stop running it
+        #[arg(long, conflicts_with = "resume")]
+        pause: bool,
+        /// Run it again
+        #[arg(long)]
+        resume: bool,
+    },
+    /// Start a schedule's pipeline now, with your rights. Its next time doesn't move
+    #[command(
+        after_help = "Examples:\n  fgit schedule run 3f2a9c1e\n  fgit schedule run 3f2a9c1e --watch"
+    )]
+    Run {
+        /// Id, or a unique start of it
+        id: String,
+        /// Wait until it finishes
+        #[arg(long, short = 'w')]
+        watch: bool,
+    },
+    /// Delete a schedule. Its pipelines stay
+    #[command(
+        after_help = "Examples:\n  fgit schedule delete 3f2a9c1e\n  fgit schedule delete 3f2a9c1e --yes"
+    )]
+    Delete {
+        /// Id, or a unique start of it
+        id: String,
     },
 }
 

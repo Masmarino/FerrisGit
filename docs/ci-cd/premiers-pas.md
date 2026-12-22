@@ -42,12 +42,13 @@ Le push s'authentifie comme d'habitude avec un jeton Git, voir [Cloner et pousse
 
 ## Quand une pipeline se déclenche
 
-FerrisGit crée une pipeline dans quatre cas :
+FerrisGit crée une pipeline dans cinq cas :
 
 - **Après chaque push réussi** vers le dépôt : une pipeline pour chaque branche et chaque tag que le push crée ou déplace, sur le commit où ils pointent désormais et avec le fichier de pipeline de ce commit. Supprimer une branche ou un tag ne déclenche rien, et un même push crée au plus 20 pipelines.
 - **Pour une demande de fusion ouverte**, à sa création puis à chaque nouveau commit de sa branche source : voir [Pipelines des demandes de fusion](#pipelines-des-demandes-de-fusion).
 - **Après la fusion d'une demande de fusion**, sur le nouveau commit de la branche cible. Voir [Demandes de fusion](/docs/utilisation/merge-requests).
 - **Quand une release crée son tag**, depuis l'interface ou par l'API, brouillon compris : une pipeline pour ce tag, comme s'il avait été poussé. Une release sur un tag qui existe déjà ne déclenche rien. Voir [Releases et tags](/docs/utilisation/releases).
+- **À l'heure d'une programmation** : voir [Programmer une pipeline](#programmer-une-pipeline).
 
 Aucune pipeline n'est créée, sans message, quand :
 
@@ -110,6 +111,39 @@ Un job qui ne démarre pas reste **En attente** : voir [Dépannage](/docs/ci-cd/
 Le bouton **Lancer une pipeline**, en haut de la liste des pipelines, en démarre une sans rien pousser. Choisissez une branche (sa dernière version) ou un tag, et ajoutez si besoin des variables pour ses jobs. La pipeline garde les jobs que les [`rules`](/docs/ci-cd/reference-yaml#rules) prévoient pour cette branche ou ce tag ; une règle `changes` est toujours remplie, puisque rien n'a été poussé. Elle porte la mention « lancée à la main », et ses jobs reçoivent `CI_PIPELINE_SOURCE=web`.
 
 Les variables saisies s'affichent sur la page de la pipeline : n'y mettez pas de secret. Elles ne peuvent pas prendre le nom d'une variable protégée ou masquée du dépôt, ni commencer par `CI_` ou `FERRISGIT_`. Voir [Variables saisies au lancement](/docs/ci-cd/variables-et-secrets#variables-saisies-au-lancement).
+
+## Programmer une pipeline
+
+Une programmation lance une pipeline sur une branche à heures fixes, par exemple des tests complets chaque nuit ou un audit des dépendances chaque lundi. Un Mainteneur les gère dans **Réglages du dépôt → Programmations**, par l'[API](/docs/api/ci-cd#programmations) ou avec [`fgit schedule`](/docs/ligne-de-commande/commandes#schedule). Chacune a :
+
+- une **description** ;
+- une **expression cron** de cinq champs : minute, heure, jour du mois, mois, jour de la semaine. `30 2 * * *` tourne chaque nuit à 2 h 30, `0 6 * * MON` chaque lundi à 6 h. Une programmation tourne au plus une fois toutes les 5 minutes ;
+- un **fuseau horaire**, comme `Europe/Paris`, dans lequel l'expression est lue. Les changements d'heure sont suivis : `30 2 * * *` tourne toujours à 2 h 30 heure de Paris ;
+- une **branche**, dont elle lance la dernière version ;
+- des **variables** si besoin, reçues par les jobs comme celles d'une pipeline [lancée à la main](#lancer-une-pipeline-à-la-main) ;
+- un interrupteur **Active** : en pause, elle ne lance rien et garde ses réglages.
+
+La pipeline garde les jobs que les [`rules`](/docs/ci-cd/reference-yaml#rules) prévoient pour sa branche, plus ceux marqués `schedules: true`. Elle porte la mention « Programmée » dans la liste des pipelines, et ses jobs reçoivent `CI_PIPELINE_SOURCE=schedule`. Pour un job qui ne doit tourner que la nuit :
+
+```yaml
+jobs:
+  full-tests:
+    stage: test
+    image: rust:1
+    script: ["cargo test --all-features -- --include-ignored"]
+    rules:
+      schedules: true
+```
+
+**Avec quels droits.** Une programmation appartient à la dernière personne qui l'a enregistrée, et ses pipelines tournent avec les droits de celle-ci, vérifiés à chaque exécution. Il faut au moins être Contributeur du dépôt, et Mainteneur si la branche est protégée ; sur une branche protégée, les jobs reçoivent alors les [variables protégées](/docs/ci-cd/variables-et-secrets#variables-protégées). Si le propriétaire perd ce rôle ou que son compte est supprimé, la programmation ne lance plus rien : un Mainteneur l'enregistre pour la reprendre à son nom.
+
+**Quand elle ne lance rien.** Si la branche n'existe plus, si le fichier ne garde aucun job ou si les droits manquent, aucune pipeline n'est créée et la raison s'affiche sous la programmation, dans les réglages. Elle réessaie à l'heure suivante.
+
+**Exécutions manquées.** Si le serveur était arrêté à l'heure prévue, la programmation lance **une seule** pipeline à son redémarrage, quel que soit le nombre d'heures manquées, puis reprend son rythme. Avec plusieurs serveurs, une heure ne lance qu'une pipeline.
+
+**Lancer maintenant.** Le bouton ▷ d'une programmation lance sa pipeline tout de suite, avec les droits de la personne qui clique. L'heure suivante ne change pas.
+
+Supprimer une programmation garde les pipelines qu'elle a lancées ; elles indiquent alors « lancée par une programmation supprimée ».
 
 ## Jobs à lancer à la main
 

@@ -39,6 +39,7 @@ struct Row {
     ref_name: Option<String>,
     rerun_of: Option<Uuid>,
     source: String,
+    schedule_id: Option<Uuid>,
 }
 
 impl TryFrom<Row> for Pipeline {
@@ -67,7 +68,10 @@ impl TryFrom<Row> for Pipeline {
                 .map(|(kind, name)| PipelineRef::parse(&kind, name))
                 .transpose()?,
             rerun_of: row.rerun_of,
-            source: PipelineSource::parse(&row.source)?,
+            source: match PipelineSource::parse(&row.source)? {
+                PipelineSource::Schedule(_) => PipelineSource::Schedule(row.schedule_id),
+                source => source,
+            },
         })
     }
 }
@@ -78,7 +82,7 @@ impl PipelineStorePort for PostgresPipelineStore {
     async fn create(&self, new_pipeline: NewPipeline) -> Result<Pipeline, DomainError> {
         let mut tx = self.pool.begin().await.map_err(infra)?;
         let row: Row = sqlx::query_as(
-            "INSERT INTO pipelines (repository_id, commit_sha, execution_engine, triggered_by, merge_request_id, source_sha, ref_kind, ref_name, rerun_of, source) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *",
+            "INSERT INTO pipelines (repository_id, commit_sha, execution_engine, triggered_by, merge_request_id, source_sha, ref_kind, ref_name, rerun_of, source, schedule_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *",
         )
         .bind(new_pipeline.repository_id)
         .bind(new_pipeline.commit_sha)
@@ -90,6 +94,7 @@ impl PipelineStorePort for PostgresPipelineStore {
         .bind(new_pipeline.git_ref.as_ref().map(PipelineRef::name))
         .bind(new_pipeline.rerun_of)
         .bind(new_pipeline.source.as_str())
+        .bind(new_pipeline.source.schedule_id())
         .fetch_one(&mut *tx)
         .await
         .map_err(infra)?;
@@ -113,7 +118,7 @@ impl PipelineStorePort for PostgresPipelineStore {
         error: &str,
     ) -> Result<Pipeline, DomainError> {
         let row: Row = sqlx::query_as(
-            "INSERT INTO pipelines (repository_id, commit_sha, execution_engine, triggered_by, status, finished_at, error, merge_request_id, source_sha, ref_kind, ref_name, source) VALUES ($1, $2, $3, $4, 'failed', now(), $5, $6, $7, $8, $9, $10) RETURNING *",
+            "INSERT INTO pipelines (repository_id, commit_sha, execution_engine, triggered_by, status, finished_at, error, merge_request_id, source_sha, ref_kind, ref_name, source, schedule_id) VALUES ($1, $2, $3, $4, 'failed', now(), $5, $6, $7, $8, $9, $10, $11) RETURNING *",
         )
         .bind(new_pipeline.repository_id)
         .bind(new_pipeline.commit_sha)
@@ -125,6 +130,7 @@ impl PipelineStorePort for PostgresPipelineStore {
         .bind(new_pipeline.git_ref.as_ref().map(PipelineRef::kind))
         .bind(new_pipeline.git_ref.as_ref().map(PipelineRef::name))
         .bind(new_pipeline.source.as_str())
+        .bind(new_pipeline.source.schedule_id())
         .fetch_one(&self.pool)
         .await
         .map_err(infra)?;

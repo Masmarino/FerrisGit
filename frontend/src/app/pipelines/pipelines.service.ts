@@ -22,8 +22,10 @@ export interface PipelineSummary {
   sourceSha?: string | null;
   /** The pipeline this one runs again. */
   rerunOf?: string | null;
-  /** What started it. `web` when someone did by hand. Absent on servers older than this field. */
-  source?: 'push' | 'merge_request_event' | 'web';
+  /** What started it. `web` when someone did by hand, `schedule` for a schedule. Absent on servers older than this field. */
+  source?: 'push' | 'merge_request_event' | 'web' | 'schedule';
+  /** The schedule that started it, while it exists. */
+  schedule?: { id: string; description: string } | null;
 }
 
 export interface JobSummary {

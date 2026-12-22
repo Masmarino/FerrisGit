@@ -9,6 +9,7 @@ pub mod log_retention_sweep;
 pub mod login_rate_limiter;
 pub mod mfa_rate_limiter;
 pub mod pending_account_sweep;
+pub mod pipeline_scheduler;
 pub mod routes;
 pub mod state;
 pub mod token_scopes;

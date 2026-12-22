@@ -49,8 +49,9 @@ describe('PipelineJobForm', () => {
   describe('rules', () => {
     type RuleLists = { ruleList(key: string): string[]; setRuleList(key: string, patterns: string[]): void };
     type Boxes = { debugElement: { queryAll: (predicate: ReturnType<typeof By.directive>) => { componentInstance: Checkbox }[] } };
-    /** The last two checkboxes of the form: the ones before them are the job's dependencies. */
-    const mergeRequests = (fixture: Boxes) => fixture.debugElement.queryAll(By.directive(Checkbox)).at(-2)!.componentInstance;
+    /** The last three checkboxes of the form: the ones before them are the job's dependencies. */
+    const mergeRequests = (fixture: Boxes) => fixture.debugElement.queryAll(By.directive(Checkbox)).at(-3)!.componentInstance;
+    const schedules = (fixture: Boxes) => fixture.debugElement.queryAll(By.directive(Checkbox)).at(-2)!.componentInstance;
     const manual = (fixture: Boxes) => fixture.debugElement.queryAll(By.directive(Checkbox)).at(-1)!.componentInstance;
 
     it('leaves a job without rules without any, and shows nothing ticked', async () => {
@@ -106,6 +107,21 @@ describe('PipelineJobForm', () => {
       fixture.detectChanges();
 
       expect(patches.at(-1)).toEqual({ rules: { tags: ['v*'], mergeRequests: true } });
+    });
+
+    it('runs a job in scheduled pipelines when ticked, and leaves the key out when unticked', async () => {
+      const { fixture, patches } = await setup({ ...JOB, rules: { tags: ['v*'] } });
+      expect(schedules(fixture).label()).toBe('Dans les pipelines programmées');
+
+      schedules(fixture).checked.set(true);
+      fixture.detectChanges();
+      expect(patches.at(-1)).toEqual({ rules: { tags: ['v*'], schedules: true } });
+
+      fixture.componentRef.setInput('job', { ...JOB, rules: { tags: ['v*'], schedules: true } });
+      fixture.detectChanges();
+      schedules(fixture).checked.set(false);
+      fixture.detectChanges();
+      expect(patches.at(-1)).toEqual({ rules: { tags: ['v*'] } });
     });
 
     it('leaves the key out when merge requests are unticked', async () => {
@@ -203,7 +219,7 @@ describe('PipelineJobForm', () => {
   it('offers the possible dependencies and ticks those already waited for', async () => {
     const { fixture } = await setup();
 
-    const boxes = fixture.debugElement.queryAll(By.directive(Checkbox)).slice(0, -2);
+    const boxes = fixture.debugElement.queryAll(By.directive(Checkbox)).slice(0, -3);
 
     expect(boxes.map((b) => b.componentInstance.label())).toEqual(['compile', 'lint']);
     expect(boxes.map((b) => b.componentInstance.checked())).toEqual([true, false]);
@@ -232,7 +248,7 @@ describe('PipelineJobForm', () => {
   it('still lists a dependency that is no longer possible, so it can be removed', async () => {
     const { fixture } = await setup({ ...JOB, needs: ['deploy'] }, { needOptions: ['compile'] });
 
-    const labels = fixture.debugElement.queryAll(By.directive(Checkbox)).slice(0, -2).map((b) => b.componentInstance.label());
+    const labels = fixture.debugElement.queryAll(By.directive(Checkbox)).slice(0, -3).map((b) => b.componentInstance.label());
 
     expect(labels).toEqual(['compile', 'deploy']);
   });

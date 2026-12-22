@@ -16,6 +16,7 @@ pub mod milestone_store;
 pub mod notification_store;
 pub mod password_reset_store;
 pub mod pending_account_store;
+pub mod pipeline_schedule_store;
 pub mod pipeline_store;
 pub mod protected_branch_store;
 pub mod public_catalog_store;

@@ -15,6 +15,7 @@ import { RepositoryGeneralSettings } from '../repository-general-settings/reposi
 import { RepositoryProtectedBranches } from '../repository-protected-branches/repository-protected-branches';
 import { RepositoryPipelineSettings } from '../repository-pipeline-settings/repository-pipeline-settings';
 import { RepositoryCiVariables } from '../repository-ci-variables/repository-ci-variables';
+import { RepositoryPipelineSchedules } from '../repository-pipeline-schedules/repository-pipeline-schedules';
 import { RepositoryWebhooks } from '../repository-webhooks/repository-webhooks';
 import { RepositoryCollaboratorsSettings } from '../repository-collaborators-settings/repository-collaborators-settings';
 import { RepositoryLabelsSettings } from '../repository-labels-settings/repository-labels-settings';
@@ -34,6 +35,7 @@ const PANELS: [string, Type<unknown>][] = [
   ['branches', RepositoryProtectedBranches],
   ['pipeline', RepositoryPipelineSettings],
   ['variables', RepositoryCiVariables],
+  ['schedules', RepositoryPipelineSchedules],
   ['webhooks', RepositoryWebhooks],
   ['collaborators', RepositoryCollaboratorsSettings],
   ['labels', RepositoryLabelsSettings],
@@ -42,7 +44,7 @@ const PANELS: [string, Type<unknown>][] = [
 
 describe('RepositorySettings', () => {
   async function setup(url = SETTINGS_URL) {
-    // Each of the 8 sections renders when selected, so every HTTP-backed service needs a stub.
+    // Each of the 9 sections renders when selected, so every HTTP-backed service needs a stub.
     const repositorySettingsStub = {
       get: vi.fn(() => of({ pipelineFilePath: '.ferrisgit-ci.yml', ciEnabled: true, requiredApprovals: 0, pipelineMustSucceed: false, defaultMergeMethod: 'merge' })),
       update: vi.fn(() => of({ pipelineFilePath: '.ferrisgit-ci.yml', ciEnabled: true, requiredApprovals: 0, pipelineMustSucceed: false, defaultMergeMethod: 'merge' })),
@@ -50,6 +52,7 @@ describe('RepositorySettings', () => {
       protectBranch: vi.fn(() => of({ id: 'p1', pattern: 'main', requiredApprovals: 0, requiredChecks: [], createdAt: '2026-01-01T00:00:00Z' })),
       unprotectBranch: vi.fn(() => of(undefined)),
       listCiVariables: vi.fn(() => of([])),
+      listPipelineSchedules: vi.fn(() => of([])),
       setCiVariable: vi.fn(() => of({ id: 'v1', key: 'KEY', masked: true, protected: true })),
       deleteCiVariable: vi.fn(() => of(undefined)),
       listCollaborators: vi.fn(() => of([])),
@@ -128,7 +131,7 @@ describe('RepositorySettings', () => {
     expect(el().querySelectorAll('nav')).toHaveLength(1);
   });
 
-  it('lists the eight sections, in order, as links to ?section=<key> (the default one on the bare path)', async () => {
+  it('lists the nine sections, in order, as links to ?section=<key> (the default one on the bare path)', async () => {
     const { el } = await setup();
 
     const links = Array.from(el().querySelectorAll<HTMLAnchorElement>('gbt-nav-tabs a'));
@@ -137,6 +140,7 @@ describe('RepositorySettings', () => {
       'Branches protégées',
       'Pipeline',
       'Variables CI/CD',
+      'Programmations',
       'Webhooks',
       'Collaborateurs',
       'Labels',
@@ -147,6 +151,7 @@ describe('RepositorySettings', () => {
       `${SETTINGS_URL}?section=branches`,
       `${SETTINGS_URL}?section=pipeline`,
       `${SETTINGS_URL}?section=variables`,
+      `${SETTINGS_URL}?section=schedules`,
       `${SETTINGS_URL}?section=webhooks`,
       `${SETTINGS_URL}?section=collaborators`,
       `${SETTINGS_URL}?section=labels`,
@@ -213,14 +218,14 @@ describe('RepositorySettings', () => {
     const { el } = await setup();
 
     const links = Array.from(el().querySelectorAll<HTMLAnchorElement>('gbt-nav-tabs a'));
-    expect(links).toHaveLength(8);
+    expect(links).toHaveLength(9);
     expect(links.every((a) => a.getAttribute('data-orientation') === 'vertical')).toBe(true);
   });
 
   it('moves to a section when its nav link is clicked', async () => {
     const { harness, rendered, el } = await setup();
 
-    el().querySelectorAll<HTMLAnchorElement>('gbt-nav-tabs a')[4].click();
+    el().querySelectorAll<HTMLAnchorElement>('gbt-nav-tabs a')[5].click();
     await harness.fixture.whenStable();
     harness.fixture.detectChanges();
 

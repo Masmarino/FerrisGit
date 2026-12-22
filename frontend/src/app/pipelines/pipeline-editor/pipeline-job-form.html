@@ -160,6 +160,7 @@
     <gbt-tag-input [id]="'job-rules-branches'" [label]="'pipelines.jobForm.rulesBranches' | transloco" placeholder="main" [ngModel]="ruleList('branches')" (ngModelChange)="setRuleList('branches', $event)" />
     <gbt-tag-input [id]="'job-rules-tags'" [label]="'pipelines.jobForm.rulesTags' | transloco" placeholder="v*" [ngModel]="ruleList('tags')" (ngModelChange)="setRuleList('tags', $event)" />
     <gbt-checkbox [label]="'pipelines.jobForm.rulesMergeRequests' | transloco" [checked]="job().rules?.mergeRequests === true" (checkedChange)="setRuleMergeRequests($event)" />
+    <gbt-checkbox [label]="'pipelines.jobForm.rulesSchedules' | transloco" [checked]="job().rules?.schedules === true" (checkedChange)="setRuleSchedules($event)" />
     <gbt-tag-input [id]="'job-rules-changes'" [label]="'pipelines.jobForm.rulesChanges' | transloco" placeholder="src/**" [ngModel]="ruleList('changes')" (ngModelChange)="setRuleList('changes', $event)" />
     <gbt-checkbox [label]="'pipelines.jobForm.rulesManual' | transloco" [checked]="job().rules?.manual === true" (checkedChange)="setRuleManual($event)" />
   </section>

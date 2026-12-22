@@ -163,7 +163,7 @@ pub async fn run(context: &Context, command: PipelineCommand) -> Result<()> {
 }
 
 /// `KEY=VALUE`, each once. The server checks the names.
-fn parse_variables(pairs: &[String]) -> Result<BTreeMap<String, String>> {
+pub(crate) fn parse_variables(pairs: &[String]) -> Result<BTreeMap<String, String>> {
     let mut variables = BTreeMap::new();
     for pair in pairs {
         let (key, value) = pair
@@ -217,7 +217,7 @@ async fn resolve(
     Ok((client, id))
 }
 
-async fn wait_until_finished(
+pub(crate) async fn wait_until_finished(
     context: &Context,
     client: &Client,
     id: &str,
@@ -241,7 +241,7 @@ async fn wait_until_finished(
 }
 
 /// The result was printed: what's left is telling the script whether it can go on.
-fn outcome(detail: &PipelineDetail) -> Result<()> {
+pub(crate) fn outcome(detail: &PipelineDetail) -> Result<()> {
     if detail.pipeline.status == "success" {
         return Ok(());
     }
@@ -337,7 +337,7 @@ async fn logs(
     }
 }
 
-fn print_detail(context: &Context, detail: &PipelineDetail) {
+pub(crate) fn print_detail(context: &Context, detail: &PipelineDetail) {
     let pipeline = &detail.pipeline;
     context.out.table(&[
         vec!["id".to_string(), pipeline.id.clone()],

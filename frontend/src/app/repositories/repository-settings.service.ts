@@ -31,6 +31,38 @@ export interface CiVariableSummary {
   protected: boolean;
 }
 
+/** A pipeline that starts on its own, at the times of a cron expression, on a branch. */
+export interface PipelineSchedule {
+  id: string;
+  description: string;
+  /** Five fields: minute, hour, day of month, month, day of week. */
+  cron: string;
+  /** IANA name, such as `Europe/Paris`. */
+  timezone: string;
+  branch: string;
+  variables: Record<string, string>;
+  active: boolean;
+  /** Whose rights its pipelines run with: whoever saved it last. `null` once that account is deleted. */
+  owner: { id: string; username: string } | null;
+  /** `null` while paused. */
+  nextRunAt: string | null;
+  lastRunAt: string | null;
+  /** Why the last run started no pipeline. */
+  lastError: string | null;
+  lastPipeline: { id: string; status: string } | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PipelineScheduleRequest {
+  description: string;
+  cron: string;
+  timezone: string;
+  branch: string;
+  variables: Record<string, string>;
+  active: boolean;
+}
+
 export interface CollaboratorSummary {
   userId: string;
   username: string;
@@ -96,6 +128,28 @@ export class RepositorySettingsService {
 
   unprotectBranch(repositoryId: string, id: string) {
     return this.http.delete<void>(`/api/repositories/${repositoryId}/protected-branches/${id}`);
+  }
+
+  listPipelineSchedules(repositoryId: string) {
+    return this.http.get<PipelineSchedule[]>(`/api/repositories/${repositoryId}/pipeline-schedules`);
+  }
+
+  createPipelineSchedule(repositoryId: string, request: PipelineScheduleRequest) {
+    return this.http.post<PipelineSchedule>(`/api/repositories/${repositoryId}/pipeline-schedules`, request);
+  }
+
+  /** Replaces the whole schedule, and makes the caller its owner. */
+  updatePipelineSchedule(repositoryId: string, id: string, request: PipelineScheduleRequest) {
+    return this.http.put<PipelineSchedule>(`/api/repositories/${repositoryId}/pipeline-schedules/${id}`, request);
+  }
+
+  deletePipelineSchedule(repositoryId: string, id: string) {
+    return this.http.delete<void>(`/api/repositories/${repositoryId}/pipeline-schedules/${id}`);
+  }
+
+  /** Starts the schedule's pipeline now, with the caller's rights. Answers the new pipeline. */
+  runPipelineSchedule(repositoryId: string, id: string) {
+    return this.http.post<{ id: string }>(`/api/repositories/${repositoryId}/pipeline-schedules/${id}/run`, null);
   }
 
   listCiVariables(repositoryId: string) {

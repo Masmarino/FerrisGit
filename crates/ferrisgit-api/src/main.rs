@@ -4,7 +4,8 @@ use std::path::PathBuf;
 use tokio::sync::watch;
 
 use ferrisgit_api::{
-    build_router, config::Config, log_retention_sweep, pending_account_sweep, state::AppState,
+    build_router, config::Config, log_retention_sweep, pending_account_sweep, pipeline_scheduler,
+    state::AppState,
 };
 use ferrisgit_application::use_cases::bootstrap_admin::BootstrapAdminUseCase;
 
@@ -77,6 +78,11 @@ async fn main() {
         pending_account_sweep::SWEEP_EVERY,
         shutdown_rx.clone(),
     );
+    let pipeline_scheduler = pipeline_scheduler::spawn(
+        state.clone(),
+        pipeline_scheduler::TICK_EVERY,
+        shutdown_rx.clone(),
+    );
 
     BootstrapAdminUseCase::new(state.users.clone(), state.hasher.clone())
         .execute(
@@ -133,4 +139,5 @@ async fn main() {
     }
     log_retention_sweep.await.ok();
     pending_account_sweep.await.ok();
+    pipeline_scheduler.await.ok();
 }

@@ -1192,6 +1192,94 @@ async fn a_pipeline_and_a_release_job_are_started_from_the_terminal(pool: PgPool
 }
 
 #[sqlx::test]
+async fn a_schedule_is_managed_and_run_from_the_terminal(pool: PgPool) {
+    let addr = common::spawn_app(pool).await.addr;
+    let (machine, _parent, work, session) = repository_with_a_commit(addr).await;
+    let runner = new_runner(addr, &session).await;
+    machine
+        .commit(
+            &work,
+            ".ferrisgit-ci.yml",
+            "stages: [test]\njobs:\n  unit:\n    stage: test\n    image: alpine\n    script: [\"true\"]\n  nightly:\n    stage: test\n    image: alpine\n    script: [\"true\"]\n    rules: {schedules: true}\n",
+        )
+        .await;
+    machine
+        .git(&work, &["push", "-q", "origin", "HEAD:main"])
+        .await;
+    run_pending_jobs(addr, &runner, "success").await;
+
+    let created = machine
+        .fgit(
+            &work,
+            &[
+                "schedule",
+                "create",
+                "--description",
+                "Nightly",
+                "--cron",
+                "30 2 * * *",
+                "--timezone",
+                "Europe/Paris",
+                "--var",
+                "SUITE=full",
+                "--json",
+            ],
+        )
+        .await
+        .json();
+    assert_eq!(created["branch"], "main", "the current branch");
+    assert_eq!(created["variables"]["SUITE"], "full");
+    assert!(created["nextRunAt"].is_string());
+    let id = created["id"].as_str().unwrap().to_string();
+
+    let paused = machine
+        .fgit(&work, &["schedule", "edit", &id[..8], "--pause", "--json"])
+        .await
+        .json();
+    assert_eq!(paused["active"], false);
+    assert!(paused["nextRunAt"].is_null());
+    assert_eq!(paused["variables"]["SUITE"], "full", "kept when not given");
+    assert_eq!(paused["cron"], "30 2 * * *");
+
+    let started = machine
+        .fgit(&work, &["schedule", "run", &id[..8], "--json"])
+        .await
+        .json();
+    assert_eq!(started["source"], "schedule");
+    assert_eq!(started["schedule"]["description"], "Nightly");
+    run_pending_jobs(addr, &runner, "success").await;
+    let listed = machine
+        .fgit(&work, &["schedule", "list", "--json"])
+        .await
+        .json();
+    assert_eq!(listed[0]["lastPipeline"]["status"], "success");
+
+    let refused = machine
+        .fgit(
+            &work,
+            &["schedule", "edit", &id[..8], "--cron", "* * * * *"],
+        )
+        .await;
+    assert_eq!(refused.code, 5);
+    assert!(
+        refused.stderr.contains("at most once every 5 minutes"),
+        "{}",
+        refused.stderr
+    );
+
+    machine
+        .fgit(&work, &["schedule", "delete", &id[..8], "--yes"])
+        .await;
+    let listed = machine
+        .fgit(&work, &["schedule", "list", "--json"])
+        .await
+        .json();
+    assert_eq!(listed, serde_json::json!([]));
+    let missing = machine.fgit(&work, &["schedule", "run", &id[..8]]).await;
+    assert_eq!(missing.code, 4);
+}
+
+#[sqlx::test]
 async fn the_release_commands(pool: PgPool) {
     let addr = common::spawn_app(pool).await.addr;
     let (machine, parent, work, _) = repository_with_a_commit(addr).await;

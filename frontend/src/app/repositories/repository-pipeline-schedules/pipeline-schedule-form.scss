@@ -1,0 +1,59 @@
+@use '../../shared/layout/list-page';
+
+.schedule-form {
+  @include list-page.create-form;
+  width: min(36rem, 100%);
+}
+
+.schedule-form__when {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.schedule-form__variables {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.schedule-form__legend {
+  padding: 0;
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.schedule-form__hint {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+.schedule-form__variable {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: start;
+}
+
+.schedule-form__invalid {
+  margin: 0;
+  color: var(--color-error-text);
+  font-size: 0.8125rem;
+}
+
+.schedule-form__add {
+  align-self: flex-start;
+}
+
+@media (max-width: 30rem) {
+  .schedule-form__when {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -20,6 +20,9 @@
           {{ 'common.by' | transloco }} <span class="pipeline-detail__author">{{ user.username }}</span>
         }
       </span>
+      @if (p.source === 'schedule') {
+        <span class="pipeline-detail__scheduled"><span aria-hidden="true"> · </span>{{ (p.schedule ? 'pipelines.scheduledFrom' : 'pipelines.scheduledGone') | transloco: { description: p.schedule?.description } }}</span>
+      }
       @if (p.source === 'web') {
         <span class="pipeline-detail__by-hand"><span aria-hidden="true"> · </span>{{ 'pipelines.startedByHand' | transloco }}</span>
       }

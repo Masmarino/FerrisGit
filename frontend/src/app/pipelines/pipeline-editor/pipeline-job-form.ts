@@ -180,6 +180,10 @@ export class PipelineJobForm {
     this.setRule('mergeRequests', checked ? true : undefined);
   }
 
+  protected setRuleSchedules(checked: boolean): void {
+    this.setRule('schedules', checked ? true : undefined);
+  }
+
   protected setRuleManual(checked: boolean): void {
     this.setRule('manual', checked ? true : undefined);
   }

@@ -132,6 +132,22 @@ impl ProtectedBranches {
         Ok(role >= Some(CollaboratorRole::Maintainer))
     }
 
+    /// The role `user_id` has on `repo` now, from the repository and its groups.
+    pub async fn role(
+        &self,
+        repo: &Repository,
+        user_id: Uuid,
+    ) -> Result<Option<CollaboratorRole>, DomainError> {
+        effective_repository_role(
+            self.collaborators.as_ref(),
+            self.groups.as_ref(),
+            self.group_membership.as_ref(),
+            repo,
+            user_id,
+        )
+        .await
+    }
+
     /// The commands of a push by `pusher_id` that the protections refuse; empty when the push may go ahead.
     pub async fn refused_updates(
         &self,

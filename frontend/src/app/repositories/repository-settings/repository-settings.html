@@ -22,6 +22,9 @@
       @case ('variables') {
         <fg-repository-ci-variables [repositoryId]="repositoryId()" />
       }
+      @case ('schedules') {
+        <fg-repository-pipeline-schedules [repositoryId]="repositoryId()" />
+      }
       @case ('webhooks') {
         <fg-repository-webhooks [repositoryId]="repositoryId()" />
       }

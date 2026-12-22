@@ -208,9 +208,45 @@ pub struct Pipeline {
     pub merge_request_id: Option<String>,
     pub source_sha: Option<String>,
     pub rerun_of: Option<String>,
-    /// `push`, `merge_request_event` or `web`. Absent from servers older than it.
+    /// `push`, `merge_request_event`, `web` or `schedule`. Absent from servers older than it.
     #[serde(default)]
     pub source: Option<String>,
+    /// The schedule that started it, while it exists.
+    #[serde(default)]
+    pub schedule: Option<ScheduleRef>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScheduleRef {
+    pub id: String,
+    pub description: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Schedule {
+    pub id: String,
+    pub description: String,
+    pub cron: String,
+    pub timezone: String,
+    pub branch: String,
+    pub variables: std::collections::BTreeMap<String, String>,
+    pub active: bool,
+    pub owner: Option<UserRef>,
+    pub next_run_at: Option<String>,
+    pub last_run_at: Option<String>,
+    pub last_error: Option<String>,
+    pub last_pipeline: Option<LastPipeline>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LastPipeline {
+    pub id: String,
+    pub status: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -64,6 +64,7 @@ pub mod move_issue_status;
 pub mod passkeys;
 pub mod pipeline_definition_builder;
 pub mod pipeline_definition_proposal;
+pub mod pipeline_schedules;
 pub mod play_job;
 pub mod predefined_variables;
 pub mod protected_branches;

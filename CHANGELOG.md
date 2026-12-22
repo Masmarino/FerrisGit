@@ -14,6 +14,12 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Added
 
+- Scheduled pipelines: a Maintainer sets, in the repository settings (Schedules), with
+  `/api/repositories/{id}/pipeline-schedules`, or with `fgit schedule`, a cron expression, a time zone, a branch and
+  variables; the pipeline then starts on its own and shows as scheduled. Its jobs get `CI_PIPELINE_SOURCE=schedule`, and
+  `rules: { schedules: true }` keeps a job for scheduled pipelines only. A schedule runs with the rights of whoever saved
+  it last, checked at each run, at most every 5 minutes; runs missed while the server was down start one pipeline, not
+  one each. "Run now" starts it at once with the caller's rights. The migration is `0016_pipeline_schedules.sql`.
 - Run a pipeline by hand on a branch or a tag, with variables for its jobs, from the pipeline list, with
   `POST /api/repositories/{id}/pipelines`, or with `fgit pipeline run`. Its jobs get `CI_PIPELINE_SOURCE=web`. The
   variables can't take the name of a protected or masked variable of the repository, nor start with `CI_`.

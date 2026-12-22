@@ -18,6 +18,8 @@ export interface JobRulesDto {
   branches?: string[];
   tags?: string[];
   mergeRequests?: boolean;
+  /** The job runs in scheduled pipelines, whatever their branch. Only ever `true`. */
+  schedules?: boolean;
   changes?: string[];
   /** The job waits for someone to start it, in the pipelines the other keys name. Only ever `true`. */
   manual?: boolean;
