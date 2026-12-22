@@ -124,6 +124,8 @@ fn is_outside_token_auth(path: &str) -> bool {
     !path.starts_with("/api/")
         || path.starts_with("/api/public/")
         || path.starts_with("/api/runner/")
+        // A job's script attaches its reports with its CI_JOB_TOKEN.
+        || path.starts_with("/api/jobs/")
         || path.starts_with("/api/auth/mfa/")
         || [
             "/api/version",

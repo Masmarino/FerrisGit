@@ -13,6 +13,7 @@ use ferrisgit_application::single_use_tokens::SingleUseTokens;
 use ferrisgit_application::use_cases::create_pipeline::CreatePipelineUseCase;
 use ferrisgit_application::use_cases::job_artifacts::JobArtifactsUseCase;
 use ferrisgit_application::use_cases::job_environment::JobEnvironments;
+use ferrisgit_application::use_cases::job_reports::JobReportsUseCase;
 use ferrisgit_application::use_cases::mfa::MfaService;
 use ferrisgit_application::use_cases::passkeys::{PasskeyService, build_webauthn};
 use ferrisgit_application::use_cases::pipeline_schedules::PipelineSchedulesUseCase;
@@ -45,6 +46,7 @@ use ferrisgit_domain::job::{JobLogRetentionPort, JobStorePort};
 use ferrisgit_domain::job_artifacts::{JobArtifactStoragePort, JobArtifactStorePort};
 use ferrisgit_domain::job_containers::{DockerInJobsPort, JobCloneTokenPort};
 use ferrisgit_domain::job_execution::JobExecutionPort;
+use ferrisgit_domain::job_reports::{JobReportStoragePort, JobReportStorePort, JobTokenPort};
 use ferrisgit_domain::label::LabelStorePort;
 use ferrisgit_domain::merge_executor::MergeExecutorPort;
 use ferrisgit_domain::merge_request::{MergeRequestReviewPort, MergeRequestStorePort};
@@ -100,6 +102,7 @@ use ferrisgit_infrastructure::kubernetes::pod_executor::KubernetesPodExecutor;
 use ferrisgit_infrastructure::kubernetes::unavailable::UnavailableKubernetesExecutor;
 use ferrisgit_infrastructure::kubernetes::watcher::PodWatcher;
 use ferrisgit_infrastructure::local_job_artifact_storage::LocalJobArtifactStorage;
+use ferrisgit_infrastructure::local_job_report_storage::LocalJobReportStorage;
 use ferrisgit_infrastructure::local_release_asset_storage::LocalReleaseAssetStorage;
 use ferrisgit_infrastructure::postgres::access_token_repository::{
     PostgresAccessTokenRepository, PostgresDeviceAuthorizationStore,
@@ -115,6 +118,9 @@ use ferrisgit_infrastructure::postgres::job_containers_store::{
     PostgresDockerInJobsStore, PostgresJobCloneTokenStore,
 };
 use ferrisgit_infrastructure::postgres::job_log_retention_store::PostgresJobLogRetentionStore;
+use ferrisgit_infrastructure::postgres::job_report_store::{
+    PostgresJobReportStore, PostgresJobTokenStore,
+};
 use ferrisgit_infrastructure::postgres::job_store::PostgresJobStore;
 use ferrisgit_infrastructure::postgres::label_store::PostgresLabelStore;
 use ferrisgit_infrastructure::postgres::merge_request_event_store::PostgresMergeRequestEventStore;
@@ -221,6 +227,9 @@ pub struct AppState {
     pub release_asset_storage: Arc<dyn ReleaseAssetStoragePort>,
     pub job_artifacts: Arc<dyn JobArtifactStorePort>,
     pub job_artifact_storage: Arc<dyn JobArtifactStoragePort>,
+    pub job_reports: Arc<dyn JobReportStorePort>,
+    pub job_report_storage: Arc<dyn JobReportStoragePort>,
+    pub job_tokens: Arc<dyn JobTokenPort>,
     pub wikis: Arc<dyn WikiStorePort>,
     pub wiki_reader: Arc<dyn WikiReaderPort>,
     pub wiki_writer: Arc<dyn WikiWriterPort>,
@@ -296,6 +305,16 @@ impl AppState {
             artifacts: self.job_artifacts.clone(),
             storage: self.job_artifact_storage.clone(),
             settings: self.system_settings.clone(),
+        }
+    }
+
+    pub fn job_reports_use_case(&self) -> JobReportsUseCase {
+        JobReportsUseCase {
+            jobs: self.jobs.clone(),
+            pipelines: self.pipelines.clone(),
+            reports: self.job_reports.clone(),
+            storage: self.job_report_storage.clone(),
+            tokens: self.job_tokens.clone(),
         }
     }
 
@@ -422,6 +441,7 @@ impl AppState {
             Arc::new(PostgresJobCloneTokenStore::new(pool.clone()));
         let repository_collaborators: Arc<dyn RepositoryCollaboratorStorePort> =
             Arc::new(PostgresRepositoryCollaboratorStore::new(pool.clone()));
+        let job_tokens: Arc<dyn JobTokenPort> = Arc::new(PostgresJobTokenStore::new(pool.clone()));
         let job_environments = Arc::new(JobEnvironments::new(
             pipelines.clone(),
             repositories.clone(),
@@ -430,6 +450,7 @@ impl AppState {
             repository_settings.clone(),
             docker_in_jobs.clone(),
             job_clone_tokens.clone(),
+            job_tokens.clone(),
             Arc::new(PostgresMergeRequestStore::new(pool.clone())),
             Arc::new(PostgresProtectedBranchStore::new(pool.clone())),
             repository_collaborators.clone(),
@@ -609,6 +630,9 @@ impl AppState {
             release_asset_storage,
             job_artifacts: Arc::new(PostgresJobArtifactStore::new(pool.clone())),
             job_artifact_storage: Arc::new(LocalJobArtifactStorage::new(storage_root.clone())),
+            job_reports: Arc::new(PostgresJobReportStore::new(pool.clone())),
+            job_report_storage: Arc::new(LocalJobReportStorage::new(storage_root.clone())),
+            job_tokens,
             wikis,
             wiki_reader: merge_request_reader,
             wiki_writer,

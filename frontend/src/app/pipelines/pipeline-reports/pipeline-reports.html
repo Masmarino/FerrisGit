@@ -1,0 +1,32 @@
+@if (reports().length > 0) {
+  <section class="pipeline-reports" [attr.aria-labelledby]="'pipeline-reports-title'">
+    <h2 id="pipeline-reports-title" class="pipeline-reports__title">{{ 'pipelines.reports.title' | transloco: { count: reports().length } }}</h2>
+    <ul class="pipeline-reports__list">
+      @for (report of reports(); track report.id) {
+        <li class="pipeline-reports__item" data-report>
+          <gbt-badge class="pipeline-reports__format">{{ labels[report.format] }}</gbt-badge>
+          <span class="pipeline-reports__name">{{ report.name }}</span>
+          <span class="pipeline-reports__meta">
+            @if (report.jobName; as job) {
+              {{ 'pipelines.reports.fromJob' | transloco: { job } }} ·
+            }
+            {{ report.sizeBytes | gbtBytes: { locale: locale() } }} ·
+            <time [attr.datetime]="report.createdAt">{{ report.createdAt | gbtDateTime: { locale: locale(), day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' } }}</time>
+          </span>
+          <gbt-button
+            class="pipeline-reports__download"
+            variant="secondary"
+            size="small"
+            iconName="download"
+            [disabled]="downloading() !== null"
+            [loading]="downloading() === report.id"
+            [loadingLabel]="'pipelines.reports.downloading' | transloco"
+            [text]="'pipelines.reports.download' | transloco"
+            [ariaLabel]="'pipelines.reports.downloadFor' | transloco: { format: labels[report.format], name: report.name }"
+            (clicked)="downloadRequested.emit(report)"
+          />
+        </li>
+      }
+    </ul>
+  </section>
+}

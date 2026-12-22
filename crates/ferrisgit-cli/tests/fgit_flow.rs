@@ -1278,6 +1278,104 @@ async fn a_jobs_artifacts_are_downloaded_from_the_terminal(pool: PgPool) {
 }
 
 #[sqlx::test]
+async fn a_pipelines_reports_are_listed_and_downloaded_from_the_terminal(pool: PgPool) {
+    let addr = common::spawn_app(pool).await.addr;
+    let (machine, _parent, work, session) = repository_with_a_commit(addr).await;
+    let runner = new_runner(addr, &session).await;
+    machine
+        .commit(
+            &work,
+            ".ferrisgit-ci.yml",
+            "stages: [test]\njobs:\n  unit:\n    stage: test\n    image: alpine\n    script: [\"true\"]\n  e2e:\n    stage: test\n    image: alpine\n    script: [\"true\"]\n",
+        )
+        .await;
+    machine
+        .git(&work, &["push", "-q", "origin", "HEAD:main"])
+        .await;
+    let client = reqwest::Client::new();
+    let junit = "<testsuite name='t'><testcase name='a'/></testsuite>";
+    for _ in 0..2 {
+        let claimed: Value = post_empty(&client, addr, &runner, "/runner/jobs/claim")
+            .await
+            .json()
+            .await
+            .unwrap();
+        let id = claimed["id"].as_str().unwrap();
+        let token = claimed["ciVariables"]["CI_JOB_TOKEN"].as_str().unwrap();
+        // Both jobs attach a JUnit report named `junit`; only `unit` attaches a SARIF one.
+        let mut routes = vec!["junit"];
+        if claimed["name"] == "unit" {
+            routes.push("sarif");
+        }
+        for route in routes {
+            let body = if route == "junit" {
+                junit.to_string()
+            } else {
+                r#"{"version":"2.1.0","runs":[]}"#.to_string()
+            };
+            let attached = client
+                .post(format!("http://{addr}/api/jobs/{id}/reports/{route}"))
+                .bearer_auth(token)
+                .body(body)
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(attached.status(), 201);
+        }
+    }
+
+    let listed = machine
+        .fgit(&work, &["pipeline", "reports", "--json"])
+        .await
+        .json();
+    assert_eq!(listed.as_array().unwrap().len(), 3);
+    let sarif = listed
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["format"] == "sarif")
+        .unwrap();
+    assert_eq!(sarif["fileName"], "unit-sarif.sarif.json");
+
+    let saved = machine
+        .fgit(
+            &work,
+            &["pipeline", "reports", "--download", "sarif/sarif", "--json"],
+        )
+        .await
+        .json();
+    assert_eq!(saved, "unit-sarif.sarif.json");
+    assert_eq!(
+        std::fs::read_to_string(work.join("unit-sarif.sarif.json")).unwrap(),
+        r#"{"version":"2.1.0","runs":[]}"#
+    );
+    let ambiguous = machine
+        .fgit(&work, &["pipeline", "reports", "--download", "junit/junit"])
+        .await;
+    assert_eq!(ambiguous.code, 2, "two jobs attached junit/junit");
+    let by_id = sarif["id"].as_str().unwrap();
+    machine
+        .fgit(
+            &work,
+            &[
+                "pipeline",
+                "reports",
+                "--download",
+                &by_id[..8],
+                "-o",
+                "scan.json",
+            ],
+        )
+        .await
+        .ok();
+    assert!(work.join("scan.json").exists());
+    let missing = machine
+        .fgit(&work, &["pipeline", "reports", "--download", "lcov/x"])
+        .await;
+    assert_eq!(missing.code, 4);
+}
+
+#[sqlx::test]
 async fn a_workflow_is_listed_and_started_with_its_inputs_from_the_terminal(pool: PgPool) {
     let addr = common::spawn_app(pool).await.addr;
     let (machine, _parent, work, session) = repository_with_a_commit(addr).await;

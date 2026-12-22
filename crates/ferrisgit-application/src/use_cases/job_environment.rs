@@ -9,6 +9,7 @@ use ferrisgit_domain::group::GroupStorePort;
 use ferrisgit_domain::group_membership::GroupMembershipPort;
 use ferrisgit_domain::job::Job;
 use ferrisgit_domain::job_containers::{DockerInJobsPort, JobCloneTokenPort};
+use ferrisgit_domain::job_reports::{JOB_TOKEN_PREFIX, JobTokenPort};
 use ferrisgit_domain::merge_request::MergeRequestStorePort;
 use ferrisgit_domain::pipeline::{Pipeline, PipelineRef, PipelineStorePort};
 use ferrisgit_domain::protected_branch::{ProtectedBranchStorePort, is_protected};
@@ -73,6 +74,9 @@ pub trait JobEnvironmentSource: Send + Sync {
     /// A new token to clone the job's repository with, replacing any earlier one. Only its hash is kept; it reads that
     /// repository only, until the job finishes.
     async fn issue_clone_token(&self, job_id: Uuid) -> Result<String, DomainError>;
+    /// A new `CI_JOB_TOKEN` for the job's script, replacing any earlier one. Only its hash is kept; it attaches reports
+    /// to that job only, until the job finishes.
+    async fn issue_job_token(&self, job_id: Uuid) -> Result<String, DomainError>;
 }
 
 pub struct JobEnvironments {
@@ -83,6 +87,7 @@ pub struct JobEnvironments {
     repository_settings: Arc<dyn RepositorySettingsStorePort>,
     docker: Arc<dyn DockerInJobsPort>,
     clone_tokens: Arc<dyn JobCloneTokenPort>,
+    job_tokens: Arc<dyn JobTokenPort>,
     merge_requests: Arc<dyn MergeRequestStorePort>,
     protected_branches: Arc<dyn ProtectedBranchStorePort>,
     collaborators: Arc<dyn RepositoryCollaboratorStorePort>,
@@ -100,6 +105,7 @@ impl JobEnvironments {
         repository_settings: Arc<dyn RepositorySettingsStorePort>,
         docker: Arc<dyn DockerInJobsPort>,
         clone_tokens: Arc<dyn JobCloneTokenPort>,
+        job_tokens: Arc<dyn JobTokenPort>,
         merge_requests: Arc<dyn MergeRequestStorePort>,
         protected_branches: Arc<dyn ProtectedBranchStorePort>,
         collaborators: Arc<dyn RepositoryCollaboratorStorePort>,
@@ -114,6 +120,7 @@ impl JobEnvironments {
             repository_settings,
             docker,
             clone_tokens,
+            job_tokens,
             merge_requests,
             protected_branches,
             collaborators,
@@ -165,6 +172,14 @@ impl JobEnvironmentSource for JobEnvironments {
         rand::rng().fill_bytes(&mut bytes);
         let token = format!("fgj_{}", hex::encode(bytes));
         self.clone_tokens.issue(job_id, &hash_token(&token)).await?;
+        Ok(token)
+    }
+
+    async fn issue_job_token(&self, job_id: Uuid) -> Result<String, DomainError> {
+        let mut bytes = [0u8; 32];
+        rand::rng().fill_bytes(&mut bytes);
+        let token = format!("{JOB_TOKEN_PREFIX}{}", hex::encode(bytes));
+        self.job_tokens.issue(job_id, &hash_token(&token)).await?;
         Ok(token)
     }
 

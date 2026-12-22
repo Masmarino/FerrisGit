@@ -731,6 +731,34 @@ Examples:
         #[arg(long)]
         clobber: bool,
     },
+    /// List the reports a pipeline's jobs attached, or download one
+    #[command(after_help = "\
+A job attaches SARIF, LCOV, Cobertura, CycloneDX or JUnit reports with its CI_JOB_TOKEN.
+--download takes the report's id, or a unique start of it, or <format>/<name> when only one
+job attached that one. Without --output, saves it under the name the server gives it;
+- writes to standard output.
+
+Examples:
+  fgit pipeline reports
+  fgit pipeline reports 8c1d07aa --download junit/unit
+  fgit pipeline reports --mr 12 --download 3f2a91 --output results.xml
+  fgit pipeline reports --download sarif/sarif -o - | jq '.runs[0].results | length'")]
+    Reports {
+        /// Id, or a unique start of it. Default: the newest pipeline of the repository
+        id: Option<String>,
+        /// The pipeline of this merge request instead
+        #[arg(long, value_name = "ID", conflicts_with = "id")]
+        mr: Option<String>,
+        /// Download this report: its id, or <format>/<name>
+        #[arg(long, short = 'd', value_name = "REPORT")]
+        download: Option<String>,
+        /// Where to save it, - for standard output
+        #[arg(long, short = 'o', requires = "download")]
+        output: Option<PathBuf>,
+        /// Replace the file if it is already there
+        #[arg(long, requires = "download")]
+        clobber: bool,
+    },
     /// Cancel a pipeline
     #[command(
         after_help = "Examples:\n  fgit pipeline cancel 8c1d07aa\n  fgit pipeline cancel 8c1d07aa --yes"

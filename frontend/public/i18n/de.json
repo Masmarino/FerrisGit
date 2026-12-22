@@ -2693,6 +2693,14 @@
       "none": "Keine Artefakte: keine Datei passte, der Job hat sie nicht aufbewahrt, oder sie sind abgelaufen.",
       "expired": "Diese Artefakte sind abgelaufen.",
       "failed": "Die Artefakte konnten nicht heruntergeladen werden."
+    },
+    "reports": {
+      "title": "Berichte ({{ count }})",
+      "fromJob": "vom Job {{ job }}",
+      "download": "Herunterladen",
+      "downloadFor": "{{ format }}-Bericht {{ name }} herunterladen",
+      "downloading": "Wird heruntergeladen…",
+      "failed": "Der Bericht konnte nicht heruntergeladen werden."
     }
   }
 }

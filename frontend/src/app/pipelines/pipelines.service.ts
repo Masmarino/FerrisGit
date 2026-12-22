@@ -94,6 +94,22 @@ export interface JobArtifacts {
   expiresAt: string;
 }
 
+/** A machine-readable report a job attached to its pipeline. */
+export type ReportFormat = 'sarif' | 'lcov' | 'cobertura' | 'cyclonedx' | 'junit';
+
+export interface PipelineReport {
+  id: string;
+  jobId: string;
+  /** `null` once the job is gone. */
+  jobName: string | null;
+  format: ReportFormat;
+  name: string;
+  sizeBytes: number;
+  createdAt: string;
+  /** What the download is saved as: `<job>-<name>.<format>.<extension>`. */
+  fileName: string;
+}
+
 export interface PipelineDetail extends PipelineSummary {
   jobs: JobSummary[];
   /** What it was started with by hand. Not secret: anyone who reads the pipeline sees them. */
@@ -149,6 +165,14 @@ export class PipelinesService {
   /** Through HttpClient, so the JWT goes with it. */
   downloadArtifacts(id: string, jobId: string) {
     return this.http.get(`/api/pipelines/${id}/jobs/${jobId}/artifacts`, { responseType: 'blob' });
+  }
+
+  reports(id: string) {
+    return this.http.get<PipelineReport[]>(`/api/pipelines/${id}/reports`);
+  }
+
+  downloadReport(id: string, reportId: string) {
+    return this.http.get(`/api/pipelines/${id}/reports/${reportId}`, { responseType: 'blob' });
   }
 
   rerunJob(id: string, jobId: string) {

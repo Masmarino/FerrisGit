@@ -16,6 +16,7 @@ pub mod dashboard;
 pub mod git_http;
 pub mod groups;
 pub mod issues;
+pub mod job_reports;
 pub mod labels;
 pub mod merge_requests;
 pub mod metrics;
@@ -94,6 +95,7 @@ pub fn api_router(state: AppState) -> Router<AppState> {
         .merge(runner_jobs::router())
         .merge(pipeline_definitions::router())
         .merge(pipelines::router())
+        .merge(job_reports::router())
         .merge(pipeline_schedules::router())
         .merge(push_mirrors::router())
         .merge(protected_branches::router())

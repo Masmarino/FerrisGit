@@ -14,6 +14,13 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Added
 
+- Pipeline reports: a job attaches SARIF, LCOV, Cobertura, CycloneDX and JUnit reports to its pipeline by posting them
+  to `/api/jobs/{job_id}/reports/{format}` with its new `CI_JOB_TOKEN`. Each report is checked against its format when
+  it arrives (an XML one can't declare a DOCTYPE), kept with the pipeline, listed in a new *Reports* section of the
+  pipeline's page, and downloaded there, with `fgit pipeline reports`, or from `/api/pipelines/{id}/reports`; reading
+  the pipeline is enough. Later versions read them to show findings and coverage. `CI_JOB_TOKEN` attaches reports to
+  its own job only, until the job ends, and is masked in the logs with either engine. Up to 50 reports of 50 MiB per
+  job. The migration is `0020_job_reports.sql`.
 - Pipeline artifacts: a job declares `artifacts` (`paths`, `expire_in`, `when`) to keep files once it is over, such as a
   build or test reports. They are kept as one `.tar.gz` per job until they expire (30 days by default), and downloaded
   from the job's page in the pipeline, with `fgit pipeline artifacts --job <name>`, or from

@@ -190,4 +190,8 @@ impl ferrisgit_application::use_cases::job_environment::JobEnvironmentSource for
         self.issued.lock().unwrap().push(token.clone());
         Ok(token)
     }
+
+    async fn issue_job_token(&self, job_id: Uuid) -> Result<String, DomainError> {
+        Ok(format!("fgr_test_{job_id}"))
+    }
 }

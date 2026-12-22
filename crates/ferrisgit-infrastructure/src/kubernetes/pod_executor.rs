@@ -66,7 +66,7 @@ impl JobExecutionPort for KubernetesPodExecutor {
     async fn submit(&self, job: &Job) -> Result<(), DomainError> {
         let settings = self.system_settings.get().await?;
         let namespace = self.namespace(&settings);
-        let environment = self.environments.environment(job).await?;
+        let mut environment = self.environments.environment(job).await?;
 
         if !job.cache.is_empty() {
             let storage_class = settings.k8s_cache_storage_class.ok_or_else(|| {
@@ -86,6 +86,11 @@ impl JobExecutionPort for KubernetesPodExecutor {
         }
 
         let clone_token = self.environments.issue_clone_token(job.id).await?;
+        // The script's own credentials, beside its CI variables: it attaches reports to this job, and to no other.
+        let job_token = self.environments.issue_job_token(job.id).await?;
+        environment
+            .ci_variables
+            .insert("CI_JOB_TOKEN".to_string(), job_token);
         let clone_url = format!(
             "{}/{}.git",
             self.server_url.trim_end_matches('/'),

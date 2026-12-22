@@ -10,7 +10,7 @@ import { EmptyState } from '@masmarino/gabarit/empty-state';
 import { GbtDateTimePipe, GbtRelativeTimePipe } from '@masmarino/gabarit/format';
 import { PageHeader } from '@masmarino/gabarit/page-header';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
-import { JobSummary, PipelineDetail as PipelineDetailModel, PipelinesService } from '../pipelines.service';
+import { JobSummary, PipelineDetail as PipelineDetailModel, PipelineReport, PipelinesService } from '../pipelines.service';
 import { PageTitleService } from '../../shell/page-title.service';
 import { RepositoryContextService } from '../../repositories/repository-context.service';
 import { canWrite } from '../../repositories/repository-role';
@@ -18,6 +18,7 @@ import { activeStageIndex, durationLabel, groupByStage, isTerminal, pipelineLink
 import { PipelineSidebar } from '../pipeline-sidebar/pipeline-sidebar';
 import { PipelineSummary } from '../pipeline-summary/pipeline-summary';
 import { PipelineJob } from '../pipeline-job/pipeline-job';
+import { PipelineReports } from '../pipeline-reports/pipeline-reports';
 import { StatusBadge } from '../../shared/layout/status-badge/status-badge';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { t } from '../../shared/i18n/translator';
@@ -28,7 +29,7 @@ const TICK_INTERVAL_MS = 1000;
 @Component({
   selector: 'fg-pipeline-detail',
   standalone: true,
-  imports: [TranslocoPipe, Button, EmptyState, RouterLink, GbtDateTimePipe, GbtRelativeTimePipe, PageHeader, StatusBadge, PipelineSidebar, PipelineSummary, PipelineJob, Badge, Alert],
+  imports: [TranslocoPipe, Button, EmptyState, RouterLink, GbtDateTimePipe, GbtRelativeTimePipe, PageHeader, StatusBadge, PipelineSidebar, PipelineSummary, PipelineJob, PipelineReports, Badge, Alert],
   templateUrl: './pipeline-detail.html',
   styleUrl: './pipeline-detail.scss',
 })
@@ -68,6 +69,9 @@ export class PipelineDetail implements OnInit, OnDestroy {
   protected canPlay = computed(() => canWrite(this.role()));
   protected playing = signal<string | null>(null);
   protected downloading = signal<string | null>(null);
+  /** What the jobs attached: read with the pipeline, so that a running pipeline shows them as they arrive. */
+  protected reports = signal<PipelineReport[]>([]);
+  protected downloadingReport = signal<string | null>(null);
   protected manualJobs = computed<JobSummary[]>(() => this.pipeline()?.jobs.filter((job) => job.status === 'manual') ?? []);
   protected variables = computed(() => Object.entries(this.pipeline()?.variables ?? {}));
   protected groups = computed(() => groupByStage(this.pipeline()?.jobs ?? []));
@@ -93,6 +97,7 @@ export class PipelineDetail implements OnInit, OnDestroy {
       untracked(() => {
         this.stopTimers();
         this.pipeline.set(null);
+        this.reports.set([]);
         this.refresh();
       });
     });
@@ -142,6 +147,7 @@ export class PipelineDetail implements OnInit, OnDestroy {
           return;
         }
         this.pipeline.set(detail);
+        this.refreshReports(seq);
         this.pageTitle.set(t('pipelines.titleNumber', { id: detail.id.slice(0, 8) }));
         this.now.set(Date.now());
         const stillRunning = !isTerminal(detail.status);
@@ -156,6 +162,41 @@ export class PipelineDetail implements OnInit, OnDestroy {
         if (!this.destroyed && seq === this.requestSeq) {
           this.toast.show(t('pipelines.loadFailedToast'), 'error');
         }
+      },
+    });
+  }
+
+  /** A list that fails to load stays as it was: the pipeline itself still shows. */
+  private refreshReports(seq: number): void {
+    this.pipelines.reports(this.pipelineId()).subscribe({
+      next: (reports) => {
+        if (!this.destroyed && seq === this.requestSeq) {
+          this.reports.set(reports);
+        }
+      },
+      error: () => undefined,
+    });
+  }
+
+  /** Saves a report through a synthetic `<a download>`, under the name the server gives it. */
+  protected downloadReport(report: PipelineReport): void {
+    if (this.downloadingReport() !== null) {
+      return;
+    }
+    this.downloadingReport.set(report.id);
+    this.pipelines.downloadReport(this.pipelineId(), report.id).subscribe({
+      next: (blob) => {
+        this.downloadingReport.set(null);
+        const objectUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = objectUrl;
+        link.download = report.fileName;
+        link.click();
+        URL.revokeObjectURL(objectUrl);
+      },
+      error: () => {
+        this.downloadingReport.set(null);
+        this.toast.show(t('pipelines.reports.failed'), 'error');
       },
     });
   }

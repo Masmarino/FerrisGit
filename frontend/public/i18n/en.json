@@ -2693,6 +2693,14 @@
       "none": "No artifacts: no file matched, the job didn't keep them, or they expired.",
       "expired": "These artifacts have expired.",
       "failed": "The artifacts could not be downloaded."
+    },
+    "reports": {
+      "title": "Reports ({{ count }})",
+      "fromJob": "from job {{ job }}",
+      "download": "Download",
+      "downloadFor": "Download the {{ format }} report {{ name }}",
+      "downloading": "Downloading…",
+      "failed": "Couldn't download the report."
     }
   }
 }

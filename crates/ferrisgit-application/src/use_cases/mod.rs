@@ -54,6 +54,7 @@ pub mod get_metrics_history;
 pub mod invitations;
 pub mod job_artifacts;
 pub mod job_environment;
+pub mod job_reports;
 pub mod list_users;
 pub mod login;
 pub mod mark_all_notifications_read;

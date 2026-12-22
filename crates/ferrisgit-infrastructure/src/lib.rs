@@ -20,6 +20,7 @@ pub mod jwt_mfa_pending_token_issuer;
 pub mod jwt_token_issuer;
 pub mod kubernetes;
 pub mod local_job_artifact_storage;
+pub mod local_job_report_storage;
 pub mod local_release_asset_storage;
 pub mod postgres;
 pub mod smtp_email_sender;

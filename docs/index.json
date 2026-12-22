@@ -122,6 +122,11 @@
           "description": "Garder les fichiers d'un job et les télécharger."
         },
         {
+          "slug": "rapports",
+          "title": "Rapports",
+          "description": "Joindre à une pipeline des rapports SARIF, LCOV, Cobertura, CycloneDX ou JUnit."
+        },
+        {
           "slug": "caches",
           "title": "Caches",
           "description": "Conserver des fichiers d'une pipeline à l'autre."
