@@ -1,0 +1,57 @@
+<form (submit)="$event.preventDefault(); submit()">
+  <gbt-modal [isOpen]="true" [heading]="'pipelines.run.title' | transloco" [closeLabel]="'common.close' | transloco" [busy]="starting()" [busyLabel]="'pipelines.run.starting' | transloco" (closed)="close.emit()">
+    <div class="run-pipeline">
+      <gbt-segmented-control [ariaLabel]="'pipelines.run.refKind' | transloco" [options]="kindOptions()" [value]="kind()" (valueChange)="kind.set($event)" />
+      @if (kind() === 'branch') {
+        <gbt-select name="branch" [label]="'pipelines.run.branch' | transloco" [options]="branchOptions()" [disabled]="loading() || branches().length === 0" [ngModel]="branch()" (ngModelChange)="branch.set($event)" />
+      } @else {
+        <gbt-select name="tag" [label]="'pipelines.run.tag' | transloco" [options]="tagOptions()" [disabled]="loading() || tags().length === 0" [ngModel]="tag()" (ngModelChange)="tag.set($event)" />
+        @if (!loading() && tags().length === 0) {
+          <p class="run-pipeline__hint">{{ 'pipelines.run.noTag' | transloco }}</p>
+        }
+      }
+
+      <fieldset class="run-pipeline__variables">
+        <legend class="run-pipeline__legend">{{ 'pipelines.run.variables' | transloco }}</legend>
+        <p class="run-pipeline__hint">{{ 'pipelines.run.variablesHint' | transloco }}</p>
+        @for (row of variables(); track $index; let index = $index) {
+          <div class="run-pipeline__variable">
+            <gbt-input
+              class="run-pipeline__key"
+              [name]="'key-' + index"
+              [label]="'pipelines.jobForm.variableName' | transloco: { number: index + 1 }"
+              hideLabel
+              mono
+              placeholder="DEPLOY_ENV"
+              [ngModel]="row.key"
+              (ngModelChange)="setVariable(index, { key: $event })"
+            />
+            <gbt-input
+              class="run-pipeline__value"
+              [name]="'value-' + index"
+              [label]="'pipelines.jobForm.variableValue' | transloco: { number: index + 1 }"
+              hideLabel
+              mono
+              placeholder="staging"
+              [ngModel]="row.value"
+              (ngModelChange)="setVariable(index, { value: $event })"
+            />
+            <gbt-button variant="ghost" size="small" [iconOnly]="true" iconName="trash-2" [ariaLabel]="'pipelines.jobForm.removeVariable' | transloco: { number: index + 1 }" (clicked)="removeVariable(index)" />
+          </div>
+        }
+        @if (badNames().length > 0) {
+          <p class="run-pipeline__invalid" role="alert">{{ 'pipelines.run.badName' | transloco: { names: badNames().join(', ') } }}</p>
+        }
+        <gbt-button class="run-pipeline__add" variant="secondary" size="small" iconName="plus" [text]="'pipelines.jobForm.addVariable' | transloco" (clicked)="addVariable()" />
+      </fieldset>
+
+      @if (error(); as message) {
+        <gbt-alert variant="error">{{ message }}</gbt-alert>
+      }
+    </div>
+    <div modal-footer>
+      <gbt-button variant="secondary" [text]="'common.cancel' | transloco" [disabled]="starting()" (clicked)="close.emit()" />
+      <gbt-button type="submit" iconName="circle-play" [text]="'pipelines.run.submit' | transloco" [disabled]="!canStart()" [loading]="starting()" [loadingLabel]="'pipelines.run.starting' | transloco" />
+    </div>
+  </gbt-modal>
+</form>

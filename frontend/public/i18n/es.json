@@ -1829,9 +1829,11 @@
       "success": "Correcto",
       "failed": "Fallido",
       "canceled": "Cancelado",
-      "skipped": "Omitido"
+      "skipped": "Omitido",
+      "manual": "Manual"
     },
     "skippedShort": "omitido",
+    "manualShort": "Manual",
     "triggered": "lanzada",
     "duration": "duración",
     "durationOf": "duración {{ value }}",
@@ -1839,6 +1841,7 @@
     "logsPurged": "Registro eliminado el {{ date }} (conservación de registros de la instancia).",
     "notStarted": "Este job no se ha iniciado: un job del que depende no ha salido bien.",
     "noLogsYet": "(todavía no hay registros)",
+    "waitsToBeStarted": "Este job espera a que alguien lo inicie.",
     "dependsOn": "Depende de: {{ jobs }}",
     "logsOf": "Registros de {{ name }}",
     "stage": "Etapa {{ name }}",
@@ -2257,7 +2260,7 @@
       },
       "rules": {
         "title": "Cuándo se ejecuta el job",
-        "body": "Por defecto, un job se ejecuta en todas las pipelines. Indique las ramas, las etiquetas o las solicitudes de fusión a las que pertenece, y solo se ejecutará en ellas. Indique archivos para exigir además que uno de ellos haya cambiado: src/** es todo lo que hay bajo src. Un job descartado arrastra a los jobs que lo esperan."
+        "body": "Por defecto, un job se ejecuta en todas las pipelines. Indique las ramas, las etiquetas o las solicitudes de fusión a las que pertenece, y solo se ejecutará en ellas. Indique archivos para exigir además que uno de ellos haya cambiado: src/** es todo lo que hay bajo src. Un job descartado arrastra a los jobs que lo esperan. Marca «Iniciar a mano» para que espere a que alguien lo inicie desde la página de la pipeline: las etapas siguientes no lo esperan, solo los jobs que dependen de él."
       },
       "yaml": {
         "title": "El YAML",
@@ -2478,6 +2481,7 @@
       "rulesTags": "Etiquetas Git",
       "rulesMergeRequests": "En las pipelines de solicitudes de fusión",
       "rulesChanges": "Archivos modificados",
+      "rulesManual": "Iniciar a mano",
       "remove": "Eliminar el job",
       "valuePlaceholder": "valor",
       "namePlaceholder": "NOMBRE"
@@ -2534,6 +2538,35 @@
     "rerunFailed": "No se ha podido volver a ejecutar la pipeline.",
     "rerunProtected": "En una rama protegida, solo un Mantenedor puede volver a ejecutar una pipeline.",
     "rerunAlreadyRunning": "Esta solicitud de fusión ya tiene una pipeline en curso.",
-    "rerunOutdated": "Esta solicitud de fusión está cerrada, o su rama de origen ha avanzado desde esta pipeline."
+    "rerunOutdated": "Esta solicitud de fusión está cerrada, o su rama de origen ha avanzado desde esta pipeline.",
+    "startedByHand": "iniciada a mano",
+    "play": {
+      "button": "Iniciar este job",
+      "buttonFor": "Iniciar el job {{ name }}",
+      "starting": "Iniciando…",
+      "started": "Job iniciado.",
+      "startedBy": "Iniciado por {{ name }}",
+      "waiting": "{{ count }} job(s) esperan a ser iniciados",
+      "protected": "Esta rama está protegida: solo un Maintainer puede iniciar sus jobs.",
+      "alreadyStarted": "Este job ya se ha iniciado.",
+      "failed": "No se ha podido iniciar este job."
+    },
+    "run": {
+      "open": "Iniciar una pipeline",
+      "title": "Iniciar una pipeline",
+      "refKind": "En una rama o una etiqueta",
+      "branch": "Rama",
+      "tag": "Etiqueta",
+      "noTag": "Este repositorio no tiene etiquetas.",
+      "variables": "Variables",
+      "variablesHint": "Los jobs las reciben además de las variables del repositorio. Quien lea la pipeline las ve: no pongas ningún secreto.",
+      "badName": "Nombre no válido: {{ names }}. Un nombre lleva letras, cifras y _, y no empieza por una cifra.",
+      "submit": "Iniciar",
+      "starting": "Iniciando…",
+      "started": "Pipeline iniciada.",
+      "refsFailed": "No se han podido cargar las ramas y las etiquetas.",
+      "protected": "Esta rama está protegida: solo un Maintainer puede iniciar una pipeline en ella.",
+      "failed": "No se ha podido iniciar la pipeline."
+    }
   }
 }

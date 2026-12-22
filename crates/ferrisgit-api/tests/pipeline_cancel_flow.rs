@@ -54,6 +54,8 @@ async fn canceling_a_pending_pipeline_cancels_it_and_its_jobs_over_http(pool: Pg
             merge_request: None,
             git_ref: None,
             rerun_of: None,
+            source: Default::default(),
+            variables: Default::default(),
         })
         .await
         .unwrap();
@@ -71,6 +73,8 @@ async fn canceling_a_pending_pipeline_cancels_it_and_its_jobs_over_http(pool: Pg
             needs: vec![],
             tags: vec![],
             cache: vec![],
+            manual: false,
+            started_by: None,
         })
         .await
         .unwrap();
@@ -146,6 +150,8 @@ async fn canceling_an_already_terminal_pipeline_over_http_is_a_no_op(pool: PgPoo
                 merge_request: None,
                 git_ref: None,
                 rerun_of: None,
+                source: Default::default(),
+                variables: Default::default(),
             })
             .await
             .unwrap();
@@ -166,6 +172,8 @@ async fn canceling_an_already_terminal_pipeline_over_http_is_a_no_op(pool: PgPoo
                 needs: vec![],
                 tags: vec![],
                 cache: vec![],
+                manual: false,
+                started_by: None,
             })
             .await
             .unwrap();
@@ -259,6 +267,8 @@ async fn canceling_a_pipeline_requires_contributor_access_to_its_repository(pool
             merge_request: None,
             git_ref: None,
             rerun_of: None,
+            source: Default::default(),
+            variables: Default::default(),
         })
         .await
         .unwrap();

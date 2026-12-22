@@ -4,11 +4,11 @@ Cette page décrit les routes des pipelines et de leurs jobs, des variables CI d
 
 Les routes de pipeline, de variables et d'administration demandent un JWT (voir [Authentification](/docs/api/authentification)). Un rôle insuffisant sur un dépôt répond 404, jamais 403. Les routes `/api/runner/jobs/*` s'authentifient avec un jeton de runner (voir plus bas).
 
-Il n'y a pas de route pour créer une pipeline à la main : une pipeline démarre quand un `git push` réussit, après la fusion d'une demande de fusion, et quand une release crée son tag.
+Une pipeline démarre quand un `git push` réussit, après la fusion d'une demande de fusion, quand une release crée son tag, et à la main avec `POST /api/repositories/{repository_id}/pipelines`.
 
 ## Pipelines et jobs
 
-Les statuts d'une pipeline sont `pending`, `running`, `success`, `failed` et `canceled`. Ceux d'un job sont les mêmes, plus `skipped` : un job qui n'a jamais démarré parce qu'un job dont il dépend (par `needs` ou par une étape précédente) a échoué ou a été annulé. Une pipeline est `pending` jusqu'à ce que son premier job démarre, puis `running` jusqu'à ce que tous ses jobs soient terminés. La pipeline d'une demande de fusion dont les [`rules`](/docs/ci-cd/reference-yaml#rules) ne laissent aucun job est `success` dès sa création, avec une liste de jobs vide.
+Les statuts d'une pipeline sont `pending`, `running`, `success`, `failed` et `canceled`. Ceux d'un job sont les mêmes, plus `skipped` : un job qui n'a jamais démarré parce qu'un job dont il dépend (par `needs` ou par une étape précédente) a échoué ou a été annulé ; et `manual` : un [job à lancer à la main](/docs/ci-cd/reference-yaml#jobs-à-lancer-à-la-main) que personne n'a encore lancé. Une pipeline se termine sans attendre ses jobs `manual`, ni ceux qui en ont besoin. Une pipeline est `pending` jusqu'à ce que son premier job démarre, puis `running` jusqu'à ce que tous ses jobs soient terminés. La pipeline d'une demande de fusion dont les [`rules`](/docs/ci-cd/reference-yaml#rules) ne laissent aucun job est `success` dès sa création, avec une liste de jobs vide.
 
 ### `GET /api/repositories/{repository_id}/pipelines`
 
@@ -31,7 +31,8 @@ Réponse 200 :
     "error": null,
     "mergeRequestId": null,
     "sourceSha": null,
-    "rerunOf": null
+    "rerunOf": null,
+    "source": "push"
   }
 ]
 ```
@@ -41,6 +42,8 @@ Réponse 200 :
 `mergeRequestId` et `sourceSha` ne sont renseignés que pour une [pipeline de demande de fusion](/docs/ci-cd/premiers-pas#pipelines-des-demandes-de-fusion) : `commitSha` est alors le commit de fusion de la branche source dans la branche cible, et `sourceSha` le commit de la branche source dont il est issu.
 
 `rerunOf` est l'identifiant de la pipeline que celle-ci relance, sinon `null`.
+
+`source` dit d'où vient la pipeline : `push` (un push, une fusion, le tag d'une release), `merge_request_event` (une demande de fusion) ou `web` (lancée à la main). C'est la valeur de `CI_PIPELINE_SOURCE` pour ses jobs ; une pipeline relancée garde celle de l'originale.
 
 `finishedAt` est `null` tant que la pipeline n'est pas terminée. `triggeredBy` est `null` si le compte a été supprimé. `commitMessage` n'est résolu que pour les 50 pipelines les plus récentes ; pour les autres, il vaut `null`.
 
@@ -65,7 +68,7 @@ Les messages possibles sont ceux de [Erreurs de validation](/docs/ci-cd/referenc
 
 Renvoie une pipeline avec ses jobs et leurs journaux. Rôle minimal : Lecteur sur le dépôt de la pipeline.
 
-Réponse 200 : les mêmes champs que dans la liste (`commitMessage` est résolu tant que le commit existe, `error` est renseigné pour un fichier de pipeline invalide), plus un tableau `jobs` (vide dans ce dernier cas) :
+Réponse 200 : les mêmes champs que dans la liste (`commitMessage` est résolu tant que le commit existe, `error` est renseigné pour un fichier de pipeline invalide), plus `variables`, les variables saisies au lancement (`{}` s'il n'y en a pas), et un tableau `jobs` (vide dans ce dernier cas) :
 
 ```json
 {
@@ -77,6 +80,7 @@ Réponse 200 : les mêmes champs que dans la liste (`commitMessage` est résolu 
   "triggeredBy": { "id": "0b6c…", "username": "alice" },
   "commitMessage": "Corrige le menu",
   "error": null,
+  "variables": {},
   "jobs": [
     {
       "id": "a1b2…",
@@ -88,23 +92,55 @@ Réponse 200 : les mêmes champs que dans la liste (`commitMessage` est résolu 
       "logs": "Compiling…\n",
       "createdAt": "2026-03-01T10:00:00Z",
       "startedAt": "2026-03-01T10:00:05Z",
-      "finishedAt": "2026-03-01T10:02:00Z"
+      "finishedAt": "2026-03-01T10:02:00Z",
+      "manual": false,
+      "startedBy": null
     }
   ]
 }
 ```
 
-Les journaux de chaque job sont dans le champ `logs`, en un seul texte. Il n'y a pas de route séparée pour les journaux : relisez la pipeline pour suivre un job en cours. Quand la rétention des journaux de l'instance (`logRetentionDays`, voir [API d'administration](/docs/api/administration)) a effacé le journal d'un job terminé, `logs` est vide et `logsPurgedAt` donne la date de l'effacement ; il vaut `null` tant que le journal est intact. `needs` liste les jobs dont celui-ci dépend, `tags` les étiquettes de runner exigées. Erreur : 404 `pipeline`.
+Les journaux de chaque job sont dans le champ `logs`, en un seul texte. Il n'y a pas de route séparée pour les journaux : relisez la pipeline pour suivre un job en cours. Quand la rétention des journaux de l'instance (`logRetentionDays`, voir [API d'administration](/docs/api/administration)) a effacé le journal d'un job terminé, `logs` est vide et `logsPurgedAt` donne la date de l'effacement ; il vaut `null` tant que le journal est intact. `needs` liste les jobs dont celui-ci dépend, `tags` les étiquettes de runner exigées. `manual` vaut `true` pour un job déclaré `rules: { manual: true }`, même après son lancement ; `startedBy` est la personne qui l'a lancé, `null` pour un job qui démarre seul, ou si le compte a été supprimé. Erreur : 404 `pipeline`.
+
+### `POST /api/repositories/{repository_id}/pipelines`
+
+Lance une pipeline à la main, sur la dernière version d'une branche ou sur un tag. Rôle minimal : Contributeur, ou Mainteneur sur une branche protégée.
+
+```json
+{ "branch": "main", "variables": { "DEPLOY_ENV": "staging" } }
+```
+
+Donnez soit `branch`, soit `tag`. `variables` est facultatif : au plus 50 variables, de 10 000 octets chacune au plus. Elles sont visibles par quiconque lit la pipeline ; voir [Variables saisies au lancement](/docs/ci-cd/variables-et-secrets#variables-saisies-au-lancement).
+
+Réponse 201 : la nouvelle pipeline, avec les champs de la liste et `source` à `web`.
+
+Erreurs :
+
+- 400 `give either a branch or a tag to run the pipeline on` ;
+- 400 `CI is turned off for this repository`, 400 `there is no pipeline file '…' in this commit`, 400 `the pipeline file has no job for this branch or tag` ;
+- 400 sur une variable : `a pipeline can be started with at most 50 variables`, `'…': a variable name is letters, digits and _, not starting with a digit`, `'…': names starting with CI_ or FERRISGIT_ are set by FerrisGit`, `'…' is a protected or masked variable of the repository and can't be set when starting a pipeline`, `'…': a value is at most 10000 bytes` ;
+- 403 `branch '…' is protected: only a Maintainer can start its pipelines` ;
+- 404 `repository`, 404 `branch '…'`, 404 `tag '…'`.
+
+Un fichier de pipeline invalide ne renvoie pas d'erreur : la pipeline est créée `failed`, avec `error`, comme pour un push.
+
+### `POST /api/pipelines/{id}/jobs/{job_id}/play`
+
+Lance un job `manual`. La pipeline repasse `running` si elle était terminée, et ses jobs qui attendaient celui-ci partent après lui. Rôle minimal : Contributeur, ou Mainteneur sur une branche protégée.
+
+Réponse 200 : le job, avec les champs de `jobs` ci-dessus ; `status` vaut `pending` et `startedBy` est la personne qui l'a lancé.
+
+Erreurs : 400 `only a manual job can be started by hand`, 403 `branch '…' is protected: only a Maintainer can start its jobs`, 404 `pipeline`, 404 `job`, 409 `the job isn't waiting to be started` (déjà lancé, ou pipeline annulée).
 
 ### `POST /api/pipelines/{id}/cancel`
 
-Annule une pipeline en cours : les jobs `pending` et `running` passent à `canceled`. Rôle minimal : Contributeur.
+Annule une pipeline en cours : les jobs `pending`, `running` et `manual` passent à `canceled`. Rôle minimal : Contributeur.
 
 Réponse 204. Sur une pipeline déjà terminée, la route répond 204 sans rien changer : le résultat réel n'est pas écrasé. Un runner qui exécutait un job continue jusqu'au bout et son résultat est ignoré. Erreur : 404 `pipeline`.
 
 ### `POST /api/pipelines/{id}/rerun`
 
-Relance une pipeline terminée : une nouvelle pipeline est créée sur le même commit, avec les mêmes jobs et le moteur d'exécution actuel de l'instance. L'ancienne ne change pas. Rôle minimal : Contributeur, ou Mainteneur si la pipeline est celle d'une branche protégée.
+Relance une pipeline terminée : une nouvelle pipeline est créée sur le même commit, avec les mêmes jobs, les mêmes variables saisies au lancement et le moteur d'exécution actuel de l'instance. Ses jobs à lancer à la main attendent de nouveau. L'ancienne ne change pas. Rôle minimal : Contributeur, ou Mainteneur si la pipeline est celle d'une branche protégée.
 
 Réponse 201 : la nouvelle pipeline, avec les champs de la liste. `rerunOf` y vaut `{id}`, et `triggeredBy` est la personne qui relance.
 

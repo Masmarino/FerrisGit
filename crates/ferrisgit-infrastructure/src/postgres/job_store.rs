@@ -34,13 +34,15 @@ struct Row {
     created_at: chrono::DateTime<chrono::Utc>,
     started_at: Option<chrono::DateTime<chrono::Utc>>,
     finished_at: Option<chrono::DateTime<chrono::Utc>>,
+    manual: bool,
+    started_by: Option<Uuid>,
 }
 
 /// Everything but `logs`, which can be large.
 macro_rules! select_without_logs {
     ($tail:literal) => {
         concat!(
-            "SELECT id, pipeline_id, stage, name, image, script, variables, needs, tags, cache, status, runner_id, ''::text AS logs, created_at, started_at, finished_at FROM jobs ",
+            "SELECT id, pipeline_id, stage, name, image, script, variables, needs, tags, cache, status, runner_id, ''::text AS logs, created_at, started_at, finished_at, manual, started_by FROM jobs ",
             $tail
         )
     };
@@ -84,6 +86,8 @@ impl TryFrom<Row> for Job {
             created_at: row.created_at,
             started_at: row.started_at,
             finished_at: row.finished_at,
+            manual: row.manual,
+            started_by: row.started_by,
         })
     }
 }
@@ -93,9 +97,14 @@ impl JobStorePort for PostgresJobStore {
     async fn create(&self, new_job: NewJob) -> Result<Job, DomainError> {
         let script = serde_json::to_value(&new_job.script).map_err(infra)?;
         let variables = serde_json::to_value(&new_job.variables).map_err(infra)?;
+        let status = if new_job.manual && new_job.started_by.is_none() {
+            JobStatus::Manual
+        } else {
+            JobStatus::Pending
+        };
         let row = sqlx::query_as!(
             Row,
-            "INSERT INTO jobs (pipeline_id, stage, name, image, script, variables, needs, tags, cache) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *",
+            "INSERT INTO jobs (pipeline_id, stage, name, image, script, variables, needs, tags, cache, status, manual, started_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *",
             new_job.pipeline_id,
             new_job.stage,
             new_job.name,
@@ -105,6 +114,9 @@ impl JobStorePort for PostgresJobStore {
             &new_job.needs,
             &new_job.tags,
             &new_job.cache,
+            status.as_str(),
+            new_job.manual,
+            new_job.started_by,
         )
         .fetch_one(&self.pool)
         .await
@@ -115,8 +127,8 @@ impl JobStorePort for PostgresJobStore {
     async fn copy_finished(&self, id: Uuid, pipeline_id: Uuid) -> Result<Job, DomainError> {
         let mut tx = self.pool.begin().await.map_err(infra)?;
         let row: Row = sqlx::query_as(
-            "INSERT INTO jobs (pipeline_id, stage, name, image, script, variables, needs, tags, cache, status, runner_id, logs, started_at, finished_at) \
-             SELECT $2, stage, name, image, script, variables, needs, tags, cache, status, runner_id, logs, started_at, finished_at \
+            "INSERT INTO jobs (pipeline_id, stage, name, image, script, variables, needs, tags, cache, status, runner_id, logs, started_at, finished_at, manual, started_by) \
+             SELECT $2, stage, name, image, script, variables, needs, tags, cache, status, runner_id, logs, started_at, finished_at, manual, started_by \
              FROM jobs WHERE id = $1 AND status IN ('success', 'failed', 'canceled', 'skipped') \
              RETURNING *",
         )
@@ -239,6 +251,18 @@ impl JobStorePort for PostgresJobStore {
         Ok(result.rows_affected() > 0)
     }
 
+    async fn start_manual(&self, id: Uuid, user_id: Uuid) -> Result<bool, DomainError> {
+        let result = sqlx::query(
+            "UPDATE jobs SET status = 'pending', started_by = $2 WHERE id = $1 AND status = 'manual'",
+        )
+        .bind(id)
+        .bind(user_id)
+        .execute(&self.pool)
+        .await
+        .map_err(infra)?;
+        Ok(result.rows_affected() > 0)
+    }
+
     async fn release_jobs_claimed_by(&self, runner_id: Uuid) -> Result<u64, DomainError> {
         let result = sqlx::query!("UPDATE jobs SET status = 'pending', runner_id = NULL, started_at = NULL WHERE runner_id = $1 AND status = 'running'", runner_id)
             .execute(&self.pool)
@@ -307,6 +331,8 @@ mod tests {
                 merge_request: None,
                 git_ref: None,
                 rerun_of: None,
+                source: Default::default(),
+                variables: Default::default(),
             })
             .await
             .unwrap()
@@ -324,6 +350,8 @@ mod tests {
             needs,
             tags,
             cache: vec![],
+            manual: false,
+            started_by: None,
         }
     }
 

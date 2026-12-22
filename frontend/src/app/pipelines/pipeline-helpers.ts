@@ -28,14 +28,20 @@ export const STATUS_LABELS: Record<JobSummary['status'], string> = {
   get skipped() {
     return t('pipelines.jobStatus.skipped');
   },
+  get manual() {
+    return t('pipelines.jobStatus.manual');
+  },
 };
 
 /**
- * Gabarit's job glyphs stop at the five statuses of a run, so a skipped job wears the grey cross of a canceled one and
- * its label ("Ignoré") tells them apart.
+ * Gabarit's job glyphs stop at the five statuses of a run, so a skipped job wears the grey cross of a canceled one, a
+ * manual one the ring of a pending one, and their labels ("Ignoré", "À lancer") tell them apart.
  */
 export function jobGlyphStatus(status: JobSummary['status']): JobStatusValue {
-  return status === 'skipped' ? 'canceled' : status;
+  if (status === 'skipped') {
+    return 'canceled';
+  }
+  return status === 'manual' ? 'pending' : status;
 }
 
 /**
@@ -105,9 +111,12 @@ export function durationLabel(startedAt: string | null, finishedAt: string | nul
   return formatDuration(end - Date.parse(startedAt));
 }
 
-/** A skipped job never ran, so it has no duration to show and says why instead. */
+/** A skipped or manual job hasn't run, so it has no duration to show and says why instead. */
 export function jobDurationLabel(job: Pick<JobSummary, 'status' | 'startedAt' | 'finishedAt'>, now: number): string {
-  return job.status === 'skipped' ? t('pipelines.skippedShort') : durationLabel(job.startedAt, job.finishedAt, now);
+  if (job.status === 'skipped') {
+    return t('pipelines.skippedShort');
+  }
+  return job.status === 'manual' ? t('pipelines.manualShort') : durationLabel(job.startedAt, job.finishedAt, now);
 }
 
 export function isNearBottom(scrollHeight: number, scrollTop: number, clientHeight: number, threshold = 24): boolean {

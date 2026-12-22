@@ -226,6 +226,95 @@ describe('PipelineDetail', () => {
     });
   });
 
+  describe('manual jobs', () => {
+    const waiting = {
+      status: 'success',
+      finishedAt: '2026-01-01T00:00:10Z',
+      jobs: [makeJob({ id: 'j1', status: 'success' }), makeJob({ id: 'j2', stage: 'deploy', name: 'release', status: 'manual', manual: true })],
+    } as const;
+
+    function load(options: { role?: 'contributor' | 'reader'; jobId?: string; pipeline?: Partial<PipelineDetailModel> } = {}) {
+      TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: LOCALE_ID, useValue: 'fr' }] });
+      TestBed.inject(RepositoryContextService).current.set({ repositoryId: 'repo-1', path: ['admin', 'my-repo'], role: options.role ?? 'contributor', ancestors: [], groupId: null });
+      const fixture = TestBed.createComponent(PipelineDetail);
+      fixture.componentRef.setInput('repositoryId', 'repo-1');
+      fixture.componentRef.setInput('pipelineId', 'pipeline-1');
+      fixture.componentRef.setInput('path', ['admin', 'my-repo']);
+      fixture.componentRef.setInput('jobId', options.jobId ?? null);
+      fixture.detectChanges();
+      const http = TestBed.inject(HttpTestingController);
+      http.expectOne(DETAIL_URL).flush(makePipeline({ ...waiting, jobs: [...waiting.jobs], ...options.pipeline }));
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      const buttons = (label: string) => Array.from(el.querySelectorAll('button')).filter((b) => b.textContent?.trim() === label);
+      const toasts = () => TestBed.inject(GbtToastService).toasts().map((toast) => toast.message);
+      return { fixture, http, el, buttons, toasts };
+    }
+
+    it('lists the jobs that wait to be started, to who can write', () => {
+      const { el } = load();
+      const banner = el.querySelector('.pipeline-detail__manual')!;
+      expect(banner.textContent).toContain('1 job(s) attendent d\'être lancés');
+      expect(banner.textContent).toContain('release');
+      TestBed.resetTestingModule();
+
+      expect(load({ role: 'reader' }).el.querySelector('.pipeline-detail__manual')).toBeNull();
+    });
+
+    it('starts one, then follows the pipeline it reopens', () => {
+      const { http, buttons, fixture, el, toasts } = load();
+
+      buttons('Lancer ce job')[0].click();
+      const request = http.expectOne('/api/pipelines/pipeline-1/jobs/j2/play');
+      expect(request.request.method).toBe('POST');
+      request.flush(makeJob({ id: 'j2', name: 'release', status: 'pending', manual: true, startedBy: { id: 'u1', username: 'alice' } }));
+      expect(toasts()).toContain('Job lancé.');
+      http.expectOne(DETAIL_URL).flush(
+        makePipeline({ status: 'running', jobs: [makeJob({ id: 'j1', status: 'success' }), makeJob({ id: 'j2', stage: 'deploy', name: 'release', status: 'pending', manual: true, startedBy: { id: 'u1', username: 'alice' } })] }),
+      );
+      fixture.detectChanges();
+
+      expect(el.querySelector('.pipeline-detail__manual')).toBeNull();
+    });
+
+    it('offers it on the page of the job, which says who started it once started', () => {
+      const manual = load({ jobId: 'j2' });
+      expect(manual.buttons('Lancer ce job').length).toBe(2);
+      expect(manual.el.querySelector('.pipeline-job__logs')!.textContent).toContain('Ce job attend d\'être lancé.');
+      TestBed.resetTestingModule();
+
+      const started = load({
+        jobId: 'j2',
+        pipeline: { jobs: [makeJob({ id: 'j2', name: 'release', status: 'success', manual: true, startedBy: { id: 'u1', username: 'alice' } })] },
+      });
+      expect(started.buttons('Lancer ce job').length).toBe(0);
+      expect(started.el.querySelector('.pipeline-job__started-by')!.textContent).toBe('Lancé par alice');
+    });
+
+    it.each([
+      [403, 'Cette branche est protégée : seul un Mainteneur peut lancer ses jobs.'],
+      [409, 'Ce job a déjà été lancé.'],
+      [500, 'Impossible de lancer ce job.'],
+    ])('says why it was refused (%s)', (status, message) => {
+      const { http, buttons, toasts } = load();
+
+      buttons('Lancer ce job')[0].click();
+      http.expectOne('/api/pipelines/pipeline-1/jobs/j2/play').flush({ error: 'no' }, { status, statusText: 'Refused' });
+
+      expect(toasts()).toContain(message);
+      http.expectOne(DETAIL_URL);
+    });
+
+    it('shows the variables a pipeline was started with, and that it was started by hand', () => {
+      const { el } = load({ pipeline: { source: 'web', variables: { DEPLOY_ENV: 'staging' } } });
+
+      expect(el.querySelector('.pipeline-detail__by-hand')!.textContent).toContain('lancée à la main');
+      const variables = el.querySelector('.pipeline-detail__variables')!;
+      expect(variables.querySelector('dt')!.textContent).toBe('DEPLOY_ENV');
+      expect(variables.querySelector('dd')!.textContent).toBe('staging');
+    });
+  });
+
   describe('views', () => {
     const jobs = [
       makeJob({ id: 'j1', stage: 'prepare', name: 'hello', status: 'success', startedAt: '2026-01-01T00:00:00Z', finishedAt: '2026-01-01T00:00:03Z' }),

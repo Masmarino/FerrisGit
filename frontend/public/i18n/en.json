@@ -1829,9 +1829,11 @@
       "success": "Passed",
       "failed": "Failed",
       "canceled": "Canceled",
-      "skipped": "Skipped"
+      "skipped": "Skipped",
+      "manual": "Manual"
     },
     "skippedShort": "skipped",
+    "manualShort": "Manual",
     "triggered": "triggered",
     "duration": "duration",
     "durationOf": "duration {{ value }}",
@@ -1839,6 +1841,7 @@
     "logsPurged": "Log deleted on {{ date }} (the instance's log retention).",
     "notStarted": "This job did not start: a job it depends on did not pass.",
     "noLogsYet": "(no logs yet)",
+    "waitsToBeStarted": "This job waits to be started.",
     "dependsOn": "Depends on: {{ jobs }}",
     "logsOf": "Logs of {{ name }}",
     "stage": "Stage {{ name }}",
@@ -2257,7 +2260,7 @@
       },
       "rules": {
         "title": "When the job runs",
-        "body": "By default a job runs in every pipeline. Name the branches, the tags or the merge requests it belongs to, and it only runs in those. List files to also ask for one of them to have changed: src/** is everything under src. A job left out takes with it the jobs that wait for it."
+        "body": "By default a job runs in every pipeline. Name the branches, the tags or the merge requests it belongs to, and it only runs in those. List files to also ask for one of them to have changed: src/** is everything under src. A job left out takes with it the jobs that wait for it. Tick “Started by hand” to make it wait until someone starts it from the pipeline page: later stages don't wait for it, only the jobs that need it."
       },
       "yaml": {
         "title": "The YAML",
@@ -2478,6 +2481,7 @@
       "rulesTags": "Git tags",
       "rulesMergeRequests": "In merge request pipelines",
       "rulesChanges": "Files changed",
+      "rulesManual": "Started by hand",
       "remove": "Delete the job",
       "valuePlaceholder": "value",
       "namePlaceholder": "NAME"
@@ -2534,6 +2538,35 @@
     "rerunFailed": "Unable to run the pipeline again.",
     "rerunProtected": "On a protected branch, only a Maintainer can run a pipeline again.",
     "rerunAlreadyRunning": "This merge request already has a pipeline running.",
-    "rerunOutdated": "This merge request is closed, or its source branch has moved since this pipeline."
+    "rerunOutdated": "This merge request is closed, or its source branch has moved since this pipeline.",
+    "startedByHand": "started by hand",
+    "play": {
+      "button": "Run this job",
+      "buttonFor": "Run job {{ name }}",
+      "starting": "Starting…",
+      "started": "Job started.",
+      "startedBy": "Started by {{ name }}",
+      "waiting": "{{ count }} job(s) waiting to be started",
+      "protected": "This branch is protected: only a Maintainer can start its jobs.",
+      "alreadyStarted": "This job has already been started.",
+      "failed": "Couldn't start this job."
+    },
+    "run": {
+      "open": "Run pipeline",
+      "title": "Run a pipeline",
+      "refKind": "On a branch or a tag",
+      "branch": "Branch",
+      "tag": "Tag",
+      "noTag": "This repository has no tag.",
+      "variables": "Variables",
+      "variablesHint": "Jobs get them on top of the repository's variables. Anyone who reads the pipeline sees them: don't put a secret here.",
+      "badName": "Invalid name: {{ names }}. A name is letters, digits and _, not starting with a digit.",
+      "submit": "Run",
+      "starting": "Starting…",
+      "started": "Pipeline started.",
+      "refsFailed": "Couldn't load the branches and tags.",
+      "protected": "This branch is protected: only a Maintainer can run a pipeline on it.",
+      "failed": "Couldn't run the pipeline."
+    }
   }
 }

@@ -19,6 +19,8 @@ export interface JobRulesDto {
   tags?: string[];
   mergeRequests?: boolean;
   changes?: string[];
+  /** The job waits for someone to start it, in the pipelines the other keys name. Only ever `true`. */
+  manual?: boolean;
 }
 
 /** A pipeline as the server's parser reads it: stages in order, jobs by name. */

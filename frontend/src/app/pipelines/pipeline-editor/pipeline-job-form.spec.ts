@@ -48,15 +48,34 @@ describe('PipelineJobForm', () => {
 
   describe('rules', () => {
     type RuleLists = { ruleList(key: string): string[]; setRuleList(key: string, patterns: string[]): void };
-    /** The last checkbox of the form: the ones before it are the job's dependencies. */
-    const mergeRequests = (fixture: { debugElement: { queryAll: (predicate: ReturnType<typeof By.directive>) => { componentInstance: Checkbox }[] } }) => fixture.debugElement.queryAll(By.directive(Checkbox)).at(-1)!.componentInstance;
+    type Boxes = { debugElement: { queryAll: (predicate: ReturnType<typeof By.directive>) => { componentInstance: Checkbox }[] } };
+    /** The last two checkboxes of the form: the ones before them are the job's dependencies. */
+    const mergeRequests = (fixture: Boxes) => fixture.debugElement.queryAll(By.directive(Checkbox)).at(-2)!.componentInstance;
+    const manual = (fixture: Boxes) => fixture.debugElement.queryAll(By.directive(Checkbox)).at(-1)!.componentInstance;
 
     it('leaves a job without rules without any, and shows nothing ticked', async () => {
       const { fixture, patches } = await setup();
 
       expect(mergeRequests(fixture).checked()).toBe(false);
       expect(mergeRequests(fixture).label()).toBe('Dans les pipelines de demande de fusion');
+      expect(manual(fixture).checked()).toBe(false);
+      expect(manual(fixture).label()).toBe('À lancer à la main');
       expect(patches).toEqual([]);
+    });
+
+    it('makes a job wait to be started, and runs it on its own again when unticked', async () => {
+      const { fixture, patches } = await setup({ ...JOB, rules: { tags: ['v*'] } });
+
+      manual(fixture).checked.set(true);
+      fixture.detectChanges();
+      expect(patches.at(-1)).toEqual({ rules: { tags: ['v*'], manual: true } });
+
+      fixture.componentRef.setInput('job', { ...JOB, rules: { manual: true } });
+      fixture.detectChanges();
+      expect(manual(fixture).checked()).toBe(true);
+      manual(fixture).checked.set(false);
+      fixture.detectChanges();
+      expect(patches.at(-1)).toEqual({ rules: undefined });
     });
 
     it('shows the rules of the job', async () => {
@@ -184,7 +203,7 @@ describe('PipelineJobForm', () => {
   it('offers the possible dependencies and ticks those already waited for', async () => {
     const { fixture } = await setup();
 
-    const boxes = fixture.debugElement.queryAll(By.directive(Checkbox)).slice(0, -1);
+    const boxes = fixture.debugElement.queryAll(By.directive(Checkbox)).slice(0, -2);
 
     expect(boxes.map((b) => b.componentInstance.label())).toEqual(['compile', 'lint']);
     expect(boxes.map((b) => b.componentInstance.checked())).toEqual([true, false]);
@@ -213,7 +232,7 @@ describe('PipelineJobForm', () => {
   it('still lists a dependency that is no longer possible, so it can be removed', async () => {
     const { fixture } = await setup({ ...JOB, needs: ['deploy'] }, { needOptions: ['compile'] });
 
-    const labels = fixture.debugElement.queryAll(By.directive(Checkbox)).slice(0, -1).map((b) => b.componentInstance.label());
+    const labels = fixture.debugElement.queryAll(By.directive(Checkbox)).slice(0, -2).map((b) => b.componentInstance.label());
 
     expect(labels).toEqual(['compile', 'deploy']);
   });

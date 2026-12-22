@@ -108,8 +108,9 @@ Décide dans quelles pipelines le job existe. Un job que ses règles écartent n
 | `tags` | liste de motifs | Le job tourne dans les pipelines d'un tag dont le nom correspond. Il s'agit de tags Git, à ne pas confondre avec la clé [`tags`](#tags) du job, qui désigne des runners. |
 | `merge_requests` | `true` | Le job tourne dans les pipelines de demande de fusion. |
 | `changes` | liste de motifs de chemins | Le job ne tourne que si l'un des fichiers modifiés correspond. |
+| `manual` | `true` | Dans les pipelines où il existe, le job attend qu'on le lance : voir [Jobs à lancer à la main](#jobs-à-lancer-à-la-main). |
 
-`branches`, `tags` et `merge_requests` nomment les pipelines du job et s'additionnent : il suffit d'une correspondance. Sans aucune de ces trois clés, le job appartient à toutes les pipelines. `changes` s'ajoute à ces conditions : le job doit appartenir à la pipeline **et** un fichier modifié doit correspondre.
+`branches`, `tags` et `merge_requests` nomment les pipelines du job et s'additionnent : il suffit d'une correspondance. Sans aucune de ces trois clés, le job appartient à toutes les pipelines. `changes` s'ajoute à ces conditions : le job doit appartenir à la pipeline **et** un fichier modifié doit correspondre. Dans une pipeline [lancée à la main](/docs/ci-cd/premiers-pas#lancer-une-pipeline-à-la-main), rien n'a été poussé : `changes` est toujours rempli.
 
 ```yaml ferrisgit-ci
 stages: [check, test, deploy]
@@ -217,7 +218,7 @@ Une vérification requise qui nomme un job, comme `pipeline/unit-tests`, reste b
 
 #### Règles refusées
 
-Le fichier est refusé si `rules` contient une clé inconnue, n'est pas une table, ou est vide (`rules: {}`) ; si une liste est vide (`branches: []` ne pourrait jamais correspondre) ; si `merge_requests` vaut `false` (pour écarter les demandes de fusion, listez `branches` ou `tags`) ; si un motif de `branches` ou de `tags` ne peut pas être un nom (`refs/heads/main`, espaces…) ; ou si un motif de `changes` commence par `/`, `./` ou `!`, ou se termine par `/`. `rules: ~` revient à ne pas écrire `rules`.
+Le fichier est refusé si `rules` contient une clé inconnue, n'est pas une table, ou est vide (`rules: {}`) ; si une liste est vide (`branches: []` ne pourrait jamais correspondre) ; si `merge_requests` ou `manual` vaut `false` (pour écarter les demandes de fusion, listez `branches` ou `tags` ; un job tourne seul sans `manual`) ; si un motif de `branches` ou de `tags` ne peut pas être un nom (`refs/heads/main`, espaces…) ; ou si un motif de `changes` commence par `/`, `./` ou `!`, ou se termine par `/`. `rules: ~` revient à ne pas écrire `rules`.
 
 ## Erreurs de validation
 
@@ -254,12 +255,51 @@ Le push réussit toujours. Si le fichier est présent mais invalide, FerrisGit c
 - Les entrées dupliquées dans `needs` sont sans conséquence.
 - Un job ne peut dépendre que de jobs de la même pipeline, désignés par leur nom exact.
 
+#### Jobs à lancer à la main
+
+Avec `manual: true`, le job est créé **À lancer** et ne démarre que quand quelqu'un le lance, depuis la page de la pipeline, l'[API](/docs/api/ci-cd) ou [`fgit pipeline play`](/docs/ligne-de-commande/commandes#pipeline). Il ne retient que les jobs qui le citent dans `needs`, directement ou par d'autres jobs : la barrière d'étape ne l'attend pas, ni eux.
+
+```yaml ferrisgit-ci
+stages: [build, deploy, report]
+
+jobs:
+  compile:
+    stage: build
+    image: rust:1
+    script:
+      - cargo build --release
+
+  release:
+    stage: deploy
+    image: alpine:3.24
+    script:
+      - ./deploy.sh
+    rules:
+      tags: ["v*"]
+      manual: true
+
+  announce:
+    stage: deploy
+    image: alpine:3.24
+    needs: [release]
+    script:
+      - ./announce.sh
+
+  summary:
+    stage: report
+    image: alpine:3.24
+    script:
+      - echo "fini"
+```
+
+Sur un tag `v1.2.0`, `compile` puis `summary` tournent ; `release` attend, et `announce` avec lui. La pipeline est alors **Réussie**. Quand un Mainteneur lance `release`, elle repasse **En cours** jusqu'à la fin de `release` et d'`announce`, puis prend leur résultat en compte. Sur une branche, `release` n'existe pas, et `announce`, qui en a besoin, non plus.
+
 ## Ordre de lancement
 
-1. À la création de la pipeline, FerrisGit crée les jobs que leurs [`rules`](#rules) retiennent à l'état **En attente**, dans l'ordre des étapes puis, dans une étape, dans l'ordre alphabétique des noms.
+1. À la création de la pipeline, FerrisGit crée les jobs que leurs [`rules`](#rules) retiennent à l'état **En attente** (**À lancer** pour un [job à lancer à la main](#jobs-à-lancer-à-la-main)), dans l'ordre des étapes puis, dans une étape, dans l'ordre alphabétique des noms.
 2. Un job devient disponible selon la première de ces règles qui s'applique à lui :
    - il déclare `needs` : dès que tous les jobs listés sont **Réussis** ;
-   - sinon, il n'est pas dans la première étape : dès que **tous les jobs de toutes les étapes précédentes** présents dans la pipeline sont **Réussis** (une étape est une barrière) ;
+   - sinon, il n'est pas dans la première étape : dès que **tous les jobs de toutes les étapes précédentes** présents dans la pipeline sont **Réussis** (une étape est une barrière), sauf les jobs à lancer à la main et ceux qui en ont besoin ;
    - sinon (première étape, sans `needs`) : immédiatement.
 3. Les jobs d'une même étape qui n'ont pas de dépendance entre eux sont parallèles : ils sont disponibles en même temps.
 4. Avec les runners Docker, chaque runner prend, à chaque interrogation, le plus ancien job disponible dont les étiquettes conviennent (ordre de création : donc d'abord les pipelines les plus anciennes, puis l'ordre des étapes, puis l'ordre alphabétique). Un runner exécute un seul job à la fois ; le parallélisme est donné par le nombre de runners.
@@ -309,20 +349,20 @@ Les jobs d'une même pipeline ne partagent rien : chacun repart d'un dépôt fra
 
 ## Statuts
 
-Un job a l'un de ces statuts : **En attente**, **En cours**, **Réussi**, **Échoué**, **Annulé**, **Ignoré**. Un job est **Ignoré** quand il ne peut plus jamais démarrer parce qu'un job dont il dépend (par `needs`, ou par la barrière d'étape) a échoué, a été annulé ou a lui-même été ignoré. Il ne s'exécute pas, n'a ni heure de début ni journal.
+Un job a l'un de ces statuts : **À lancer**, **En attente**, **En cours**, **Réussi**, **Échoué**, **Annulé**, **Ignoré**. Un job est **À lancer** tant que personne n'a lancé ce [job à lancer à la main](#jobs-à-lancer-à-la-main). Un job est **Ignoré** quand il ne peut plus jamais démarrer parce qu'un job dont il dépend (par `needs`, ou par la barrière d'étape) a échoué, a été annulé ou a lui-même été ignoré. Il ne s'exécute pas, n'a ni heure de début ni journal.
 
 Une pipeline a l'un de ces statuts : **En attente**, **En cours**, **Réussie**, **Échouée**, **Annulée**.
 
 - Il est **En attente** de sa création jusqu'à ce qu'un premier job démarre.
 - Il passe à **En cours** dès qu'un de ses jobs démarre.
-- Il se termine quand tous ses jobs sont terminés (réussi, échoué, annulé ou ignoré), comme décrit dans la section suivante.
+- Il se termine quand tous ses jobs sont terminés (réussi, échoué, annulé ou ignoré), comme décrit dans la section suivante. Un job à lancer à la main, et ceux qui en ont besoin, ne le retiennent pas tant que personne ne l'a lancé. Le lancer fait repasser la pipeline **En cours**.
 
 ## Comportement à l'échec
 
 - Un job échoue quand son script retourne un code non nul, quand l'image ne peut pas être lancée, ou (Docker) quand le clonage du dépôt échoue.
 - Les jobs qui dépendent d'un job échoué ou annulé, par `needs` ou par la barrière d'étape, directement ou non, sont **Ignorés** : ils ne démarrent jamais. La pipeline ne reste donc pas en attente.
 - Les jobs qui ne dépendent pas du job échoué continuent jusqu'au bout : ceux de la même étape, et ceux qui déclarent des `needs` satisfaits.
-- Quand tous les jobs sont terminés, la pipeline est **Échouée** si l'un d'eux a échoué (ou a été ignoré), sinon **Annulée** si l'un d'eux a été annulé, sinon **Réussie**. À l'échec, la personne qui a déclenché la pipeline est notifiée.
+- Quand tous les jobs sont terminés, jobs à lancer à la main mis à part, la pipeline est **Échouée** si l'un d'eux a échoué (ou a été ignoré), sinon **Annulée** si l'un d'eux a été annulé, sinon **Réussie**. À l'échec, la personne qui a déclenché la pipeline est notifiée.
 - Il n'y a pas de nouvelle tentative automatique ni de délai maximal : voir [Limites](#limites).
 
 ## Limites

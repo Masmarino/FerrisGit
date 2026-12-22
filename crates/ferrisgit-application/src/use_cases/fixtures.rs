@@ -165,6 +165,8 @@ pub(crate) fn job(pipeline_id: Uuid, status: JobStatus) -> Job {
         created_at: Utc::now(),
         started_at: None,
         finished_at: None,
+        manual: false,
+        started_by: None,
     }
 }
 
@@ -183,6 +185,7 @@ pub(crate) fn pipeline(id: Uuid, status: PipelineStatus) -> Pipeline {
         merge_request: None,
         git_ref: None,
         rerun_of: None,
+        source: Default::default(),
     }
 }
 

@@ -1,8 +1,11 @@
 use crate::error::infra;
 use async_trait::async_trait;
 use ferrisgit_domain::error::DomainError;
+use std::collections::BTreeMap;
+
 use ferrisgit_domain::pipeline::{
-    MergeRequestPipeline, NewPipeline, Pipeline, PipelineRef, PipelineStatus, PipelineStorePort,
+    MergeRequestPipeline, NewPipeline, Pipeline, PipelineRef, PipelineSource, PipelineStatus,
+    PipelineStorePort,
 };
 use ferrisgit_domain::settings::ExecutionEngine;
 use sqlx::PgPool;
@@ -35,6 +38,7 @@ struct Row {
     ref_kind: Option<String>,
     ref_name: Option<String>,
     rerun_of: Option<Uuid>,
+    source: String,
 }
 
 impl TryFrom<Row> for Pipeline {
@@ -63,15 +67,18 @@ impl TryFrom<Row> for Pipeline {
                 .map(|(kind, name)| PipelineRef::parse(&kind, name))
                 .transpose()?,
             rerun_of: row.rerun_of,
+            source: PipelineSource::parse(&row.source)?,
         })
     }
 }
 
 #[async_trait]
 impl PipelineStorePort for PostgresPipelineStore {
+    /// The pipeline and its variables together, or neither.
     async fn create(&self, new_pipeline: NewPipeline) -> Result<Pipeline, DomainError> {
+        let mut tx = self.pool.begin().await.map_err(infra)?;
         let row: Row = sqlx::query_as(
-            "INSERT INTO pipelines (repository_id, commit_sha, execution_engine, triggered_by, merge_request_id, source_sha, ref_kind, ref_name, rerun_of) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *",
+            "INSERT INTO pipelines (repository_id, commit_sha, execution_engine, triggered_by, merge_request_id, source_sha, ref_kind, ref_name, rerun_of, source) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *",
         )
         .bind(new_pipeline.repository_id)
         .bind(new_pipeline.commit_sha)
@@ -82,9 +89,21 @@ impl PipelineStorePort for PostgresPipelineStore {
         .bind(new_pipeline.git_ref.as_ref().map(PipelineRef::kind))
         .bind(new_pipeline.git_ref.as_ref().map(PipelineRef::name))
         .bind(new_pipeline.rerun_of)
-        .fetch_one(&self.pool)
+        .bind(new_pipeline.source.as_str())
+        .fetch_one(&mut *tx)
         .await
         .map_err(infra)?;
+        let (keys, values): (Vec<String>, Vec<String>) = new_pipeline.variables.into_iter().unzip();
+        sqlx::query(
+            "INSERT INTO pipeline_variables (pipeline_id, key, value) SELECT $1, * FROM UNNEST($2::text[], $3::text[])",
+        )
+        .bind(row.id)
+        .bind(keys)
+        .bind(values)
+        .execute(&mut *tx)
+        .await
+        .map_err(infra)?;
+        tx.commit().await.map_err(infra)?;
         Pipeline::try_from(row)
     }
 
@@ -94,7 +113,7 @@ impl PipelineStorePort for PostgresPipelineStore {
         error: &str,
     ) -> Result<Pipeline, DomainError> {
         let row: Row = sqlx::query_as(
-            "INSERT INTO pipelines (repository_id, commit_sha, execution_engine, triggered_by, status, finished_at, error, merge_request_id, source_sha, ref_kind, ref_name) VALUES ($1, $2, $3, $4, 'failed', now(), $5, $6, $7, $8, $9) RETURNING *",
+            "INSERT INTO pipelines (repository_id, commit_sha, execution_engine, triggered_by, status, finished_at, error, merge_request_id, source_sha, ref_kind, ref_name, source) VALUES ($1, $2, $3, $4, 'failed', now(), $5, $6, $7, $8, $9, $10) RETURNING *",
         )
         .bind(new_pipeline.repository_id)
         .bind(new_pipeline.commit_sha)
@@ -105,6 +124,7 @@ impl PipelineStorePort for PostgresPipelineStore {
         .bind(new_pipeline.merge_request.map(|mr| mr.source_sha))
         .bind(new_pipeline.git_ref.as_ref().map(PipelineRef::kind))
         .bind(new_pipeline.git_ref.as_ref().map(PipelineRef::name))
+        .bind(new_pipeline.source.as_str())
         .fetch_one(&self.pool)
         .await
         .map_err(infra)?;
@@ -154,6 +174,28 @@ impl PipelineStorePort for PostgresPipelineStore {
         .await
         .map_err(infra)?;
         Ok(result.rows_affected() > 0)
+    }
+
+    async fn reopen(&self, id: Uuid) -> Result<bool, DomainError> {
+        let result = sqlx::query(
+            "UPDATE pipelines SET status = 'running', finished_at = NULL \
+             WHERE id = $1 AND status IN ('success', 'failed', 'canceled')",
+        )
+        .bind(id)
+        .execute(&self.pool)
+        .await
+        .map_err(infra)?;
+        Ok(result.rows_affected() > 0)
+    }
+
+    async fn variables(&self, id: Uuid) -> Result<BTreeMap<String, String>, DomainError> {
+        let rows: Vec<(String, String)> =
+            sqlx::query_as("SELECT key, value FROM pipeline_variables WHERE pipeline_id = $1")
+                .bind(id)
+                .fetch_all(&self.pool)
+                .await
+                .map_err(infra)?;
+        Ok(rows.into_iter().collect())
     }
 
     async fn count_created_since(
@@ -223,6 +265,8 @@ mod tests {
                 merge_request: None,
                 git_ref: None,
                 rerun_of: None,
+                source: Default::default(),
+                variables: Default::default(),
             })
             .await
             .unwrap();
@@ -249,6 +293,8 @@ mod tests {
                 merge_request: None,
                 git_ref: git_ref.clone(),
                 rerun_of: None,
+                source: Default::default(),
+                variables: Default::default(),
             };
             let created = store.create(new()).await.unwrap();
             let failed = store.create_failed(new(), "bad file").await.unwrap();
@@ -272,6 +318,8 @@ mod tests {
                 merge_request: None,
                 git_ref: None,
                 rerun_of: None,
+                source: Default::default(),
+                variables: Default::default(),
             })
             .await
             .unwrap();
@@ -298,6 +346,8 @@ mod tests {
                 merge_request: None,
                 git_ref: None,
                 rerun_of: None,
+                source: Default::default(),
+                variables: Default::default(),
             })
             .await
             .unwrap();
@@ -344,6 +394,8 @@ mod tests {
                 merge_request: None,
                 git_ref: None,
                 rerun_of: None,
+                source: Default::default(),
+                variables: Default::default(),
             })
             .await
             .unwrap();
@@ -356,6 +408,8 @@ mod tests {
                 merge_request: None,
                 git_ref: None,
                 rerun_of: None,
+                source: Default::default(),
+                variables: Default::default(),
             })
             .await
             .unwrap();
@@ -378,6 +432,8 @@ mod tests {
                 merge_request: None,
                 git_ref: None,
                 rerun_of: None,
+                source: Default::default(),
+                variables: Default::default(),
             })
             .await
             .unwrap();
@@ -416,6 +472,8 @@ mod tests {
                 merge_request: None,
                 git_ref: None,
                 rerun_of: None,
+                source: Default::default(),
+                variables: Default::default(),
             })
             .await
             .unwrap();
@@ -438,6 +496,8 @@ mod tests {
                 merge_request: None,
                 git_ref: None,
                 rerun_of: None,
+                source: Default::default(),
+                variables: Default::default(),
             })
             .await
             .unwrap();
@@ -454,6 +514,8 @@ mod tests {
                 merge_request: None,
                 git_ref: None,
                 rerun_of: None,
+                source: Default::default(),
+                variables: Default::default(),
             })
             .await
             .unwrap();
@@ -479,6 +541,8 @@ mod tests {
                     merge_request: None,
                     git_ref: None,
                     rerun_of: None,
+                    source: Default::default(),
+                    variables: Default::default(),
                 },
                 "invalid YAML: boom",
             )
@@ -507,6 +571,8 @@ mod tests {
                 merge_request: None,
                 git_ref: None,
                 rerun_of: None,
+                source: Default::default(),
+                variables: Default::default(),
             })
             .await
             .unwrap();
@@ -526,6 +592,8 @@ mod tests {
                 merge_request: None,
                 git_ref: None,
                 rerun_of: None,
+                source: Default::default(),
+                variables: Default::default(),
             })
             .await
             .unwrap();

@@ -2204,12 +2204,18 @@ impl JobStorePort for FakeJobs {
             needs: new_job.needs,
             tags: new_job.tags,
             cache: new_job.cache,
-            status: JobStatus::Pending,
+            status: if new_job.manual && new_job.started_by.is_none() {
+                JobStatus::Manual
+            } else {
+                JobStatus::Pending
+            },
             runner_id: None,
             logs: String::new(),
             created_at: Utc::now(),
             started_at: None,
             finished_at: None,
+            manual: new_job.manual,
+            started_by: new_job.started_by,
         };
         self.jobs.lock().unwrap().push(job.clone());
         Ok(job)
@@ -2296,6 +2302,19 @@ impl JobStorePort for FakeJobs {
             return Ok(false);
         }
         job.status = status;
+        Ok(true)
+    }
+
+    async fn start_manual(&self, id: Uuid, user_id: Uuid) -> Result<bool, DomainError> {
+        let mut jobs = self.jobs.lock().unwrap();
+        let Some(job) = jobs
+            .iter_mut()
+            .find(|j| j.id == id && j.status == JobStatus::Manual)
+        else {
+            return Ok(false);
+        };
+        job.status = JobStatus::Pending;
+        job.started_by = Some(user_id);
         Ok(true)
     }
 
@@ -2973,12 +2992,14 @@ impl PipelineEventPublisherPort for FakeEvents {
 /// `update_status` sets unconditionally, the terminal-status guards live in the use cases.
 pub struct FakePipelines {
     pipelines: Mutex<Vec<Pipeline>>,
+    variables: Mutex<HashMap<Uuid, BTreeMap<String, String>>>,
 }
 
 impl FakePipelines {
     pub fn new(pipelines: Vec<Pipeline>) -> Self {
         Self {
             pipelines: Mutex::new(pipelines),
+            variables: Mutex::default(),
         }
     }
 
@@ -3021,7 +3042,12 @@ impl PipelineStorePort for FakePipelines {
             merge_request: new_pipeline.merge_request,
             git_ref: new_pipeline.git_ref,
             rerun_of: new_pipeline.rerun_of,
+            source: new_pipeline.source,
         };
+        self.variables
+            .lock()
+            .unwrap()
+            .insert(pipeline.id, new_pipeline.variables);
         self.pipelines.lock().unwrap().push(pipeline.clone());
         Ok(pipeline)
     }
@@ -3075,6 +3101,29 @@ impl PipelineStorePort for FakePipelines {
         };
         pipeline.status = PipelineStatus::Running;
         Ok(true)
+    }
+
+    async fn reopen(&self, id: Uuid) -> Result<bool, DomainError> {
+        let mut pipelines = self.pipelines.lock().unwrap();
+        let Some(pipeline) = pipelines
+            .iter_mut()
+            .find(|p| p.id == id && !p.status.is_active())
+        else {
+            return Ok(false);
+        };
+        pipeline.status = PipelineStatus::Running;
+        pipeline.finished_at = None;
+        Ok(true)
+    }
+
+    async fn variables(&self, id: Uuid) -> Result<BTreeMap<String, String>, DomainError> {
+        Ok(self
+            .variables
+            .lock()
+            .unwrap()
+            .get(&id)
+            .cloned()
+            .unwrap_or_default())
     }
 
     async fn count_created_since(&self, since: DateTime<Utc>) -> Result<i64, DomainError> {

@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Badge } from '@masmarino/gabarit/badge';
 import { Button } from '@masmarino/gabarit/button';
 import { GbtDateTimePipe, GbtRelativeTimePipe } from '@masmarino/gabarit/format';
@@ -16,6 +16,7 @@ import { SegmentedControl, SegmentedControlOption } from '@masmarino/gabarit/seg
 import { Select, SelectOption } from '@masmarino/gabarit/select';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { PipelineSummary, PipelinesService } from '../pipelines.service';
+import { RunPipelineModal } from '../run-pipeline-modal/run-pipeline-modal';
 import { formatDuration, isTerminal, pipelineLink } from '../pipeline-helpers';
 import { RepositoryContextService } from '../../repositories/repository-context.service';
 import { canWrite } from '../../repositories/repository-role';
@@ -99,6 +100,7 @@ function durationText(pipeline: PipelineSummary, now: number): string | null {
     SegmentedControl,
     Select,
     Badge,
+    RunPipelineModal,
   ],
   templateUrl: './pipeline-list.html',
   styleUrl: './pipeline-list.scss',
@@ -111,10 +113,13 @@ export class PipelineList implements OnInit {
   private pageTitle = inject(PageTitleService);
   private toast = inject(GbtToastService);
   private repoContext = inject(RepositoryContextService);
+  private router = inject(Router);
 
   /** Contributors and above can open the editor, which prepares a change to the pipeline file. */
   protected canEdit = computed(() => canWrite(this.repoContext.current()?.role ?? null));
   protected editorLink = computed(() => ['/repositories', ...this.path(), '-', 'pipelines', 'editor']);
+  /** Contributors and above can start a pipeline by hand; the server decides for a protected branch. */
+  protected running = signal(false);
 
   protected list = signal<PipelineSummary[]>([]);
   protected loading = signal(true);
@@ -191,6 +196,12 @@ export class PipelineList implements OnInit {
   ngOnInit(): void {
     this.pageTitle.set(t('nav.pipelines'));
     this.load();
+  }
+
+  protected onStarted(pipeline: PipelineSummary): void {
+    this.running.set(false);
+    this.toast.show(t('pipelines.run.started'));
+    void this.router.navigate(pipelineLink(this.path(), pipeline.id));
   }
 
   protected refresh(): void {

@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use ferrisgit_domain::branch::BranchInfo;
@@ -5,12 +6,13 @@ use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::job::{JobStatus, JobStorePort, NewJob};
 use ferrisgit_domain::notification::NotificationStorePort;
 use ferrisgit_domain::pipeline::{
-    MergeRequestPipeline, NewPipeline, Pipeline, PipelineRef, PipelineStatus, PipelineStorePort,
+    MergeRequestPipeline, NewPipeline, Pipeline, PipelineRef, PipelineSource, PipelineStatus,
+    PipelineStorePort,
 };
 use ferrisgit_domain::pipeline_definition::{PipelineDefinition, parse_pipeline_definition};
 use ferrisgit_domain::pipeline_events::{JobEvent, PipelineEvent, PipelineEventPublisherPort};
 use ferrisgit_domain::pipeline_file_reader::PipelineFileReaderPort;
-use ferrisgit_domain::pipeline_rules::{RuleEvent, reads_changed_paths, select_jobs};
+use ferrisgit_domain::pipeline_rules::{JobRules, RuleEvent, reads_changed_paths, select_jobs};
 use ferrisgit_domain::protected_branch::RefUpdate;
 use ferrisgit_domain::repository::RepositoryStorePort;
 use ferrisgit_domain::settings::{RepositorySettingsStorePort, SystemSettingsStorePort};
@@ -114,7 +116,7 @@ pub fn pipelines_of_push(
 /// A job of a pipeline about to be created.
 pub(crate) enum PlannedJob {
     /// To run. Its `pipeline_id` isn't known yet and is filled in with the pipeline's.
-    Run(NewJob),
+    Run(Box<NewJob>),
     /// The finished job of another pipeline, taken over with its result.
     Keep(Uuid),
 }
@@ -174,6 +176,62 @@ impl CreatePipelineUseCase {
         triggered_by: Uuid,
         trigger: PipelineTrigger,
     ) -> Result<Option<Pipeline>, DomainError> {
+        let source = match trigger {
+            PipelineTrigger::MergeRequest { .. } => PipelineSource::MergeRequest,
+            _ => PipelineSource::Push,
+        };
+        self.create(
+            repository_id,
+            repository_disk_path,
+            commit_sha,
+            triggered_by,
+            trigger,
+            source,
+            BTreeMap::new(),
+        )
+        .await
+    }
+
+    /// A pipeline someone starts on a branch or a tag, with `variables` for its jobs. The caller has checked who may, and
+    /// the variables. Unlike after a push, nothing to run is an error that says why.
+    pub async fn run_by_hand(
+        &self,
+        repository_id: Uuid,
+        repository_disk_path: &str,
+        commit_sha: &str,
+        triggered_by: Uuid,
+        trigger: PipelineTrigger,
+        variables: BTreeMap<String, String>,
+    ) -> Result<Pipeline, DomainError> {
+        self.create(
+            repository_id,
+            repository_disk_path,
+            commit_sha,
+            triggered_by,
+            trigger,
+            PipelineSource::Web,
+            variables,
+        )
+        .await?
+        .ok_or_else(|| {
+            DomainError::Validation(
+                "the pipeline file has no job for this branch or tag".to_string(),
+            )
+        })
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn create(
+        &self,
+        repository_id: Uuid,
+        repository_disk_path: &str,
+        commit_sha: &str,
+        triggered_by: Uuid,
+        trigger: PipelineTrigger,
+        source: PipelineSource,
+        variables: BTreeMap<String, String>,
+    ) -> Result<Option<Pipeline>, DomainError> {
+        let by_hand = source == PipelineSource::Web;
         let merge_request = match &trigger {
             PipelineTrigger::MergeRequest { run, .. } => Some(run.clone()),
             _ => None,
@@ -183,7 +241,12 @@ impl CreatePipelineUseCase {
             .get_or_create_default(repository_id)
             .await?;
         if !settings.ci_enabled {
-            return Ok(None);
+            return match by_hand {
+                true => Err(DomainError::Validation(
+                    "CI is turned off for this repository".to_string(),
+                )),
+                false => Ok(None),
+            };
         }
 
         let Some(yaml_bytes) = self
@@ -195,7 +258,13 @@ impl CreatePipelineUseCase {
             )
             .await?
         else {
-            return Ok(None);
+            return match by_hand {
+                true => Err(DomainError::Validation(format!(
+                    "there is no pipeline file '{}' in this commit",
+                    settings.pipeline_file_path
+                ))),
+                false => Ok(None),
+            };
         };
         let engine = self.system_settings.get().await?.execution_engine;
         let new_pipeline = NewPipeline {
@@ -206,6 +275,8 @@ impl CreatePipelineUseCase {
             merge_request,
             git_ref: trigger.git_ref(),
             rerun_of: None,
+            source,
+            variables,
         };
 
         let definition = match String::from_utf8(yaml_bytes) {
@@ -241,7 +312,7 @@ impl CreatePipelineUseCase {
         let jobs = ordered_jobs
             .into_iter()
             .map(|(job_name, job_def)| {
-                PlannedJob::Run(NewJob {
+                PlannedJob::Run(Box::new(NewJob {
                     pipeline_id: Uuid::nil(),
                     stage: job_def.stage.clone(),
                     name: job_name.to_string(),
@@ -251,7 +322,9 @@ impl CreatePipelineUseCase {
                     needs: job_def.needs.clone(),
                     tags: job_def.tags.clone(),
                     cache: job_def.cache.clone(),
-                })
+                    manual: job_def.rules.as_ref().is_some_and(JobRules::is_manual),
+                    started_by: None,
+                }))
             })
             .collect();
         self.start(new_pipeline, jobs).await.map(Some)
@@ -282,6 +355,8 @@ impl CreatePipelineUseCase {
                 merge_request: original.merge_request.clone(),
                 git_ref: original.git_ref.clone(),
                 rerun_of: Some(original.id),
+                source: original.source,
+                variables: self.pipelines.variables(original.id).await?,
             },
             jobs,
         )
@@ -294,8 +369,6 @@ impl CreatePipelineUseCase {
         new_pipeline: NewPipeline,
         jobs: Vec<PlannedJob>,
     ) -> Result<Pipeline, DomainError> {
-        let executor = self.job_execution.resolve(new_pipeline.execution_engine);
-
         let pipeline = self.pipelines.create(new_pipeline).await?;
         self.events
             .publish_pipeline_event(
@@ -313,7 +386,7 @@ impl CreatePipelineUseCase {
                     self.jobs
                         .create(NewJob {
                             pipeline_id: pipeline.id,
-                            ..new_job
+                            ..*new_job
                         })
                         .await?
                 }
@@ -325,16 +398,23 @@ impl CreatePipelineUseCase {
                 .ok();
         }
 
+        self.release(pipeline).await
+    }
+
+    /// Hands the jobs that can start to the engine of the pipeline, then gives it its outcome if nothing is left to run
+    /// without someone starting a manual job. After its creation, and after someone starts one of its manual jobs.
+    pub(crate) async fn release(&self, pipeline: Pipeline) -> Result<Pipeline, DomainError> {
+        let executor = self.job_execution.resolve(pipeline.execution_engine);
+        let report = ReportJobResultUseCase::new(
+            self.jobs.clone(),
+            self.pipelines.clone(),
+            self.events.clone(),
+            self.job_execution.clone(),
+        );
         // Same rule as for every later release: the report-result use case asks `list_runnable` again as jobs succeed.
         for job in self.jobs.list_runnable(pipeline.id).await? {
             if let Err(err) = executor.submit(&job).await {
                 tracing::error!(error = %err, job_id = %job.id, "failed to submit job to execution engine; marking it failed");
-                let report = ReportJobResultUseCase::new(
-                    self.jobs.clone(),
-                    self.pipelines.clone(),
-                    self.events.clone(),
-                    self.job_execution.clone(),
-                );
                 let notify = report.execute(job.id, JobStatus::Failed).await?;
                 notify_pipeline_failure(
                     notify,
@@ -349,7 +429,25 @@ impl CreatePipelineUseCase {
             }
         }
 
-        Ok(pipeline)
+        // A pipeline whose jobs all wait to be started, or that runs again a failed job something else still blocks, has
+        // nothing to wait for.
+        report.skip_unreachable_jobs(pipeline.id).await?;
+        let notify = report.finish_if_settled(pipeline.id).await?;
+        notify_pipeline_failure(
+            notify,
+            pipeline.id,
+            &self.pipelines,
+            &self.repositories,
+            &self.users,
+            &self.notifications,
+            &self.webhooks,
+        )
+        .await;
+        Ok(self
+            .pipelines
+            .find_by_id(pipeline.id)
+            .await?
+            .unwrap_or(pipeline))
     }
 
     /// What this pipeline changes, when a job asks. `None` when it can't be told, which runs the job rather than skips it.
@@ -1006,6 +1104,95 @@ mod tests {
         assert!(setup.pipelines.snapshot().is_empty());
         assert!(setup.events.pipeline_events().is_empty());
         assert!(setup.notifications.snapshot().is_empty());
+    }
+
+    const MANUAL_ONLY_YAML: &[u8] = b"stages: [deploy]\njobs:\n  release:\n    stage: deploy\n    image: alpine\n    script: [\"true\"]\n    rules: {manual: true}\n";
+
+    async fn run_by_hand(
+        setup: &Setup,
+        variables: &[(&str, &str)],
+    ) -> Result<Pipeline, DomainError> {
+        setup
+            .use_case
+            .run_by_hand(
+                setup.repository_id,
+                "path",
+                "abc123",
+                Uuid::new_v4(),
+                pushed_branch("main"),
+                variables
+                    .iter()
+                    .map(|(key, value)| (key.to_string(), value.to_string()))
+                    .collect(),
+            )
+            .await
+    }
+
+    #[tokio::test]
+    async fn a_manual_job_waits_to_be_started_and_is_never_submitted_on_its_own() {
+        let file = file_with_rules("{manual: true}");
+        let setup = setup(Config::with_file(&file));
+
+        let pipeline = push(&setup).await.unwrap();
+
+        let jobs = setup.jobs.snapshot();
+        let build = jobs.iter().find(|job| job.name == "build").unwrap();
+        assert!(build.manual);
+        assert_eq!(build.status, JobStatus::Manual);
+        let submitted = setup.execution.submitted();
+        assert!(!submitted.contains(&build.id));
+        assert_eq!(submitted.len(), 1, "only `always` starts");
+        assert_eq!(pipeline.status, PipelineStatus::Pending);
+    }
+
+    #[tokio::test]
+    async fn a_pipeline_whose_jobs_all_wait_to_be_started_has_already_succeeded() {
+        let setup = setup(Config::with_file(MANUAL_ONLY_YAML));
+
+        let pipeline = push(&setup).await.unwrap();
+
+        assert_eq!(pipeline.status, PipelineStatus::Success);
+        assert!(setup.execution.submitted().is_empty());
+        assert_eq!(setup.jobs.snapshot()[0].status, JobStatus::Manual);
+    }
+
+    #[tokio::test]
+    async fn a_pipeline_started_by_hand_keeps_its_source_and_variables() {
+        let setup = setup(Config::with_file(COMPILE_ONLY_YAML));
+
+        let pipeline = run_by_hand(&setup, &[("GREETING", "hi")]).await.unwrap();
+
+        assert_eq!(pipeline.source, PipelineSource::Web);
+        assert_eq!(
+            setup.pipelines.variables(pipeline.id).await.unwrap(),
+            BTreeMap::from([("GREETING".to_string(), "hi".to_string())])
+        );
+        assert_eq!(setup.execution.submitted().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_pipeline_started_by_hand_says_why_it_has_nothing_to_run() {
+        let off = setup(Config {
+            ci_enabled: false,
+            ..Config::with_file(COMPILE_ONLY_YAML)
+        });
+        let no_file = setup_with_file(None);
+        let no_job = setup(Config::with_file(
+            b"stages: [deploy]\njobs:\n  release:\n    stage: deploy\n    image: alpine\n    script: [\"true\"]\n    rules: {tags: ['v*']}\n",
+        ));
+        for (setup, message) in [
+            (&off, "CI is turned off"),
+            (&no_file, "no pipeline file '.ferrisgit-ci.yml'"),
+            (&no_job, "no job for this branch or tag"),
+        ] {
+            match run_by_hand(setup, &[]).await {
+                Err(DomainError::Validation(reason)) => {
+                    assert!(reason.contains(message), "{reason}")
+                }
+                other => panic!("expected a refusal, got {other:?}"),
+            }
+            assert!(setup.pipelines.snapshot().is_empty());
+        }
     }
 
     #[tokio::test]

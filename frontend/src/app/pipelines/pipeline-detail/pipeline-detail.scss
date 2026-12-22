@@ -89,3 +89,58 @@
   color: var(--primary);
   font-weight: 600;
 }
+
+.pipeline-detail__manual,
+.pipeline-detail__variables {
+  display: block;
+  margin-bottom: 1.5rem;
+}
+
+.pipeline-detail__manual-jobs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pipeline-detail__manual-job {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pipeline-detail__manual-name {
+  font-family: var(--gbt-font-mono);
+  font-weight: 600;
+}
+
+.pipeline-detail__variables-title {
+  margin: 0 0 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+// Keys and values as they reach the jobs, in a fixed-width font.
+.pipeline-detail__variables-list {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.25rem 1rem;
+  margin: 0;
+  font-family: var(--gbt-font-mono);
+  font-size: 0.875rem;
+}
+
+.pipeline-detail__variable {
+  display: contents;
+
+  dt {
+    color: var(--text-secondary);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}

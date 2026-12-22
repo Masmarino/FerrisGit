@@ -1,4 +1,8 @@
 <gbt-page-header [heading]="'nav.pipelines' | transloco">
+  <!-- One element per block: a block with several is not projected into the actions. -->
+  @if (canEdit()) {
+    <gbt-button header-actions iconName="circle-play" [text]="'pipelines.run.open' | transloco" (clicked)="running.set(true)" />
+  }
   @if (canEdit()) {
     <a header-actions gbtButton variant="secondary" iconName="pencil" [routerLink]="editorLink()">{{ 'pipelines.edit' | transloco }}</a>
   }
@@ -97,3 +101,7 @@
     />
   }
 </gbt-page-layout>
+
+@if (running()) {
+  <fg-run-pipeline-modal [repositoryId]="repositoryId()" (close)="running.set(false)" (started)="onStarted($event)" />
+}

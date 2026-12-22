@@ -41,6 +41,8 @@ fn job(pipeline_id: Uuid, status: JobStatus) -> Job {
         created_at: Utc::now(),
         started_at: None,
         finished_at: None,
+        manual: false,
+        started_by: None,
     }
 }
 
@@ -79,6 +81,7 @@ fn pipeline(pipeline_id: Uuid) -> Pipeline {
         merge_request: None,
         git_ref: None,
         rerun_of: None,
+        source: Default::default(),
     }
 }
 

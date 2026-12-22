@@ -199,6 +199,37 @@ export const Rerun: Story = {
   ],
 };
 
+const manualPipeline = makePipeline({
+  ...successPipeline,
+  source: 'web',
+  triggeredBy: { id: 'u2', username: 'bruno' },
+  variables: { DEPLOY_ENV: 'staging', DRY_RUN: 'false' },
+  jobs: [
+    ...successPipeline.jobs.slice(0, 2),
+    makeJob({ id: 'job-6', stage: 'deploy', name: 'release', status: 'manual', manual: true }),
+    makeJob({ id: 'job-7', stage: 'deploy', name: 'announce', status: 'pending', needs: ['release'] }),
+  ],
+});
+
+/** Started by hand with variables. Its release waits for someone to start it: the pipeline is done with the rest. */
+export const ManualJob: Story = {
+  decorators: [
+    applicationConfig({ providers: [provideRouter([], withDisabledInitialNavigation())] }),
+    moduleMetadata({
+      providers: [
+        { provide: PipelinesService, useValue: fakePipelinesService(manualPipeline) },
+        { provide: RepositoryContextService, useValue: fakeRepositoryContext('maintainer') },
+      ],
+    }),
+  ],
+};
+
+/** The page of the job that waits, with its "Lancer ce job" button. */
+export const ManualJobPage: Story = {
+  args: { jobId: 'job-6' },
+  decorators: ManualJob.decorators,
+};
+
 /** A pipeline file that doesn't parse: the pipeline fails at once, with no job, and says why. */
 export const InvalidPipelineFile: Story = {
   decorators: [

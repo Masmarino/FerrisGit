@@ -25,9 +25,13 @@ export class PipelineJob {
   /** Whether this pipeline can run again, which a failed job then offers on its own. */
   canRerun = input(false);
   rerunning = input(false);
+  /** Whether the viewer may start a manual job; the server decides for a protected branch. */
+  canPlay = input(false);
+  playing = input(false);
 
   stageSelected = output<string>();
   rerunRequested = output<void>();
+  playRequested = output<void>();
 
   // Following resets to true whenever another job is shown (the component instance is reused across jobs).
   protected readonly follow = linkedSignal<string, boolean>({ source: () => this.job().id, computation: () => true });
@@ -40,6 +44,9 @@ export class PipelineJob {
     const { status, logsPurgedAt } = this.job();
     if (logsPurgedAt) {
       return t('pipelines.logsPurged', { date: purgeDate().format(new Date(logsPurgedAt)) });
+    }
+    if (status === 'manual') {
+      return t('pipelines.waitsToBeStarted');
     }
     return status === 'skipped' ? t('pipelines.notStarted') : t('pipelines.noLogsYet');
   });

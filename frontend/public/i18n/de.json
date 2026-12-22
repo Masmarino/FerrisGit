@@ -1829,9 +1829,11 @@
       "success": "Erfolgreich",
       "failed": "Fehlgeschlagen",
       "canceled": "Abgebrochen",
-      "skipped": "Übersprungen"
+      "skipped": "Übersprungen",
+      "manual": "Manuell"
     },
     "skippedShort": "übersprungen",
+    "manualShort": "Manuell",
     "triggered": "ausgelöst",
     "duration": "Dauer",
     "durationOf": "Dauer {{ value }}",
@@ -1839,6 +1841,7 @@
     "logsPurged": "Log am {{ date }} gelöscht (Log-Aufbewahrung der Instanz).",
     "notStarted": "Dieser Job ist nicht gestartet: Ein Job, von dem er abhängt, war nicht erfolgreich.",
     "noLogsYet": "(noch keine Logs)",
+    "waitsToBeStarted": "Dieser Job wartet darauf, gestartet zu werden.",
     "dependsOn": "Hängt ab von: {{ jobs }}",
     "logsOf": "Logs von {{ name }}",
     "stage": "Stufe {{ name }}",
@@ -2257,7 +2260,7 @@
       },
       "rules": {
         "title": "Wann der Job läuft",
-        "body": "Standardmäßig läuft ein Job in jeder Pipeline. Nennen Sie die Branches, Tags oder Merge Requests, zu denen er gehört, dann läuft er nur dort. Geben Sie Dateien an, um zusätzlich zu verlangen, dass sich eine davon geändert hat: src/** ist alles unter src. Ein ausgelassener Job nimmt die Jobs mit, die auf ihn warten."
+        "body": "Standardmäßig läuft ein Job in jeder Pipeline. Nennen Sie die Branches, Tags oder Merge Requests, zu denen er gehört, dann läuft er nur dort. Geben Sie Dateien an, um zusätzlich zu verlangen, dass sich eine davon geändert hat: src/** ist alles unter src. Ein ausgelassener Job nimmt die Jobs mit, die auf ihn warten. Mit „Von Hand starten“ wartet er, bis jemand ihn auf der Seite der Pipeline startet: spätere Stages warten nicht auf ihn, nur die Jobs, die ihn brauchen."
       },
       "yaml": {
         "title": "Das YAML",
@@ -2478,6 +2481,7 @@
       "rulesTags": "Git-Tags",
       "rulesMergeRequests": "In Merge-Request-Pipelines",
       "rulesChanges": "Geänderte Dateien",
+      "rulesManual": "Von Hand starten",
       "remove": "Job löschen",
       "valuePlaceholder": "Wert",
       "namePlaceholder": "NAME"
@@ -2534,6 +2538,35 @@
     "rerunFailed": "Die Pipeline kann nicht erneut ausgeführt werden.",
     "rerunProtected": "Auf einem geschützten Branch kann nur ein Maintainer eine Pipeline erneut ausführen.",
     "rerunAlreadyRunning": "Für diesen Merge Request läuft bereits eine Pipeline.",
-    "rerunOutdated": "Dieser Merge Request ist geschlossen, oder sein Quellbranch hat sich seit dieser Pipeline geändert."
+    "rerunOutdated": "Dieser Merge Request ist geschlossen, oder sein Quellbranch hat sich seit dieser Pipeline geändert.",
+    "startedByHand": "von Hand gestartet",
+    "play": {
+      "button": "Job starten",
+      "buttonFor": "Job {{ name }} starten",
+      "starting": "Wird gestartet…",
+      "started": "Job gestartet.",
+      "startedBy": "Gestartet von {{ name }}",
+      "waiting": "{{ count }} Job(s) warten auf den Start",
+      "protected": "Dieser Branch ist geschützt: nur ein Maintainer kann seine Jobs starten.",
+      "alreadyStarted": "Dieser Job wurde bereits gestartet.",
+      "failed": "Der Job konnte nicht gestartet werden."
+    },
+    "run": {
+      "open": "Pipeline starten",
+      "title": "Pipeline starten",
+      "refKind": "Auf einem Branch oder Tag",
+      "branch": "Branch",
+      "tag": "Tag",
+      "noTag": "Dieses Repository hat keinen Tag.",
+      "variables": "Variablen",
+      "variablesHint": "Die Jobs erhalten sie zusätzlich zu den Variablen des Repositorys. Wer die Pipeline lesen kann, sieht sie: keine Geheimnisse eintragen.",
+      "badName": "Ungültiger Name: {{ names }}. Ein Name besteht aus Buchstaben, Ziffern und _ und beginnt nicht mit einer Ziffer.",
+      "submit": "Starten",
+      "starting": "Wird gestartet…",
+      "started": "Pipeline gestartet.",
+      "refsFailed": "Branches und Tags konnten nicht geladen werden.",
+      "protected": "Dieser Branch ist geschützt: nur ein Maintainer kann darauf eine Pipeline starten.",
+      "failed": "Die Pipeline konnte nicht gestartet werden."
+    }
   }
 }

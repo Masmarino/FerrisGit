@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::time::Duration;
 
 use crate::cli::PipelineCommand;
@@ -6,7 +6,8 @@ use crate::client::Client;
 use crate::commands::mr;
 use crate::context::{Context, is_full_id, short_id, unique_match};
 use crate::error::{CliError, Result};
-use crate::model::{MergeRequest, Pipeline, PipelineDetail, is_finished};
+use crate::git::current_branch;
+use crate::model::{Job, MergeRequest, Pipeline, PipelineDetail, is_finished};
 use crate::output::{clean, confirm};
 
 /// What the web interface polls at. Each poll carries all the logs, so more often wouldn't be kind to the server.
@@ -84,6 +85,65 @@ pub async fn run(context: &Context, command: PipelineCommand) -> Result<()> {
                 .out
                 .result(&started, || context.out.line(&started.id))
         }
+        PipelineCommand::Run {
+            branch,
+            tag,
+            variables,
+            watch,
+        } => {
+            let variables = parse_variables(&variables)?;
+            let target = match (branch, tag) {
+                (_, Some(tag)) => serde_json::json!({ "tag": tag, "variables": variables }),
+                (Some(branch), None) => {
+                    serde_json::json!({ "branch": branch, "variables": variables })
+                }
+                (None, None) => {
+                    let branch = current_branch().await.map_err(|_| {
+                        CliError::Usage(
+                            "no current branch: name one with --branch, or a tag with --tag"
+                                .to_string(),
+                        )
+                    })?;
+                    serde_json::json!({ "branch": branch, "variables": variables })
+                }
+            };
+            let (client, repo) = context.repo().await?;
+            let started: Pipeline = client.post(&repo.route("/pipelines"), &target).await?;
+            context
+                .out
+                .message(&format!("Started pipeline {}.", short_id(&started.id)));
+            if watch {
+                let detail = wait_until_finished(context, &client, &started.id).await?;
+                context
+                    .out
+                    .result(&detail, || print_detail(context, &detail))?;
+                return outcome(&detail);
+            }
+            context
+                .out
+                .result(&started, || context.out.line(&started.id))
+        }
+        PipelineCommand::Play { id, mr, job } => {
+            let (client, id) = resolve(context, id.as_deref(), mr.as_deref()).await?;
+            let detail = get(&client, &id).await?;
+            let found = detail.jobs.iter().find(|j| j.name == job).ok_or_else(|| {
+                CliError::NotFound(format!("no job named {job} in pipeline {}", short_id(&id)))
+            })?;
+            let started: Job = client
+                .post(
+                    &format!("/pipelines/{id}/jobs/{}/play", found.id),
+                    &serde_json::json!({}),
+                )
+                .await?;
+            context.out.message(&format!(
+                "Started job {} of pipeline {}.",
+                clean(&started.name),
+                short_id(&id)
+            ));
+            context
+                .out
+                .result(&started, || context.out.line(&started.id))
+        }
         PipelineCommand::Cancel { id } => {
             let (client, id) = resolve(context, Some(&id), None).await?;
             confirm(
@@ -100,6 +160,23 @@ pub async fn run(context: &Context, command: PipelineCommand) -> Result<()> {
             context.out.result(&detail.pipeline, || {})
         }
     }
+}
+
+/// `KEY=VALUE`, each once. The server checks the names.
+fn parse_variables(pairs: &[String]) -> Result<BTreeMap<String, String>> {
+    let mut variables = BTreeMap::new();
+    for pair in pairs {
+        let (key, value) = pair
+            .split_once('=')
+            .ok_or_else(|| CliError::Usage(format!("--var {pair}: expected KEY=VALUE")))?;
+        if variables
+            .insert(key.to_string(), value.to_string())
+            .is_some()
+        {
+            return Err(CliError::Usage(format!("--var {key} is given twice")));
+        }
+    }
+    Ok(variables)
 }
 
 async fn get(client: &Client, id: &str) -> Result<PipelineDetail> {
@@ -276,7 +353,22 @@ fn print_detail(context: &Context, detail: &PipelineDetail) {
         let rows: Vec<Vec<String>> = detail
             .jobs
             .iter()
-            .map(|job| vec![job.stage.clone(), job.name.clone(), job.status.clone()])
+            .map(|job| {
+                let by = job
+                    .started_by
+                    .as_ref()
+                    .map_or(String::new(), |user| format!("by {}", user.username));
+                vec![job.stage.clone(), job.name.clone(), job.status.clone(), by]
+            })
+            .collect();
+        context.out.table(&rows);
+    }
+    if !detail.variables.is_empty() {
+        context.out.line("");
+        let rows: Vec<Vec<String>> = detail
+            .variables
+            .iter()
+            .map(|(key, value)| vec![key.clone(), value.clone()])
             .collect();
         context.out.table(&rows);
     }
@@ -285,6 +377,16 @@ fn print_detail(context: &Context, detail: &PipelineDetail) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn variables_are_key_equals_value_each_once() {
+        let parsed =
+            parse_variables(&["A=1".to_string(), "B=x=y".to_string(), "C=".to_string()]).unwrap();
+        assert_eq!(parsed["B"], "x=y");
+        assert_eq!(parsed["C"], "");
+        assert!(parse_variables(&["A".to_string()]).is_err());
+        assert!(parse_variables(&["A=1".to_string(), "A=2".to_string()]).is_err());
+    }
 
     #[test]
     fn only_what_is_new_in_a_log_prints() {

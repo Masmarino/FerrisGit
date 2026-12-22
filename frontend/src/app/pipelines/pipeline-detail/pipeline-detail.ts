@@ -10,7 +10,7 @@ import { EmptyState } from '@masmarino/gabarit/empty-state';
 import { GbtDateTimePipe, GbtRelativeTimePipe } from '@masmarino/gabarit/format';
 import { PageHeader } from '@masmarino/gabarit/page-header';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
-import { PipelineDetail as PipelineDetailModel, PipelinesService } from '../pipelines.service';
+import { JobSummary, PipelineDetail as PipelineDetailModel, PipelinesService } from '../pipelines.service';
 import { PageTitleService } from '../../shell/page-title.service';
 import { RepositoryContextService } from '../../repositories/repository-context.service';
 import { canWrite } from '../../repositories/repository-role';
@@ -64,6 +64,11 @@ export class PipelineDetail implements OnInit, OnDestroy {
     return pipeline !== null && isTerminal(pipeline.status) && pipeline.jobs.length > 0 && canWrite(this.role());
   });
   protected rerunning = signal(false);
+  /** Contributors and above may start a manual job; the server decides for a protected branch. */
+  protected canPlay = computed(() => canWrite(this.role()));
+  protected playing = signal<string | null>(null);
+  protected manualJobs = computed<JobSummary[]>(() => this.pipeline()?.jobs.filter((job) => job.status === 'manual') ?? []);
+  protected variables = computed(() => Object.entries(this.pipeline()?.variables ?? {}));
   protected groups = computed(() => groupByStage(this.pipeline()?.jobs ?? []));
   protected activeStage = computed(() => activeStageIndex(this.groups()));
   protected currentJob = computed(() => this.pipeline()?.jobs.find((job) => job.id === this.jobId()) ?? null);
@@ -180,6 +185,26 @@ export class PipelineDetail implements OnInit, OnDestroy {
       error: (error: HttpErrorResponse) => {
         this.rerunning.set(false);
         this.toast.show(this.rerunRefusal(error.status), 'error');
+      },
+    });
+  }
+
+  /** Starts a manual job, then follows the pipeline it reopens. */
+  protected play(jobId: string): void {
+    if (this.playing() !== null) {
+      return;
+    }
+    this.playing.set(jobId);
+    this.pipelines.play(this.pipelineId(), jobId).subscribe({
+      next: () => {
+        this.playing.set(null);
+        this.toast.show(t('pipelines.play.started'));
+        this.refresh();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.playing.set(null);
+        this.toast.show(error.status === 403 ? t('pipelines.play.protected') : error.status === 409 ? t('pipelines.play.alreadyStarted') : t('pipelines.play.failed'), 'error');
+        this.refresh();
       },
     });
   }

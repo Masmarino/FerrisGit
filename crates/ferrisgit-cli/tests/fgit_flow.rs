@@ -1123,6 +1123,75 @@ async fn following_a_failed_pipeline_says_so_and_a_pipeline_can_be_cancelled(poo
 }
 
 #[sqlx::test]
+async fn a_pipeline_and_a_release_job_are_started_from_the_terminal(pool: PgPool) {
+    let addr = common::spawn_app(pool).await.addr;
+    let (machine, _parent, work, session) = repository_with_a_commit(addr).await;
+    let runner = new_runner(addr, &session).await;
+    machine
+        .commit(
+            &work,
+            ".ferrisgit-ci.yml",
+            "stages: [build, deploy]\njobs:\n  compile:\n    stage: build\n    image: alpine\n    script: [\"true\"]\n  release:\n    stage: deploy\n    image: alpine\n    script: [\"true\"]\n    rules: {manual: true}\n",
+        )
+        .await;
+    machine
+        .git(&work, &["push", "-q", "origin", "HEAD:main"])
+        .await;
+    run_pending_jobs(addr, &runner, "success").await;
+
+    let started = machine
+        .fgit(
+            &work,
+            &[
+                "pipeline",
+                "run",
+                "--branch",
+                "main",
+                "--var",
+                "GREETING=hi",
+                "--json",
+            ],
+        )
+        .await
+        .json();
+    assert_eq!(started["source"], "web");
+    let id = started["id"].as_str().unwrap().to_string();
+    run_pending_jobs(addr, &runner, "success").await;
+    let viewed = machine
+        .fgit(&work, &["pipeline", "view", &id, "--json"])
+        .await
+        .json();
+    assert_eq!(viewed["status"], "success", "the release waits");
+    assert_eq!(viewed["variables"]["GREETING"], "hi");
+    assert_eq!(viewed["jobs"][1]["status"], "manual");
+
+    let played = machine
+        .fgit(
+            &work,
+            &["pipeline", "play", &id[..8], "--job", "release", "--json"],
+        )
+        .await
+        .json();
+    assert_eq!(played["status"], "pending");
+    run_pending_jobs(addr, &runner, "success").await;
+    let done = machine
+        .fgit(&work, &["pipeline", "view", &id, "--json"])
+        .await
+        .json();
+    assert_eq!(done["jobs"][1]["status"], "success");
+    assert_eq!(done["jobs"][1]["startedBy"]["username"], "admin");
+
+    let refused = machine
+        .fgit(&work, &["pipeline", "run", "--var", "NOEQUALS"])
+        .await;
+    assert_eq!(refused.code, 2);
+    let missing = machine
+        .fgit(&work, &["pipeline", "play", &id, "--job", "nope"])
+        .await;
+    assert_eq!(missing.code, 4);
+}
+
+#[sqlx::test]
 async fn the_release_commands(pool: PgPool) {
     let addr = common::spawn_app(pool).await.addr;
     let (machine, parent, work, _) = repository_with_a_commit(addr).await;

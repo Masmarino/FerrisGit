@@ -1829,9 +1829,11 @@
       "success": "Réussi",
       "failed": "Échoué",
       "canceled": "Annulé",
-      "skipped": "Ignoré"
+      "skipped": "Ignoré",
+      "manual": "À lancer"
     },
     "skippedShort": "ignoré",
+    "manualShort": "À lancer",
     "triggered": "déclenchée",
     "duration": "durée",
     "durationOf": "durée {{ value }}",
@@ -1839,6 +1841,7 @@
     "logsPurged": "Journal supprimé le {{ date }} (rétention des journaux de l'instance).",
     "notStarted": "Ce job n'a pas démarré : un job dont il dépend n'a pas réussi.",
     "noLogsYet": "(pas encore de logs)",
+    "waitsToBeStarted": "Ce job attend d'être lancé.",
     "dependsOn": "Dépend de : {{ jobs }}",
     "logsOf": "Logs de {{ name }}",
     "stage": "Stage {{ name }}",
@@ -2257,7 +2260,7 @@
       },
       "rules": {
         "title": "Quand le job tourne",
-        "body": "Par défaut, un job tourne dans toutes les pipelines. Nommez les branches, les tags ou les demandes de fusion auxquels il appartient, et il ne tourne que dans celles-là. Listez des fichiers pour exiger en plus que l'un d'eux ait changé : src/** désigne tout ce qui est sous src. Un job écarté emporte avec lui les jobs qui l'attendent."
+        "body": "Par défaut, un job tourne dans toutes les pipelines. Nommez les branches, les tags ou les demandes de fusion auxquels il appartient, et il ne tourne que dans celles-là. Listez des fichiers pour exiger en plus que l'un d'eux ait changé : src/** désigne tout ce qui est sous src. Un job écarté emporte avec lui les jobs qui l'attendent. Cochez « À lancer à la main » pour qu'il attende qu'on le lance depuis la page de la pipeline : les étapes suivantes ne l'attendent pas, seuls les jobs qui en dépendent."
       },
       "yaml": {
         "title": "Le YAML",
@@ -2478,6 +2481,7 @@
       "rulesTags": "Tags Git",
       "rulesMergeRequests": "Dans les pipelines de demande de fusion",
       "rulesChanges": "Fichiers modifiés",
+      "rulesManual": "À lancer à la main",
       "remove": "Supprimer le job",
       "valuePlaceholder": "valeur",
       "namePlaceholder": "NOM"
@@ -2534,6 +2538,35 @@
     "rerunFailed": "Impossible de relancer la pipeline.",
     "rerunProtected": "Sur une branche protégée, seul un Mainteneur peut relancer une pipeline.",
     "rerunAlreadyRunning": "Une pipeline de cette demande de fusion est déjà en cours.",
-    "rerunOutdated": "Cette demande de fusion est fermée, ou sa branche source a avancé depuis cette pipeline."
+    "rerunOutdated": "Cette demande de fusion est fermée, ou sa branche source a avancé depuis cette pipeline.",
+    "startedByHand": "lancée à la main",
+    "play": {
+      "button": "Lancer ce job",
+      "buttonFor": "Lancer le job {{ name }}",
+      "starting": "Lancement…",
+      "started": "Job lancé.",
+      "startedBy": "Lancé par {{ name }}",
+      "waiting": "{{ count }} job(s) attendent d'être lancés",
+      "protected": "Cette branche est protégée : seul un Mainteneur peut lancer ses jobs.",
+      "alreadyStarted": "Ce job a déjà été lancé.",
+      "failed": "Impossible de lancer ce job."
+    },
+    "run": {
+      "open": "Lancer une pipeline",
+      "title": "Lancer une pipeline",
+      "refKind": "Sur une branche ou un tag",
+      "branch": "Branche",
+      "tag": "Tag",
+      "noTag": "Ce dépôt n'a aucun tag.",
+      "variables": "Variables",
+      "variablesHint": "Les jobs les reçoivent en plus des variables du dépôt. Quiconque lit la pipeline les voit : n'y mettez pas de secret.",
+      "badName": "Nom invalide : {{ names }}. Un nom est fait de lettres, de chiffres et de _, sans commencer par un chiffre.",
+      "submit": "Lancer",
+      "starting": "Lancement…",
+      "started": "Pipeline lancée.",
+      "refsFailed": "Impossible de charger les branches et les tags.",
+      "protected": "Cette branche est protégée : seul un Mainteneur peut y lancer une pipeline.",
+      "failed": "Impossible de lancer la pipeline."
+    }
   }
 }

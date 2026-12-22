@@ -20,6 +20,15 @@ impl PipelineStorePort for FakePipelines {
     ) -> Result<Pipeline, DomainError> {
         unimplemented!()
     }
+    async fn reopen(&self, _id: Uuid) -> Result<bool, DomainError> {
+        unimplemented!()
+    }
+    async fn variables(
+        &self,
+        _id: Uuid,
+    ) -> Result<std::collections::BTreeMap<String, String>, DomainError> {
+        Ok(Default::default())
+    }
     async fn mark_running(&self, _id: Uuid) -> Result<bool, DomainError> {
         Ok(false)
     }
@@ -105,6 +114,9 @@ impl JobStorePort for FakeJobs {
         }
         job.status = status;
         Ok(true)
+    }
+    async fn start_manual(&self, _id: Uuid, _user_id: Uuid) -> Result<bool, DomainError> {
+        unimplemented!()
     }
     async fn release_jobs_claimed_by(&self, _runner_id: Uuid) -> Result<u64, DomainError> {
         unimplemented!()

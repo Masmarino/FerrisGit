@@ -570,5 +570,19 @@ describe('PipelineList', () => {
       TestBed.resetTestingModule();
       expect(editorLink(withRole(null).el)).toBeUndefined();
     });
+
+    it('sits next to "Lancer une pipeline", which opens its dialog', () => {
+      const runButton = (el: HTMLElement) => Array.from(el.querySelectorAll('gbt-page-header button')).find((b) => text(b) === 'Lancer une pipeline') as HTMLButtonElement | undefined;
+      expect(runButton(withRole('reader').el)).toBeUndefined();
+      TestBed.resetTestingModule();
+
+      const { el, fixture, http } = withRole('contributor');
+      runButton(el)!.click();
+      fixture.detectChanges();
+
+      expect(el.querySelector('fg-run-pipeline-modal')).not.toBeNull();
+      http.expectOne('/api/repositories/repo-1/branches');
+      http.expectOne('/api/repositories/repo-1/tags');
+    });
   });
 });

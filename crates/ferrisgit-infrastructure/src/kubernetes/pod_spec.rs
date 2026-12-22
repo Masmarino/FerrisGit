@@ -318,6 +318,8 @@ mod tests {
             cache,
             started_at: None,
             finished_at: None,
+            manual: false,
+            started_by: None,
         }
     }
 

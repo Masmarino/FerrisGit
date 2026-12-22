@@ -126,8 +126,11 @@ impl JobEnvironments {
     /// so it takes a commit that whoever can merely push couldn't have chosen: one on a protected branch, or under a tag
     /// made by a Maintainer, who can change the variables anyway. A merge request pipeline never does, even towards a
     /// protected branch: nobody has reviewed what it runs yet.
+    /// On a tag, who decides is whoever started the job: the one who started the pipeline, or a manual job of it. A
+    /// Contributor starting a deployment on a Maintainer's tag doesn't get the protected variables.
     async fn receives_protected_variables(
         &self,
+        job: &Job,
         pipeline: &Pipeline,
         repository: &Repository,
     ) -> Result<bool, DomainError> {
@@ -145,7 +148,7 @@ impl JobEnvironments {
                     self.groups.as_ref(),
                     self.group_membership.as_ref(),
                     repository,
-                    pipeline.triggered_by,
+                    job.started_by.unwrap_or(pipeline.triggered_by),
                 )
                 .await?;
                 Ok(role >= Some(CollaboratorRole::Maintainer))
@@ -179,7 +182,7 @@ impl JobEnvironmentSource for JobEnvironments {
         let repository_path =
             repository_path(self.users.as_ref(), self.groups.as_ref(), &repository).await?;
         let protected = self
-            .receives_protected_variables(&pipeline, &repository)
+            .receives_protected_variables(job, &pipeline, &repository)
             .await?;
         let merge_request = match &pipeline.merge_request {
             Some(run) => self.merge_requests.find_by_id(run.merge_request_id).await?,
@@ -192,12 +195,20 @@ impl JobEnvironmentSource for JobEnvironments {
             .await?;
         let mut ci_variables = BTreeMap::new();
         let mut masked_values = vec![];
-        // Only what the list describes is given: a variable whose protection isn't known isn't.
-        for variable in self
+        let repository_variables = self
             .repository_settings
             .list_ci_variables(repository.id)
-            .await?
-        {
+            .await?;
+        // A variable set when starting the pipeline never stands in for a protected or masked one, even one this job
+        // doesn't receive, nor one that became protected or masked since.
+        let mut run_variables = self.pipelines.variables(pipeline.id).await?;
+        run_variables.retain(|key, _| {
+            !repository_variables
+                .iter()
+                .any(|variable| &variable.key == key && (variable.protected || variable.masked))
+        });
+        // Only what the list describes is given: a variable whose protection isn't known isn't.
+        for variable in repository_variables {
             let Some(value) = values.remove(&variable.key) else {
                 continue;
             };
@@ -208,6 +219,7 @@ impl JobEnvironmentSource for JobEnvironments {
                 ci_variables.insert(variable.key, value);
             }
         }
+        ci_variables.extend(run_variables);
         ci_variables.extend(predefined_variables(&JobContext {
             job,
             pipeline: &pipeline,

@@ -14,6 +14,14 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Added
 
+- Run a pipeline by hand on a branch or a tag, with variables for its jobs, from the pipeline list, with
+  `POST /api/repositories/{id}/pipelines`, or with `fgit pipeline run`. Its jobs get `CI_PIPELINE_SOURCE=web`. The
+  variables can't take the name of a protected or masked variable of the repository, nor start with `CI_`.
+- Jobs to start by hand: with `rules: { manual: true }`, a job waits until someone starts it from the pipeline page,
+  with `POST /api/pipelines/{id}/jobs/{job_id}/play`, or with `fgit pipeline play --job`. Only the jobs that `needs` it
+  wait with it, and the pipeline finishes without them. The job shows who started it. Contributors can, and on a
+  protected branch only Maintainers; a manual job of a tag pipeline gets the protected variables when a Maintainer
+  starts it. The migration is `0015_manual_pipelines.sql`.
 - Run a finished pipeline again, or one failed job with what waited on it, from the pipeline page, with
   `POST /api/pipelines/{id}/rerun` and `/pipelines/{id}/jobs/{job_id}/rerun`, or with `fgit pipeline rerun`. It makes a
   new pipeline on the same commit, and the first one stays as it was. Contributors can, and on a protected branch only

@@ -75,6 +75,9 @@ mod tests {
             job.status = status;
             Ok(true)
         }
+        async fn start_manual(&self, _id: Uuid, _user_id: Uuid) -> Result<bool, DomainError> {
+            unimplemented!()
+        }
         async fn release_jobs_claimed_by(&self, _runner_id: Uuid) -> Result<u64, DomainError> {
             unimplemented!()
         }
@@ -104,6 +107,8 @@ mod tests {
             created_at: Utc::now(),
             started_at: None,
             finished_at: None,
+            manual: false,
+            started_by: None,
         }
     }
 

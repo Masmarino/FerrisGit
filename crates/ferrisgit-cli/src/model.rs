@@ -208,6 +208,9 @@ pub struct Pipeline {
     pub merge_request_id: Option<String>,
     pub source_sha: Option<String>,
     pub rerun_of: Option<String>,
+    /// `push`, `merge_request_event` or `web`. Absent from servers older than it.
+    #[serde(default)]
+    pub source: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -223,6 +226,11 @@ pub struct Job {
     pub created_at: String,
     pub started_at: Option<String>,
     pub finished_at: Option<String>,
+    /// Waits to be started by hand while its status is `manual`.
+    #[serde(default)]
+    pub manual: bool,
+    #[serde(default)]
+    pub started_by: Option<UserRef>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -230,6 +238,9 @@ pub struct PipelineDetail {
     #[serde(flatten)]
     pub pipeline: Pipeline,
     pub jobs: Vec<Job>,
+    /// What it was started with by hand.
+    #[serde(default)]
+    pub variables: std::collections::BTreeMap<String, String>,
 }
 
 pub fn is_finished(status: &str) -> bool {
