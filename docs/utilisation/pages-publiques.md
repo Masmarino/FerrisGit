@@ -22,6 +22,8 @@ Les visiteurs peuvent aussi **cloner** un dépôt public avec Git, sans identifi
 
 Le menu de langue, en haut à droite, affiche l'interface en français, en anglais, en espagnol, en italien ou en allemand. Le choix reste dans le navigateur ; une personne connectée l'enregistre aussi sur son compte (voir [Langue de l'interface](/docs/utilisation/compte-et-securite#langue-de-linterface)).
 
+À côté, le menu de thème affiche les pages en clair, en sombre, ou selon le réglage de l'appareil. Le choix est gardé de la même façon (voir [Thème de l'interface](/docs/utilisation/compte-et-securite#thème-de-linterface)).
+
 ## Ce qui n'est pas exposé
 
 - Les tickets, les demandes de fusion, les pipelines, les wikis (dans l'interface web) et les réglages du dépôt.

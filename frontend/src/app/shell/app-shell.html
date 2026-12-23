@@ -154,6 +154,7 @@
       <gbt-menu [label]="me.username() || 'Compte'" align="end">
         <a gbtMenuItem icon="user" routerLink="/account">{{ 'nav.account' | transloco }}</a>
         <a gbtMenuItem icon="book-open" routerLink="/docs">{{ 'nav.docs' | transloco }}</a>
+        <fg-theme-items class="app-shell__theme" />
         <button gbtMenuItem icon="log-out" (click)="logout()">{{ 'nav.logout' | transloco }}</button>
       </gbt-menu>
     </div>

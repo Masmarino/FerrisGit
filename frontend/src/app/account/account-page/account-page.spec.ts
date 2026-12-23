@@ -11,6 +11,7 @@ import { AccountPage } from './account-page';
 import { AuthService } from '../../auth/auth.service';
 import { Me, MeService } from '../../shell/me.service';
 import { Language } from '../../shared/i18n/languages';
+import { ThemeChoice, ThemeService } from '../../shared/theme/theme.service';
 import { PageTitleService } from '../../shell/page-title.service';
 import { ApiTokenSummary, TokensService } from '../../api-tokens/api-tokens.service';
 import { ApiTokensList } from '../../api-tokens/api-tokens-list/api-tokens-list';
@@ -24,7 +25,7 @@ import { PasskeySettings } from '../passkey-settings/passkey-settings';
 @Component({ template: '' })
 class LoginStub {}
 
-const ME: Me = { id: 'u1', username: 'alice', email: 'alice@example.com', isAdmin: false, createdAt: '2026-01-01T00:00:00Z', language: null };
+const ME: Me = { id: 'u1', username: 'alice', email: 'alice@example.com', isAdmin: false, createdAt: '2026-01-01T00:00:00Z', language: null, theme: null };
 
 const text = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim();
 
@@ -46,6 +47,7 @@ describe('AccountPage', () => {
         meStub.language.set(language);
         return of<Me>({ ...ME, language });
       }),
+      updateTheme: vi.fn((theme: ThemeChoice): Observable<Me> => of<Me>({ ...ME, theme })),
       changePassword: vi.fn((): Observable<{ token?: string } | null> => of(null)),
     };
     const authStub = { logout: vi.fn(), setToken: vi.fn(), authConfig: vi.fn(() => of({ registrationEnabled: false, passkeysAvailable: true })) };
@@ -433,6 +435,50 @@ describe('AccountPage', () => {
         expect(shown(el)).toMatch(/^Langue du navigateur/);
         expect(el().querySelector('.account-page__language [role="status"]')?.getAttribute('data-state')).toBe('error');
         expect(toastStub.show).toHaveBeenCalledWith("Impossible d'enregistrer la langue.", 'error');
+      });
+    });
+
+    describe('theme', () => {
+      afterEach(() => {
+        localStorage.clear();
+        document.documentElement.removeAttribute('data-theme');
+      });
+
+      const options = (el: () => HTMLElement) => Array.from(el().querySelectorAll<HTMLButtonElement>('.account-page__theme [role="radio"]'));
+      const shown = (el: () => HTMLElement) => text(options(el).find((option) => option.getAttribute('aria-checked') === 'true'));
+      const pick = async (el: () => HTMLElement, settle: () => Promise<void>, label: string) => {
+        options(el).find((option) => text(option) === label)!.click();
+        await settle();
+      };
+      const status = (el: () => HTMLElement) => el().querySelector('.account-page__theme [role="status"]');
+
+      it('applies the theme picked and saves it on the account', async () => {
+        const { el, settle, meStub } = await setup();
+        expect(options(el).map((option) => text(option))).toEqual(['Système', 'Clair', 'Sombre']);
+        expect(shown(el)).toBe('Système');
+
+        await pick(el, settle, 'Sombre');
+
+        expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+        expect(meStub.updateTheme).toHaveBeenCalledExactlyOnceWith('dark');
+        expect(shown(el)).toBe('Sombre');
+        expect(text(status(el))).toBe('Enregistré');
+      });
+
+      it('goes back to the previous theme when the save fails, and toasts the error', async () => {
+        const { el, settle, meStub, toastStub } = await setup();
+        const refused = new Subject<Me>();
+        meStub.updateTheme.mockReturnValue(refused);
+
+        await pick(el, settle, 'Sombre');
+        expect(text(status(el))).toBe('Enregistrement…');
+        refused.error({ status: 500 });
+        await settle();
+
+        expect(TestBed.inject(ThemeService).choice()).toBe('system');
+        expect(shown(el)).toBe('Système');
+        expect(status(el)?.getAttribute('data-state')).toBe('error');
+        expect(toastStub.show).toHaveBeenCalledWith("Impossible d'enregistrer le thème sur votre compte.", 'error');
       });
     });
 

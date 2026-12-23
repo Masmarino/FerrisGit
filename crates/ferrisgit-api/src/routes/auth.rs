@@ -16,7 +16,7 @@ use ferrisgit_application::use_cases::update_email::UpdateEmailUseCase;
 use ferrisgit_domain::audit::SecurityEvent;
 use ferrisgit_domain::email::is_valid_mailbox;
 use ferrisgit_domain::error::DomainError;
-use ferrisgit_domain::user::User;
+use ferrisgit_domain::user::{Theme, User};
 use serde::{Deserialize, Serialize};
 use std::convert::Infallible;
 use std::net::SocketAddr;
@@ -109,11 +109,14 @@ struct MeResponse {
     created_at: DateTime<Utc>,
     /// `null` while the interface follows the browser.
     language: Option<String>,
+    /// `null` until the account chooses one: each browser then keeps its own.
+    theme: Option<&'static str>,
 }
 
 impl MeResponse {
     async fn of(state: &AppState, user: User) -> Result<Self, ApiError> {
         let language = state.users.language(user.id).await?;
+        let theme = state.users.theme(user.id).await?;
         Ok(MeResponse {
             id: user.id,
             username: user.username,
@@ -121,6 +124,7 @@ impl MeResponse {
             is_admin: user.is_admin,
             created_at: user.created_at,
             language,
+            theme: theme.map(Theme::as_str),
         })
     }
 }
@@ -133,6 +137,11 @@ struct UpdateEmailRequest {
 #[derive(Deserialize)]
 struct UpdateLanguageRequest {
     language: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct UpdateThemeRequest {
+    theme: String,
 }
 
 #[derive(Deserialize)]
@@ -396,6 +405,20 @@ async fn update_language(
     Ok(Json(MeResponse::of(&state, user).await?))
 }
 
+/// Saves the interface theme on the account.
+async fn update_theme(
+    AuthUser(user_id): AuthUser,
+    State(state): State<AppState>,
+    Json(req): Json<UpdateThemeRequest>,
+) -> Result<Json<MeResponse>, ApiError> {
+    state
+        .users
+        .set_theme(user_id, Theme::parse(&req.theme)?)
+        .await?;
+    let user = require_user(&state, user_id).await?;
+    Ok(Json(MeResponse::of(&state, user).await?))
+}
+
 async fn change_password(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
@@ -452,6 +475,7 @@ pub fn router() -> Router<AppState> {
             .route("/auth/login", post(login))
             .route("/auth/me", get(me).patch(update_email))
             .route("/auth/me/language", put(update_language))
+            .route("/auth/me/theme", put(update_theme))
             .route("/auth/me/password", post(change_password))
             .route("/auth/logout-all", post(logout_all)),
     )

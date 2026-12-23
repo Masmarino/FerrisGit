@@ -28,7 +28,7 @@ class Blank {}
 const withRouter = applicationConfig({ providers: [provideRouter([{ path: '**', component: Blank }]), provideLocationMocks()] });
 const startAt = (url: string) => applicationConfig({ providers: [provideAppInitializer(() => inject(Router).navigateByUrl(url))] });
 
-const ME: Me = { id: 'u1', username: 'florian.simon', email: 'florian@exemple.fr', isAdmin: false, createdAt: '2025-03-12T09:00:00Z', language: null };
+const ME: Me = { id: 'u1', username: 'florian.simon', email: 'florian@exemple.fr', isAdmin: false, createdAt: '2025-03-12T09:00:00Z', language: null, theme: null };
 
 // AuthService needs HttpClient and is created eagerly with the page, so use a no-op fake.
 const fakeAuthService: Pick<AuthService, 'logout' | 'setToken' | 'authConfig'> = {
@@ -40,7 +40,7 @@ const fakeAuthService: Pick<AuthService, 'logout' | 'setToken' | 'authConfig'> =
 /** Arrives later, like a real HTTP error. */
 const failLater = <T>(status: number): Observable<T> => timer(400).pipe(switchMap(() => throwError(() => ({ status }))));
 
-function fakeMeService(me: Me, overrides: Partial<Pick<MeService, 'updateEmail' | 'updateLanguage' | 'changePassword'>> = {}) {
+function fakeMeService(me: Me, overrides: Partial<Pick<MeService, 'updateEmail' | 'updateLanguage' | 'updateTheme' | 'changePassword'>> = {}) {
   const email = signal(me.email);
   const language = signal(me.language as Language | null);
   return {
@@ -60,6 +60,7 @@ function fakeMeService(me: Me, overrides: Partial<Pick<MeService, 'updateEmail' 
       language.set(value);
       return of({ ...me, language: value });
     },
+    updateTheme: () => of(me),
     changePassword: () => of(undefined),
     ...overrides,
   };
@@ -85,7 +86,7 @@ function fakeTokensService(list: ApiTokenSummary[]): Pick<TokensService, 'list' 
 
 const PASSKEY: Passkey = { id: 'p1', name: 'MacBook Touch ID', createdAt: '2025-03-12T09:30:00Z', lastUsedAt: hoursAgo(3) };
 
-const withMe = (me: Me, overrides: Partial<Pick<MeService, 'updateEmail' | 'updateLanguage' | 'changePassword'>> = {}) =>
+const withMe = (me: Me, overrides: Partial<Pick<MeService, 'updateEmail' | 'updateLanguage' | 'updateTheme' | 'changePassword'>> = {}) =>
   moduleMetadata({ providers: [{ provide: MeService, useFactory: () => fakeMeService(me, overrides) }] });
 const withTokens = (list: ApiTokenSummary[]) => moduleMetadata({ providers: [{ provide: TokensService, useValue: fakeTokensService(list) }] });
 

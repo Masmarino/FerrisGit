@@ -14,6 +14,11 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Added
 
+- The interface's theme is a setting: *System*, *Light* or *Dark*, in the account menu, on the *Account* page and in the
+  header of the public pages. It applies at once and is saved on the account, so it follows it to every device; a
+  visitor's choice stays in the browser. The page opens in the chosen theme, without a flash of the other one.
+  `PUT /api/auth/me/theme` sets it and `GET /api/auth/me` returns it as `theme`. Until a theme is chosen, the interface
+  follows the system, as before. The migration is `0024_user_theme.sql`.
 - Runners that run jobs directly on their machine, on macOS, Linux and Windows, for what a container can't do: Xcode
   builds, signing, Windows packaging. `FERRISGIT_RUNNER_EXECUTOR=host` on the runner chooses it, never the pipeline file.
   `image` becomes optional for a job that has `tags`: without one, only such a runner takes the job, and it takes no

@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { ThemeService } from '../../shared/theme/theme.service';
 import { AuthLogo } from './auth-logo';
 
 @Component({
@@ -10,6 +11,11 @@ import { AuthLogo } from './auth-logo';
 class Host {}
 
 describe('AuthLogo', () => {
+  afterEach(() => {
+    localStorage.clear();
+    document.documentElement.removeAttribute('data-theme');
+  });
+
   it('is the picture itself (no wrapper): the dark-theme source, then the wordmark with its size and name', () => {
     const fixture = TestBed.createComponent(Host);
     fixture.detectChanges();
@@ -28,5 +34,21 @@ describe('AuthLogo', () => {
     expect(img.getAttribute('alt')).toBe('FerrisGit');
     expect(img.getAttribute('width')).toBe('1762');
     expect(img.getAttribute('height')).toBe('592');
+  });
+
+  it('takes the variant of the chosen theme, whatever the system says', () => {
+    const fixture = TestBed.createComponent(Host);
+    const media = () => {
+      fixture.detectChanges();
+      return (fixture.nativeElement as HTMLElement).querySelector('source')!.getAttribute('media');
+    };
+    const themes = TestBed.inject(ThemeService);
+
+    themes.choose('dark');
+    expect(media()).toBe('all');
+    themes.choose('light');
+    expect(media()).toBe('not all');
+    themes.choose('system');
+    expect(media()).toBe('(prefers-color-scheme: dark)');
   });
 });

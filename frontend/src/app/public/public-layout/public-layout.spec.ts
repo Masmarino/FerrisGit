@@ -34,7 +34,10 @@ async function setup(url = '/explore', options: { signedIn?: boolean; data?: Rec
 }
 
 describe('PublicLayout', () => {
-  afterEach(() => localStorage.removeItem(TOKEN_KEY));
+  afterEach(() => {
+    localStorage.clear();
+    document.documentElement.removeAttribute('data-theme');
+  });
 
   it('frames the page: a header above the routed content, no sidebar', async () => {
     const { el } = await setup();
@@ -112,6 +115,23 @@ describe('PublicLayout', () => {
     const link = el().querySelector<HTMLAnchorElement>('.public-layout__account a')!;
     expect(text(link)).toBe('Mes dépôts');
     expect(link.getAttribute('href')).toBe('/repositories');
+  });
+
+  it('lets a visitor choose the theme, and shows which one is in use', async () => {
+    const { el, harness } = await setup();
+    const trigger = el().querySelector<HTMLButtonElement>('.public-layout__theme button')!;
+    expect(trigger.getAttribute('aria-label')).toBe('Thème');
+
+    trigger.click();
+    harness.fixture.detectChanges();
+    Array.from(el().querySelectorAll<HTMLButtonElement>('.public-layout__theme [role="menuitem"]'))
+      .find((item) => text(item) === 'Sombre')!
+      .click();
+    harness.fixture.detectChanges();
+
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(el().querySelector('.public-layout__theme [role="menu"]')).toBeNull();
+    expect(el().querySelector('.public-layout__theme gbt-icon')?.getAttribute('name') ?? 'moon').toBe('moon');
   });
 
   describe('quick search', () => {

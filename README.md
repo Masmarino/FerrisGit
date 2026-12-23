@@ -83,6 +83,9 @@ The web interface is in French, English, Spanish, Italian and German. It opens i
 switched on the fly: from the public pages and the sign-in page, where the choice stays in the browser, and from the
 account's profile, where it is saved on the account and follows it from one device to the next.
 
+Its theme works the same way: it follows the system until light or dark is chosen, in the header of the public pages, the
+account menu or the account's profile.
+
 ## Architecture
 
 FerrisGit follows a hexagonal (ports and adapters) layout, split across five Cargo crates:

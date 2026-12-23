@@ -36,7 +36,12 @@
       </div>
     </div>
 
-    <fg-language-select class="public-layout__language" />
+    <div class="public-layout__preferences">
+      <gbt-menu class="public-layout__theme" [label]="'theme.label' | transloco" [triggerIcon]="themeIcon()" align="end">
+        <fg-theme-items />
+      </gbt-menu>
+      <fg-language-select />
+    </div>
   </header>
 
   <main class="public-layout__content" [class.public-layout__content--full]="fullWidth">

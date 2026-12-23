@@ -4,12 +4,15 @@ import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Button } from '@masmarino/gabarit/button';
 import { GbtInput } from '@masmarino/gabarit/input';
+import { Menu } from '@masmarino/gabarit/menu';
 import { AuthService } from '../../auth/auth.service';
 import { PageTitleService } from '../../shell/page-title.service';
 import { RepositoryContextService } from '../../repositories/repository-context.service';
 import { currentUrl } from '../../shared/current-url';
 import { loginLink } from '../../auth/login-link';
 import { LanguageSelect } from '../../shared/i18n/language-select/language-select';
+import { THEME_ICONS, ThemeItems } from '../../shared/theme/theme-items/theme-items';
+import { ThemeService } from '../../shared/theme/theme.service';
 import { PUBLIC_CATALOG_MAX_QUERY_LENGTH as MAX_QUERY_LENGTH } from '../public-repositories.service';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -20,7 +23,7 @@ const REPOSITORY_URL = 'https://github.com/Masmarino/FerrisGit';
 @Component({
   selector: 'fg-public-layout',
   standalone: true,
-  imports: [TranslocoPipe, FormsModule, RouterLink, RouterLinkActive, RouterOutlet, Button, GbtInput, LanguageSelect],
+  imports: [TranslocoPipe, FormsModule, RouterLink, RouterLinkActive, RouterOutlet, Button, GbtInput, LanguageSelect, Menu, ThemeItems],
   templateUrl: './public-layout.html',
   styleUrl: './public-layout.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,6 +41,9 @@ export class PublicLayout implements OnDestroy {
   protected readonly maxQueryLength = MAX_QUERY_LENGTH;
   protected readonly repositoryUrl = REPOSITORY_URL;
   protected query = signal('');
+
+  private themes = inject(ThemeService);
+  protected themeIcon = computed(() => THEME_ICONS[this.themes.choice()]);
 
   protected login = computed(() => loginLink(this.url()));
 

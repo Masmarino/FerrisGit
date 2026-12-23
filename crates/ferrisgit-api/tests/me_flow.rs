@@ -95,6 +95,56 @@ async fn the_account_keeps_the_language_it_chose_until_it_follows_the_browser_ag
 }
 
 #[sqlx::test]
+async fn the_account_keeps_the_theme_it_chose(pool: PgPool) {
+    let addr = common::spawn_app(pool).await.addr;
+    let client = reqwest::Client::new();
+    let jwt = login(&client, addr, "admin", "adminpassword123").await;
+
+    let me: serde_json::Value = get_json(&client, addr, &jwt, "/auth/me").await;
+    assert_eq!(me["theme"], serde_json::Value::Null, "no choice yet");
+
+    // The system's theme is a choice too: another device has to learn that the account went back to it.
+    for theme in ["dark", "light", "system"] {
+        let res = put(
+            &client,
+            addr,
+            &jwt,
+            "/auth/me/theme",
+            &serde_json::json!({ "theme": theme }),
+        )
+        .await;
+        assert_eq!(res.status(), 200);
+        let saved: serde_json::Value = res.json().await.unwrap();
+        assert_eq!(saved["theme"], theme);
+        assert_eq!(saved["username"], "admin");
+
+        let other_device = login(&client, addr, "admin", "adminpassword123").await;
+        let me: serde_json::Value = get_json(&client, addr, &other_device, "/auth/me").await;
+        assert_eq!(me["theme"], theme);
+    }
+
+    let res = put(
+        &client,
+        addr,
+        &jwt,
+        "/auth/me/theme",
+        &serde_json::json!({ "theme": "sepia" }),
+    )
+    .await;
+    assert_eq!(res.status(), 400);
+    let me: serde_json::Value = get_json(&client, addr, &jwt, "/auth/me").await;
+    assert_eq!(me["theme"], "system", "a refused theme changes nothing");
+
+    let anonymous = client
+        .put(format!("http://{addr}/api/auth/me/theme"))
+        .json(&serde_json::json!({ "theme": "dark" }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(anonymous.status(), 401);
+}
+
+#[sqlx::test]
 async fn logout_all_ends_every_session_of_the_account_and_records_it(pool: PgPool) {
     let app = common::spawn_app(pool).await;
     let client = reqwest::Client::new();

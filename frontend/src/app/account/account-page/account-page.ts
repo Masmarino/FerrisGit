@@ -15,6 +15,7 @@ import { NavTab, NavTabs } from '@masmarino/gabarit/nav-tabs';
 import { PageHeader } from '@masmarino/gabarit/page-header';
 import { PageLayout } from '@masmarino/gabarit/page-layout';
 import { SaveStatus } from '@masmarino/gabarit/save-status';
+import { SegmentedControl, SegmentedControlOption } from '@masmarino/gabarit/segmented-control';
 import { Select, SelectOption } from '@masmarino/gabarit/select';
 import { GbtDateTimePipe } from '@masmarino/gabarit/format';
 import { Skeleton } from '@masmarino/gabarit/skeleton';
@@ -31,6 +32,7 @@ import { RunnerScope } from '../../runners/runners.service';
 import { ScopedRunnersSection } from '../../runners/scoped-runners/scoped-runners';
 import { LANGUAGE_NAMES, Language, SUPPORTED_LANGUAGES, detectBrowserLanguage } from '../../shared/i18n/languages';
 import { activeLocale, t } from '../../shared/i18n/translator';
+import { THEME_CHOICES, ThemeChoice, ThemeService } from '../../shared/theme/theme.service';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 type AccountSectionKey = 'profile' | 'password' | 'security' | 'tokens' | 'access-tokens' | 'runners';
@@ -59,7 +61,7 @@ type LanguageChoice = Language | typeof BROWSER_LANGUAGE;
 @Component({
   selector: 'fg-account-page',
   standalone: true,
-  imports: [TranslocoPipe, FormsModule, NgTemplateOutlet, Avatar, Badge, Button, GbtInput, Icon, SaveStatus, Select, Skeleton, ApiTokensList, AccessTokensList, ScopedRunnersSection, MfaSettings, PasskeySettings, SessionSettings, PageHeader, PageLayout, Card, NavTab, NavTabs, RouterLink, GbtDateTimePipe],
+  imports: [TranslocoPipe, FormsModule, NgTemplateOutlet, Avatar, Badge, Button, GbtInput, Icon, SaveStatus, SegmentedControl, Select, Skeleton, ApiTokensList, AccessTokensList, ScopedRunnersSection, MfaSettings, PasskeySettings, SessionSettings, PageHeader, PageLayout, Card, NavTab, NavTabs, RouterLink, GbtDateTimePipe],
   templateUrl: './account-page.html',
   styleUrl: './account-page.scss',
 })
@@ -70,6 +72,7 @@ export class AccountPage implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   protected me = inject(MeService);
+  protected themes = inject(ThemeService);
   private pageTitle = inject(PageTitleService);
   private toast = inject(GbtToastService);
 
@@ -100,6 +103,9 @@ export class AccountPage implements OnInit {
   ];
   protected languageShown = linkedSignal<LanguageChoice>(() => this.me.language() ?? BROWSER_LANGUAGE);
   protected languageState = signal<SaveState | null>(null);
+
+  protected readonly themeOptions: SegmentedControlOption<ThemeChoice>[] = THEME_CHOICES.map((value) => ({ value, label: t(`theme.${value}`) }));
+  protected themeState = signal<SaveState | null>(null);
 
   protected currentPassword = signal('');
   protected newPassword = signal('');
@@ -161,6 +167,27 @@ export class AccountPage implements OnInit {
         this.languageShown.set(this.me.language() ?? BROWSER_LANGUAGE);
         this.languageState.set('error');
         this.toast.show(t('account.languageUpdateFailed'), 'error');
+      },
+    });
+  }
+
+  /** Applies at once, and goes back to the previous theme if the account can't keep the new one. */
+  protected updateTheme(choice: ThemeChoice): void {
+    const previous = this.themes.choice();
+    if (choice === previous) {
+      return;
+    }
+    this.themes.choose(choice);
+    this.themeState.set('saving');
+    this.me.updateTheme(choice).subscribe({
+      next: () => this.themeState.set('saved'),
+      error: () => {
+        // Unless another one was picked since.
+        if (this.themes.choice() === choice) {
+          this.themes.choose(previous);
+        }
+        this.themeState.set('error');
+        this.toast.show(t('theme.saveFailed'), 'error');
       },
     });
   }

@@ -3,6 +3,7 @@ import { inject, Injectable, signal } from '@angular/core';
 import { tap } from 'rxjs';
 import { Language, isSupported } from '../shared/i18n/languages';
 import { LanguageService } from '../shared/i18n/language.service';
+import { ThemeChoice, ThemeService, isThemeChoice } from '../shared/theme/theme.service';
 
 export interface Me {
   id: string;
@@ -12,12 +13,15 @@ export interface Me {
   createdAt: string;
   /** The interface language saved on the account, `null` while it follows the browser. */
   language: string | null;
+  /** The theme saved on the account, `null` until it chooses one. */
+  theme: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
 export class MeService {
   private http = inject(HttpClient);
   private languages = inject(LanguageService);
+  private themes = inject(ThemeService);
   readonly id = signal('');
   readonly username = signal('');
   readonly email = signal('');
@@ -47,6 +51,11 @@ export class MeService {
     );
   }
 
+  /** Saves the theme on the account. The caller has already switched to it. */
+  updateTheme(theme: ThemeChoice) {
+    return this.http.put<Me>('/api/auth/me/theme', { theme });
+  }
+
   changePassword(currentPassword: string, newPassword: string) {
     return this.http.post<{ token?: string } | null>('/api/auth/me/password', { currentPassword, newPassword });
   }
@@ -59,9 +68,12 @@ export class MeService {
     this.createdAt.set(res.createdAt ?? '');
     const language = res.language && isSupported(res.language) ? res.language : null;
     this.language.set(language);
-    // The account's choice wins over this browser's: it follows the account from one device to the next.
+    // The account's choices win over this browser's: they follow the account from one device to the next.
     if (language) {
       void this.languages.adopt(language);
+    }
+    if (isThemeChoice(res.theme) && res.theme !== this.themes.choice()) {
+      this.themes.choose(res.theme);
     }
   }
 }

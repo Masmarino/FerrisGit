@@ -105,6 +105,47 @@ pub trait UserRepositoryPort: Send + Sync {
             "the interface language is not supported by this store".to_string(),
         ))
     }
+    /// The theme the account chose for the interface. `None` until it chooses one, and by default for stores that don't
+    /// keep it.
+    async fn theme(&self, _user_id: Uuid) -> Result<Option<Theme>, DomainError> {
+        Ok(None)
+    }
+    /// Sets the account's theme. `NotFound` for an unknown user. Unsupported by default.
+    async fn set_theme(&self, _user_id: Uuid, _theme: Theme) -> Result<(), DomainError> {
+        Err(DomainError::Infrastructure(
+            "the interface theme is not supported by this store".to_string(),
+        ))
+    }
+}
+
+/// The colours of the interface. `System` follows the device's setting, and is a choice like the others: an account that
+/// goes back to it does so on every device.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Theme {
+    System,
+    Light,
+    Dark,
+}
+
+impl Theme {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Theme::System => "system",
+            Theme::Light => "light",
+            Theme::Dark => "dark",
+        }
+    }
+
+    pub fn parse(theme: &str) -> Result<Self, DomainError> {
+        match theme {
+            "system" => Ok(Theme::System),
+            "light" => Ok(Theme::Light),
+            "dark" => Ok(Theme::Dark),
+            _ => Err(DomainError::Validation(format!(
+                "unknown theme: {theme} (expected one of system, light, dark)"
+            ))),
+        }
+    }
 }
 
 /// The languages the interface is translated into, as the frontend's `LANGUAGE_LOCALES` lists them.
@@ -167,6 +208,19 @@ mod tests {
         let json = serde_json::to_string(&user).unwrap();
         assert!(!json.contains("super-secret-hash"));
         assert!(!json.contains("password_hash"));
+    }
+
+    #[test]
+    fn a_theme_is_read_back_from_its_name() {
+        for theme in [Theme::System, Theme::Light, Theme::Dark] {
+            assert_eq!(Theme::parse(theme.as_str()).unwrap(), theme);
+        }
+        for unknown in ["", "Dark", "auto"] {
+            assert!(
+                matches!(Theme::parse(unknown), Err(DomainError::Validation(_))),
+                "{unknown:?}"
+            );
+        }
     }
 
     #[test]

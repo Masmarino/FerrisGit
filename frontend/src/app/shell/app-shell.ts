@@ -13,6 +13,7 @@ import { QuickSearch } from './quick-search/quick-search';
 import { Crumb, pageTrail } from './page-trail';
 import { RepositoryContext, RepositoryContextService } from '../repositories/repository-context.service';
 import { SettingsService, usesRunners } from '../settings/settings.service';
+import { ThemeItems } from '../shared/theme/theme-items/theme-items';
 import { SidebarCollapseService } from './sidebar-collapse.service';
 import { VersionService } from './version.service';
 import { AppShell as GbtAppShell, AppShellNavGroup } from '@masmarino/gabarit/app-shell';
@@ -35,7 +36,7 @@ interface NavItem {
 @Component({
   selector: 'fg-app-shell',
   standalone: true,
-  imports: [TranslocoPipe, RouterOutlet, RouterLink, RouterLinkActive, Icon, NotificationBell, Toaster, GbtAppShell, AppShellNavGroup, QuickSearch, CommandPaletteTrigger, Breadcrumb, Menu, MenuItem, NgTemplateOutlet],
+  imports: [TranslocoPipe, RouterOutlet, RouterLink, RouterLinkActive, Icon, NotificationBell, Toaster, GbtAppShell, AppShellNavGroup, QuickSearch, CommandPaletteTrigger, Breadcrumb, Menu, MenuItem, NgTemplateOutlet, ThemeItems],
   templateUrl: './app-shell.html',
   styleUrl: './app-shell.scss',
 })

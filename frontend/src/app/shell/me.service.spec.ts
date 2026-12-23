@@ -2,11 +2,17 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { LanguageService } from '../shared/i18n/language.service';
+import { ThemeService } from '../shared/theme/theme.service';
 import { Me, MeService } from './me.service';
 
-const ME: Me = { id: 'u1', username: 'alice', email: 'alice@example.com', isAdmin: false, createdAt: '2026-01-01T00:00:00Z', language: null };
+const ME: Me = { id: 'u1', username: 'alice', email: 'alice@example.com', isAdmin: false, createdAt: '2026-01-01T00:00:00Z', language: null, theme: null };
 
 describe('MeService', () => {
+  afterEach(() => {
+    localStorage.clear();
+    document.documentElement.removeAttribute('data-theme');
+  });
+
   function setup() {
     const languages = { adopt: vi.fn(() => Promise.resolve()), choose: vi.fn(() => Promise.resolve()) };
     TestBed.configureTestingModule({
@@ -56,5 +62,32 @@ describe('MeService', () => {
     clear.flush(ME);
     expect(me.language()).toBeNull();
     expect(languages.choose).toHaveBeenCalledWith(null);
+  });
+
+  it("switches to the account's theme, the system's included, and keeps the browser's while it has none", () => {
+    const { me, http } = setup();
+    const themes = TestBed.inject(ThemeService);
+    themes.choose('dark');
+    const read = (theme: string | null) => {
+      me.load();
+      http.expectOne('/api/auth/me').flush({ ...ME, theme });
+      return themes.choice();
+    };
+
+    expect(read(null)).toBe('dark');
+    expect(read('light')).toBe('light');
+    expect(read('sepia')).toBe('light');
+    // Another device went back to the system's theme.
+    expect(read('system')).toBe('system');
+  });
+
+  it('saves the theme on the account', () => {
+    const { me, http } = setup();
+
+    me.updateTheme('dark').subscribe();
+
+    const save = http.expectOne('/api/auth/me/theme');
+    expect(save.request.method).toBe('PUT');
+    expect(save.request.body).toEqual({ theme: 'dark' });
   });
 });
