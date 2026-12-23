@@ -42,7 +42,6 @@ impl CancelPipelineUseCase {
         ) {
             return Ok(());
         }
-        let executor = self.job_execution.resolve(pipeline.execution_engine);
 
         self.pipelines
             .update_status(pipeline_id, PipelineStatus::Canceled)
@@ -77,7 +76,10 @@ impl CancelPipelineUseCase {
                 .ok();
             // A manual job that nobody started was never handed to the engine.
             if job.status != JobStatus::Manual {
-                executor.cancel(&job).await?;
+                self.job_execution
+                    .resolve(pipeline.execution_engine, &job)
+                    .cancel(&job)
+                    .await?;
             }
         }
         Ok(())
@@ -242,6 +244,39 @@ mod tests {
             docker_executor.canceled().is_empty(),
             "never the docker executor, regardless of what execution_engine is currently configured"
         );
+    }
+
+    #[tokio::test]
+    async fn with_both_engines_each_job_is_canceled_where_it_runs() {
+        let pipeline = Pipeline {
+            execution_engine: ExecutionEngine::KubernetesAndRunners,
+            ..pipeline(Uuid::new_v4(), PipelineStatus::Running)
+        };
+        let pipeline_id = pipeline.id;
+        let in_the_cluster = job(pipeline_id, JobStatus::Running);
+        let on_a_runner = Job {
+            tags: vec!["macos".to_string()],
+            ..job(pipeline_id, JobStatus::Running)
+        };
+        let runners = Arc::new(FakeExecution::new());
+        let kubernetes = Arc::new(FakeExecution::new());
+        let use_case = CancelPipelineUseCase::new(
+            Arc::new(FakePipelines::new(vec![pipeline])),
+            Arc::new(FakeJobs::new(vec![
+                in_the_cluster.clone(),
+                on_a_runner.clone(),
+            ])),
+            Arc::new(JobExecutionResolver::new(
+                runners.clone(),
+                kubernetes.clone(),
+            )),
+            Arc::new(FakeEvents::new()),
+        );
+
+        use_case.execute(pipeline_id).await.unwrap();
+
+        assert_eq!(kubernetes.canceled(), vec![in_the_cluster.id]);
+        assert_eq!(runners.canceled(), vec![on_a_runner.id]);
     }
 
     #[tokio::test]

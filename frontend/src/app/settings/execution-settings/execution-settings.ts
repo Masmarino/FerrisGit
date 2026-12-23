@@ -8,16 +8,21 @@ import { FormsModule } from '@angular/forms';
 import { RunnerRegistrationToken } from '../runner-registration-token/runner-registration-token';
 import { SettingsSaveBar } from '../settings-save-bar/settings-save-bar';
 import { SettingsEditor } from '../settings-editor';
-import { SystemSettings, SystemSettingsUpdate } from '../settings.service';
+import { ExecutionEngine, SystemSettingsUpdate, usesRunners } from '../settings.service';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { t } from '../../shared/i18n/translator';
 
-type Engine = SystemSettings['executionEngine'];
-
-const engineOptions = (): SegmentedControlOption<Engine>[] => [
+const engineOptions = (): SegmentedControlOption<ExecutionEngine>[] => [
   { value: 'docker-runners', label: t('settings.execution.engineRunners') },
   { value: 'kubernetes', label: t('settings.execution.kubernetes') },
+  { value: 'kubernetes-and-runners', label: t('settings.execution.engineBoth') },
 ];
+
+const ENGINE_HINTS: Record<ExecutionEngine, string> = {
+  'docker-runners': 'settings.execution.runnersHint',
+  kubernetes: 'settings.execution.kubernetesHint',
+  'kubernetes-and-runners': 'settings.execution.bothHint',
+};
 
 const configuredOrDetected = (configured: string | null, detected: string | null) => configured ?? detected ?? '';
 
@@ -43,8 +48,8 @@ function parseArtifactSize(value: string): number | undefined {
 }
 
 /**
- * The "Exécution" section: where jobs run, then the settings of that engine only (the runners' for Docker, the
- * cluster's for Kubernetes), Docker in jobs, log retention and the size of artifacts. Nothing is saved until "Enregistrer", which sends what is shown in one
+ * The "Exécution" section: where jobs run, then the settings of that engine only (the runners', the cluster's, or both
+ * when both work), Docker in jobs, log retention and the size of artifacts. Nothing is saved until "Enregistrer", which sends what is shown in one
  * request; generating or removing the runners' registration token stays an action of its own.
  */
 @Component({
@@ -62,7 +67,7 @@ export class ExecutionSettings {
   protected readonly maxArtifactSize = MAX_ARTIFACT_SIZE_MB;
 
   // Drafts: each follows the saved value until edited, and again after a save.
-  protected engine = linkedSignal<Engine>(() => this.settings().executionEngine);
+  protected engine = linkedSignal<ExecutionEngine>(() => this.settings().executionEngine);
   protected namespace = linkedSignal(() => this.namespaceDefault());
   protected storageClass = linkedSignal(() => this.storageClassDefault());
   protected maxJobs = linkedSignal(() => countText(this.settings().maxConcurrentJobs));
@@ -82,7 +87,9 @@ export class ExecutionSettings {
   private submitted = signal(false);
 
   protected engineChanged = computed(() => this.engine() !== this.settings().executionEngine);
-  protected onKubernetes = computed(() => this.engine() === 'kubernetes');
+  protected onKubernetes = computed(() => this.engine() !== 'docker-runners');
+  protected onRunners = computed(() => usesRunners(this.engine()));
+  protected engineHint = computed(() => ENGINE_HINTS[this.engine()]);
 
   private maxJobsValue = computed(() => parseCount(this.maxJobs()));
   private retentionValue = computed(() => parseCount(this.retention()));
@@ -96,7 +103,7 @@ export class ExecutionSettings {
     () =>
       this.retentionValue() === undefined ||
       this.artifactSizeValue() === undefined ||
-      (!this.onKubernetes() && this.maxJobsValue() === undefined),
+      (this.onRunners() && this.maxJobsValue() === undefined),
   );
 
   /** What "Enregistrer" sends: the changes to the fields shown, and only those. */
@@ -126,7 +133,8 @@ export class ExecutionSettings {
       if (storageClass !== saved.k8sCacheStorageClass) {
         update.k8sCacheStorageClass = storageClass;
       }
-    } else {
+    }
+    if (this.onRunners()) {
       const maxJobs = this.maxJobsValue();
       if (maxJobs !== undefined && maxJobs !== saved.maxConcurrentJobs) {
         update.maxConcurrentJobs = maxJobs;
@@ -142,7 +150,7 @@ export class ExecutionSettings {
   /** An invalid value counts too: it is a change, just not one that can be saved yet. */
   protected dirty = computed(() => Object.keys(this.update()).length > 0 || this.invalid());
 
-  protected setEngine(engine: Engine): void {
+  protected setEngine(engine: ExecutionEngine): void {
     this.engine.set(engine);
   }
 

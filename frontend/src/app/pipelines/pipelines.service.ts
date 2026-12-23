@@ -86,6 +86,8 @@ export interface JobSummary {
   artifactPaths?: string[];
   /** The archive it kept, until it expires. */
   artifacts?: JobArtifacts | null;
+  /** It waits for a runner, and none that serves the repository has all its tags. */
+  noMatchingRunner?: boolean;
 }
 
 export interface JobArtifacts {

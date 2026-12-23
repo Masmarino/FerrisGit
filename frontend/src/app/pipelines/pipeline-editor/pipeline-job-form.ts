@@ -85,7 +85,17 @@ export class PipelineJobForm {
   });
   /** Names that are surely secrets nobody has created yet. A maintainer can create them from here. */
   protected readonly creatable = computed(() => (this.canManageSecrets() ? this.unknown().filter((name) => looksLikeSecret(name) || knownTileSecrets().includes(name)) : []));
-  protected readonly cachesIgnored = computed(() => this.engine() === 'docker-runners' && this.job().cache.length > 0);
+  /** Why the job's caches do nothing, when they do: runners have none, and with both engines its tags send it to one. */
+  protected readonly cachesIgnored = computed(() => {
+    const { cache, tags } = this.job();
+    if (cache.length === 0) {
+      return null;
+    }
+    if (this.engine() === 'docker-runners') {
+      return 'pipelines.jobForm.cachesIgnored';
+    }
+    return this.engine() === 'kubernetes-and-runners' && tags.length > 0 ? 'pipelines.jobForm.cachesIgnoredWithTags' : null;
+  });
 
   /** The command typed in last, so that an inserted variable lands there, at the cursor. */
   private focused: { index: number; field: HTMLTextAreaElement | null } = { index: -1, field: null };

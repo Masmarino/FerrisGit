@@ -27,16 +27,17 @@ Ces réglages sont stockés dans la base de données. Ils ne dépendent pas des 
 
 ### Moteur d'exécution
 
-Choisit où s'exécutent les jobs des pipelines. Deux valeurs : **Docker / runners** (par défaut) et **Kubernetes**.
+Choisit où s'exécutent les jobs des pipelines. Trois valeurs : **Docker / runners** (par défaut), **Kubernetes**, et **Kubernetes et runners**.
 
-- **Docker / runners** : les jobs sont confiés aux runners enregistrés, qui les lancent dans des conteneurs Docker. L'entrée **Runners** du menu n'apparaît que dans ce mode. Voir [Runners Docker](/docs/ci-cd/runners-docker).
-- **Kubernetes** : chaque job est lancé dans un Pod du cluster, dans le namespace indiqué plus bas. FerrisGit doit pour cela trouver une configuration Kubernetes (jeton de `ServiceAccount` dans le cluster, ou `KUBECONFIG`). Sans elle, le serveur démarre quand même, mais choisir Kubernetes fait échouer les jobs avec une erreur explicite. Voir [Moteur Kubernetes](/docs/ci-cd/kubernetes).
+- **Docker / runners** : les jobs sont confiés aux runners enregistrés, qui les lancent dans des conteneurs Docker. Voir [Runners Docker](/docs/ci-cd/runners-docker).
+- **Kubernetes** : chaque job est lancé dans un Pod du cluster, dans le namespace indiqué plus bas. FerrisGit doit pour cela trouver une configuration Kubernetes (jeton de `ServiceAccount` dans le cluster, ou `KUBECONFIG`). Sans elle, le serveur démarre quand même, mais choisir Kubernetes fait échouer les jobs avec une erreur explicite. Les `tags` des jobs sont ignorés, et l'entrée **Runners** disparaît du menu. Voir [Moteur Kubernetes](/docs/ci-cd/kubernetes).
+- **Kubernetes et runners** : un job qui déclare des `tags` attend un runner qui les porte tous, les autres sont lancés dans un Pod du cluster. Les réglages des deux moteurs s'affichent. Voir [Kubernetes et runners à la fois](/docs/ci-cd/kubernetes#kubernetes-et-runners-à-la-fois).
 
 Vous pouvez changer de moteur à tout moment. Les pipelines déjà créées continuent sur le moteur avec lequel elles ont été créées, y compris pour l'annulation.
 
 ### Runners Docker : jeton d'enregistrement
 
-La carte **Runners Docker** regroupe deux réglages qui ne concernent que ces runners. Ils sont sans effet avec le moteur **Kubernetes**.
+La carte **Runners Docker** regroupe deux réglages qui ne concernent que ces runners. Ils sont sans effet avec le moteur **Kubernetes** seul.
 
 Le jeton d'enregistrement laisse des machines s'enregistrer elles-mêmes comme runners, sans passer par un administrateur : un runner qui le présente à `POST /api/runner/register` reçoit son propre jeton (voir [Runners Docker](/docs/ci-cd/runners-docker)). Ces runners servent toute l'instance. Les dépôts, les groupes et les utilisateurs ont leurs propres jetons d'enregistrement, gérés par eux : cette route les accepte même quand aucun jeton n'est défini ici.
 
@@ -54,7 +55,7 @@ Remplacer ou supprimer le jeton ne touche pas aux runners déjà enregistrés : 
 
 Nombre entier de 1 ou plus : le plafond de jobs « en cours » en même temps sur les runners de l'instance. Vide (le défaut), il n'y a pas de plafond. Quand le plafond est atteint, les runners de l'instance qui demandent un job reçoivent « aucun job » jusqu'à ce qu'un job se termine ; les jobs en attente restent en attente. Le champ refuse un zéro, un nombre négatif ou décimal.
 
-Les [runners d'un dépôt, d'un groupe ou d'un utilisateur](/docs/ci-cd/runners-docker#à-qui-sert-un-runner) ne sont pas limités, et leurs jobs ne comptent pas dans le plafond. Il n'est pas vérifié non plus quand le moteur Kubernetes crée un Pod, mais les jobs « en cours » sur Kubernetes, eux, comptent.
+Les [runners d'un dépôt, d'un groupe ou d'un utilisateur](/docs/ci-cd/runners-docker#à-qui-sert-un-runner) ne sont pas limités, et leurs jobs ne comptent pas dans le plafond. Les jobs lancés sur Kubernetes non plus.
 
 ### Namespace Kubernetes
 

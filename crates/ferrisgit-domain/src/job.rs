@@ -283,8 +283,8 @@ pub trait JobStorePort: Send + Sync {
     async fn find_by_id(&self, id: Uuid) -> Result<Option<Job>, DomainError>;
     async fn list_for_pipeline(&self, pipeline_id: Uuid) -> Result<Vec<Job>, DomainError>;
     /// Picks a pending job whose tags are empty or a subset of the runner's and that `runnable_jobs` releases, and marks it
-    /// running. Only a job of a repository the runner's scope covers, and only when no closer runner (see
-    /// `RunnerAudience::distance`) is ready to take it.
+    /// running. Only a job that the engine of its pipeline gives to runners, of a repository the runner's scope covers, and
+    /// only when no closer runner (see `RunnerAudience::distance`) is ready to take it.
     async fn claim_next(
         &self,
         runner_id: Uuid,
@@ -300,8 +300,8 @@ pub trait JobStorePort: Send + Sync {
     /// Puts the runner's `running` jobs back to `pending` when it is revoked. `jobs.runner_id` is `ON DELETE SET NULL` and
     /// `claim_next` only picks `pending`, so they'd be stranded otherwise. Returns how many were released.
     async fn release_jobs_claimed_by(&self, runner_id: Uuid) -> Result<u64, DomainError>;
-    /// Across every pipeline, to enforce `max_concurrent_jobs`. Jobs on a group's, a repository's or a user's own runner
-    /// don't count: the limit is about the instance's machines.
+    /// The jobs the instance's runners are running, to enforce `max_concurrent_jobs`. Those on Kubernetes, or on the runner
+    /// of a group, a repository or a user, don't count.
     async fn count_running(&self) -> Result<i64, DomainError>;
     /// The pipeline's jobs that `runnable_jobs` releases, without claiming them. Lets an engine with no polling, like
     /// Kubernetes, move forward. Logs come back empty.

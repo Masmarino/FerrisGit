@@ -1,5 +1,5 @@
-@if (onKubernetes()) {
-  <gbt-alert variant="info" appearance="subtle" live="off">{{ 'runners.scoped.kubernetes' | transloco }}</gbt-alert>
+@if (engineNotice(); as notice) {
+  <gbt-alert variant="info" appearance="subtle" live="off">{{ notice | transloco }}</gbt-alert>
 }
 
 @if (revealed(); as r) {

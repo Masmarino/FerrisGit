@@ -10,6 +10,7 @@ import { RunnersList } from './runners-list';
 import { ONLINE_THRESHOLD_MS, runnerConnectivity } from '../runner-connectivity';
 import { RunnerRegisterModal } from '../runner-register-modal/runner-register-modal';
 import { InstanceRunner } from '../runners.service';
+import { SettingsService } from '../../settings/settings.service';
 import { PageTitleService } from '../../shell/page-title.service';
 
 const RELATIVE_OPTIONS = { style: 'short', maxUnit: 'day', absoluteAfterDays: 30 } as const;
@@ -453,5 +454,14 @@ describe('RunnersList', () => {
 
       expect(card()).toBeNull();
     });
+  });
+
+  it('says which jobs come to runners, according to the engine', () => {
+    const { fixture, el } = setup();
+    expect(el.textContent).toContain("Un job sans tag peut partir sur n'importe quel runner");
+
+    TestBed.inject(SettingsService).publicSettings.set({ executionEngine: 'kubernetes-and-runners', dockerInJobs: false });
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Un job sans tag tourne sur Kubernetes');
   });
 });

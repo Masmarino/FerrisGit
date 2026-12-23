@@ -41,9 +41,11 @@ Une pipeline est **En attente** jusqu'à ce que son premier job démarre, puis *
 
 ### Aucun runner ne convient (runners Docker)
 
+Quand aucun runner enregistré ne peut prendre un job, la page de la pipeline affiche « Aucun runner ne peut prendre ces jobs », avec les étiquettes demandées. Un runner éteint ou occupé ne déclenche pas ce message.
+
 - **Aucun runner en ligne.** Ouvrez **Runners** : l'état doit être **En ligne** (signal de moins de 2 minutes). **Hors ligne** ou **Jamais connecté** : le processus `ferrisgit-runner` ne tourne pas ou ne joint pas le serveur (voir plus bas).
 - **Le job déclare `tags` et aucun runner ne les porte tous.** Comparez les `tags` du job aux étiquettes affichées sur chaque runner : toutes celles du job doivent être présentes, orthographe et casse exactes. Un runner enregistré sans étiquette ne prend aucun job qui en déclare. Rappel : les étiquettes d'un runner sont celles de son enregistrement, pas celles de `FERRISGIT_RUNNER_TAGS`.
-- **Le moteur de l'instance n'est pas Docker / runners.** Dans ce cas, le menu **Runners** n'apparaît pas. Un administrateur règle le moteur dans **Admin > Réglages > Exécution**.
+- **Le moteur de l'instance est Kubernetes seul.** Dans ce cas, le menu **Runners** n'apparaît pas, et aucun runner ne reçoit de job. Avec **Kubernetes et runners**, un runner ne prend que [les jobs qui déclarent des `tags`](/docs/ci-cd/kubernetes#kubernetes-et-runners-à-la-fois). Un administrateur règle le moteur dans **Admin > Réglages > Exécution**.
 - **Le runner sert d'autres dépôts.** Un runner de dépôt, de groupe ou d'utilisateur ne prend que [les jobs de sa portée](/docs/ci-cd/runners-docker#à-qui-sert-un-runner). Et si le dépôt refuse les runners de l'instance (**Réglages > Runners**), il lui en faut un plus proche.
 - **Le plafond de jobs simultanés est atteint.** Un administrateur peut limiter le nombre de jobs en cours sur les runners de l'instance (réglage **Jobs simultanés (runners Docker)** dans **Admin > Réglages > Exécution**) ; ces runners reçoivent alors « aucun job » jusqu'à ce qu'un job se termine.
 - **Tous les runners sont occupés.** Un runner exécute un seul job à la fois.

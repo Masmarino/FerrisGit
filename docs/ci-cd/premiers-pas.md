@@ -8,7 +8,8 @@ Une pipeline FerrisGit est décrite par un fichier `.ferrisgit-ci.yml` à la rac
 - La CI activée sur le dépôt. Elle l'est par défaut : l'option **CI activée pour ce dépôt** se trouve dans **Réglages > Pipeline** du dépôt.
 - Un moteur d'exécution prêt, choisi par un administrateur dans **Admin > Réglages > Exécution** :
   - **Docker / runners** : au moins un runner enregistré et en ligne, voir [Runners Docker](/docs/ci-cd/runners-docker) ;
-  - **Kubernetes** : un cluster configuré, voir [Moteur Kubernetes](/docs/ci-cd/kubernetes).
+  - **Kubernetes** : un cluster configuré, voir [Moteur Kubernetes](/docs/ci-cd/kubernetes) ;
+  - **Kubernetes et runners** : [les deux à la fois](/docs/ci-cd/kubernetes#kubernetes-et-runners-à-la-fois).
 
 > **Note** : par défaut, un fichier de pipeline n'est lu que s'il est à la racine du dépôt sous le nom `.ferrisgit-ci.yml`. Un Mainteneur peut changer ce chemin dans **Réglages > Pipeline > Chemin du fichier pipeline** (chemin relatif à la racine du dépôt).
 

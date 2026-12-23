@@ -51,7 +51,7 @@ jobs:
 | `script` | liste de chaînes | oui | aucune | Commandes à exécuter. |
 | `variables` | table chaîne vers chaîne | non | table vide | Variables d'environnement du job. |
 | `needs` | liste de noms de jobs | non | liste vide | Jobs qui doivent réussir avant celui-ci. |
-| `tags` | liste de chaînes | non | liste vide | Étiquettes qu'un runner doit porter pour prendre le job (runners Docker seulement). |
+| `tags` | liste de chaînes | non | liste vide | Étiquettes qu'un runner doit porter pour prendre le job. Ignoré si l'instance n'utilise que Kubernetes. |
 | `cache` | liste de clés de cache | non | liste vide | Volumes de cache à monter (Kubernetes seulement). |
 | `artifacts` | table | non | aucune | Les fichiers que le job garde une fois terminé : voir [artifacts](#artifacts). |
 | `rules` | table de conditions | non | aucune | Les pipelines où le job existe : voir [rules](#rules). Sans `rules`, il est de toutes. |
@@ -99,7 +99,7 @@ Liste de noms de jobs de la même pipeline. Un job n'est lancé que lorsque tous
 
 ### tags
 
-Liste d'étiquettes. Avec les runners Docker, un job n'est donné qu'à un runner qui porte **toutes** ses étiquettes (comparaison exacte, sensible à la casse). Un job sans étiquette peut être pris par n'importe quel runner qui sert son dépôt ; un runner sans étiquette ne prend que des jobs sans étiquette. Avec Kubernetes, `tags` est ignoré. Voir [Runners Docker](/docs/ci-cd/runners-docker#étiquettes).
+Liste d'étiquettes. Avec les runners Docker, un job n'est donné qu'à un runner qui porte **toutes** ses étiquettes (comparaison exacte, sensible à la casse). Un job sans étiquette peut être pris par n'importe quel runner qui sert son dépôt ; un runner sans étiquette ne prend que des jobs sans étiquette. Quand l'instance n'utilise que Kubernetes, `tags` est ignoré ; quand elle utilise [Kubernetes et des runners](/docs/ci-cd/kubernetes#kubernetes-et-runners-à-la-fois), un job avec `tags` va sur un runner, et un job sans `tags` dans le cluster. Voir [Runners Docker](/docs/ci-cd/runners-docker#étiquettes).
 
 ### cache
 
@@ -327,7 +327,7 @@ Sur un tag `v1.2.0`, `compile` puis `summary` tournent ; `release` attend, et `a
 4. Avec les runners Docker, chaque runner prend, à chaque interrogation, le plus ancien job disponible des dépôts qu'il sert dont les étiquettes conviennent, sauf s'il doit le laisser à [un runner plus proche](/docs/ci-cd/runners-docker#quel-runner-prend-un-job) (ordre de création : donc d'abord les pipelines les plus anciennes, puis l'ordre des étapes, puis l'ordre alphabétique). Un runner exécute un seul job à la fois ; le parallélisme est donné par le nombre de runners.
 5. Avec Kubernetes, tous les jobs disponibles sont lancés ensemble, chacun dans son Pod, dès qu'ils le deviennent.
 
-Les deux moteurs appliquent exactement la même règle : c'est le serveur qui décide quels jobs sont disponibles.
+Les deux moteurs appliquent exactement la même règle, y compris quand une pipeline utilise les deux : c'est le serveur qui décide quels jobs sont disponibles.
 
 ```yaml ferrisgit-ci
 stages: [build, test, deploy]

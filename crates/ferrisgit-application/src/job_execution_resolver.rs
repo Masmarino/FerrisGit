@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use ferrisgit_domain::job::Job;
 use ferrisgit_domain::job_execution::JobExecutionPort;
 use ferrisgit_domain::settings::ExecutionEngine;
 
@@ -13,10 +14,12 @@ impl JobExecutionResolver {
         Self { docker, kubernetes }
     }
 
-    pub fn resolve(&self, engine: ExecutionEngine) -> Arc<dyn JobExecutionPort> {
-        match engine {
-            ExecutionEngine::DockerRunners => self.docker.clone(),
-            ExecutionEngine::Kubernetes => self.kubernetes.clone(),
+    /// What runs `job`, in a pipeline created with `engine`.
+    pub fn resolve(&self, engine: ExecutionEngine, job: &Job) -> Arc<dyn JobExecutionPort> {
+        if engine.gives_to_runners(&job.tags) {
+            self.docker.clone()
+        } else {
+            self.kubernetes.clone()
         }
     }
 }
@@ -27,7 +30,7 @@ mod tests {
     use async_trait::async_trait;
     use chrono::Utc;
     use ferrisgit_domain::error::DomainError;
-    use ferrisgit_domain::job::{Job, JobStatus};
+    use ferrisgit_domain::job::JobStatus;
     use std::collections::BTreeMap;
     use std::sync::Mutex;
     use uuid::Uuid;
@@ -86,7 +89,7 @@ mod tests {
         let resolver = JobExecutionResolver::new(docker.clone(), kubernetes.clone());
 
         resolver
-            .resolve(ExecutionEngine::DockerRunners)
+            .resolve(ExecutionEngine::DockerRunners, &fake_job())
             .submit(&fake_job())
             .await
             .unwrap();
@@ -108,7 +111,7 @@ mod tests {
         let resolver = JobExecutionResolver::new(docker.clone(), kubernetes.clone());
 
         resolver
-            .resolve(ExecutionEngine::Kubernetes)
+            .resolve(ExecutionEngine::Kubernetes, &fake_job())
             .submit(&fake_job())
             .await
             .unwrap();

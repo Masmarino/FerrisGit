@@ -500,6 +500,8 @@
     "howOnline": "Er ist „online“, sobald er den Server abfragt, und „offline“ nach {{ minutes }} Minuten ohne Lebenszeichen.",
     "tagsTitle": "Tags",
     "tagsHelp": "Ein Job, der <code>tags:</code> angibt, läuft nur auf einem Runner, der alle davon hat. Ein Job ohne Tags kann auf jedem Runner laufen, der sein Repository bedient.",
+    "tagsHelpWithKubernetes": "Ein Job, der <code>tags:</code> angibt, läuft nur auf einem Runner, der alle davon hat. Ein Job ohne Tags läuft auf Kubernetes: Ein Runner ohne Tags erhält daher keinen.",
+    "onlyWithTags": "Auf dieser Instanz übernehmen Runner nur Jobs mit Tags: Die übrigen laufen auf Kubernetes. Geben Sie dem Runner beim Registrieren ein Tag.",
     "name": "Name des Runners",
     "namePlaceholder": "z. B. vps-1",
     "tags": "Tags",
@@ -1228,10 +1230,12 @@
     },
     "execution": {
       "engineRunners": "Docker / Runner",
+      "engineBoth": "Kubernetes und Runner",
       "maxJobsError": "Geben Sie eine ganze Zahl ab 1 ein oder lassen Sie das Feld leer für keine Begrenzung",
       "retentionError": "Geben Sie eine ganze Zahl von Tagen ab 1 ein oder lassen Sie das Feld leer, um alles zu behalten",
       "kubernetesHint": "Jeder Job wird in einem Pod des Clusters gestartet, im unten angegebenen Namespace.",
       "runnersHint": "Die Jobs werden den registrierten Runnern übergeben, die sie in Docker-Containern starten.",
+      "bothHint": "Ein Job mit Tags wartet auf einen Runner, der alle davon hat. Die übrigen werden in einem Pod des Clusters gestartet.",
       "detected": "Automatisch aus dem Cluster erkannt: {{ value }}.",
       "detectedStorageClass": "Automatisch aus dem Cluster erkannt: {{ value }} — prüfen Sie vor der Verwendung, ob sie ReadWriteMany unterstützt.",
       "cacheHint": "Ein Job, der <code>cache:</code>-Schlüssel angibt, schlägt ausdrücklich fehl, wenn hier keine StorageClass konfiguriert ist.",
@@ -1248,7 +1252,7 @@
       "runnersHelp": "Wie sich Runner registrieren und wie viele Jobs gleichzeitig laufen.",
       "maxJobs": "Gleichzeitige Jobs",
       "unlimited": "Unbegrenzt",
-      "maxJobsHint": "Höchstzahl laufender Jobs über alle Runner hinweg; die übrigen warten. Leer: keine Begrenzung.",
+      "maxJobsHint": "Höchstzahl laufender Jobs auf den Runnern der Instanz; die übrigen warten. Leer: keine Begrenzung.",
       "docker": "Docker in Jobs",
       "dockerHelp": "Ein Docker-Daemon für jeden Job, mit beiden Engines.",
       "dockerSwitch": "Jedem Job Docker geben",
@@ -2004,6 +2008,12 @@
     "logsPurged": "Log am {{ date }} gelöscht (Log-Aufbewahrung der Instanz).",
     "notStarted": "Dieser Job ist nicht gestartet: Ein Job, von dem er abhängt, war nicht erfolgreich.",
     "noLogsYet": "(noch keine Logs)",
+    "noRunner": {
+      "heading": "Kein Runner kann diese Jobs übernehmen",
+      "hint": "Sie bleiben ausstehend, bis ein Runner registriert ist, der dieses Repository bedient und alle ihre Tags hat.",
+      "withTags": "Kein Runner, der dieses Repository bedient, hat alle Tags dieses Jobs: {{ tags }}. Er bleibt ausstehend, bis einer registriert ist.",
+      "atAll": "Kein Runner bedient dieses Repository. Dieser Job bleibt ausstehend, bis einer registriert ist."
+    },
     "waitsToBeStarted": "Dieser Job wartet darauf, gestartet zu werden.",
     "dependsOn": "Hängt ab von: {{ jobs }}",
     "logsOf": "Logs von {{ name }}",
@@ -2415,7 +2425,7 @@
       },
       "tags": {
         "title": "Runner-Tags",
-        "body": "Ein Runner ist die Maschine, die den Job ausführt. Geben Sie ein Tag an, übernimmt nur ein Runner mit diesem Tag den Job: praktisch, um eine Bereitstellung einer bestimmten Maschine vorzubehalten. Leer lassen für jeden Runner."
+        "body": "Ein Runner ist die Maschine, die den Job ausführt. Geben Sie ein Tag an, übernimmt nur ein Runner mit diesem Tag den Job: praktisch, um eine Bereitstellung einer bestimmten Maschine vorzubehalten. Leer lassen für jeden Runner oder für Kubernetes, wenn die Instanz beides nutzt."
       },
       "cache": {
         "title": "Caches",
@@ -2639,6 +2649,7 @@
       "cacheHint": "Ein Cache-Schlüssel: Kleinbuchstaben, Ziffern und Bindestriche.",
       "commonCaches": "Gängige Caches",
       "cachesIgnored": "Ihre Instanz verwendet Docker-Runner: Dort haben Caches keine Wirkung. Sie greifen mit der Kubernetes-Engine.",
+      "cachesIgnoredWithTags": "Dieser Job hat Tags: Er läuft auf einem Runner, wo Caches keine Wirkung haben.",
       "rulesLede": "Lassen Sie alles leer, damit der Job in jeder Pipeline läuft.",
       "rulesBranches": "Branches",
       "rulesTags": "Git-Tags",

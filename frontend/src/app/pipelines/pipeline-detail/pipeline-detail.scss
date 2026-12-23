@@ -91,6 +91,7 @@
 }
 
 .pipeline-detail__manual,
+.pipeline-detail__no-runner,
 .pipeline-detail__variables {
   display: block;
   margin-bottom: 1.5rem;
@@ -114,6 +115,10 @@
 .pipeline-detail__manual-name {
   font-family: var(--gbt-font-mono);
   font-weight: 600;
+}
+
+.pipeline-detail__no-runner-hint {
+  margin: 0.5rem 0 0;
 }
 
 .pipeline-detail__variables-title {

@@ -1,6 +1,6 @@
 # Runners Docker
 
-Un runner est le programme `ferrisgit-runner`. Il interroge le serveur FerrisGit, prend un job disponible, clone le dépôt, lance le script dans un conteneur Docker et renvoie les journaux et le résultat. Il sert quand le moteur d'exécution de l'instance est **Docker / runners** (**Admin > Réglages > Exécution**).
+Un runner est le programme `ferrisgit-runner`. Il interroge le serveur FerrisGit, prend un job disponible, clone le dépôt, lance le script dans un conteneur Docker et renvoie les journaux et le résultat. Il sert quand le moteur d'exécution de l'instance (**Admin > Réglages > Exécution**) est **Docker / runners**, ou **Kubernetes et runners** : dans ce cas, il ne prend que les jobs qui déclarent des `tags`, et les autres [tournent dans le cluster](/docs/ci-cd/kubernetes#kubernetes-et-runners-à-la-fois).
 
 ## Ce que fait un runner, pas à pas
 
@@ -63,7 +63,7 @@ Un job va d'abord au runner le plus proche : celui du dépôt, puis de son group
 
 ### Refuser les runners de l'instance
 
-Dans **Réglages > Runners** d'un dépôt, **Refuser les runners de l'instance** réserve ses jobs aux runners du dépôt, de ses groupes ou de son propriétaire. Les runners de l'instance ne peuvent alors plus le cloner non plus. Sans aucun runner plus proche, les jobs restent **En attente**.
+Dans **Réglages > Runners** d'un dépôt, **Refuser les runners de l'instance** réserve ses jobs aux runners du dépôt, de ses groupes ou de son propriétaire. Il ne concerne pas les jobs sans `tags` que l'instance [lance sur Kubernetes](/docs/ci-cd/kubernetes#kubernetes-et-runners-à-la-fois). Les runners de l'instance ne peuvent alors plus le cloner non plus. Sans aucun runner plus proche, les jobs restent **En attente**.
 
 ## Enregistrer le runner
 
@@ -71,7 +71,7 @@ Chaque runner a son propre jeton, lié à sa portée.
 
 ### Depuis l'interface
 
-Ouvrez la page de la portée voulue (voir le tableau ci-dessus). Pour l'instance, l'entrée **Runners** du menu n'apparaît que si le moteur Docker / runners est actif. Ensuite :
+Ouvrez la page de la portée voulue (voir le tableau ci-dessus). Pour l'instance, l'entrée **Runners** du menu n'apparaît pas si le moteur est **Kubernetes** seul. Ensuite :
 
 1. Cliquez sur **Enregistrer un runner**.
 2. Saisissez le **Nom du runner** (obligatoire, par exemple `vps-1`) et, si besoin, des **Tags** (Entrée ou virgule pour en ajouter).
@@ -121,7 +121,7 @@ Les journaux du runner sortent sur la sortie standard (format `tracing` : démar
 
 Les étiquettes (tags) qui comptent sont celles données **à l'enregistrement** du runner, dans l'interface ou dans le champ `tags` de l'API : le serveur les retrouve à partir du jeton. `FERRISGIT_RUNNER_TAGS` est envoyée au serveur mais le serveur ne s'en sert pas. Pour changer les étiquettes d'un runner, enregistrez-en un nouveau avec les bonnes étiquettes et révoquez l'ancien.
 
-Un job qui déclare `tags:` n'est donné qu'à un runner qui porte toutes ces étiquettes ; un job sans `tags` peut aller sur n'importe quel runner qui sert son dépôt. Un runner sans étiquette ne prend donc que des jobs sans `tags`. Voir [la référence](/docs/ci-cd/reference-yaml#tags).
+Un job qui déclare `tags:` n'est donné qu'à un runner qui porte toutes ces étiquettes ; un job sans `tags` peut aller sur n'importe quel runner qui sert son dépôt. Un runner sans étiquette ne prend donc que des jobs sans `tags`. Quand l'instance utilise [Kubernetes et des runners](/docs/ci-cd/kubernetes#kubernetes-et-runners-à-la-fois), les jobs sans `tags` vont au cluster : donnez au moins une étiquette à chaque runner. Voir [la référence](/docs/ci-cd/reference-yaml#tags).
 
 ## L'installer comme service
 
@@ -168,7 +168,7 @@ La page **Runners** (menu principal, pour les administrateurs) liste les runners
 
 Le « signal » est mis à jour à chaque requête authentifiée du runner : sa demande de job (toutes les 5 secondes par défaut), l'envoi de journaux et les clonages de dépôt.
 
-> **Note** : l'entrée **Runners** du menu n'apparaît que si le moteur actif est Docker / runners. Les routes de cette page sont réservées aux administrateurs ; un compte non administrateur qui ouvre la page voit « Impossible de charger les runners. »
+> **Note** : l'entrée **Runners** du menu n'apparaît pas si le moteur est **Kubernetes** seul. Les routes de cette page sont réservées aux administrateurs ; un compte non administrateur qui ouvre la page voit « Impossible de charger les runners. »
 
 ## Cas particuliers
 

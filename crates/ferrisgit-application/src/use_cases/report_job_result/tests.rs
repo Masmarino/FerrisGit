@@ -399,6 +399,43 @@ async fn progression_routes_to_the_pipelines_own_engine() {
 }
 
 #[tokio::test]
+async fn with_both_engines_tagged_jobs_go_to_runners_and_the_others_to_kubernetes() {
+    let pipeline_id = Uuid::new_v4();
+    let build = named_job(pipeline_id, "build", &[], JobStatus::Running);
+    let on_linux = named_job(pipeline_id, "linux", &["build"], JobStatus::Pending);
+    let on_a_mac = Job {
+        tags: vec!["macos".to_string()],
+        ..named_job(pipeline_id, "mac", &["build"], JobStatus::Pending)
+    };
+    let runners = Arc::new(FakeExecution::new());
+    let kubernetes = Arc::new(FakeExecution::new());
+    let use_case = ReportJobResultUseCase::new(
+        Arc::new(FakeJobs::new(vec![
+            build.clone(),
+            on_linux.clone(),
+            on_a_mac.clone(),
+        ])),
+        Arc::new(FakePipelines::new(vec![Pipeline {
+            execution_engine: ExecutionEngine::KubernetesAndRunners,
+            ..pipeline(pipeline_id)
+        }])),
+        Arc::new(FakeEvents::new()),
+        Arc::new(JobExecutionResolver::new(
+            runners.clone(),
+            kubernetes.clone(),
+        )),
+    );
+
+    use_case
+        .execute(build.id, JobStatus::Success)
+        .await
+        .unwrap();
+
+    assert_eq!(kubernetes.submitted(), vec![on_linux.id]);
+    assert_eq!(runners.submitted(), vec![on_a_mac.id]);
+}
+
+#[tokio::test]
 async fn a_failure_to_submit_a_newly_runnable_job_marks_it_failed_and_still_terminates_the_pipeline()
  {
     let pipeline_id = Uuid::new_v4();

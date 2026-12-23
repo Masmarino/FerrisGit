@@ -685,10 +685,9 @@ impl CreatePipelineUseCase {
         self.release(pipeline).await
     }
 
-    /// Hands the jobs that can start to the engine of the pipeline, then gives it its outcome if nothing is left to run
-    /// without someone starting a manual job. After its creation, and after someone starts one of its manual jobs.
+    /// Hands the jobs that can start to what runs them, then gives the pipeline its outcome if nothing is left to run without
+    /// someone starting a manual job. After its creation, and after someone starts one of its manual jobs.
     pub(crate) async fn release(&self, pipeline: Pipeline) -> Result<Pipeline, DomainError> {
-        let executor = self.job_execution.resolve(pipeline.execution_engine);
         let report = ReportJobResultUseCase::new(
             self.jobs.clone(),
             self.pipelines.clone(),
@@ -697,6 +696,7 @@ impl CreatePipelineUseCase {
         );
         // Same rule as for every later release: the report-result use case asks `list_runnable` again as jobs succeed.
         for job in self.jobs.list_runnable(pipeline.id).await? {
+            let executor = self.job_execution.resolve(pipeline.execution_engine, &job);
             if let Err(err) = executor.submit(&job).await {
                 tracing::error!(error = %err, job_id = %job.id, "failed to submit job to execution engine; marking it failed");
                 let notify = report.execute(job.id, JobStatus::Failed).await?;

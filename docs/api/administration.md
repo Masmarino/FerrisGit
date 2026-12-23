@@ -153,11 +153,11 @@ Réponse 200 :
 
 | Champ | Description |
 |---|---|
-| `executionEngine` | Moteur d'exécution des jobs : `docker-runners` (défaut) ou `kubernetes`. |
+| `executionEngine` | Moteur d'exécution des jobs : `docker-runners` (défaut), `kubernetes` ou `kubernetes-and-runners`, où les jobs avec `tags` vont aux runners et les autres au cluster. |
 | `k8sNamespace`, `k8sCacheStorageClass` | Réglages du moteur Kubernetes. `null` si non définis. |
 | `runnerRegistrationTokenConfigured` | Un jeton d'enregistrement de runners est défini. Sa valeur n'est jamais renvoyée. |
 | `logRetentionDays` | Durée de conservation, en jours, des journaux des jobs terminés. `null` : les journaux sont conservés sans limite (défaut). |
-| `maxConcurrentJobs` | Plafond de jobs « en cours » à la fois, appliqué quand un runner de l'instance demande un job. Les runners d'un dépôt, d'un groupe ou d'un utilisateur n'y sont pas soumis et n'y comptent pas. `null` : pas de plafond (défaut). Sans effet sur le moteur Kubernetes. |
+| `maxConcurrentJobs` | Plafond de jobs « en cours » à la fois, appliqué quand un runner de l'instance demande un job. Les runners d'un dépôt, d'un groupe ou d'un utilisateur n'y sont pas soumis et n'y comptent pas. `null` : pas de plafond (défaut). Les jobs lancés sur Kubernetes ne sont pas limités et n'y comptent pas non plus. |
 | `jwtTtlHours` | Durée de vie des JWT de session, en heures (12 par défaut). |
 | `maxPushSizeMb` | Taille maximale d'un `git push`, en Mio (500 par défaut). |
 | `maxArtifactSizeMb` | Taille maximale de l'archive des [artefacts](/docs/ci-cd/artefacts) d'un job, en Mio (100 par défaut), de 1 à 10240. Une archive plus grosse est refusée et le job échoue. |

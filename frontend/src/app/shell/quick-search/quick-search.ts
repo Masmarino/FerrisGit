@@ -6,7 +6,7 @@ import { CommandGroup, CommandItem, CommandPalette } from '@masmarino/gabarit/co
 import { RepositoryContext, RepositoryContextService } from '../../repositories/repository-context.service';
 import { canMaintain, canWrite } from '../../repositories/repository-role';
 import { SearchResponse, SearchService } from '../../search/search.service';
-import { SettingsService } from '../../settings/settings.service';
+import { SettingsService, usesRunners } from '../../settings/settings.service';
 import { NEW_PARAM } from '../../shared/open-when-asked';
 import { MeService } from '../me.service';
 import { RecentRepositoriesService } from './recent-repositories.service';
@@ -179,7 +179,7 @@ export class QuickSearch {
       { id: 'page:groups', label: t('nav.groups'), icon: 'folders', data: { link: ['/repositories'], queryParams: { tab: 'groups' } } },
       { id: 'page:explore', label: t('nav.explore'), description: t('shell.quickSearch.publicRepositories'), icon: 'globe', keywords: keywords('explore'), data: { link: ['/explore'] } },
     ];
-    if (this.settings.publicSettings()?.executionEngine === 'docker-runners') {
+    if (usesRunners(this.settings.publicSettings()?.executionEngine)) {
       items.push({ id: 'page:runners', label: t('nav.runners'), icon: 'server', data: { link: ['/runners'] } });
     }
     items.push(

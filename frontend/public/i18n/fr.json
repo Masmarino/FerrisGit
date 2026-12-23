@@ -500,6 +500,8 @@
     "howOnline": "Il passe « en ligne » dès qu'il interroge le serveur, « hors ligne » après {{ minutes }} minutes sans nouvelles.",
     "tagsTitle": "Tags",
     "tagsHelp": "Un job qui déclare des <code>tags:</code> ne part que sur un runner qui les porte tous. Un job sans tag peut partir sur n'importe quel runner qui sert son dépôt.",
+    "tagsHelpWithKubernetes": "Un job qui déclare des <code>tags:</code> ne part que sur un runner qui les porte tous. Un job sans tag tourne sur Kubernetes : un runner sans tag n'en reçoit donc aucun.",
+    "onlyWithTags": "Sur cette instance, les runners ne prennent que les jobs avec des tags : les autres tournent sur Kubernetes. Donnez un tag au runner en l'enregistrant.",
     "name": "Nom du runner",
     "namePlaceholder": "ex : vps-1",
     "tags": "Tags",
@@ -1228,10 +1230,12 @@
     },
     "execution": {
       "engineRunners": "Docker / runners",
+      "engineBoth": "Kubernetes et runners",
       "maxJobsError": "Entrez un nombre entier, 1 ou plus, ou laissez vide pour ne pas limiter",
       "retentionError": "Entrez un nombre entier de jours, 1 ou plus, ou laissez vide pour tout conserver",
       "kubernetesHint": "Chaque job est lancé dans un pod du cluster, dans le namespace indiqué ci-dessous.",
       "runnersHint": "Les jobs sont confiés aux runners enregistrés, qui les lancent dans des conteneurs Docker.",
+      "bothHint": "Un job avec des tags attend un runner qui les porte tous. Les autres sont lancés dans un pod du cluster.",
       "detected": "Détecté automatiquement depuis le cluster : {{ value }}.",
       "detectedStorageClass": "Détecté automatiquement depuis le cluster : {{ value }} — vérifiez qu'elle supporte bien ReadWriteMany avant de l'utiliser.",
       "cacheHint": "Un job qui déclare des clés <code>cache:</code> échouera explicitement si aucune StorageClass n'est configurée ici.",
@@ -1248,7 +1252,7 @@
       "runnersHelp": "Comment les runners s'enregistrent et combien de jobs tournent en même temps.",
       "maxJobs": "Jobs simultanés",
       "unlimited": "Illimité",
-      "maxJobsHint": "Nombre maximal de jobs en cours sur l'ensemble des runners ; les autres attendent. Vide : pas de limite.",
+      "maxJobsHint": "Nombre maximal de jobs en cours sur les runners de l'instance ; les autres attendent. Vide : pas de limite.",
       "docker": "Docker dans les jobs",
       "dockerHelp": "Un démon Docker pour chaque job, avec l'un ou l'autre moteur.",
       "dockerSwitch": "Donner Docker à chaque job",
@@ -2004,6 +2008,12 @@
     "logsPurged": "Journal supprimé le {{ date }} (rétention des journaux de l'instance).",
     "notStarted": "Ce job n'a pas démarré : un job dont il dépend n'a pas réussi.",
     "noLogsYet": "(pas encore de logs)",
+    "noRunner": {
+      "heading": "Aucun runner ne peut prendre ces jobs",
+      "hint": "Ils restent en attente tant qu'aucun runner qui sert ce dépôt et porte toutes leurs étiquettes n'est enregistré.",
+      "withTags": "Aucun runner qui sert ce dépôt ne porte toutes les étiquettes de ce job : {{ tags }}. Il reste en attente tant qu'aucun n'est enregistré.",
+      "atAll": "Aucun runner ne sert ce dépôt. Ce job reste en attente tant qu'aucun n'est enregistré."
+    },
     "waitsToBeStarted": "Ce job attend d'être lancé.",
     "dependsOn": "Dépend de : {{ jobs }}",
     "logsOf": "Logs de {{ name }}",
@@ -2415,7 +2425,7 @@
       },
       "tags": {
         "title": "Étiquettes du runner",
-        "body": "Un runner est la machine qui exécute le job. Si vous indiquez une étiquette, seul un runner qui la porte le prend : pratique pour réserver un déploiement à une machine précise. Laissez vide pour n'importe quel runner."
+        "body": "Un runner est la machine qui exécute le job. Si vous indiquez une étiquette, seul un runner qui la porte le prend : pratique pour réserver un déploiement à une machine précise. Laissez vide pour n'importe quel runner, ou pour Kubernetes quand l'instance utilise les deux."
       },
       "cache": {
         "title": "Caches",
@@ -2639,6 +2649,7 @@
       "cacheHint": "Une clé de cache : minuscules, chiffres et tirets.",
       "commonCaches": "Caches courants",
       "cachesIgnored": "Votre instance utilise des runners Docker : les caches n'y ont pas d'effet. Ils servent avec le moteur Kubernetes.",
+      "cachesIgnoredWithTags": "Ce job a des étiquettes : il part sur un runner, où les caches n'ont pas d'effet.",
       "rulesLede": "Laissez tout vide pour que le job tourne dans toutes les pipelines.",
       "rulesBranches": "Branches",
       "rulesTags": "Tags Git",

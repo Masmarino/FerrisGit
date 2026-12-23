@@ -395,6 +395,17 @@ describe('PipelineDetail', () => {
       return { fixture, http, el, buttons, toasts };
     }
 
+    it('lists the jobs no runner can take, to everyone who reads the pipeline', () => {
+      const jobs = [makeJob({ id: 'j1', status: 'success' }), makeJob({ id: 'j2', name: 'mac', status: 'pending', tags: ['macos'], noMatchingRunner: true })];
+      const banner = load({ role: 'reader', pipeline: { status: 'running', finishedAt: null, jobs } }).el.querySelector('.pipeline-detail__no-runner')!;
+      expect(banner.textContent).toContain('Aucun runner ne peut prendre ces jobs');
+      expect(banner.querySelectorAll('li').length).toBe(1);
+      expect(banner.querySelector('li')!.textContent).toMatch(/mac\s*macos/);
+      TestBed.resetTestingModule();
+
+      expect(load().el.querySelector('.pipeline-detail__no-runner')).toBeNull();
+    });
+
     it('lists the jobs that wait to be started, to who can write', () => {
       const { el } = load();
       const banner = el.querySelector('.pipeline-detail__manual')!;

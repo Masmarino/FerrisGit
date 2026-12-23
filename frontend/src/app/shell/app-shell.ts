@@ -12,7 +12,7 @@ import { PageTitleService } from './page-title.service';
 import { QuickSearch } from './quick-search/quick-search';
 import { Crumb, pageTrail } from './page-trail';
 import { RepositoryContext, RepositoryContextService } from '../repositories/repository-context.service';
-import { SettingsService } from '../settings/settings.service';
+import { SettingsService, usesRunners } from '../settings/settings.service';
 import { SidebarCollapseService } from './sidebar-collapse.service';
 import { VersionService } from './version.service';
 import { AppShell as GbtAppShell, AppShellNavGroup } from '@masmarino/gabarit/app-shell';
@@ -68,7 +68,7 @@ export class AppShell implements OnInit {
       { action: 'home', icon: 'home', link: '/home', text: t('nav.home') },
       { action: 'repositories', icon: 'folder-git-2', link: '/repositories', text: t('nav.repositories') },
     ];
-    if (this.settings.publicSettings()?.executionEngine === 'docker-runners') {
+    if (usesRunners(this.settings.publicSettings()?.executionEngine)) {
       items.push({ action: 'runners', icon: 'server', link: '/runners', text: t('nav.runners') });
     }
     if (this.me.isAdmin()) {

@@ -12,6 +12,7 @@ import { Panel } from '@masmarino/gabarit/panel';
 import { SkeletonList } from '@masmarino/gabarit/skeleton-list';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { t } from '../../shared/i18n/translator';
+import { SettingsService } from '../../settings/settings.service';
 import { PageTitleService } from '../../shell/page-title.service';
 import { ONLINE_THRESHOLD_MS, runnerConnectivity } from '../runner-connectivity';
 import { RunnerRegisterModal } from '../runner-register-modal/runner-register-modal';
@@ -32,12 +33,15 @@ export class RunnersList implements OnInit {
   private pageTitle = inject(PageTitleService);
   private toast = inject(GbtToastService);
   private injector = inject(Injector);
+  private settings = inject(SettingsService);
 
   protected readonly scope: RunnerScope = { kind: 'instance' };
   protected list = signal<InstanceRunner[]>([]);
   protected loaded = signal(false);
   protected loadFailed = signal(false);
   protected readonly onlineThresholdMinutes = ONLINE_THRESHOLD_MS / 60_000;
+
+  protected tagsHelp = computed(() => (this.settings.publicSettings()?.executionEngine === 'kubernetes-and-runners' ? 'runners.tagsHelpWithKubernetes' : 'runners.tagsHelp'));
 
   protected summary = computed(() => {
     const list = this.list();

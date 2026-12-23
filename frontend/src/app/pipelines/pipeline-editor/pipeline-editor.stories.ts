@@ -9,7 +9,7 @@ import { PipelineEditor } from './pipeline-editor';
 import { DefinitionDto, ParsedPipeline, PipelineDefinitionsService, PipelineProposal, RenderedPipeline, RepositoryPipelineFile, RepositoryProfile } from './pipeline-definitions.service';
 import { RepositoryContextService } from '../../repositories/repository-context.service';
 import { RepositorySettingsService } from '../../repositories/repository-settings.service';
-import { SettingsService } from '../../settings/settings.service';
+import { ExecutionEngine, SettingsService } from '../../settings/settings.service';
 import { fakeRepositoryContextService } from '../../issues/issue-story-fixtures';
 import { provideFerrisgitIcons } from '../../shared/register-icons';
 import { atPhoneWidth, inShellContentArea } from '../../shared/layout/page-story-helpers';
@@ -45,7 +45,7 @@ interface Options {
   role?: 'owner' | 'maintainer' | 'contributor' | 'reader';
   /** The repository's secrets by name, as a maintainer sees them. */
   secrets?: string[];
-  engine?: 'docker-runners' | 'kubernetes';
+  engine?: ExecutionEngine;
   /** Whether the jobs get a Docker daemon; on by default. */
   dockerInJobs?: boolean;
   file?: Observable<RepositoryPipelineFile>;

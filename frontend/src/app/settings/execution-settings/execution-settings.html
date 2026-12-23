@@ -7,7 +7,7 @@
       <gbt-segmented-control [ariaLabel]="'settings.execution.engine' | transloco" tinted [options]="engineOptions" [value]="engine()" (valueChange)="setEngine($event)" />
       <div class="admin-settings__field-footer">
         <p class="admin-settings__hint">
-          {{ (onKubernetes() ? 'settings.execution.kubernetesHint' : 'settings.execution.runnersHint') | transloco }}
+          {{ engineHint() | transloco }}
           @if (engineChanged()) {
             {{ 'settings.execution.engineChange' | transloco }}
           }
@@ -48,7 +48,9 @@
         </div>
       </div>
     </gbt-card>
-  } @else {
+  }
+
+  @if (onRunners()) {
     <gbt-card variant="outlined" icon="key" [heading]="'settings.execution.runners' | transloco" [description]="'settings.execution.runnersHelp' | transloco">
       <div class="admin-settings__form">
         <fg-runner-registration-token />

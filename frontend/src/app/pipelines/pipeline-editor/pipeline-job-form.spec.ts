@@ -317,6 +317,15 @@ describe('PipelineJobForm', () => {
       expect(text(ctx.el.querySelector('[data-note="cache"]'))).toContain('runners Docker');
     });
 
+    it('with both engines, says caches do nothing only for a job its tags send to a runner', async () => {
+      const onRunner = await setup({ ...JOB, cache: ['cargo'], tags: ['macos'] }, { engine: 'kubernetes-and-runners' });
+      expect(text(onRunner.el.querySelector('[data-note="cache"]'))).toContain('Ce job a des étiquettes');
+
+      TestBed.resetTestingModule();
+      const inCluster = await setup({ ...JOB, cache: ['cargo'], tags: [] }, { engine: 'kubernetes-and-runners' });
+      expect(inCluster.el.querySelector('[data-note="cache"]')).toBeNull();
+    });
+
     it('is silent about caches with Kubernetes', async () => {
       const ctx = await setup({ ...JOB, cache: ['cargo'] }, { engine: 'kubernetes' });
 
