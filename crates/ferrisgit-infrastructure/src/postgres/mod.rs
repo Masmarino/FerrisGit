@@ -1,5 +1,6 @@
 pub mod access_token_repository;
 pub mod api_token_repository;
+pub mod audit_log_store;
 pub mod backup_code_store;
 pub mod event_publisher;
 pub mod group_store;

@@ -1,4 +1,5 @@
 use async_trait::async_trait;
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -75,6 +76,29 @@ pub enum SecurityEvent {
 }
 
 impl SecurityEvent {
+    /// Every name `event_type` gives, for whoever filters the log: a new variant goes here too.
+    pub const EVENT_TYPES: [&'static str; 19] = [
+        "LoginFailed",
+        "LoginSucceeded",
+        "GitAccessDenied",
+        "GitTokenInvalid",
+        "MfaVerificationFailed",
+        "MfaEnrolled",
+        "MfaDisabled",
+        "MfaResetByAdmin",
+        "PasswordResetByAdmin",
+        "AdminGranted",
+        "AdminRevoked",
+        "UserDeletedByAdmin",
+        "PasskeyAdded",
+        "PasskeyDeleted",
+        "PasskeyVerificationFailed",
+        "SessionsRevoked",
+        "AccessTokenCreated",
+        "AccessTokenRevoked",
+        "DeviceLoginApproved",
+    ];
+
     pub fn event_type(&self) -> &'static str {
         match self {
             SecurityEvent::LoginFailed { .. } => "LoginFailed",
@@ -107,6 +131,58 @@ pub trait EventPublisherPort: Send + Sync {
         event: SecurityEvent,
         actor_id: Option<Uuid>,
     ) -> Result<(), DomainError>;
+}
+
+/// Someone an entry names, as the log still knows them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AuditUser {
+    pub id: Uuid,
+    /// A deleted account keeps the name its deletion recorded. `None` when nothing recorded one.
+    pub username: Option<String>,
+    pub deleted: bool,
+}
+
+/// One security event, read back.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AuditEntry {
+    pub id: i64,
+    pub occurred_at: DateTime<Utc>,
+    pub event_type: String,
+    /// Who acted. `None` when nobody was identified, as in a failed sign-in.
+    pub actor: Option<AuditUser>,
+    /// The account the event is about, often the actor's own. For a failed sign-in, the one it aimed at.
+    pub user: Option<AuditUser>,
+    /// The name given with a refused sign-in or Git access. Anyone can type anything there.
+    pub typed_username: Option<String>,
+    /// The repository a Git access was refused to, or those deleted with an account.
+    pub repositories: Vec<String>,
+    pub token_id: Option<Uuid>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct AuditFilter {
+    /// Case-insensitive substring of a username or a repository name.
+    pub text: Option<String>,
+    /// Empty for every type.
+    pub event_types: Vec<String>,
+    pub from: Option<DateTime<Utc>>,
+    /// Excluded.
+    pub to: Option<DateTime<Utc>>,
+}
+
+/// Reads the security events, newest first.
+#[async_trait]
+pub trait AuditLogPort: Send + Sync {
+    async fn count(&self, filter: &AuditFilter) -> Result<i64, DomainError>;
+
+    /// `before` keeps the entries older than that id: unlike `offset`, it doesn't shift when an event arrives.
+    async fn list(
+        &self,
+        filter: &AuditFilter,
+        before: Option<i64>,
+        offset: i64,
+        limit: i64,
+    ) -> Result<Vec<AuditEntry>, DomainError>;
 }
 
 #[cfg(test)]

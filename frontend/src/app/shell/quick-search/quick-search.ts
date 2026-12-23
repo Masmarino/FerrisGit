@@ -190,6 +190,7 @@ export class QuickSearch {
       items.push(
         { id: 'admin:dashboard', label: t('nav.dashboard'), description: t('nav.administration'), icon: 'layout-dashboard', keywords: keywords('admin'), data: { link: ['/admin/dashboard'] } },
         { id: 'admin:users', label: t('nav.users'), description: t('nav.administration'), icon: 'users', keywords: keywords('users'), data: { link: ['/admin/users'] } },
+        { id: 'admin:audit-log', label: t('nav.auditLog'), description: t('nav.administration'), icon: 'list', keywords: keywords('audit'), data: { link: ['/admin/audit-log'] } },
         { id: 'admin:health', label: t('nav.health'), description: t('nav.administration'), icon: 'activity', keywords: keywords('health'), data: { link: ['/admin/health'] } },
         { id: 'admin:settings', label: t('shell.quickSearch.instanceSettings'), description: t('nav.administration'), icon: 'settings', keywords: keywords('instance'), data: { link: ['/admin/settings'] } },
       );

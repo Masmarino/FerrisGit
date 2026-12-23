@@ -19,6 +19,7 @@ pub mod add_merge_request_comment;
 pub mod admin_reset_password;
 pub mod apply_suggestion_comment;
 pub mod assign_issue;
+pub mod audit_log;
 pub mod authenticate_git_request;
 pub mod bootstrap_admin;
 pub mod cancel_pipeline;

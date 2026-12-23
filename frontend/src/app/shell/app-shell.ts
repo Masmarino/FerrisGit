@@ -81,6 +81,7 @@ export class AppShell implements OnInit {
         children: [
           { action: 'dashboard', icon: 'layout-dashboard', link: '/admin/dashboard', text: t('nav.dashboard') },
           { action: 'users', icon: 'users', link: '/admin/users', text: t('nav.users') },
+          { action: 'audit-log', icon: 'list', link: '/admin/audit-log', text: t('nav.auditLog') },
           { action: 'health', icon: 'activity', link: '/admin/health', text: t('nav.health') },
           { action: 'settings', icon: 'settings', link: '/admin/settings', text: t('nav.settings') },
         ],

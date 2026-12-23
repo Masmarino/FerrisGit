@@ -405,7 +405,8 @@
     "docs": "Documentation",
     "logout": "Déconnexion",
     "groups": "Groupes",
-    "explore": "Explorer"
+    "explore": "Explorer",
+    "auditLog": "Journal d'audit"
   },
   "shell": {
     "skip": "Aller au contenu principal",
@@ -459,7 +460,8 @@
         "users": "admin,comptes,inviter",
         "health": "admin,état",
         "instance": "admin,smtp,kubernetes,docker",
-        "logout": "quitter,se déconnecter"
+        "logout": "quitter,se déconnecter",
+        "audit": "admin,audit,sécurité,événements"
       },
       "navigate": "Naviguer"
     },
@@ -850,6 +852,55 @@
       "storageCaption": "Stockage total par relevé",
       "countsChart": "Évolution des utilisateurs et dépôts",
       "countsCaption": "Utilisateurs et dépôts par relevé"
+    },
+    "audit": {
+      "export": "Exporter en CSV",
+      "exporting": "Export en cours",
+      "exportFailed": "Impossible d'exporter le journal. Réessayez plus tard.",
+      "loading": "Chargement du journal d'audit…",
+      "loadFailed": "Impossible de charger le journal d'audit.",
+      "emptyTitle": "Aucun événement",
+      "emptyMessage": "Les connexions, les accès Git refusés et les actions d'administration s'afficheront ici.",
+      "noMatch": "Aucun événement ne correspond à ces filtres",
+      "count_one": "{{ count }} événement",
+      "count_other": "{{ count }} événements",
+      "filters": "Filtres",
+      "search": "Utilisateur ou dépôt",
+      "searchPlaceholder": "Rechercher un nom",
+      "event": "Événement",
+      "allEvents": "Tous les événements",
+      "addEvent": "Ajouter un événement",
+      "period": "Période",
+      "allDates": "Toutes les dates",
+      "rangeStart": "Du {{ start }}, choisissez la date de fin",
+      "range": "Du {{ start }} au {{ end }}",
+      "pages": "Pages du journal d'audit",
+      "typedName": "nom saisi : {{ name }}",
+      "repository": "dépôt : {{ name }}",
+      "deletedRepositories": "dépôts supprimés : {{ names }}",
+      "deletedAccount": "compte supprimé",
+      "invitee": "Invité sans nom d'utilisateur",
+      "type": {
+        "LoginFailed": "Échec de connexion",
+        "LoginSucceeded": "Connexion réussie",
+        "GitAccessDenied": "Accès Git refusé",
+        "GitTokenInvalid": "Jeton Git invalide",
+        "MfaVerificationFailed": "Code de double authentification refusé",
+        "MfaEnrolled": "Application d'authentification ajoutée",
+        "MfaDisabled": "Application d'authentification retirée",
+        "MfaResetByAdmin": "Double authentification réinitialisée",
+        "PasswordResetByAdmin": "Mot de passe réinitialisé",
+        "AdminGranted": "Droits de super-administrateur accordés",
+        "AdminRevoked": "Droits de super-administrateur retirés",
+        "UserDeletedByAdmin": "Compte supprimé",
+        "PasskeyAdded": "Clé d'accès ajoutée",
+        "PasskeyDeleted": "Clé d'accès supprimée",
+        "PasskeyVerificationFailed": "Clé d'accès refusée",
+        "SessionsRevoked": "Toutes les sessions fermées",
+        "AccessTokenCreated": "Jeton d'API créé",
+        "AccessTokenRevoked": "Jeton d'API révoqué",
+        "DeviceLoginApproved": "Terminal autorisé"
+      }
     }
   },
   "status": {

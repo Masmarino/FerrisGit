@@ -405,7 +405,8 @@
     "docs": "Documentazione",
     "logout": "Esci",
     "groups": "Gruppi",
-    "explore": "Esplora"
+    "explore": "Esplora",
+    "auditLog": "Registro di audit"
   },
   "shell": {
     "skip": "Vai al contenuto principale",
@@ -459,7 +460,8 @@
         "users": "admin,account,invita",
         "health": "admin,stato",
         "instance": "admin,smtp,kubernetes,docker",
-        "logout": "esci,disconnetti"
+        "logout": "esci,disconnetti",
+        "audit": "admin,audit,sicurezza,eventi"
       },
       "navigate": "Naviga"
     },
@@ -850,6 +852,55 @@
       "storageCaption": "Spazio totale per rilevazione",
       "countsChart": "Andamento di utenti e repository",
       "countsCaption": "Utenti e repository per rilevazione"
+    },
+    "audit": {
+      "export": "Esporta in CSV",
+      "exporting": "Esportazione in corso",
+      "exportFailed": "Impossibile esportare il registro. Riprova più tardi.",
+      "loading": "Caricamento del registro di audit…",
+      "loadFailed": "Impossibile caricare il registro di audit.",
+      "emptyTitle": "Nessun evento",
+      "emptyMessage": "Gli accessi, gli accessi Git negati e le azioni di amministrazione appariranno qui.",
+      "noMatch": "Nessun evento corrisponde a questi filtri",
+      "count_one": "{{ count }} evento",
+      "count_other": "{{ count }} eventi",
+      "filters": "Filtri",
+      "search": "Utente o repository",
+      "searchPlaceholder": "Cerca un nome",
+      "event": "Evento",
+      "allEvents": "Tutti gli eventi",
+      "addEvent": "Aggiungi un evento",
+      "period": "Periodo",
+      "allDates": "Tutte le date",
+      "rangeStart": "Dal {{ start }}, scegli la data di fine",
+      "range": "Dal {{ start }} al {{ end }}",
+      "pages": "Pagine del registro di audit",
+      "typedName": "nome inserito: {{ name }}",
+      "repository": "repository: {{ name }}",
+      "deletedRepositories": "repository eliminati: {{ names }}",
+      "deletedAccount": "account eliminato",
+      "invitee": "Invitato senza nome utente",
+      "type": {
+        "LoginFailed": "Accesso non riuscito",
+        "LoginSucceeded": "Accesso riuscito",
+        "GitAccessDenied": "Accesso Git negato",
+        "GitTokenInvalid": "Token Git non valido",
+        "MfaVerificationFailed": "Codice a due fattori rifiutato",
+        "MfaEnrolled": "App di autenticazione aggiunta",
+        "MfaDisabled": "App di autenticazione rimossa",
+        "MfaResetByAdmin": "Autenticazione a due fattori reimpostata",
+        "PasswordResetByAdmin": "Password reimpostata",
+        "AdminGranted": "Diritti di super amministratore concessi",
+        "AdminRevoked": "Diritti di super amministratore revocati",
+        "UserDeletedByAdmin": "Account eliminato",
+        "PasskeyAdded": "Passkey aggiunta",
+        "PasskeyDeleted": "Passkey eliminata",
+        "PasskeyVerificationFailed": "Passkey rifiutata",
+        "SessionsRevoked": "Tutte le sessioni chiuse",
+        "AccessTokenCreated": "Token API creato",
+        "AccessTokenRevoked": "Token API revocato",
+        "DeviceLoginApproved": "Terminale autorizzato"
+      }
     }
   },
   "status": {

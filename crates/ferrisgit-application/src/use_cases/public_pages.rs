@@ -96,7 +96,7 @@ impl SearchPublicRepositoriesUseCase {
     }
 }
 
-fn bounded_number(
+pub(crate) fn bounded_number(
     name: &str,
     raw: Option<String>,
     default: u32,

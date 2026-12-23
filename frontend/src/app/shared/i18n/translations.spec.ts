@@ -17,6 +17,8 @@ const DYNAMIC_PREFIXES: string[] = [
   'runners.scoped.help.',
   // theme-items.html and account-page.ts: each theme.
   'theme.',
+  // audit-events.ts: what happened.
+  'admin.audit.type.',
 ];
 
 const SOURCE_ROOT = join(process.cwd(), 'src', 'app');

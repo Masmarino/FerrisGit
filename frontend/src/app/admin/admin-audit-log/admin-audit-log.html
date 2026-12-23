@@ -1,0 +1,102 @@
+<gbt-page-header [heading]="'nav.auditLog' | transloco">
+  <!-- Always rendered, blank until the count arrives, so the page doesn't shift. -->
+  <p header-meta class="admin-audit-log__summary" aria-live="polite">{{ summary() ?? '\u00a0' }}</p>
+  <gbt-button header-actions class="admin-audit-log__export" iconName="download" [text]="'admin.audit.export' | transloco" [disabled]="total() === 0" [loading]="exporting()" [loadingLabel]="'admin.audit.exporting' | transloco" (clicked)="exportCsv()" />
+  <gbt-button header-actions class="admin-audit-log__refresh" variant="secondary" iconName="refresh-cw" [text]="'common.refresh' | transloco" [disabled]="busy()" (clicked)="reload()" />
+</gbt-page-header>
+
+<gbt-page-layout width="wide" asideWidth="md">
+  <gbt-list-card
+    [ariaLabel]="'nav.auditLog' | transloco"
+    [state]="cardState()"
+    [loadingLabel]="'admin.audit.loading' | transloco"
+    [skeletonRows]="8"
+    [skeletonHeader]="false"
+    [failedHeading]="'admin.audit.loadFailed' | transloco"
+    [retryLabel]="'common.retry' | transloco"
+    (retry)="reload()"
+    emptyIllustration="checklist"
+    [emptyHeading]="'admin.audit.emptyTitle' | transloco"
+    [emptyMessage]="'admin.audit.emptyMessage' | transloco"
+  >
+    @if (rows().length === 0) {
+      <p list-card-message>{{ 'admin.audit.noMatch' | transloco }}</p>
+    } @else {
+      <ul class="admin-audit-log__rows" [class.admin-audit-log__rows--busy]="busy()" [attr.aria-busy]="busy()">
+        @for (row of rows(); track row.id) {
+          <li>
+            <gbt-list-row [tone]="row.event.tone">
+              <!-- The spaces keep the words apart for a screen reader; on screen the gaps do. -->
+              <span row-leading class="admin-audit-log__icon" aria-hidden="true"><gbt-icon [name]="row.event.icon" /></span>
+              <span class="admin-audit-log__event">{{ row.event.label }}</span>&ngsp;
+              @if (row.user; as user) {
+                @if (user.link; as link) {
+                  <a class="admin-audit-log__user" [routerLink]="link">{{ user.name }}</a>&ngsp;
+                } @else {
+                  <span class="admin-audit-log__user">{{ user.name }}</span>&ngsp;
+                }
+              }
+              <span row-meta class="admin-audit-log__meta">
+                <time class="admin-audit-log__date" [attr.datetime]="row.iso">{{ row.date }}</time>&ngsp;
+                @if (row.actor; as actor) {
+                  <span>{{ 'common.byName' | transloco: { name: actor } }}</span>&ngsp;
+                }
+                @if (row.userDeleted) {
+                  <span>{{ 'admin.audit.deletedAccount' | transloco }}</span>&ngsp;
+                }
+                @if (row.typedName; as name) {
+                  <span>{{ 'admin.audit.typedName' | transloco: { name } }}</span>&ngsp;
+                }
+                @if (row.repositories; as repositories) {
+                  <span>{{ repositories }}</span>
+                }
+              </span>
+            </gbt-list-row>
+          </li>
+        }
+      </ul>
+    }
+  </gbt-list-card>
+
+  @if (cardState() === 'ready' && total() > pageSize) {
+    <gbt-pagination
+      class="admin-audit-log__pagination"
+      [ariaLabel]="'admin.audit.pages' | transloco"
+      [previousLabel]="'common.previousPage' | transloco"
+      [nextLabel]="'common.nextPage' | transloco"
+      [pageLabel]="pageLabel"
+      [page]="query().page"
+      [pageSize]="pageSize"
+      [totalItems]="total()"
+      (pageChange)="goTo($event)"
+    />
+  }
+
+  @if (cardState() !== 'empty') {
+    <gbt-panel page-aside [heading]="'admin.audit.filters' | transloco" [headingLevel]="2">
+      @if (hasFilters()) {
+        <gbt-button panel-actions class="admin-audit-log__reset" variant="secondary" size="small" iconName="x" [text]="'common.reset' | transloco" [ariaLabel]="'common.resetFilters' | transloco" (clicked)="resetFilters()" />
+      }
+      <div class="admin-audit-log__filters">
+        <gbt-input type="search" leadingIcon="search" [label]="'admin.audit.search' | transloco" [placeholder]="'admin.audit.searchPlaceholder' | transloco" [maxlength]="maxQueryLength" [ngModel]="text()" (ngModelChange)="onTextChange($event)" />
+        <gbt-select fullWidth multiple chips [label]="'admin.audit.event' | transloco" [placeholder]="(query().types.length === 0 ? 'admin.audit.allEvents' : 'admin.audit.addEvent') | transloco" [options]="typeOptions" [ngModel]="query().types" (ngModelChange)="selectTypes($event)" />
+        <gbt-date-range-picker
+          class="admin-audit-log__period"
+          clearable
+          [label]="'admin.audit.period' | transloco"
+          [placeholder]="'admin.audit.allDates' | transloco"
+          [locale]="locale()"
+          [visibleMonths]="1"
+          [previousMonthLabel]="'common.previousMonth' | transloco"
+          [nextMonthLabel]="'common.nextMonth' | transloco"
+          [monthSelectLabel]="'common.month' | transloco"
+          [yearSelectLabel]="'common.year' | transloco"
+          [clearLabel]="'common.clearDate' | transloco"
+          [rangeStatus]="rangeStatus"
+          [ngModel]="range()"
+          (ngModelChange)="selectRange($event)"
+        />
+      </div>
+    </gbt-panel>
+  }
+</gbt-page-layout>

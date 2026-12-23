@@ -14,6 +14,12 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Added
 
+- An audit log page in the administration. The security events the server already recorded, sign-ins, refused Git
+  accesses, changes of a second factor and administrator actions, are listed newest first, with a search by username or
+  repository, a filter by event and a period. *Export as CSV* saves every event the filters keep; a value a spreadsheet
+  would run as a formula is turned into text. A failed sign-in shows the account it aimed at, never as the person who
+  acted. `GET /api/admin/audit-log` and `GET /api/admin/audit-log/export` give the same to scripts, with the
+  `admin:read` scope. The migration is `0025_audit_log_index.sql`.
 - The interface's theme is a setting: *System*, *Light* or *Dark*, in the account menu, on the *Account* page and in the
   header of the public pages. It applies at once and is saved on the account, so it follows it to every device; a
   visitor's choice stays in the browser. The page opens in the chosen theme, without a flash of the other one.

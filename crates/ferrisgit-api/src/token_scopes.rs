@@ -273,6 +273,7 @@ mod tests {
             ),
             ("/api/repositories/{repository_id}/tags", "releases:read"),
             ("/api/admin/users", "admin:read"),
+            ("/api/admin/audit-log/export", "admin:read"),
             ("/api/admin/settings/smtp", "admin:read"),
         ] {
             assert_eq!(get(template), scope(expected), "{template}");

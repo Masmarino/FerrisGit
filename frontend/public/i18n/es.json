@@ -405,7 +405,8 @@
     "docs": "Documentación",
     "logout": "Cerrar sesión",
     "groups": "Grupos",
-    "explore": "Explorar"
+    "explore": "Explorar",
+    "auditLog": "Registro de auditoría"
   },
   "shell": {
     "skip": "Ir al contenido principal",
@@ -459,7 +460,8 @@
         "users": "admin,cuentas,invitar",
         "health": "admin,estado",
         "instance": "admin,smtp,kubernetes,docker",
-        "logout": "salir,cerrar sesión"
+        "logout": "salir,cerrar sesión",
+        "audit": "admin,auditoría,seguridad,eventos"
       },
       "navigate": "Navegar"
     },
@@ -850,6 +852,55 @@
       "storageCaption": "Almacenamiento total por medición",
       "countsChart": "Evolución de usuarios y repositorios",
       "countsCaption": "Usuarios y repositorios por medición"
+    },
+    "audit": {
+      "export": "Exportar en CSV",
+      "exporting": "Exportación en curso",
+      "exportFailed": "No se ha podido exportar el registro. Inténtelo de nuevo más tarde.",
+      "loading": "Cargando el registro de auditoría…",
+      "loadFailed": "No se ha podido cargar el registro de auditoría.",
+      "emptyTitle": "Ningún evento",
+      "emptyMessage": "Los inicios de sesión, los accesos Git denegados y las acciones de administración aparecerán aquí.",
+      "noMatch": "Ningún evento coincide con estos filtros",
+      "count_one": "{{ count }} evento",
+      "count_other": "{{ count }} eventos",
+      "filters": "Filtros",
+      "search": "Usuario o repositorio",
+      "searchPlaceholder": "Buscar un nombre",
+      "event": "Evento",
+      "allEvents": "Todos los eventos",
+      "addEvent": "Añadir un evento",
+      "period": "Período",
+      "allDates": "Todas las fechas",
+      "rangeStart": "Desde el {{ start }}, elija la fecha final",
+      "range": "Del {{ start }} al {{ end }}",
+      "pages": "Páginas del registro de auditoría",
+      "typedName": "nombre introducido: {{ name }}",
+      "repository": "repositorio: {{ name }}",
+      "deletedRepositories": "repositorios eliminados: {{ names }}",
+      "deletedAccount": "cuenta eliminada",
+      "invitee": "Invitado sin nombre de usuario",
+      "type": {
+        "LoginFailed": "Inicio de sesión fallido",
+        "LoginSucceeded": "Inicio de sesión correcto",
+        "GitAccessDenied": "Acceso Git denegado",
+        "GitTokenInvalid": "Token Git no válido",
+        "MfaVerificationFailed": "Código de doble factor rechazado",
+        "MfaEnrolled": "Aplicación de autenticación añadida",
+        "MfaDisabled": "Aplicación de autenticación retirada",
+        "MfaResetByAdmin": "Autenticación de doble factor restablecida",
+        "PasswordResetByAdmin": "Contraseña restablecida",
+        "AdminGranted": "Derechos de superadministrador concedidos",
+        "AdminRevoked": "Derechos de superadministrador retirados",
+        "UserDeletedByAdmin": "Cuenta eliminada",
+        "PasskeyAdded": "Clave de acceso añadida",
+        "PasskeyDeleted": "Clave de acceso eliminada",
+        "PasskeyVerificationFailed": "Clave de acceso rechazada",
+        "SessionsRevoked": "Todas las sesiones cerradas",
+        "AccessTokenCreated": "Token de API creado",
+        "AccessTokenRevoked": "Token de API revocado",
+        "DeviceLoginApproved": "Terminal autorizado"
+      }
     }
   },
   "status": {

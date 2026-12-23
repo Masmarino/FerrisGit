@@ -405,7 +405,8 @@
     "docs": "Documentation",
     "logout": "Sign out",
     "groups": "Groups",
-    "explore": "Explore"
+    "explore": "Explore",
+    "auditLog": "Audit log"
   },
   "shell": {
     "skip": "Skip to main content",
@@ -459,7 +460,8 @@
         "users": "admin,accounts,invite",
         "health": "admin,status",
         "instance": "admin,smtp,kubernetes,docker",
-        "logout": "quit,sign out,log out"
+        "logout": "quit,sign out,log out",
+        "audit": "admin,audit,security,events"
       },
       "navigate": "Navigate"
     },
@@ -850,6 +852,55 @@
       "storageCaption": "Total storage per reading",
       "countsChart": "Users and repositories over time",
       "countsCaption": "Users and repositories per reading"
+    },
+    "audit": {
+      "export": "Export as CSV",
+      "exporting": "Exporting",
+      "exportFailed": "The log couldn't be exported. Try again later.",
+      "loading": "Loading the audit log…",
+      "loadFailed": "The audit log couldn't be loaded.",
+      "emptyTitle": "No events",
+      "emptyMessage": "Sign-ins, refused Git accesses and administration actions will show up here.",
+      "noMatch": "No event matches these filters",
+      "count_one": "{{ count }} event",
+      "count_other": "{{ count }} events",
+      "filters": "Filters",
+      "search": "User or repository",
+      "searchPlaceholder": "Search for a name",
+      "event": "Event",
+      "allEvents": "All events",
+      "addEvent": "Add an event",
+      "period": "Period",
+      "allDates": "All dates",
+      "rangeStart": "From {{ start }}, choose the end date",
+      "range": "From {{ start }} to {{ end }}",
+      "pages": "Audit log pages",
+      "typedName": "name typed: {{ name }}",
+      "repository": "repository: {{ name }}",
+      "deletedRepositories": "deleted repositories: {{ names }}",
+      "deletedAccount": "deleted account",
+      "invitee": "Invitee without a username",
+      "type": {
+        "LoginFailed": "Failed sign-in",
+        "LoginSucceeded": "Successful sign-in",
+        "GitAccessDenied": "Git access refused",
+        "GitTokenInvalid": "Invalid Git token",
+        "MfaVerificationFailed": "Two-factor code refused",
+        "MfaEnrolled": "Authenticator app added",
+        "MfaDisabled": "Authenticator app removed",
+        "MfaResetByAdmin": "Two-factor authentication reset",
+        "PasswordResetByAdmin": "Password reset",
+        "AdminGranted": "Super administrator rights granted",
+        "AdminRevoked": "Super administrator rights removed",
+        "UserDeletedByAdmin": "Account deleted",
+        "PasskeyAdded": "Passkey added",
+        "PasskeyDeleted": "Passkey deleted",
+        "PasskeyVerificationFailed": "Passkey refused",
+        "SessionsRevoked": "All sessions closed",
+        "AccessTokenCreated": "API token created",
+        "AccessTokenRevoked": "API token revoked",
+        "DeviceLoginApproved": "Terminal authorised"
+      }
     }
   },
   "status": {

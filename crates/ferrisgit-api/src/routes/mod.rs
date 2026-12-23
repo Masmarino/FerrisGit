@@ -10,6 +10,7 @@ use crate::state::AppState;
 
 pub mod access_tokens;
 pub mod api_tokens;
+pub mod audit_log;
 pub mod auth;
 pub mod collaborators;
 pub mod dashboard;
@@ -101,6 +102,7 @@ pub fn api_router(state: AppState) -> Router<AppState> {
         .merge(protected_branches::router())
         .merge(releases::router())
         .merge(merge_requests::router())
+        .merge(audit_log::router())
         .merge(metrics::router())
         .merge(issues::router())
         .merge(labels::router())
