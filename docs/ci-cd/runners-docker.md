@@ -42,13 +42,36 @@ cargo build --release -p ferrisgit-runner
 
 Le binaire est `target/release/ferrisgit-runner`. Copiez-le sur la machine du runner.
 
+## À qui sert un runner
+
+Chaque runner a une portée, choisie quand on l'enregistre et qui ne change plus :
+
+| Portée | Dépôts servis | Qui le gère | Où |
+|---|---|---|---|
+| **Instance** | tous, sauf ceux qui refusent les runners de l'instance | un administrateur | **Runners** dans le menu principal |
+| **Groupe** | ceux du groupe et de ses sous-groupes | un Mainteneur du groupe | page du groupe, bouton **Runners** |
+| **Dépôt** | ce dépôt seulement | un Mainteneur du dépôt | **Réglages** du dépôt, section **Runners** |
+| **Utilisateur** | ses dépôts personnels, pas ceux de ses groupes | la personne elle-même | **Mon compte**, section **Runners** |
+
+Un runner ne reçoit que les jobs des dépôts qu'il sert, avec leurs variables CI, et son jeton ne clone que ces dépôts. Une portée autre que l'instance a 50 runners au plus.
+
+Le runner d'un dépôt reste attaché à ce dépôt quand on le renomme ou qu'on le transfère. Supprimer le dépôt, le groupe ou le compte supprime ses runners.
+
+### Quel runner prend un job
+
+Un job va d'abord au runner le plus proche : celui du dépôt, puis de son groupe, puis des groupes parents, puis du propriétaire (pour un dépôt personnel), et enfin celui de l'instance. Un runner plus éloigné laisse le job à un runner plus proche si celui-ci a appelé le serveur dans les 30 dernières secondes, n'exécute rien et porte les étiquettes demandées. Sinon il le prend : un runner éteint ou occupé ne bloque personne.
+
+### Refuser les runners de l'instance
+
+Dans **Réglages > Runners** d'un dépôt, **Refuser les runners de l'instance** réserve ses jobs aux runners du dépôt, de ses groupes ou de son propriétaire. Les runners de l'instance ne peuvent alors plus le cloner non plus. Sans aucun runner plus proche, les jobs restent **En attente**.
+
 ## Enregistrer le runner
 
-Chaque runner a son jeton. Il n'y a pas de jeton partagé : celui-ci est lié à l'enregistrement du runner dans l'instance.
+Chaque runner a son propre jeton, lié à sa portée.
 
 ### Depuis l'interface
 
-Un administrateur ouvre **Runners** dans le menu principal (l'entrée n'apparaît que si le moteur Docker / runners est actif) :
+Ouvrez la page de la portée voulue (voir le tableau ci-dessus). Pour l'instance, l'entrée **Runners** du menu n'apparaît que si le moteur Docker / runners est actif. Ensuite :
 
 1. Cliquez sur **Enregistrer un runner**.
 2. Saisissez le **Nom du runner** (obligatoire, par exemple `vps-1`) et, si besoin, des **Tags** (Entrée ou virgule pour en ajouter).
@@ -56,7 +79,9 @@ Un administrateur ouvre **Runners** dans le menu principal (l'entrée n'apparaî
 
 ### Par l'API, avec un jeton d'enregistrement
 
-Un administrateur peut aussi définir un jeton d'enregistrement d'instance, qui laisse des machines s'enregistrer elles-mêmes. Il se règle dans **Admin > Réglages > Exécution**, carte **Runners Docker** : saisissez un jeton, ou cliquez sur **Générer un jeton** pour en obtenir un aléatoire, affiché une seule fois (voir [Réglages de l'instance](/docs/administration/reglages)). Le même réglage existe dans l'API (champ `runnerRegistrationToken` de `PUT /api/admin/settings`, voir [API d'administration](/docs/api/administration)). Le serveur ne stocke que l'empreinte du jeton. Ensuite :
+Un jeton d'enregistrement laisse des machines s'enregistrer elles-mêmes. Chaque portée a le sien, et un runner ainsi enregistré prend la portée du jeton.
+
+Celui d'un dépôt, d'un groupe ou d'un utilisateur se génère sur la même page que ses runners, carte **Jeton d'enregistrement** : il commence par `fgrt_` et n'est affiché qu'une fois. Celui de l'instance se règle dans **Admin > Réglages > Exécution**, carte **Runners Docker** : saisissez un jeton, ou cliquez sur **Générer un jeton** pour en obtenir un aléatoire, affiché une seule fois (voir [Réglages de l'instance](/docs/administration/reglages)). Le même réglage existe dans l'API (champ `runnerRegistrationToken` de `PUT /api/admin/settings`, voir [API d'administration](/docs/api/administration)). Le serveur ne stocke que l'empreinte du jeton. Ensuite :
 
 ```bash
 curl -X POST https://ferrisgit.example.com/api/runner/register \
@@ -64,7 +89,7 @@ curl -X POST https://ferrisgit.example.com/api/runner/register \
   -d '{"registration_token": "<jeton d'\''enregistrement>", "name": "vps-2", "tags": ["docker", "linux"]}'
 ```
 
-La réponse JSON contient `id`, `name`, `tags` et `token`, le jeton du runner. Tant qu'aucun jeton d'enregistrement n'est défini, la route répond `401` avec « self-service runner registration is disabled » ; un jeton incorrect donne « invalid registration token ». Supprimer le jeton d'enregistrement désactive de nouveau la route, sans toucher aux runners déjà enregistrés. Notez que `registration_token` est en `snake_case` dans cette requête, alors que la réponse est en `camelCase`.
+La réponse JSON contient `id`, `name`, `tags` et `token`, le jeton du runner. Un jeton inconnu, remplacé ou supprimé donne `401` avec « invalid registration token ». Remplacer ou supprimer un jeton d'enregistrement ne touche pas aux runners déjà enregistrés. Notez que `registration_token` est en `snake_case` dans cette requête, alors que la réponse est en `camelCase`.
 
 > **Note** : le binaire `ferrisgit-runner` ne s'enregistre pas lui-même. Il lui faut un jeton de runner déjà obtenu par l'une des deux voies ci-dessus.
 
@@ -96,7 +121,7 @@ Les journaux du runner sortent sur la sortie standard (format `tracing` : démar
 
 Les étiquettes (tags) qui comptent sont celles données **à l'enregistrement** du runner, dans l'interface ou dans le champ `tags` de l'API : le serveur les retrouve à partir du jeton. `FERRISGIT_RUNNER_TAGS` est envoyée au serveur mais le serveur ne s'en sert pas. Pour changer les étiquettes d'un runner, enregistrez-en un nouveau avec les bonnes étiquettes et révoquez l'ancien.
 
-Un job qui déclare `tags:` n'est donné qu'à un runner qui porte toutes ces étiquettes ; un job sans `tags` peut aller sur n'importe quel runner. Un runner sans étiquette ne prend donc que des jobs sans `tags`. Voir [la référence](/docs/ci-cd/reference-yaml#tags).
+Un job qui déclare `tags:` n'est donné qu'à un runner qui porte toutes ces étiquettes ; un job sans `tags` peut aller sur n'importe quel runner qui sert son dépôt. Un runner sans étiquette ne prend donc que des jobs sans `tags`. Voir [la référence](/docs/ci-cd/reference-yaml#tags).
 
 ## L'installer comme service
 
@@ -125,15 +150,15 @@ Le fichier `/etc/ferrisgit-runner.env` contient les lignes `FERRISGIT_SERVER_URL
 
 ## Sécurité
 
-- **Le jeton d'un runner est très puissant.** Il n'expire jamais et donne accès en lecture à tous les dépôts de l'instance (c'est ainsi que le runner clone). Il permet aussi de prendre les jobs de n'importe quel dépôt et de recevoir en clair ses variables CI. Il ne permet pas de pousser. Traitez-le comme un mot de passe.
+- **Le jeton d'un runner est très puissant.** Il n'expire jamais et donne accès en lecture à tous les dépôts que le runner sert (c'est ainsi qu'il clone) : pour un runner de l'instance, tous ceux qui ne le refusent pas. Il permet aussi de prendre leurs jobs et de recevoir en clair leurs variables CI. Il ne permet pas de pousser. Traitez-le comme un mot de passe, et préférez la portée la plus étroite qui convient.
 - Un job s'exécute dans un conteneur sur la machine du runner, avec les droits que Docker lui donne : toute personne qui peut modifier un fichier de pipeline y exécute du code. N'enregistrez pas de runner sur une machine qui héberge autre chose de sensible. Avec Docker dans les jobs, le démon du job est privilégié : un job peut alors prendre la main sur la machine.
 - Les valeurs des variables arrivent au conteneur par des options `-e` de `docker run` : elles sont visibles, le temps du job, dans la liste des processus de la machine du runner et dans `docker inspect`.
 - Le dossier `.git` est retiré du clone avant le lancement du conteneur, et le jeton du runner est masqué (`***`) dans les journaux.
-- Pour révoquer un runner, supprimez-le par l'API : `DELETE /api/admin/runners/{id}`. Son jeton cesse de fonctionner immédiatement et ses jobs en cours repassent à **En attente**. L'interface actuelle n'a pas de bouton de révocation.
+- Pour révoquer un runner, utilisez l'icône corbeille de sa ligne, ou [l'API](/docs/api/ci-cd). Son jeton cesse de fonctionner immédiatement et ses jobs en cours repassent à **En attente**.
 
 ## Supervision
 
-La page **Runners** (menu principal, pour les administrateurs) liste les runners enregistrés avec leurs étiquettes (ou « Aucun tag ») et un résumé du type « 2 runners · 1 en ligne ». Chaque ligne indique un état :
+La page **Runners** (menu principal, pour les administrateurs) liste les runners de toutes les portées, avec la leur (« Instance », « Dépôt alice/blog »…), leurs étiquettes (ou « Aucun tag ») et un résumé du type « 2 runners · 1 en ligne ». Un administrateur peut y renommer ou révoquer n'importe lequel. Un dépôt, un groupe et un compte ont la même liste, limitée à leurs propres runners. Chaque ligne indique un état :
 
 | État | Signification |
 |---|---|
@@ -143,7 +168,7 @@ La page **Runners** (menu principal, pour les administrateurs) liste les runners
 
 Le « signal » est mis à jour à chaque requête authentifiée du runner : sa demande de job (toutes les 5 secondes par défaut), l'envoi de journaux et les clonages de dépôt.
 
-> **Note** : l'entrée **Runners** du menu n'apparaît que si le moteur actif est Docker / runners. Les routes sous-jacentes sont réservées aux administrateurs ; un compte non administrateur qui ouvre la page voit « Impossible de charger les runners. »
+> **Note** : l'entrée **Runners** du menu n'apparaît que si le moteur actif est Docker / runners. Les routes de cette page sont réservées aux administrateurs ; un compte non administrateur qui ouvre la page voit « Impossible de charger les runners. »
 
 ## Cas particuliers
 

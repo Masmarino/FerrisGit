@@ -27,6 +27,7 @@ use ferrisgit_application::use_cases::report_job_result::{
 use ferrisgit_application::use_cases::repository_profile::{
     PROFILE_CACHE_CAPACITY, RepositoryProfileCache,
 };
+use ferrisgit_application::use_cases::runners::RunnersUseCase;
 use ferrisgit_application::use_cases::sweep_pending_accounts::SweepPendingAccountsUseCase;
 use ferrisgit_domain::access_token::{AccessTokenRepositoryPort, DeviceAuthorizationPort};
 use ferrisgit_domain::api_token::ApiTokenRepositoryPort;
@@ -70,7 +71,7 @@ use ferrisgit_domain::repository::RepositoryStorePort;
 use ferrisgit_domain::repository_collaborator::RepositoryCollaboratorStorePort;
 use ferrisgit_domain::repository_profile::RepositoryFilesPort;
 use ferrisgit_domain::repository_star::RepositoryStarStorePort;
-use ferrisgit_domain::runner::RunnerRepositoryPort;
+use ferrisgit_domain::runner::{RunnerRepositoryPort, RunnerScopeSettingsPort};
 use ferrisgit_domain::settings::{RepositorySettingsStorePort, SystemSettingsStorePort};
 use ferrisgit_domain::storage_size::DirectorySizePort;
 use ferrisgit_domain::tag::{TagCreatorPort, TagReaderPort};
@@ -186,6 +187,7 @@ pub struct AppState {
     pub jobs: Arc<dyn JobStorePort>,
     pub job_log_retention: Arc<dyn JobLogRetentionPort>,
     pub runners: Arc<dyn RunnerRepositoryPort>,
+    pub runner_scope_settings: Arc<dyn RunnerScopeSettingsPort>,
     pub pipeline_events: Arc<dyn PipelineEventPublisherPort>,
     pub system_settings: Arc<dyn SystemSettingsStorePort>,
     pub repository_settings: Arc<dyn RepositorySettingsStorePort>,
@@ -315,6 +317,14 @@ impl AppState {
             reports: self.job_reports.clone(),
             storage: self.job_report_storage.clone(),
             tokens: self.job_tokens.clone(),
+        }
+    }
+
+    pub fn runners_use_case(&self) -> RunnersUseCase {
+        RunnersUseCase {
+            runners: self.runners.clone(),
+            scope_settings: self.runner_scope_settings.clone(),
+            jobs: self.jobs.clone(),
         }
     }
 
@@ -571,6 +581,8 @@ impl AppState {
             job_log_retention.clone(),
         ));
 
+        let runners = Arc::new(PostgresRunnerRepository::new(pool.clone()));
+
         Self {
             users,
             api_tokens: Arc::new(PostgresApiTokenRepository::new(pool.clone())),
@@ -589,7 +601,8 @@ impl AppState {
             pipelines,
             jobs: jobs.clone(),
             job_log_retention,
-            runners: Arc::new(PostgresRunnerRepository::new(pool.clone())),
+            runners: runners.clone(),
+            runner_scope_settings: runners,
             pipeline_events,
             system_settings,
             repository_settings,

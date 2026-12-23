@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
@@ -6,8 +6,10 @@ import { provideRouter } from '@angular/router';
 import { formatDateTime, formatRelativeTime } from '@masmarino/gabarit/format';
 import { Icon } from '@masmarino/gabarit/icon';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
-import { ONLINE_THRESHOLD_MS, RunnersList, runnerConnectivity } from './runners-list';
-import { RunnerSummary } from '../runners.service';
+import { RunnersList } from './runners-list';
+import { ONLINE_THRESHOLD_MS, runnerConnectivity } from '../runner-connectivity';
+import { RunnerRegisterModal } from '../runner-register-modal/runner-register-modal';
+import { InstanceRunner } from '../runners.service';
 import { PageTitleService } from '../../shell/page-title.service';
 
 const RELATIVE_OPTIONS = { style: 'short', maxUnit: 'day', absoluteAfterDays: 30 } as const;
@@ -42,7 +44,7 @@ describe('runnerConnectivity', () => {
 });
 
 describe('RunnersList', () => {
-  function setup(runners: RunnerSummary[] | 'error' = []) {
+  function setup(runners: Omit<InstanceRunner, 'scope'>[] | 'error' = []) {
     const toastStub = { show: vi.fn() };
     const pageTitleStub = { set: vi.fn() };
     TestBed.configureTestingModule({
@@ -60,7 +62,7 @@ describe('RunnersList', () => {
     if (runners === 'error') {
       http.expectOne('/api/admin/runners').flush({ message: 'boom' }, { status: 500, statusText: 'Server Error' });
     } else {
-      http.expectOne('/api/admin/runners').flush(runners);
+      http.expectOne('/api/admin/runners').flush(runners.map((runner) => ({ ...runner, scope: { kind: 'instance', path: null } })));
     }
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
@@ -68,8 +70,9 @@ describe('RunnersList', () => {
   }
 
   const button = (root: Element, label: string) => Array.from(root.querySelectorAll<HTMLButtonElement>('button')).find((b) => text(b) === label);
-  const modal = () => document.querySelector<HTMLElement>('.runners-list__register');
-  const rows = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLElement>('ul.runners-list__rows > li > gbt-list-row'));
+  const form = (fixture: ComponentFixture<RunnersList>) => fixture.debugElement.query(By.directive(RunnerRegisterModal)).componentInstance as RunnerRegisterModal;
+  const modal = () => document.querySelector<HTMLElement>('.runner-register');
+  const rows = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLElement>('ul.runner-rows__rows > li > gbt-list-row'));
 
   afterEach(() => {
     TestBed.inject(HttpTestingController).verify();
@@ -152,10 +155,10 @@ describe('RunnersList', () => {
     expect(text(card.querySelector('h2'))).toBe('Runners enregistrés');
     expect(card.querySelector('.gbt-list-card')!.getAttribute('aria-label')).toBe('Runners enregistrés');
     const [first, second] = rows(el);
-    expect(text(first.querySelector('.runners-list__name'))).toBe('vps-1');
-    expect(first.querySelector('.runners-list__name')?.getAttribute('title')).toBe('vps-1');
+    expect(text(first.querySelector('.runner-rows__name'))).toBe('vps-1');
+    expect(first.querySelector('.runner-rows__name')?.getAttribute('title')).toBe('vps-1');
     expect(Array.from(first.querySelectorAll('gbt-tag')).map((t) => text(t))).toEqual(['docker', 'linux']);
-    expect(text(second.querySelector('.runners-list__no-tags'))).toBe('Aucun tag');
+    expect(text(second.querySelector('.runner-rows__no-tags'))).toBe('Aucun tag');
   });
 
   it('formats the last heartbeat as a relative date, the exact one on hover, instead of the raw ISO timestamp', () => {
@@ -164,13 +167,13 @@ describe('RunnersList', () => {
 
     const row = rows(el)[0];
     expect(row.textContent).not.toContain(heartbeat);
-    const time = row.querySelector<HTMLTimeElement>('.runners-list__heartbeat time')!;
+    const time = row.querySelector<HTMLTimeElement>('.runner-rows__heartbeat time')!;
     expect(text(time)).toBe(relativeTime(heartbeat));
     expect(time.getAttribute('datetime')).toBe(heartbeat);
     expect(time.getAttribute('title')).toBe(absoluteDateTime(heartbeat));
-    expect(text(row.querySelector('.runners-list__heartbeat'))).toBe(`Dernier signal ${relativeTime(heartbeat)}`);
-    expect(text(row.querySelector('.runners-list__created'))).toBe(`enregistré le ${relativeTime('2026-01-01T00:00:00Z')}`);
-    expect(row.querySelector('.runners-list__created time')?.getAttribute('title')).toBe(absoluteDateTime('2026-01-01T00:00:00Z'));
+    expect(text(row.querySelector('.runner-rows__heartbeat'))).toBe(`Dernier signal ${relativeTime(heartbeat)}`);
+    expect(text(row.querySelector('.runner-rows__created'))).toBe(`enregistré le ${relativeTime('2026-01-01T00:00:00Z')}`);
+    expect(row.querySelector('.runner-rows__created time')?.getAttribute('title')).toBe(absoluteDateTime('2026-01-01T00:00:00Z'));
   });
 
   it('shows "Jamais connecté" when a runner has never sent a heartbeat', () => {
@@ -178,7 +181,7 @@ describe('RunnersList', () => {
 
     const row = rows(el)[0];
     expect(row.textContent).toContain('Jamais connecté');
-    expect(row.querySelector('.runners-list__heartbeat')).toBeNull();
+    expect(row.querySelector('.runner-rows__heartbeat')).toBeNull();
   });
 
   it('badges each runner "En ligne", "Hors ligne" or "Jamais connecté" from its heartbeat — in words, with an icon', () => {
@@ -215,9 +218,9 @@ describe('RunnersList', () => {
       fixture.componentInstance['registerOpen'].set(true);
       fixture.detectChanges();
 
-      fixture.componentInstance['newRunnerName'].set('vps-2');
-      fixture.componentInstance['newRunnerTags'].set(['docker']);
-      fixture.componentInstance.register();
+      form(fixture)['name'].set('vps-2');
+      form(fixture)['tags'].set(['docker']);
+      form(fixture).register();
 
       const req = http.expectOne('/api/admin/runners');
       expect(req.request.body).toEqual({ name: 'vps-2', tags: ['docker'] });
@@ -227,7 +230,7 @@ describe('RunnersList', () => {
       fixture.detectChanges();
 
       expect(modal()).toBeNull();
-      const tokenCard = fixture.debugElement.query(By.css('.runners-list__token'));
+      const tokenCard = fixture.debugElement.query(By.css('.runner-token'));
       expect(text(tokenCard.nativeElement.querySelector('gbt-secret-reveal code'))).toBe('plain-token');
       expect(text(tokenCard.nativeElement.querySelector('h2'))).toBe('Jeton du runner vps-2');
       expect((tokenCard.query(By.directive(Icon))?.componentInstance as Icon | undefined)?.name()).toBe('key');
@@ -254,8 +257,8 @@ describe('RunnersList', () => {
       fixture.componentInstance['registerOpen'].set(true);
       fixture.detectChanges();
 
-      fixture.componentInstance['newRunnerName'].set('   ');
-      fixture.componentInstance.register();
+      form(fixture)['name'].set('   ');
+      form(fixture).register();
       fixture.detectChanges();
 
       http.expectNone('/api/admin/runners');
@@ -267,9 +270,9 @@ describe('RunnersList', () => {
       fixture.componentInstance['registerOpen'].set(true);
       fixture.detectChanges();
 
-      fixture.componentInstance['newRunnerName'].set('vps-2');
-      fixture.componentInstance['newRunnerTags'].set(['arm64']);
-      fixture.componentInstance.register();
+      form(fixture)['name'].set('vps-2');
+      form(fixture)['tags'].set(['arm64']);
+      form(fixture).register();
 
       const req = http.expectOne('/api/admin/runners');
       req.flush({ message: 'boom' }, { status: 500, statusText: 'Server Error' });
@@ -278,17 +281,17 @@ describe('RunnersList', () => {
       expect(toastStub.show).toHaveBeenCalledWith("Impossible d'enregistrer le runner.", 'error');
       expect(modal()).not.toBeNull();
       expect(text(modal()!.querySelector('gbt-alert'))).toContain("Le runner n'a pas pu être enregistré");
-      expect(fixture.componentInstance['newRunnerName']()).toBe('vps-2');
-      expect(fixture.componentInstance['newRunnerTags']()).toEqual(['arm64']);
-      expect(fixture.debugElement.query(By.css('.runners-list__token'))).toBeNull();
+      expect(form(fixture)['name']()).toBe('vps-2');
+      expect(form(fixture)['tags']()).toEqual(['arm64']);
+      expect(fixture.debugElement.query(By.css('.runner-token'))).toBeNull();
     });
 
     it('ignores Escape, the backdrop, the close button and "Annuler" while the registration runs', () => {
       const { fixture, http } = setup();
       fixture.componentInstance['registerOpen'].set(true);
       fixture.detectChanges();
-      fixture.componentInstance['newRunnerName'].set('vps-2');
-      fixture.componentInstance.register();
+      form(fixture)['name'].set('vps-2');
+      form(fixture).register();
       fixture.detectChanges();
 
       const dialog = modal()!.closest<HTMLElement>('[role="dialog"]')!;
@@ -301,7 +304,7 @@ describe('RunnersList', () => {
       cancel.click();
       fixture.detectChanges();
       expect(modal()).not.toBeNull();
-      expect(fixture.componentInstance['newRunnerName']()).toBe('vps-2');
+      expect(form(fixture)['name']()).toBe('vps-2');
 
       http.expectOne('/api/admin/runners').flush({ message: 'boom' }, { status: 500, statusText: 'Server Error' });
       fixture.detectChanges();
@@ -313,11 +316,12 @@ describe('RunnersList', () => {
     it('sends one request however many times it is submitted while in flight', () => {
       const { fixture, http } = setup();
       fixture.componentInstance['registerOpen'].set(true);
-      fixture.componentInstance['newRunnerName'].set('vps-2');
+      fixture.detectChanges();
+      form(fixture)['name'].set('vps-2');
       fixture.detectChanges();
 
-      fixture.componentInstance.register();
-      fixture.componentInstance.register();
+      form(fixture).register();
+      form(fixture).register();
 
       http.expectOne('/api/admin/runners').flush({ id: 'r2', name: 'vps-2', tags: [], token: 't' });
       http.expectOne('/api/admin/runners').flush([]);
@@ -328,9 +332,9 @@ describe('RunnersList', () => {
       button(el.querySelector('gbt-page-header')!, 'Enregistrer un runner')!.click();
       fixture.detectChanges();
 
-      fixture.componentInstance['newRunnerName'].set('brouillon');
-      fixture.componentInstance['newRunnerTags'].set(['docker']);
-      fixture.componentInstance.register();
+      form(fixture)['name'].set('brouillon');
+      form(fixture)['tags'].set(['docker']);
+      form(fixture).register();
       http.expectOne('/api/admin/runners').flush({ message: 'boom' }, { status: 500, statusText: 'Server Error' });
       fixture.detectChanges();
 
@@ -367,13 +371,15 @@ describe('RunnersList', () => {
 
     function withToken() {
       const context = setup();
-      context.fixture.componentInstance['newRunnerName'].set('vps-2');
-      context.fixture.componentInstance.register();
+      context.fixture.componentInstance['registerOpen'].set(true);
+      context.fixture.detectChanges();
+      form(context.fixture)['name'].set('vps-2');
+      form(context.fixture).register();
       context.http.expectOne('/api/admin/runners').flush({ id: 'r2', name: 'vps-2', tags: [], token: 'plain-token' });
       context.fixture.detectChanges();
       context.http.expectOne('/api/admin/runners').flush([]);
       context.fixture.detectChanges();
-      const card = () => context.el.querySelector<HTMLElement>('.runners-list__token');
+      const card = () => context.el.querySelector<HTMLElement>('.runner-token');
       return { ...context, card };
     }
 

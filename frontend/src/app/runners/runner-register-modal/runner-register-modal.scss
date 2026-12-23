@@ -1,0 +1,23 @@
+@use '../../shared/layout/list-page';
+
+.runner-register {
+  @include list-page.create-form;
+  width: min(28rem, 100%);
+}
+
+.runner-register__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.runner-register__hint {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.runner-register__error {
+  margin: 0;
+}

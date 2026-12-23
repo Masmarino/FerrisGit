@@ -1,0 +1,15 @@
+@use '../../shared/layout/list-page';
+
+:host {
+  @include list-page.page-host;
+}
+
+.group-runners__meta {
+  margin: 0;
+}
+
+.group-runners__path {
+  color: var(--text-primary);
+  font-family: var(--gbt-font-mono);
+  font-size: 0.8125rem;
+}

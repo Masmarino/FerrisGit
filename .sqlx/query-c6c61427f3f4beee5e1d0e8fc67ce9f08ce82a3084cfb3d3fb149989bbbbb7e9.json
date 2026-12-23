@@ -68,6 +68,39 @@
             "name": "created_at"
           }
         }
+      },
+      {
+        "ordinal": 6,
+        "name": "group_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "runners",
+            "name": "group_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "repository_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "runners",
+            "name": "repository_id"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "user_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "runners",
+            "name": "user_id"
+          }
+        }
       }
     ],
     "parameters": {
@@ -79,7 +112,10 @@
       false,
       false,
       true,
-      false
+      false,
+      true,
+      true,
+      true
     ]
   },
   "hash": "c6c61427f3f4beee5e1d0e8fc67ce9f08ce82a3084cfb3d3fb149989bbbbb7e9"

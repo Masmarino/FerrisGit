@@ -1,0 +1,85 @@
+<ul class="runner-rows__rows" [attr.aria-label]="'runners.registered' | transloco">
+  @for (row of rows(); track row.runner.id) {
+    <li>
+      <gbt-list-row [tone]="row.presentation.variant">
+        <span row-leading class="runner-rows__status">
+          <gbt-icon name="server" aria-hidden="true" />
+        </span>
+
+        <span class="runner-rows__name" [title]="row.runner.name">{{ row.runner.name }}</span>
+        @for (tag of row.runner.tags; track tag) {
+          <gbt-tag color="#6b7280">{{ tag }}</gbt-tag>
+        } @empty {
+          <span class="runner-rows__no-tags">{{ 'runners.noTags' | transloco }}</span>
+        }
+
+        <span row-meta class="runner-rows__meta">
+          @if (row.scopeLabel; as label) {
+            <span class="runner-rows__scope">{{ label }}</span>
+          }
+          @if (row.heartbeat; as heartbeat) {
+            <span class="runner-rows__heartbeat">
+              {{ 'runners.lastSignal' | transloco }} <time [attr.datetime]="heartbeat.iso" [title]="heartbeat.title">{{ heartbeat.label }}</time>
+            </span>
+          }
+          <span class="runner-rows__created">
+            {{ 'runners.registeredOn' | transloco }} <time [attr.datetime]="row.created.iso" [title]="row.created.title">{{ row.created.label }}</time>
+          </span>
+        </span>
+
+        <gbt-badge row-trailing [variant]="row.presentation.variant" [icon]="row.presentation.icon">{{ row.presentation.label }}</gbt-badge>
+        <gbt-button
+          row-trailing
+          variant="ghost"
+          size="medium"
+          [iconOnly]="true"
+          iconName="pencil"
+          [title]="'runners.rename' | transloco"
+          [ariaLabel]="'runners.renameNamed' | transloco: { name: row.runner.name }"
+          (clicked)="askRename(row.runner)"
+        />
+        <gbt-button
+          row-trailing
+          variant="ghost-danger"
+          size="medium"
+          [iconOnly]="true"
+          iconName="trash-2"
+          [title]="'runners.revoke' | transloco"
+          [ariaLabel]="'runners.revokeNamed' | transloco: { name: row.runner.name }"
+          (clicked)="pendingRevoke.set(row.runner)"
+        />
+      </gbt-list-row>
+    </li>
+  }
+</ul>
+
+@if (renaming(); as runner) {
+  <!-- The form wraps the whole dialog because the submit button is in the footer slot, outside the body. -->
+  <form (submit)="$event.preventDefault(); rename(runner)">
+    <gbt-modal [isOpen]="true" [heading]="'runners.renameTitle' | transloco: { name: runner.name }" [closeLabel]="'common.close' | transloco" [busy]="busy()" [busyLabel]="'common.saving' | transloco" (closed)="renaming.set(null)">
+      <div class="runner-rows__rename">
+        <gbt-input name="name" [label]="'runners.name' | transloco" required [errorMessage]="nameError()" [ngModel]="newName()" (ngModelChange)="newName.set($event)" />
+      </div>
+      <div modal-footer>
+        <gbt-button variant="secondary" [text]="'common.cancel' | transloco" [disabled]="busy()" (clicked)="renaming.set(null)" />
+        <gbt-button type="submit" iconName="check" [text]="'runners.rename' | transloco" [loading]="busy()" [loadingLabel]="'common.saving' | transloco" />
+      </div>
+    </gbt-modal>
+  </form>
+}
+
+@if (pendingRevoke(); as runner) {
+  <gbt-confirm-danger-modal
+    [isOpen]="true"
+    [heading]="'runners.revokeTitle' | transloco: { name: runner.name }"
+    [message]="'runners.revokeMessage' | transloco"
+    [confirmLabel]="'runners.revoke' | transloco"
+    confirmIcon="trash-2"
+    [cancelLabel]="'common.cancel' | transloco"
+    [closeLabel]="'common.close' | transloco"
+    [busyLabel]="'common.deleting' | transloco"
+    [busy]="busy()"
+    (confirmed)="revoke(runner)"
+    (closed)="pendingRevoke.set(null)"
+  />
+}

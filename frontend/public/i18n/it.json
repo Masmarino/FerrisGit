@@ -499,7 +499,7 @@
     "howLaunch": "Avvia <code>ferrisgit-runner</code> sulla macchina con <code>FERRISGIT_SERVER_URL</code> e <code>FERRISGIT_RUNNER_TOKEN</code>.",
     "howOnline": "Diventa «online» appena interroga il server, «offline» dopo {{ minutes }} minuti senza notizie.",
     "tagsTitle": "Tag",
-    "tagsHelp": "Un job che dichiara dei <code>tags:</code> parte solo su un runner che li ha tutti. Un job senza tag può partire su qualsiasi runner.",
+    "tagsHelp": "Un job che dichiara dei <code>tags:</code> parte solo su un runner che li ha tutti. Un job senza tag può partire su qualsiasi runner che serve il suo repository.",
     "name": "Nome del runner",
     "namePlaceholder": "es.: vps-1",
     "tags": "Tag",
@@ -513,7 +513,58 @@
     "loadFailedToast": "Impossibile caricare i runner. Riprova più tardi.",
     "registeredToast": "Runner registrato.",
     "registerFailedToast": "Impossibile registrare il runner.",
-    "nameRequired": "Dai un nome al runner"
+    "nameRequired": "Dai un nome al runner",
+    "rename": "Rinomina",
+    "renameNamed": "Rinomina il runner {{ name }}",
+    "renameTitle": "Rinomina {{ name }}",
+    "renamed": "Runner rinominato.",
+    "renameFailed": "Impossibile rinominare il runner. Riprova.",
+    "revoke": "Revoca",
+    "revokeNamed": "Revoca il runner {{ name }}",
+    "revokeTitle": "Revocare {{ name }}?",
+    "revokeMessage": "Il suo token smette subito di funzionare e i job che sta eseguendo passano a un altro runner. L'azione è definitiva.",
+    "revoked": "Runner revocato.",
+    "revokeFailed": "Impossibile revocare il runner.",
+    "tooMany": "Ci sono già 50 runner qui, il massimo. Revocane uno per registrarne un altro.",
+    "scope": {
+      "instance": "Istanza",
+      "group": "Gruppo {{ path }}",
+      "repository": "Repository {{ path }}",
+      "user": "Utente {{ path }}"
+    },
+    "scoped": {
+      "help": {
+        "repository": "Queste macchine eseguono solo i job di questo repository e vengono prima degli altri runner. Ne leggono il codice e ricevono le variabili CI dei loro job.",
+        "group": "Queste macchine eseguono solo i job dei repository del gruppo e dei suoi sottogruppi, prima dei runner dell'istanza. Ne leggono il codice e ricevono le variabili CI dei loro job.",
+        "user": "Le tue macchine, solo per i tuoi repository personali, non per quelli dei tuoi gruppi. Vengono prima dei runner dell'istanza."
+      },
+      "emptyMessage": "I job vanno agli altri runner che servono questi repository.",
+      "kubernetes": "Questa istanza esegue i job su Kubernetes: i runner registrati qui non ne riceveranno nessuno."
+    },
+    "ownOnly": {
+      "title": "Runner dell'istanza",
+      "label": "Rifiuta i runner dell'istanza",
+      "hint": "I job andranno solo ai runner del repository, dei suoi gruppi o del suo proprietario. Senza nessuno di questi, restano in attesa.",
+      "saved": "Impostazione salvata.",
+      "failed": "Impossibile salvare l'impostazione."
+    },
+    "registration": {
+      "title": "Token di registrazione",
+      "help": "Permette alle macchine di registrarsi qui da sole, senza passare da questa pagina. Facoltativo.",
+      "configured": "Configurato",
+      "notConfigured": "Non configurato",
+      "generate": "Genera un token",
+      "replace": "Sostituisci il token",
+      "remove": "Elimina il token",
+      "removed": "Token di registrazione eliminato.",
+      "failed": "Impossibile modificare il token di registrazione.",
+      "tokenHeading": "Token di registrazione",
+      "usage": "Invialo come <code>registration_token</code> a <code>POST /api/runner/register</code>: la risposta contiene il token del nuovo runner.",
+      "replaceTitle": "Sostituire il token di registrazione?",
+      "replaceMessage": "Il vecchio token non registrerà più macchine. I runner già registrati continuano a funzionare.",
+      "removeTitle": "Eliminare il token di registrazione?",
+      "removeMessage": "Nessuna macchina potrà più registrarsi qui da sola. I runner già registrati continuano a funzionare."
+    }
   },
   "account": {
     "intro": "Profilo, password, autenticazione a due fattori e token di accesso",
@@ -922,6 +973,10 @@
       "submit": "Crea il gruppo",
       "nameRequired": "Il nome è obbligatorio",
       "created": "Gruppo creato."
+    },
+    "runners": {
+      "title": "Runner del gruppo",
+      "back": "Torna al gruppo"
     }
   },
   "wiki": {

@@ -499,7 +499,7 @@
     "howLaunch": "Inicie <code>ferrisgit-runner</code> en la máquina con <code>FERRISGIT_SERVER_URL</code> y <code>FERRISGIT_RUNNER_TOKEN</code>.",
     "howOnline": "Pasa a «en línea» en cuanto consulta al servidor, y a «sin conexión» tras {{ minutes }} minutos sin noticias.",
     "tagsTitle": "Tags",
-    "tagsHelp": "Un job que declara <code>tags:</code> solo se ejecuta en un runner que los tenga todos. Un job sin tags puede ejecutarse en cualquier runner.",
+    "tagsHelp": "Un job que declara <code>tags:</code> solo se ejecuta en un runner que los tenga todos. Un job sin tags puede ejecutarse en cualquier runner que sirva su repositorio.",
     "name": "Nombre del runner",
     "namePlaceholder": "p. ej.: vps-1",
     "tags": "Tags",
@@ -513,7 +513,58 @@
     "loadFailedToast": "No se han podido cargar los runners. Inténtelo de nuevo más tarde.",
     "registeredToast": "Runner registrado.",
     "registerFailedToast": "No se ha podido registrar el runner.",
-    "nameRequired": "Póngale un nombre al runner"
+    "nameRequired": "Póngale un nombre al runner",
+    "rename": "Renombrar",
+    "renameNamed": "Renombrar el runner {{ name }}",
+    "renameTitle": "Renombrar {{ name }}",
+    "renamed": "Runner renombrado.",
+    "renameFailed": "No se pudo renombrar el runner. Inténtelo de nuevo.",
+    "revoke": "Revocar",
+    "revokeNamed": "Revocar el runner {{ name }}",
+    "revokeTitle": "¿Revocar {{ name }}?",
+    "revokeMessage": "Su token deja de funcionar de inmediato y los jobs que ejecuta pasan a otro runner. Esta acción es definitiva.",
+    "revoked": "Runner revocado.",
+    "revokeFailed": "No se pudo revocar el runner.",
+    "tooMany": "Ya hay 50 runners aquí, el máximo. Revoque uno para registrar otro.",
+    "scope": {
+      "instance": "Instancia",
+      "group": "Grupo {{ path }}",
+      "repository": "Repositorio {{ path }}",
+      "user": "Usuario {{ path }}"
+    },
+    "scoped": {
+      "help": {
+        "repository": "Estas máquinas solo ejecutan los jobs de este repositorio y van antes que los demás runners. Leen su código y reciben las variables CI de sus jobs.",
+        "group": "Estas máquinas solo ejecutan los jobs de los repositorios del grupo y de sus subgrupos, antes que los runners de la instancia. Leen su código y reciben las variables CI de sus jobs.",
+        "user": "Sus máquinas, solo para sus repositorios personales, no los de sus grupos. Van antes que los runners de la instancia."
+      },
+      "emptyMessage": "Los jobs van a los demás runners que sirven estos repositorios.",
+      "kubernetes": "Esta instancia ejecuta sus jobs en Kubernetes: los runners registrados aquí no recibirán ninguno."
+    },
+    "ownOnly": {
+      "title": "Runners de la instancia",
+      "label": "Rechazar los runners de la instancia",
+      "hint": "Los jobs solo irán a los runners del repositorio, de sus grupos o de su propietario. Sin ninguno de ellos, quedan en espera.",
+      "saved": "Ajuste guardado.",
+      "failed": "No se pudo guardar el ajuste."
+    },
+    "registration": {
+      "title": "Token de registro",
+      "help": "Permite que las máquinas se registren aquí por sí mismas, sin pasar por esta página. Opcional.",
+      "configured": "Configurado",
+      "notConfigured": "No configurado",
+      "generate": "Generar un token",
+      "replace": "Reemplazar el token",
+      "remove": "Eliminar el token",
+      "removed": "Token de registro eliminado.",
+      "failed": "No se pudo cambiar el token de registro.",
+      "tokenHeading": "Token de registro",
+      "usage": "Envíelo como <code>registration_token</code> a <code>POST /api/runner/register</code>: la respuesta contiene el token del nuevo runner.",
+      "replaceTitle": "¿Reemplazar el token de registro?",
+      "replaceMessage": "El token anterior ya no registrará máquinas. Los runners ya registrados siguen funcionando.",
+      "removeTitle": "¿Eliminar el token de registro?",
+      "removeMessage": "Ninguna máquina podrá registrarse aquí por sí misma. Los runners ya registrados siguen funcionando."
+    }
   },
   "account": {
     "intro": "Perfil, contraseña, autenticación de doble factor y tokens de acceso",
@@ -922,6 +973,10 @@
       "submit": "Crear el grupo",
       "nameRequired": "El nombre es obligatorio",
       "created": "Grupo creado."
+    },
+    "runners": {
+      "title": "Runners del grupo",
+      "back": "Volver al grupo"
     }
   },
   "wiki": {

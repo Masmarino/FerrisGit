@@ -154,6 +154,9 @@ const SESSION_ONLY: &[&str] = &[
     "/api/auth/me/language",
     "/api/auth/me/password",
     "/api/auth/logout-all",
+    "/api/me/runners",
+    "/api/me/runners/{id}",
+    "/api/me/runner-registration-token",
 ];
 
 #[test]

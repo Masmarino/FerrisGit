@@ -59,6 +59,7 @@ export const routes: Routes = [
       // same repository.
       { path: 'repositories/**', canDeactivate: [pendingChangesGuard], loadComponent: () => import('./repositories/repository-path-resolver/repository-path-resolver').then((m) => m.RepositoryPathResolver) },
       { path: 'groups', loadComponent: () => import('./groups/groups-redirect/groups-redirect').then((m) => m.GroupsRedirect) },
+      { path: 'groups/:id/runners', loadComponent: () => import('./groups/group-runners/group-runners').then((m) => m.GroupRunners) },
       { path: 'groups/:id/members', loadComponent: () => import('./groups/group-members/group-members').then((m) => m.GroupMembers) },
       { path: 'runners', loadComponent: () => import('./runners/runners-list/runners-list').then((m) => m.RunnersList) },
 

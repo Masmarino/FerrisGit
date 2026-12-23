@@ -13,13 +13,15 @@ import { RepositoryPushMirrors } from '../repository-push-mirrors/repository-pus
 import { RepositoryCollaboratorsSettings } from '../repository-collaborators-settings/repository-collaborators-settings';
 import { RepositoryLabelsSettings } from '../repository-labels-settings/repository-labels-settings';
 import { RepositoryMilestonesSettings } from '../repository-milestones-settings/repository-milestones-settings';
+import { RunnerScope } from '../../runners/runners.service';
+import { ScopedRunnersSection } from '../../runners/scoped-runners/scoped-runners';
 import { NavTab, NavTabs } from '@masmarino/gabarit/nav-tabs';
 import { PageHeader } from '@masmarino/gabarit/page-header';
 import { PageLayout } from '@masmarino/gabarit/page-layout';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { t } from '../../shared/i18n/translator';
 
-export type SettingsSectionKey = 'general' | 'branches' | 'pipeline' | 'variables' | 'schedules' | 'webhooks' | 'mirrors' | 'collaborators' | 'labels' | 'milestones';
+export type SettingsSectionKey = 'general' | 'branches' | 'pipeline' | 'variables' | 'schedules' | 'runners' | 'webhooks' | 'mirrors' | 'collaborators' | 'labels' | 'milestones';
 
 const SECTIONS: { key: SettingsSectionKey; label: string; icon: string }[] = [
   {
@@ -56,6 +58,13 @@ const SECTIONS: { key: SettingsSectionKey; label: string; icon: string }[] = [
       return t('repositories.sections.schedules');
     },
     icon: 'clock',
+  },
+  {
+    key: 'runners',
+    get label() {
+      return t('nav.runners');
+    },
+    icon: 'server',
   },
   {
     key: 'webhooks',
@@ -110,6 +119,7 @@ const DEFAULT_SECTION: SettingsSectionKey = 'general';
     RepositoryPipelineSettings,
     RepositoryCiVariables,
     RepositoryPipelineSchedules,
+    ScopedRunnersSection,
     RepositoryWebhooks,
     RepositoryPushMirrors,
     RepositoryCollaboratorsSettings,
@@ -121,6 +131,8 @@ const DEFAULT_SECTION: SettingsSectionKey = 'general';
 })
 export class RepositorySettings implements OnInit {
   repositoryId = input.required<string>();
+
+  protected runnerScope = computed<RunnerScope>(() => ({ kind: 'repository', id: this.repositoryId() }));
 
   private pageTitle = inject(PageTitleService);
   private route = inject(ActivatedRoute);

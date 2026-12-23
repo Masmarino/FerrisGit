@@ -25,6 +25,9 @@
       @case ('schedules') {
         <fg-repository-pipeline-schedules [repositoryId]="repositoryId()" />
       }
+      @case ('runners') {
+        <fg-scoped-runners [scope]="runnerScope()" />
+      }
       @case ('webhooks') {
         <fg-repository-webhooks [repositoryId]="repositoryId()" />
       }

@@ -3,7 +3,7 @@ import { moduleMetadata } from '@storybook/angular-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 import { RunnersList } from './runners-list';
-import { RunnerSummary, RunnersService } from '../runners.service';
+import { InstanceRunner, RunnerScope, RunnersService } from '../runners.service';
 import { PageTitleService } from '../../shell/page-title.service';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { daysAgo, hoursAgo, inShellContentArea, minutesAgo, withFerrisgitIcons } from '../../shared/layout/page-story-helpers';
@@ -11,31 +11,34 @@ import { expectRows, fakeToast } from '../../shared/layout/settings-story-helper
 
 const secondsAgo = (seconds: number) => new Date(Date.now() - seconds * 1000).toISOString();
 
-const RUNNERS: RunnerSummary[] = [
-  { id: 'r1', name: 'vps-1', tags: ['docker', 'linux'], lastHeartbeatAt: secondsAgo(4), createdAt: daysAgo(40) },
-  { id: 'r2', name: 'build-arm64-01', tags: ['docker', 'arm64', 'rust', 'cache'], lastHeartbeatAt: secondsAgo(40), createdAt: daysAgo(12) },
-  { id: 'r3', name: 'gpu-box', tags: ['cuda'], lastHeartbeatAt: hoursAgo(5), createdAt: daysAgo(3) },
-  { id: 'r4', name: 'runner-nouveau', tags: [], lastHeartbeatAt: null, createdAt: minutesAgo(20) },
+const RUNNERS: InstanceRunner[] = [
+  { id: 'r1', name: 'vps-1', tags: ['docker', 'linux'], lastHeartbeatAt: secondsAgo(4), createdAt: daysAgo(40), scope: { kind: 'instance', path: null } },
+  { id: 'r2', name: 'build-arm64-01', tags: ['docker', 'arm64', 'rust', 'cache'], lastHeartbeatAt: secondsAgo(40), createdAt: daysAgo(12), scope: { kind: 'instance', path: null } },
+  { id: 'r3', name: 'gpu-box', tags: ['cuda'], lastHeartbeatAt: hoursAgo(5), createdAt: daysAgo(3), scope: { kind: 'group', path: 'acme/platform' } },
+  { id: 'r4', name: 'runner-nouveau', tags: [], lastHeartbeatAt: null, createdAt: minutesAgo(20), scope: { kind: 'user', path: 'florian' } },
   {
     id: 'r5',
     name: 'runner-de-la-salle-serveur-du-deuxième-étage-près-de-la-machine-à-café',
     tags: ['docker', 'linux', 'x86_64', 'large-disk', 'nightly'],
     lastHeartbeatAt: daysAgo(9),
     createdAt: daysAgo(90),
+    scope: { kind: 'repository', path: 'acme/platform/runner-images' },
   },
 ];
 
-function fakeRunnersService(list: RunnerSummary[], options: { refuse?: boolean } = {}): Pick<RunnersService, 'list' | 'register'> {
+function fakeRunnersService(list: InstanceRunner[], options: { refuse?: boolean } = {}): Pick<RunnersService, 'list' | 'register' | 'rename' | 'revoke'> {
   let current = [...list];
   return {
     list: () => of(current),
-    register: (name: string, tags: string[]): Observable<{ id: string; name: string; tags: string[]; token: string }> => {
+    register: (_scope: RunnerScope, name: string, tags: string[]): Observable<{ id: string; name: string; tags: string[]; token: string }> => {
       if (options.refuse) {
         return throwError(() => new Error('refused'));
       }
-      current = [{ id: `new-${current.length}`, name, tags, lastHeartbeatAt: null, createdAt: new Date().toISOString() }, ...current];
+      current = [{ id: `new-${current.length}`, name, tags, lastHeartbeatAt: null, createdAt: new Date().toISOString(), scope: { kind: 'instance', path: null } }, ...current];
       return of({ id: 'new-runner', name, tags, token: 'frg_rn_7f3c9a1e5b2d4c8f9a0b1c2d3e4f5a6b7c8d9e0f' });
     },
+    rename: () => of(current[0]),
+    revoke: () => of(undefined),
   };
 }
 
@@ -54,7 +57,7 @@ async function expectRunnersLayout(canvasElement: HTMLElement) {
   await expect(doc.scrollWidth, 'page scroll width').toBeLessThanOrEqual(doc.clientWidth);
   await expect(canvasElement.querySelectorAll('.gbt-button--primary'), 'one primary action').toHaveLength(1);
   await expectRows(canvasElement);
-  for (const name of Array.from(canvasElement.querySelectorAll<HTMLElement>('.runners-list__name'))) {
+  for (const name of Array.from(canvasElement.querySelectorAll<HTMLElement>('.runner-rows__name'))) {
     await expect(Math.round(rect(name).height), `"${name.textContent}" on one line`).toBeLessThanOrEqual(24);
   }
   for (const icon of Array.from(canvasElement.querySelectorAll('gbt-icon'))) {
@@ -112,8 +115,8 @@ export const TokenRevealed: Story = {
     await userEvent.click(await page.findByRole('button', { name: 'Enregistrer un runner' }));
     await userEvent.type(await page.findByLabelText(/Nom du runner/), 'vps-3');
     await userEvent.click(page.getByRole('button', { name: 'Enregistrer' }));
-    await waitFor(() => expect(canvasElement.querySelector('.runners-list__token')).not.toBeNull());
-    await expect(canvasElement.querySelector('.runners-list__token gbt-secret-reveal code')?.textContent?.trim()).toMatch(/^frg_rn_/);
+    await waitFor(() => expect(canvasElement.querySelector('.runner-token')).not.toBeNull());
+    await expect(canvasElement.querySelector('.runner-token gbt-secret-reveal code')?.textContent?.trim()).toMatch(/^frg_rn_/);
     await expectRunnersLayout(canvasElement);
   },
 };
@@ -125,6 +128,6 @@ export const RegistrationRefused: Story = {
     await userEvent.click(await page.findByRole('button', { name: 'Enregistrer un runner' }));
     await userEvent.type(await page.findByLabelText(/Nom du runner/), 'vps-3');
     await userEvent.click(page.getByRole('button', { name: 'Enregistrer' }));
-    await waitFor(() => expect(canvasElement.ownerDocument.querySelector('.runners-list__register gbt-alert')).not.toBeNull());
+    await waitFor(() => expect(canvasElement.ownerDocument.querySelector('.runner-register gbt-alert')).not.toBeNull());
   },
 };

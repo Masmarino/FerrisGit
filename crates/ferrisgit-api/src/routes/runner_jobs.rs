@@ -59,7 +59,11 @@ struct ClaimedArtifacts {
 }
 
 async fn claim(
-    RunnerAuth { runner_id, tags }: RunnerAuth,
+    RunnerAuth {
+        runner_id,
+        scope,
+        tags,
+    }: RunnerAuth,
     State(state): State<AppState>,
 ) -> Result<Response, ApiError> {
     let use_case = ClaimNextJobUseCase::new(
@@ -68,7 +72,7 @@ async fn claim(
         state.pipeline_events.clone(),
         state.system_settings.clone(),
     );
-    let Some(job) = use_case.execute(runner_id, &tags).await? else {
+    let Some(job) = use_case.execute(runner_id, scope, &tags).await? else {
         return Ok(StatusCode::NO_CONTENT.into_response());
     };
 
@@ -117,7 +121,7 @@ struct AppendLogsRequest {
     chunk: String,
 }
 
-/// A runner token is instance-wide, so only the runner that claimed a job may append logs or report a result. Any
+/// A runner token opens every job route, so only the runner that claimed a job may append logs or report a result. Any
 /// other runner gets the same `NotFound` as for a missing job, so job ids can't be probed.
 async fn ensure_job_is_claimed_by(
     state: &AppState,

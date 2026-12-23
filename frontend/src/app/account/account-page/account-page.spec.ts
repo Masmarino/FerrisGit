@@ -133,12 +133,12 @@ describe('AccountPage', () => {
       expect(el().querySelector('.form-container')).toBeNull();
     });
 
-    it('lists the five sections, in order, as links to ?section=<key> (the profile on the bare path), each with an icon', async () => {
+    it('lists the six sections, in order, as links to ?section=<key> (the profile on the bare path), each with an icon', async () => {
       const { el } = await setup();
 
       const links = Array.from(el().querySelectorAll<HTMLAnchorElement>('gbt-nav-tabs a'));
-      expect(links.map((a) => a.querySelector('.gbt-nav-tab__label')?.textContent)).toEqual(['Profil', 'Mot de passe', 'Sécurité', 'Jetons Git', "Jetons d'API"]);
-      expect(links.map((a) => a.getAttribute('href'))).toEqual(['/account', '/account?section=password', '/account?section=security', '/account?section=tokens', '/account?section=access-tokens']);
+      expect(links.map((a) => a.querySelector('.gbt-nav-tab__label')?.textContent)).toEqual(['Profil', 'Mot de passe', 'Sécurité', 'Jetons Git', "Jetons d'API", 'Runners']);
+      expect(links.map((a) => a.getAttribute('href'))).toEqual(['/account', '/account?section=password', '/account?section=security', '/account?section=tokens', '/account?section=access-tokens', '/account?section=runners']);
       expect(links.every((a) => a.querySelector('gbt-icon') !== null)).toBe(true);
     });
 

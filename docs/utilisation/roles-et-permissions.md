@@ -25,6 +25,7 @@ FerrisGit a trois rôles, du moins au plus puissant : **Lecteur**, **Contributeu
 | Réglages du dépôt : pipeline, approbations requises, méthode de fusion par défaut, variables CI/CD, programmations, branches protégées | non | non | oui |
 | Créer une branche protégée qui n'existe pas encore | non | non | oui |
 | Webhooks | non | non | oui |
+| [Runners](/docs/ci-cd/runners-docker#à-qui-sert-un-runner) du dépôt, et refus de ceux de l'instance | non | non | oui |
 | Gérer les collaborateurs | non | non | oui |
 | Renommer le dépôt, le transférer vers son espace ou un groupe qu'on maintient | non | non | oui |
 | Supprimer le dépôt | non | non | oui |
@@ -59,6 +60,7 @@ Un rôle donné sur un groupe vaut pour le groupe, ses sous-groupes et tous leur
 | Créer un sous-groupe ou un dépôt dans le groupe | non | non | oui |
 | Ajouter, retirer, changer le rôle d'un membre | non | non | oui |
 | Gérer les collaborateurs des dépôts du groupe | non | non | oui |
+| Gérer les [runners](/docs/ci-cd/runners-docker#à-qui-sert-un-runner) du groupe | non | non | oui |
 | Supprimer le groupe (s'il est vide) | non | non | oui |
 
 ### Règles de calcul

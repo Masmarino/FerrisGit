@@ -3,9 +3,16 @@ use async_trait::async_trait;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::job::{Job, JobStatus, JobStorePort, NewJob, runnable_jobs};
 use ferrisgit_domain::job_artifacts::{ArtifactsWhen, JobArtifactsSpec};
+use ferrisgit_domain::runner::{RunnerAudience, RunnerScope};
 use sqlx::PgPool;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use uuid::Uuid;
+
+use super::runner_repository::{runner_audiences, scope_from};
+
+/// A runner that called the server this recently, and has no job, is about to ask for one: runners poll every 5 seconds
+/// by default. A runner further from a repository leaves it the job.
+const READY_RUNNER_SECONDS: f64 = 30.0;
 
 pub struct PostgresJobStore {
     pool: PgPool,
@@ -64,6 +71,95 @@ impl PostgresJobStore {
         .await
         .map_err(infra)?;
         rows.into_iter().map(Job::try_from).collect()
+    }
+}
+
+/// Whose turn it is: what a runner asking for a job may take, given its scope and the closer runners ready to work.
+struct Turn {
+    scope: RunnerScope,
+    audiences: HashMap<Uuid, RunnerAudience>,
+    ready: Vec<(RunnerScope, Vec<String>)>,
+}
+
+impl Turn {
+    /// Whether the runner's scope covers the pipeline's repository.
+    fn serves(&self, pipeline_id: Uuid) -> bool {
+        self.audiences
+            .get(&pipeline_id)
+            .is_some_and(|audience| audience.is_served_by(self.scope))
+    }
+
+    /// Whether the runner takes a job of this pipeline with these tags, rather than leave it to a closer one.
+    fn takes(&self, pipeline_id: Uuid, tags: &[String]) -> bool {
+        let Some(audience) = self.audiences.get(&pipeline_id) else {
+            return false;
+        };
+        let Some(mine) = audience.distance(self.scope) else {
+            return false;
+        };
+        !self.ready.iter().any(|(scope, runner_tags)| {
+            audience.distance(*scope).is_some_and(|d| d < mine)
+                && tags.iter().all(|tag| runner_tags.contains(tag))
+        })
+    }
+}
+
+impl PostgresJobStore {
+    /// `None` for a runner that doesn't exist (any more).
+    async fn turn_of(
+        &self,
+        runner_id: Uuid,
+        pipeline_ids: &[Uuid],
+    ) -> Result<Option<Turn>, DomainError> {
+        let Some(runner) = sqlx::query!(
+            "SELECT group_id, repository_id, user_id FROM runners WHERE id = $1",
+            runner_id
+        )
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(infra)?
+        else {
+            return Ok(None);
+        };
+        let pipelines = sqlx::query!(
+            "SELECT id, repository_id FROM pipelines WHERE id = ANY($1)",
+            pipeline_ids
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(infra)?;
+        let mut repository_ids: Vec<Uuid> = pipelines.iter().map(|p| p.repository_id).collect();
+        repository_ids.sort();
+        repository_ids.dedup();
+        let by_repository: HashMap<Uuid, RunnerAudience> =
+            runner_audiences(&self.pool, &repository_ids)
+                .await?
+                .into_iter()
+                .map(|audience| (audience.repository_id, audience))
+                .collect();
+        // The instance's runners come last for every repository, so nobody ever leaves them a job.
+        let ready = sqlx::query!(
+            "SELECT group_id, repository_id, user_id, tags FROM runners r \
+             WHERE r.id <> $1 AND num_nonnulls(r.group_id, r.repository_id, r.user_id) = 1 \
+             AND r.last_heartbeat_at > now() - make_interval(secs => $2) \
+             AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.runner_id = r.id AND j.status = 'running')",
+            runner_id,
+            READY_RUNNER_SECONDS
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(infra)?;
+        Ok(Some(Turn {
+            scope: scope_from(runner.group_id, runner.repository_id, runner.user_id),
+            audiences: pipelines
+                .into_iter()
+                .filter_map(|p| Some((p.id, by_repository.get(&p.repository_id)?.clone())))
+                .collect(),
+            ready: ready
+                .into_iter()
+                .map(|r| (scope_from(r.group_id, r.repository_id, r.user_id), r.tags))
+                .collect(),
+        }))
     }
 }
 
@@ -207,7 +303,9 @@ impl JobStorePort for PostgresJobStore {
         runner_tags: &[String],
     ) -> Result<Option<Job>, DomainError> {
         let candidates: Vec<Row> = sqlx::query_as(select_without_logs!(
-            "WHERE status = 'pending' AND tags <@ $1::text[] ORDER BY created_at"
+            "WHERE status = 'pending' AND tags <@ $1::text[] \
+             AND EXISTS (SELECT 1 FROM pipelines p WHERE p.id = pipeline_id AND p.execution_engine = 'docker-runners') \
+             ORDER BY created_at"
         ))
         .bind(runner_tags)
         .fetch_all(&self.pool)
@@ -220,8 +318,12 @@ impl JobStorePort for PostgresJobStore {
         let mut pipeline_ids: Vec<Uuid> = candidates.iter().map(|c| c.pipeline_id).collect();
         pipeline_ids.sort();
         pipeline_ids.dedup();
+        let Some(turn) = self.turn_of(runner_id, &pipeline_ids).await? else {
+            return Ok(None);
+        };
+        pipeline_ids.retain(|id| turn.serves(*id));
         let pipelines_jobs = self.pipelines_jobs(&pipeline_ids).await?;
-        let runnable: std::collections::HashSet<Uuid> = pipeline_ids
+        let runnable: HashSet<Uuid> = pipeline_ids
             .iter()
             .flat_map(|pipeline_id| {
                 let jobs: Vec<Job> = pipelines_jobs
@@ -236,7 +338,10 @@ impl JobStorePort for PostgresJobStore {
             })
             .collect();
 
-        for candidate in candidates.iter().filter(|c| runnable.contains(&c.id)) {
+        for candidate in candidates
+            .iter()
+            .filter(|c| runnable.contains(&c.id) && turn.takes(c.pipeline_id, &c.tags))
+        {
             let claimed: Option<Row> = sqlx::query_as(
                 "UPDATE jobs SET status = 'running', runner_id = $1, started_at = now() WHERE id = $2 AND status = 'pending' RETURNING *",
             )
@@ -298,7 +403,8 @@ impl JobStorePort for PostgresJobStore {
     }
 
     async fn count_running(&self) -> Result<i64, DomainError> {
-        let row = sqlx::query!("SELECT COUNT(*) as count FROM jobs WHERE status = 'running'")
+        let row = sqlx::query!("SELECT COUNT(*) as count FROM jobs j WHERE j.status = 'running' \
+             AND NOT EXISTS (SELECT 1 FROM runners r WHERE r.id = j.runner_id AND num_nonnulls(r.group_id, r.repository_id, r.user_id) = 1)")
             .fetch_one(&self.pool)
             .await
             .map_err(infra)?;

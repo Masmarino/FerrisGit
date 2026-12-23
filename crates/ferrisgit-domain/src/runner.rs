@@ -5,12 +5,45 @@ use uuid::Uuid;
 
 use crate::error::DomainError;
 
+/// The longest name of a runner, in characters.
+pub const MAX_RUNNER_NAME_CHARS: usize = 100;
+/// The most tags of a runner, and the longest of them, in characters.
+pub const MAX_RUNNER_TAGS: usize = 50;
+pub const MAX_RUNNER_TAG_CHARS: usize = 100;
+/// The most runners a group, a repository or a user can have. The instance has no limit.
+pub const MAX_RUNNERS_PER_SCOPE: usize = 50;
+
+/// Whose jobs a runner takes, and so which repositories its token clones.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "camelCase", tag = "kind", content = "id")]
+pub enum RunnerScope {
+    /// Every repository, except those that only want their own runners.
+    Instance,
+    /// The repositories of the group and of its subgroups.
+    Group(Uuid),
+    Repository(Uuid),
+    /// The user's personal repositories, not those of their groups.
+    User(Uuid),
+}
+
+impl RunnerScope {
+    pub fn kind(self) -> &'static str {
+        match self {
+            RunnerScope::Instance => "instance",
+            RunnerScope::Group(_) => "group",
+            RunnerScope::Repository(_) => "repository",
+            RunnerScope::User(_) => "user",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Runner {
     pub id: Uuid,
     pub name: String,
     pub token_hash: String,
     pub tags: Vec<String>,
+    pub scope: RunnerScope,
     pub last_heartbeat_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
 }
@@ -19,30 +52,191 @@ pub struct NewRunner {
     pub name: String,
     pub token_hash: String,
     pub tags: Vec<String>,
+    pub scope: RunnerScope,
+}
+
+/// What decides which runners serve a repository. The one place that says so, for the jobs as for the clones.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunnerAudience {
+    pub repository_id: Uuid,
+    /// The owner of a personal repository. `None` in a group, where whoever created it has no say.
+    pub owner_id: Option<Uuid>,
+    /// The repository's group, then that group's parent, and so on.
+    pub group_ids: Vec<Uuid>,
+    /// Refuses the instance's runners.
+    pub own_runners_only: bool,
+}
+
+impl RunnerAudience {
+    /// How far a runner of `scope` is from the repository: its own runners first, then those of its groups from the
+    /// nearest, then its owner's, the instance's last. `None` when the runner doesn't serve it at all.
+    pub fn distance(&self, scope: RunnerScope) -> Option<usize> {
+        match scope {
+            RunnerScope::Repository(id) => (id == self.repository_id).then_some(0),
+            RunnerScope::Group(id) => self.group_ids.iter().position(|g| *g == id).map(|p| p + 1),
+            RunnerScope::User(id) => (self.owner_id == Some(id)).then_some(1),
+            RunnerScope::Instance => (!self.own_runners_only).then_some(usize::MAX),
+        }
+    }
+
+    pub fn is_served_by(&self, scope: RunnerScope) -> bool {
+        self.distance(scope).is_some()
+    }
+}
+
+/// The name as it is stored, without the spaces around it.
+pub fn check_runner_name(name: &str) -> Result<String, DomainError> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err(DomainError::Validation("a runner needs a name".to_string()));
+    }
+    if name.chars().count() > MAX_RUNNER_NAME_CHARS {
+        return Err(DomainError::Validation(format!(
+            "a runner's name is at most {MAX_RUNNER_NAME_CHARS} characters"
+        )));
+    }
+    Ok(name.to_string())
+}
+
+/// The tags as they are stored: without the spaces around them, each one once.
+pub fn check_runner_tags(tags: Vec<String>) -> Result<Vec<String>, DomainError> {
+    let mut checked: Vec<String> = Vec::with_capacity(tags.len().min(MAX_RUNNER_TAGS));
+    for tag in tags {
+        let tag = tag.trim();
+        if tag.is_empty() || tag.chars().count() > MAX_RUNNER_TAG_CHARS {
+            return Err(DomainError::Validation(format!(
+                "a runner's tag has 1 to {MAX_RUNNER_TAG_CHARS} characters"
+            )));
+        }
+        if !checked.iter().any(|kept| kept == tag) {
+            checked.push(tag.to_string());
+        }
+        if checked.len() > MAX_RUNNER_TAGS {
+            return Err(DomainError::Validation(format!(
+                "a runner has at most {MAX_RUNNER_TAGS} tags"
+            )));
+        }
+    }
+    Ok(checked)
 }
 
 #[async_trait]
 pub trait RunnerRepositoryPort: Send + Sync {
     async fn create(&self, new_runner: NewRunner) -> Result<Runner, DomainError>;
+    async fn find_by_id(&self, id: Uuid) -> Result<Option<Runner>, DomainError>;
     async fn find_by_token_hash(&self, token_hash: &str) -> Result<Option<Runner>, DomainError>;
+    /// Every runner, whatever its scope, the newest first.
     async fn list(&self) -> Result<Vec<Runner>, DomainError>;
+    /// The runners of exactly this scope, the newest first.
+    async fn list_in(&self, scope: RunnerScope) -> Result<Vec<Runner>, DomainError>;
+    /// `None` for a missing runner.
+    async fn rename(&self, id: Uuid, name: &str) -> Result<Option<Runner>, DomainError>;
     async fn touch_heartbeat(&self, id: Uuid) -> Result<(), DomainError>;
     /// Revokes a runner for good: its token stops working. Deleting a missing runner is fine.
     async fn delete(&self, id: Uuid) -> Result<(), DomainError>;
+    /// Who serves this repository. `None` when it doesn't exist.
+    async fn audience_of(&self, repository_id: Uuid)
+    -> Result<Option<RunnerAudience>, DomainError>;
+}
+
+/// The registration tokens of the scopes below the instance, and the repositories that only want their own runners.
+#[async_trait]
+pub trait RunnerScopeSettingsPort: Send + Sync {
+    async fn has_registration_token(&self, scope: RunnerScope) -> Result<bool, DomainError>;
+    /// Replaces the scope's token, if it had one.
+    async fn set_registration_token(
+        &self,
+        scope: RunnerScope,
+        token_hash: &str,
+    ) -> Result<(), DomainError>;
+    async fn remove_registration_token(&self, scope: RunnerScope) -> Result<(), DomainError>;
+    async fn scope_of_registration_token(
+        &self,
+        token_hash: &str,
+    ) -> Result<Option<RunnerScope>, DomainError>;
+    async fn set_own_runners_only(
+        &self,
+        repository_id: Uuid,
+        own_runners_only: bool,
+    ) -> Result<(), DomainError>;
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    fn personal(owner: Uuid) -> RunnerAudience {
+        RunnerAudience {
+            repository_id: Uuid::new_v4(),
+            owner_id: Some(owner),
+            group_ids: vec![],
+            own_runners_only: false,
+        }
+    }
+
     #[test]
-    fn new_runner_carries_the_fields_it_was_built_with() {
-        let new_runner = NewRunner {
-            name: "vps-1".to_string(),
-            token_hash: "h".to_string(),
-            tags: vec!["docker".to_string()],
+    fn a_personal_repository_takes_its_runners_then_its_owners_then_the_instances() {
+        let owner = Uuid::new_v4();
+        let audience = personal(owner);
+        let own = audience.distance(RunnerScope::Repository(audience.repository_id));
+        let owners = audience.distance(RunnerScope::User(owner));
+        let instances = audience.distance(RunnerScope::Instance);
+        assert!(own.is_some() && own < owners && owners < instances);
+    }
+
+    #[test]
+    fn a_groups_repository_takes_the_nearest_groups_runners_first() {
+        let (team, company) = (Uuid::new_v4(), Uuid::new_v4());
+        let audience = RunnerAudience {
+            owner_id: None,
+            group_ids: vec![team, company],
+            ..personal(Uuid::new_v4())
         };
-        assert_eq!(new_runner.name, "vps-1");
-        assert_eq!(new_runner.tags, vec!["docker".to_string()]);
+        let own = audience.distance(RunnerScope::Repository(audience.repository_id));
+        let teams = audience.distance(RunnerScope::Group(team));
+        let companys = audience.distance(RunnerScope::Group(company));
+        let instances = audience.distance(RunnerScope::Instance);
+        assert!(own < teams && teams < companys && companys < instances);
+    }
+
+    #[test]
+    fn a_runner_of_another_scope_never_serves_the_repository() {
+        let audience = personal(Uuid::new_v4());
+        for scope in [
+            RunnerScope::Repository(Uuid::new_v4()),
+            RunnerScope::Group(Uuid::new_v4()),
+            RunnerScope::User(Uuid::new_v4()),
+        ] {
+            assert!(!audience.is_served_by(scope), "{scope:?}");
+        }
+    }
+
+    #[test]
+    fn own_runners_only_shuts_out_the_instances_runners_and_no_other() {
+        let owner = Uuid::new_v4();
+        let audience = RunnerAudience {
+            own_runners_only: true,
+            ..personal(owner)
+        };
+        assert!(!audience.is_served_by(RunnerScope::Instance));
+        assert!(audience.is_served_by(RunnerScope::User(owner)));
+        assert!(audience.is_served_by(RunnerScope::Repository(audience.repository_id)));
+    }
+
+    #[test]
+    fn a_name_is_trimmed_and_neither_empty_nor_endless() {
+        assert_eq!(check_runner_name("  vps-1 ").unwrap(), "vps-1");
+        assert!(check_runner_name("   ").is_err());
+        assert!(check_runner_name(&"é".repeat(100)).is_ok());
+        assert!(check_runner_name(&"a".repeat(101)).is_err());
+    }
+
+    #[test]
+    fn tags_are_trimmed_and_kept_once() {
+        let tags = |list: &[&str]| check_runner_tags(list.iter().map(|t| t.to_string()).collect());
+        assert_eq!(tags(&[" gpu ", "gpu", "arm"]).unwrap(), ["gpu", "arm"]);
+        assert!(tags(&["gpu", " "]).is_err());
+        let many: Vec<String> = (0..=MAX_RUNNER_TAGS).map(|n| n.to_string()).collect();
+        assert!(check_runner_tags(many).is_err());
     }
 }

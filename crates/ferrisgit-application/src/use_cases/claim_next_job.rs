@@ -4,6 +4,7 @@ use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::job::{Job, JobStatus, JobStorePort};
 use ferrisgit_domain::pipeline::PipelineStorePort;
 use ferrisgit_domain::pipeline_events::{JobEvent, PipelineEventPublisherPort};
+use ferrisgit_domain::runner::RunnerScope;
 use ferrisgit_domain::settings::SystemSettingsStorePort;
 use uuid::Uuid;
 
@@ -34,9 +35,12 @@ impl ClaimNextJobUseCase {
     pub async fn execute(
         &self,
         runner_id: Uuid,
+        runner_scope: RunnerScope,
         runner_tags: &[String],
     ) -> Result<Option<Job>, DomainError> {
-        if let Some(ceiling) = self.system_settings.get().await?.max_concurrent_jobs
+        // The limit spares the instance's machines: a group, a repository or a user does what it wants with its own.
+        if runner_scope == RunnerScope::Instance
+            && let Some(ceiling) = self.system_settings.get().await?.max_concurrent_jobs
             && self.jobs.count_running().await? >= ceiling as i64
         {
             return Ok(None);
@@ -101,7 +105,10 @@ mod tests {
         let events = Arc::new(FakeEvents::new());
         let use_case = use_case(jobs, Arc::new(FakePipelines::empty()), events.clone(), None);
 
-        let claimed = use_case.execute(Uuid::new_v4(), &[]).await.unwrap();
+        let claimed = use_case
+            .execute(Uuid::new_v4(), RunnerScope::Instance, &[])
+            .await
+            .unwrap();
 
         assert_eq!(claimed.unwrap().id, job.id);
         let published = events.job_events();
@@ -132,12 +139,12 @@ mod tests {
         );
 
         use_case
-            .execute(Uuid::new_v4(), &[])
+            .execute(Uuid::new_v4(), RunnerScope::Instance, &[])
             .await
             .unwrap()
             .unwrap();
         use_case
-            .execute(Uuid::new_v4(), &[])
+            .execute(Uuid::new_v4(), RunnerScope::Instance, &[])
             .await
             .unwrap()
             .unwrap();
@@ -171,7 +178,10 @@ mod tests {
             None,
         );
 
-        use_case.execute(Uuid::new_v4(), &[]).await.unwrap();
+        use_case
+            .execute(Uuid::new_v4(), RunnerScope::Instance, &[])
+            .await
+            .unwrap();
 
         assert_eq!(
             pipelines.get(job.pipeline_id).unwrap().status,
@@ -199,14 +209,14 @@ mod tests {
         );
 
         let first = use_case
-            .execute(Uuid::new_v4(), &[])
+            .execute(Uuid::new_v4(), RunnerScope::Instance, &[])
             .await
             .unwrap()
             .unwrap();
         assert_eq!(first.id, build.id);
         assert!(
             use_case
-                .execute(Uuid::new_v4(), &[])
+                .execute(Uuid::new_v4(), RunnerScope::Instance, &[])
                 .await
                 .unwrap()
                 .is_none(),
@@ -217,7 +227,7 @@ mod tests {
             .await
             .unwrap();
         let second = use_case
-            .execute(Uuid::new_v4(), &[])
+            .execute(Uuid::new_v4(), RunnerScope::Instance, &[])
             .await
             .unwrap()
             .unwrap();
@@ -234,7 +244,10 @@ mod tests {
             None,
         );
 
-        let claimed = use_case.execute(Uuid::new_v4(), &[]).await.unwrap();
+        let claimed = use_case
+            .execute(Uuid::new_v4(), RunnerScope::Instance, &[])
+            .await
+            .unwrap();
 
         assert!(claimed.is_none());
         assert!(events.job_events().is_empty());
@@ -251,7 +264,10 @@ mod tests {
             Some(0),
         );
 
-        let claimed = use_case.execute(Uuid::new_v4(), &[]).await.unwrap();
+        let claimed = use_case
+            .execute(Uuid::new_v4(), RunnerScope::Instance, &[])
+            .await
+            .unwrap();
 
         assert!(claimed.is_none());
     }
@@ -266,8 +282,33 @@ mod tests {
             None,
         );
 
-        let claimed = use_case.execute(Uuid::new_v4(), &[]).await.unwrap();
+        let claimed = use_case
+            .execute(Uuid::new_v4(), RunnerScope::Instance, &[])
+            .await
+            .unwrap();
 
         assert_eq!(claimed.unwrap().id, job.id);
+    }
+
+    #[tokio::test]
+    async fn the_limit_of_simultaneous_jobs_only_holds_back_the_instances_runners() {
+        let running = job(Uuid::new_v4(), JobStatus::Running);
+        let use_case = use_case(
+            Arc::new(FakeJobs::new(vec![running, fake_job()])),
+            Arc::new(FakePipelines::empty()),
+            Arc::new(FakeEvents::new()),
+            Some(1),
+        );
+        let runner = Uuid::new_v4();
+        let instance = use_case
+            .execute(runner, RunnerScope::Instance, &[])
+            .await
+            .unwrap();
+        assert!(instance.is_none());
+        let own = use_case
+            .execute(runner, RunnerScope::User(Uuid::new_v4()), &[])
+            .await
+            .unwrap();
+        assert!(own.is_some());
     }
 }

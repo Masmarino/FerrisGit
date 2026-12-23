@@ -5,6 +5,7 @@ use chrono::Utc;
 use ferrisgit_application::token_hash::hash_token;
 use ferrisgit_domain::access_token::{ACCESS_TOKEN_PREFIX, AccessToken, ScopeArea};
 use ferrisgit_domain::error::DomainError;
+use ferrisgit_domain::runner::RunnerScope;
 use uuid::Uuid;
 
 use crate::error::ApiError;
@@ -155,6 +156,7 @@ impl FromRequestParts<AppState> for AdminUser {
 
 pub struct RunnerAuth {
     pub runner_id: Uuid,
+    pub scope: RunnerScope,
     pub tags: Vec<String>,
 }
 
@@ -192,6 +194,7 @@ impl FromRequestParts<AppState> for RunnerAuth {
         state.runners.touch_heartbeat(runner.id).await.ok();
         Ok(RunnerAuth {
             runner_id: runner.id,
+            scope: runner.scope,
             tags: runner.tags,
         })
     }
