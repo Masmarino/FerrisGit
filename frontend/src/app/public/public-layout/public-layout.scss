@@ -14,7 +14,7 @@
 .public-layout__header {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
-  grid-template-areas: 'home search account language';
+  grid-template-areas: 'home search account preferences';
   align-items: center;
   gap: 0.75rem 1.5rem;
   min-height: var(--gbt-shell-bar, 4rem);
@@ -25,10 +25,10 @@
 
   @container public-layout (max-width: 599px) {
     grid-template-columns: minmax(0, 1fr) auto;
-    // The language goes beside the search: the first row has no room left once the links are there.
+    // The preferences go beside the search: the first row has no room left once the links are there.
     grid-template-areas:
       'home account'
-      'search language';
+      'search preferences';
     padding: 0.5rem 1rem 0.75rem;
   }
 }
@@ -58,9 +58,12 @@
   margin: 0;
 }
 
-.public-layout__language {
-  grid-area: language;
+.public-layout__preferences {
+  grid-area: preferences;
   justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
 }
 
 .public-layout__end {
@@ -84,6 +87,12 @@
   .public-layout__docs,
   .public-layout__account-link {
     min-height: 44px;
+  }
+
+  .public-layout__theme ::ng-deep .gbt-menu__trigger {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
   }
 }
 

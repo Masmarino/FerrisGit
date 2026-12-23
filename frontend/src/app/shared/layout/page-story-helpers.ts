@@ -1,7 +1,8 @@
 // Storybook-only helpers for page-level stories and layout building blocks.
-import { applicationConfig, componentWrapperDecorator, type Decorator } from '@storybook/angular-vite';
-import { useEffect } from 'storybook/preview-api';
+import { inject, provideAppInitializer } from '@angular/core';
+import { applicationConfig, componentWrapperDecorator } from '@storybook/angular-vite';
 import { provideFerrisgitIcons } from '../register-icons';
+import { ThemeChoice, ThemeService } from '../theme/theme.service';
 
 // Environment providers only work in `applicationConfig`.
 export const withFerrisgitIcons = applicationConfig({ providers: [provideFerrisgitIcons()] });
@@ -19,13 +20,8 @@ export const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 6
 export const hoursAgo = (hours: number) => minutesAgo(hours * 60);
 export const daysAgo = (days: number) => minutesAgo(days * 24 * 60);
 
-/** Renders the story in dark mode whatever the system says (via `[data-theme='dark']`, which Gabarit and the app follow), then restores the page. */
-export const inDarkTheme: Decorator = (story) => {
-  useEffect(() => {
-    const root = document.documentElement;
-    const previous = root.getAttribute('data-theme');
-    root.setAttribute('data-theme', 'dark');
-    return () => (previous === null ? root.removeAttribute('data-theme') : root.setAttribute('data-theme', previous));
-  }, []);
-  return story();
-};
+/** Opens the story in `theme`, as the app does. The preview starts every story with the toolbar's theme. */
+export const inTheme = (theme: ThemeChoice) => applicationConfig({ providers: [provideAppInitializer(() => inject(ThemeService).choose(theme))] });
+
+/** Renders the story in dark mode whatever the system and the toolbar say. */
+export const inDarkTheme = inTheme('dark');

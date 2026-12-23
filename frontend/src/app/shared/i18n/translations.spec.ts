@@ -15,6 +15,8 @@ const DYNAMIC_PREFIXES: string[] = [
   // runner-rows.ts: whose runner it is. scoped-runners.ts: what the runners of this scope do.
   'runners.scope.',
   'runners.scoped.help.',
+  // theme-items.html and account-page.ts: each theme.
+  'theme.',
 ];
 
 const SOURCE_ROOT = join(process.cwd(), 'src', 'app');

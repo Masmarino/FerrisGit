@@ -153,6 +153,7 @@ const SESSION_ONLY: &[&str] = &[
     "/api/auth/device/{user_code}/deny",
     "/api/auth/me/language",
     "/api/auth/me/password",
+    "/api/auth/me/theme",
     "/api/auth/logout-all",
     "/api/me/runners",
     "/api/me/runners/{id}",

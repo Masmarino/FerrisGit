@@ -88,7 +88,7 @@ describe('AppShell', () => {
       expect(trigger.textContent?.trim()).toBe('julien');
     });
 
-    it('opens on click with "Mon compte", "Documentation" and "Déconnexion" and closes on a second click', () => {
+    it('opens on click with "Mon compte", "Documentation", the themes and "Déconnexion" and closes on a second click', () => {
       const { fixture } = setup();
       const trigger = userMenuTrigger(fixture);
 
@@ -96,7 +96,7 @@ describe('AppShell', () => {
       fixture.detectChanges();
       expect(isMenuOpen(fixture)).toBe(true);
       expect(trigger.getAttribute('aria-expanded')).toBe('true');
-      expect(userMenuItems(fixture).map((item) => item.textContent?.trim())).toEqual(['Mon compte', 'Documentation', 'Déconnexion']);
+      expect(userMenuItems(fixture).map((item) => item.textContent?.trim())).toEqual(['Mon compte', 'Documentation', 'Système', 'Clair', 'Sombre', 'Déconnexion']);
 
       trigger.click();
       fixture.detectChanges();
@@ -104,18 +104,16 @@ describe('AppShell', () => {
       expect(trigger.getAttribute('aria-expanded')).toBe('false');
     });
 
-    it('writes its items with Gabarit\'s menu item: two links and a button, each with a decorative icon', () => {
+    it('writes its items with Gabarit\'s menu item: two links, the themes and a button, each with a decorative icon', () => {
       const { fixture } = setup();
       userMenuTrigger(fixture).click();
       fixture.detectChanges();
 
-      const [account, docs, logout] = userMenuItems(fixture);
-      expect(account.tagName).toBe('A');
-      expect(docs.tagName).toBe('A');
-      expect(logout.tagName).toBe('BUTTON');
-      expect(logout.getAttribute('type')).toBe('button');
-      expect(userMenuItems(fixture).map((item) => item.getAttribute('tabindex'))).toEqual(['-1', '-1', '-1']);
-      expect(userMenuItems(fixture).map((item) => item.querySelector('gbt-icon.gbt-menu-item__icon')?.getAttribute('aria-hidden'))).toEqual(['true', 'true', 'true']);
+      const items = userMenuItems(fixture);
+      expect(items.map((item) => item.tagName)).toEqual(['A', 'A', 'BUTTON', 'BUTTON', 'BUTTON', 'BUTTON']);
+      expect(items.at(-1)!.getAttribute('type')).toBe('button');
+      expect(items.every((item) => item.getAttribute('tabindex') === '-1')).toBe(true);
+      expect(items.every((item) => item.querySelector('gbt-icon.gbt-menu-item__icon')?.getAttribute('aria-hidden') === 'true')).toBe(true);
     });
 
     it('gives the focus back to the menu button once "Mon compte" has been chosen', async () => {
@@ -168,7 +166,7 @@ describe('AppShell', () => {
       userMenuTrigger(fixture).click();
       fixture.detectChanges();
 
-      userMenuItems(fixture)[2].click();
+      userMenuItems(fixture).at(-1)!.click();
       fixture.detectChanges();
 
       expect(logout).toHaveBeenCalledTimes(1);
@@ -222,12 +220,16 @@ describe('AppShell', () => {
     it('moves focus through the items with ArrowDown/ArrowUp, wrapping at both ends', async () => {
       const { fixture } = setup();
       await openUserMenu(fixture);
-      const [account, docs, logout] = userMenuItems(fixture);
+      const items = userMenuItems(fixture);
+      const [account, docs] = items;
+      const logout = items.at(-1)!;
 
       await pressOnMenu(fixture, 'ArrowDown');
       expect(document.activeElement).toBe(docs);
-      await pressOnMenu(fixture, 'ArrowDown');
-      expect(document.activeElement).toBe(logout);
+      for (const next of items.slice(2)) {
+        await pressOnMenu(fixture, 'ArrowDown');
+        expect(document.activeElement).toBe(next);
+      }
       await pressOnMenu(fixture, 'ArrowDown');
       expect(document.activeElement).toBe(account);
       await pressOnMenu(fixture, 'ArrowUp');
@@ -237,7 +239,8 @@ describe('AppShell', () => {
     it('jumps to the first and last item with Home and End', async () => {
       const { fixture } = setup();
       await openUserMenu(fixture);
-      const [account, , logout] = userMenuItems(fixture);
+      const account = userMenuItems(fixture)[0];
+      const logout = userMenuItems(fixture).at(-1);
 
       await pressOnMenu(fixture, 'End');
       expect(document.activeElement).toBe(logout);
@@ -263,7 +266,7 @@ describe('AppShell', () => {
       await pressOnMenu(fixture, 'ArrowUp');
 
       expect(isMenuOpen(fixture)).toBe(true);
-      expect(document.activeElement).toBe(userMenuItems(fixture)[2]);
+      expect(document.activeElement).toBe(userMenuItems(fixture).at(-1));
     });
 
     it('closes on Escape and returns focus to the trigger', async () => {

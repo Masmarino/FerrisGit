@@ -139,6 +139,7 @@ mod tests {
             "/api/auth/device/{user_code}/deny",
             "/api/auth/me/password",
             "/api/auth/me/language",
+            "/api/auth/me/theme",
             "/api/auth/logout-all",
             "/api/me/mfa",
             "/api/me/mfa/totp/disable",

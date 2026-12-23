@@ -9,6 +9,13 @@
 
 @include tokens.document-base;
 
+// Gabarit follows the system and has `data-theme='dark'`; this is the light theme chosen on a dark system. The choice is
+// ThemeService's.
+:root[data-theme='light'] {
+  color-scheme: light;
+  @include tokens.light-tokens;
+}
+
 // The public pages open on the graphite of the shell's frame.
 .public-layout__header {
   @include tokens.frame-tokens;

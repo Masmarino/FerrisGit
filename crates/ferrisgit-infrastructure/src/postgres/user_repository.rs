@@ -4,7 +4,7 @@ use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::repository::Repository;
-use ferrisgit_domain::user::{NewUser, User, UserRepositoryPort};
+use ferrisgit_domain::user::{NewUser, Theme, User, UserRepositoryPort};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -359,6 +359,30 @@ impl UserRepositoryPort for PostgresUserRepository {
         }
         Ok(())
     }
+
+    async fn theme(&self, user_id: Uuid) -> Result<Option<Theme>, DomainError> {
+        let row = sqlx::query!("SELECT theme FROM users WHERE id = $1", user_id)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(infra)?
+            .ok_or_else(|| DomainError::NotFound("user".to_string()))?;
+        row.theme.as_deref().map(Theme::parse).transpose()
+    }
+
+    async fn set_theme(&self, user_id: Uuid, theme: Theme) -> Result<(), DomainError> {
+        let result = sqlx::query!(
+            "UPDATE users SET theme = $1 WHERE id = $2",
+            theme.as_str(),
+            user_id
+        )
+        .execute(&self.pool)
+        .await
+        .map_err(infra)?;
+        if result.rows_affected() == 0 {
+            return Err(DomainError::NotFound("user".to_string()));
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -622,6 +646,25 @@ mod tests {
         for result in [
             repo.set_language(Uuid::new_v4(), Some("en")).await,
             repo.language(Uuid::new_v4()).await.map(|_| ()),
+        ] {
+            assert!(matches!(result, Err(DomainError::NotFound(_))));
+        }
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn the_theme_starts_unset_and_keeps_the_one_chosen(pool: PgPool) {
+        let repo = PostgresUserRepository::new(pool);
+        let created = create_user(&repo, "florian", false).await;
+        assert_eq!(repo.theme(created.id).await.unwrap(), None);
+
+        for theme in [Theme::Dark, Theme::Light, Theme::System] {
+            repo.set_theme(created.id, theme).await.unwrap();
+            assert_eq!(repo.theme(created.id).await.unwrap(), Some(theme));
+        }
+
+        for result in [
+            repo.set_theme(Uuid::new_v4(), Theme::Dark).await,
+            repo.theme(Uuid::new_v4()).await.map(|_| ()),
         ] {
             assert!(matches!(result, Err(DomainError::NotFound(_))));
         }

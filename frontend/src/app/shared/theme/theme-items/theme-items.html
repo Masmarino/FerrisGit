@@ -1,0 +1,9 @@
+<span class="theme-items__heading" aria-hidden="true">{{ 'theme.label' | transloco }}</span>
+@for (option of options; track option.value) {
+  <button gbtMenuItem [icon]="option.icon" [attr.aria-current]="themes.choice() === option.value ? 'true' : null" (click)="choose(option.value)">
+    {{ 'theme.' + option.value | transloco }}
+    @if (themes.choice() === option.value) {
+      <gbt-icon class="theme-items__check" name="check" aria-hidden="true" />
+    }
+  </button>
+}

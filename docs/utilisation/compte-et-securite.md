@@ -14,6 +14,14 @@ Le champ **Langue de l'interface** change la langue tout de suite, textes, dates
 
 Sans être connecté, le menu de langue des pages publiques et de la page de connexion garde le choix dans ce navigateur seulement.
 
+### Thème de l'interface
+
+Le champ **Thème de l'interface** propose trois choix : **Système**, qui suit le réglage de votre appareil et change avec lui, **Clair** et **Sombre**. Le thème change tout de suite et s'enregistre sur votre compte : vous le retrouvez sur chaque appareil où vous vous connectez. Le menu qui porte votre nom d'utilisateur, en haut à droite, propose les mêmes choix.
+
+Sans être connecté, le menu de thème des pages publiques garde le choix dans ce navigateur seulement. La page de connexion suit ce choix. Tant que vous n'avez rien choisi, l'interface suit l'appareil. Les e-mails ne changent pas.
+
+### Fermer la session
+
 Le bouton **Déconnexion** ferme la session de ce navigateur.
 
 ## Se connecter
