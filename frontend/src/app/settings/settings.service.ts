@@ -1,14 +1,20 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 
+/** Where jobs run. With `kubernetes-and-runners`, a job with tags waits for a runner and the others go to the cluster. */
+export type ExecutionEngine = 'docker-runners' | 'kubernetes' | 'kubernetes-and-runners';
+
+/** Whether some jobs go to runners. */
+export const usesRunners = (engine: ExecutionEngine | undefined): boolean => engine === 'docker-runners' || engine === 'kubernetes-and-runners';
+
 export interface PublicSettings {
-  executionEngine: 'docker-runners' | 'kubernetes';
+  executionEngine: ExecutionEngine;
   /** Every job gets its own Docker daemon (Docker-in-Docker), whichever engine runs it. */
   dockerInJobs: boolean;
 }
 
 export interface SystemSettings {
-  executionEngine: 'docker-runners' | 'kubernetes';
+  executionEngine: ExecutionEngine;
   k8sNamespace: string | null;
   k8sCacheStorageClass: string | null;
   // Stored hashed on the server; only whether one is configured comes back.
@@ -32,7 +38,7 @@ export interface SystemSettings {
 }
 
 export interface SystemSettingsUpdate {
-  executionEngine?: string;
+  executionEngine?: ExecutionEngine;
   k8sNamespace?: string | null;
   k8sCacheStorageClass?: string | null;
   runnerRegistrationToken?: string | null;

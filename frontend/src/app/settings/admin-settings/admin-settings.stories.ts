@@ -46,6 +46,8 @@ const K8S_SETTINGS: SystemSettings = {
   k8sCacheStorageClass: 'standard-rwx',
 };
 
+const BOTH_ENGINES_SETTINGS: SystemSettings = { ...K8S_SETTINGS, executionEngine: 'kubernetes-and-runners', maxConcurrentJobs: 4 };
+
 const K8S_AUTO_DETECTED_SETTINGS: SystemSettings = {
   ...K8S_SETTINGS,
   k8sNamespace: null,
@@ -152,6 +154,11 @@ export const DockerRunners: Story = {
 
 export const Kubernetes: Story = {
   decorators: [startAt('/'), withSettings(fakeSettingsService(K8S_SETTINGS))],
+  play: ({ canvasElement }) => expectSettingsPage(canvasElement, 'Exécution'),
+};
+
+export const KubernetesAndRunners: Story = {
+  decorators: [startAt('/'), withSettings(fakeSettingsService(BOTH_ENGINES_SETTINGS))],
   play: ({ canvasElement }) => expectSettingsPage(canvasElement, 'Exécution'),
 };
 

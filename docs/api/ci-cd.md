@@ -106,13 +106,14 @@ Réponse 200 : les mêmes champs que dans la liste (`commitMessage` est résolu 
         "sizeBytes": 4718592,
         "createdAt": "2026-03-01T10:02:00Z",
         "expiresAt": "2026-03-31T10:02:00Z"
-      }
+      },
+      "noMatchingRunner": false
     }
   ]
 }
 ```
 
-Les journaux de chaque job sont dans le champ `logs`, en un seul texte. Il n'y a pas de route séparée pour les journaux : relisez la pipeline pour suivre un job en cours. Quand la rétention des journaux de l'instance (`logRetentionDays`, voir [API d'administration](/docs/api/administration)) a effacé le journal d'un job terminé, `logs` est vide et `logsPurgedAt` donne la date de l'effacement ; il vaut `null` tant que le journal est intact. `needs` liste les jobs dont celui-ci dépend, `tags` les étiquettes de runner exigées. `manual` vaut `true` pour un job déclaré `rules: { manual: true }`, même après son lancement ; `startedBy` est la personne qui l'a lancé, `null` pour un job qui démarre seul, ou si le compte a été supprimé. `artifactPaths` reprend les `paths` des [artefacts](/docs/ci-cd/artefacts) du job (vide sans `artifacts`) ; `artifacts` décrit l'archive qu'il a gardée, `null` s'il n'en a pas ou qu'elle a expiré. Erreur : 404 `pipeline`.
+Les journaux de chaque job sont dans le champ `logs`, en un seul texte. Il n'y a pas de route séparée pour les journaux : relisez la pipeline pour suivre un job en cours. Quand la rétention des journaux de l'instance (`logRetentionDays`, voir [API d'administration](/docs/api/administration)) a effacé le journal d'un job terminé, `logs` est vide et `logsPurgedAt` donne la date de l'effacement ; il vaut `null` tant que le journal est intact. `needs` liste les jobs dont celui-ci dépend, `tags` les étiquettes de runner exigées. `manual` vaut `true` pour un job déclaré `rules: { manual: true }`, même après son lancement ; `startedBy` est la personne qui l'a lancé, `null` pour un job qui démarre seul, ou si le compte a été supprimé. `artifactPaths` reprend les `paths` des [artefacts](/docs/ci-cd/artefacts) du job (vide sans `artifacts`) ; `artifacts` décrit l'archive qu'il a gardée, `null` s'il n'en a pas ou qu'elle a expiré. `noMatchingRunner` vaut `true` pour un job `pending` qui attend un runner alors qu'aucun runner enregistré ne sert le dépôt avec toutes ses étiquettes. Erreur : 404 `pipeline`.
 
 ### `POST /api/repositories/{repository_id}/pipelines`
 
@@ -476,7 +477,7 @@ Supprime un secret. Rôle minimal : Mainteneur. Réponse 204. Erreur : 404 (pas 
 
 Renvoie le moteur d'exécution de l'instance, et si les jobs ont Docker. Tout utilisateur connecté peut l'appeler.
 
-Réponse 200 : `{ "executionEngine": "docker-runners", "dockerInJobs": false }`. `executionEngine` vaut `docker-runners` ou `kubernetes`. Le réglage complet est dans [`GET /api/admin/settings`](/docs/api/administration).
+Réponse 200 : `{ "executionEngine": "docker-runners", "dockerInJobs": false }`. `executionEngine` vaut `docker-runners`, `kubernetes` ou `kubernetes-and-runners`. Le réglage complet est dans [`GET /api/admin/settings`](/docs/api/administration).
 
 ## Runners (administration)
 

@@ -500,6 +500,8 @@
     "howOnline": "It is “online” as soon as it polls the server, and “offline” after {{ minutes }} minutes without news.",
     "tagsTitle": "Tags",
     "tagsHelp": "A job that declares <code>tags:</code> only runs on a runner that has all of them. A job without tags can run on any runner that serves its repository.",
+    "tagsHelpWithKubernetes": "A job that declares <code>tags:</code> only runs on a runner that has all of them. A job without tags runs on Kubernetes: a runner without tags never gets any.",
+    "onlyWithTags": "On this instance, runners only take jobs with tags: the others run on Kubernetes. Give the runner a tag when you register it.",
     "name": "Runner name",
     "namePlaceholder": "e.g. vps-1",
     "tags": "Tags",
@@ -1228,10 +1230,12 @@
     },
     "execution": {
       "engineRunners": "Docker / runners",
+      "engineBoth": "Kubernetes and runners",
       "maxJobsError": "Enter a whole number, 1 or more, or leave empty for no limit",
       "retentionError": "Enter a whole number of days, 1 or more, or leave empty to keep everything",
       "kubernetesHint": "Each job is started in a pod of the cluster, in the namespace given below.",
       "runnersHint": "Jobs are handed to the registered runners, which start them in Docker containers.",
+      "bothHint": "A job with tags waits for a runner that has all of them. The others are started in a pod of the cluster.",
       "detected": "Detected automatically from the cluster: {{ value }}.",
       "detectedStorageClass": "Detected automatically from the cluster: {{ value }} — check that it supports ReadWriteMany before using it.",
       "cacheHint": "A job that declares <code>cache:</code> keys will fail explicitly if no StorageClass is configured here.",
@@ -1248,7 +1252,7 @@
       "runnersHelp": "How runners register and how many jobs run at the same time.",
       "maxJobs": "Concurrent jobs",
       "unlimited": "Unlimited",
-      "maxJobsHint": "Maximum number of running jobs across all runners; the others wait. Empty: no limit.",
+      "maxJobsHint": "Maximum number of running jobs on the runners of the instance; the others wait. Empty: no limit.",
       "docker": "Docker in jobs",
       "dockerHelp": "A Docker daemon for every job, with either engine.",
       "dockerSwitch": "Give every job Docker",
@@ -2004,6 +2008,12 @@
     "logsPurged": "Log deleted on {{ date }} (the instance's log retention).",
     "notStarted": "This job did not start: a job it depends on did not pass.",
     "noLogsYet": "(no logs yet)",
+    "noRunner": {
+      "heading": "No runner can take these jobs",
+      "hint": "They stay pending until a runner that serves this repository, with all their tags, is registered.",
+      "withTags": "No runner that serves this repository has all the tags of this job: {{ tags }}. It stays pending until one is registered.",
+      "atAll": "No runner serves this repository. This job stays pending until one is registered."
+    },
     "waitsToBeStarted": "This job waits to be started.",
     "dependsOn": "Depends on: {{ jobs }}",
     "logsOf": "Logs of {{ name }}",
@@ -2415,7 +2425,7 @@
       },
       "tags": {
         "title": "Runner tags",
-        "body": "A runner is the machine that runs the job. If you give a tag, only a runner that has it takes the job: handy to keep a deployment for a specific machine. Leave empty for any runner."
+        "body": "A runner is the machine that runs the job. If you give a tag, only a runner that has it takes the job: handy to keep a deployment for a specific machine. Leave empty for any runner, or for Kubernetes when the instance uses both."
       },
       "cache": {
         "title": "Caches",
@@ -2639,6 +2649,7 @@
       "cacheHint": "A cache key: lowercase letters, digits and hyphens.",
       "commonCaches": "Common caches",
       "cachesIgnored": "Your instance uses Docker runners: caches have no effect there. They work with the Kubernetes engine.",
+      "cachesIgnoredWithTags": "This job has tags, so it goes to a runner, where caches have no effect.",
       "rulesLede": "Leave everything empty for the job to run in every pipeline.",
       "rulesBranches": "Branches",
       "rulesTags": "Git tags",

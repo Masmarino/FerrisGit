@@ -6,7 +6,7 @@
 mod common;
 
 use common::git::push_files;
-use common::http::{get_json, login, post_json, post_ok};
+use common::http::{get_json, login, post_empty, post_json, post_ok};
 use common::{Options, poll_until};
 
 use serde_json::json;
@@ -65,14 +65,29 @@ impl Drop for Namespace {
 const DOCKERFILE: &[u8] =
     b"FROM alpine:3.24\nRUN echo built-inside-the-pod > /proof\nCMD [\"cat\", \"/proof\"]\n";
 
+/// A pipeline just pushed, on a server that runs jobs on kind.
+struct Started {
+    client: reqwest::Client,
+    addr: std::net::SocketAddr,
+    jwt: String,
+    pipeline_id: String,
+    _namespace: Namespace,
+}
+
 /// Pushes `pipeline` with a file and a Dockerfile to a new repository that has a masked `DEPLOY_TOKEN`, on a server
-/// running jobs on kind, Docker in jobs on or off, and returns the pipeline's status and its job's logs.
-async fn run_on_kind(pool: PgPool, docker_in_jobs: bool, pipeline: &str) -> (String, String) {
+/// that uses `engine`, Docker in jobs on or off.
+async fn start_on_kind(
+    pool: PgPool,
+    engine: &str,
+    docker_in_jobs: bool,
+    pipeline: &str,
+) -> Started {
     assert_on_the_kind_cluster();
     let namespace = Namespace::create();
     // Before the server starts: its watcher reads the namespace once, at boot.
     sqlx::migrate!("../../migrations").run(&pool).await.unwrap();
-    sqlx::query("INSERT INTO system_settings (id, execution_engine, k8s_namespace, docker_in_jobs) VALUES (true, 'kubernetes', $1, $2)")
+    sqlx::query("INSERT INTO system_settings (id, execution_engine, k8s_namespace, docker_in_jobs) VALUES (true, $1, $2, $3)")
+        .bind(engine)
         .bind(&namespace.0)
         .bind(docker_in_jobs)
         .execute(&pool)
@@ -154,22 +169,36 @@ async fn run_on_kind(pool: PgPool, docker_in_jobs: bool, pipeline: &str) -> (Str
         "a pipeline after the push",
     )
     .await;
-    let pipeline_id = pipeline["id"].as_str().unwrap().to_string();
+    Started {
+        pipeline_id: pipeline["id"].as_str().unwrap().to_string(),
+        client,
+        addr,
+        jwt,
+        _namespace: namespace,
+    }
+}
 
-    let finished = poll_until(
-        || {
-            let (client, jwt, pipeline_id) = (client.clone(), jwt.clone(), pipeline_id.clone());
-            async move {
+impl Started {
+    async fn finished(&self) -> serde_json::Value {
+        poll_until(
+            || async {
+                let route = format!("/pipelines/{}", self.pipeline_id);
                 let pipeline: serde_json::Value =
-                    get_json(&client, addr, &jwt, &format!("/pipelines/{pipeline_id}")).await;
+                    get_json(&self.client, self.addr, &self.jwt, &route).await;
                 let status = pipeline["status"].as_str().unwrap_or("").to_string();
                 matches!(status.as_str(), "success" | "failed" | "canceled").then_some(pipeline)
-            }
-        },
-        Duration::from_secs(600),
-        "the pipeline to finish on kind (the first run pulls docker:dind, alpine/git and alpine)",
-    )
-    .await;
+            },
+            Duration::from_secs(600),
+            "the pipeline to finish on kind (the first run pulls docker:dind, alpine/git and alpine)",
+        )
+        .await
+    }
+}
+
+/// Runs a pipeline of one job to its end on Kubernetes, and returns the pipeline's status and its job's logs.
+async fn run_on_kind(pool: PgPool, docker_in_jobs: bool, pipeline: &str) -> (String, String) {
+    let started = start_on_kind(pool, "kubernetes", docker_in_jobs, pipeline).await;
+    let finished = started.finished().await;
     (
         finished["status"].as_str().unwrap_or_default().to_string(),
         finished["jobs"][0]["logs"]
@@ -237,4 +266,57 @@ jobs:
     assert_eq!(status, "success", "logs:\n{logs}");
     assert!(logs.contains("hello from the repository"));
     assert!(logs.contains("no-docker-here"));
+}
+
+#[sqlx::test]
+async fn one_pipeline_runs_a_job_on_kubernetes_and_another_on_a_tagged_runner(pool: PgPool) {
+    let pipeline = r#"stages: [build]
+jobs:
+  linux:
+    stage: build
+    image: alpine:3.24
+    script: ["cat hello.txt"]
+  mac:
+    stage: build
+    image: alpine:3.24
+    tags: [macos]
+    script: ["true"]
+"#;
+    let started = start_on_kind(pool, "kubernetes-and-runners", false, pipeline).await;
+    let (client, addr) = (&started.client, started.addr);
+    let runner: serde_json::Value = post_json(
+        client,
+        addr,
+        &started.jwt,
+        "/admin/runners",
+        &json!({ "name": "mac-mini", "tags": ["macos"] }),
+    )
+    .await;
+    let runner = runner["token"].as_str().unwrap();
+
+    let claimed = post_empty(client, addr, runner, "/runner/jobs/claim").await;
+    assert_eq!(claimed.status(), 200);
+    let claimed: serde_json::Value = claimed.json().await.unwrap();
+    assert_eq!(claimed["name"], "mac");
+    let route = format!("/runner/jobs/{}/result", claimed["id"].as_str().unwrap());
+    post_ok(
+        client,
+        addr,
+        runner,
+        &route,
+        &json!({ "status": "success" }),
+    )
+    .await;
+
+    let finished = started.finished().await;
+    assert_eq!(finished["status"], "success", "{finished}");
+    let jobs = finished["jobs"].as_array().unwrap();
+    let linux = jobs.iter().find(|job| job["name"] == "linux").unwrap();
+    assert!(
+        linux["logs"]
+            .as_str()
+            .unwrap()
+            .contains("hello from the repository"),
+        "it ran in a Pod: {linux}"
+    );
 }

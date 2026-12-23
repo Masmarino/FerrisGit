@@ -146,8 +146,8 @@
         }
       </div>
     }
-    @if (cachesIgnored()) {
-      <p class="job-form__note" data-note="cache">{{ 'pipelines.jobForm.cachesIgnored' | transloco }}</p>
+    @if (cachesIgnored(); as reason) {
+      <p class="job-form__note" data-note="cache">{{ reason | transloco }}</p>
     }
   </div>
 

@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::PathBuf;
 
 use axum::body::Body;
@@ -13,10 +13,11 @@ use ferrisgit_application::use_cases::play_job::PlayJobUseCase;
 use ferrisgit_application::use_cases::rerun_pipeline::RerunPipelineUseCase;
 use ferrisgit_application::use_cases::run_pipeline::RunPipelineUseCase;
 use ferrisgit_domain::error::DomainError;
-use ferrisgit_domain::job::Job;
+use ferrisgit_domain::job::{Job, JobStatus};
 use ferrisgit_domain::pipeline::{Pipeline, PipelineRef};
 use ferrisgit_domain::repository::Repository;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
+use ferrisgit_domain::runner::jobs_without_runner;
 use ferrisgit_domain::workflow::{InputType, Trigger};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -209,6 +210,8 @@ struct JobResponse {
     artifact_paths: Vec<String>,
     /// The archive it uploaded, until it expires.
     artifacts: Option<ArtifactResponse>,
+    /// It waits for a runner, and none that serves the repository has all its tags.
+    no_matching_runner: bool,
 }
 
 impl JobResponse {
@@ -217,8 +220,10 @@ impl JobResponse {
         logs_purged_at: Option<DateTime<Utc>>,
         users: &HashMap<Uuid, UserRef>,
         artifacts: &HashMap<Uuid, ArtifactResponse>,
+        without_runner: &HashSet<Uuid>,
     ) -> Self {
         Self {
+            no_matching_runner: without_runner.contains(&job.id),
             artifacts: artifacts.get(&job.id).cloned(),
             artifact_paths: job.artifacts.map(|spec| spec.paths).unwrap_or_default(),
             logs_purged_at,
@@ -328,6 +333,30 @@ async fn list_for_repository(
     ))
 }
 
+/// Those of the pipeline's `jobs` that no registered runner can take.
+async fn without_runner(
+    state: &AppState,
+    pipeline: &Pipeline,
+    jobs: &[Job],
+) -> Result<HashSet<Uuid>, DomainError> {
+    let waits_for_one = |job: &Job| {
+        job.status == JobStatus::Pending && pipeline.execution_engine.gives_to_runners(&job.tags)
+    };
+    if !jobs.iter().any(waits_for_one) {
+        return Ok(HashSet::new());
+    }
+    let Some(audience) = state.runners.audience_of(pipeline.repository_id).await? else {
+        return Ok(HashSet::new());
+    };
+    let runners = state.runners.list().await?;
+    Ok(jobs_without_runner(
+        pipeline.execution_engine,
+        jobs,
+        &audience,
+        &runners,
+    ))
+}
+
 async fn detail(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
@@ -339,6 +368,7 @@ async fn detail(
     let logs_purged_at = state.job_log_retention.logs_purged_at(pipeline.id).await?;
     let users = load_user_refs(&state, jobs.iter().filter_map(|j| j.started_by)).await;
     let variables = state.pipelines.variables(pipeline.id).await?;
+    let without_runner = without_runner(&state, &pipeline, &jobs).await?;
     let job_ids: Vec<Uuid> = jobs.iter().map(|job| job.id).collect();
     let artifacts: HashMap<Uuid, ArtifactResponse> = state
         .job_artifacts_use_case()
@@ -353,7 +383,7 @@ async fn detail(
             .into_iter()
             .map(|j| {
                 let purged = logs_purged_at.get(&j.id).copied();
-                JobResponse::build(j, purged, &users, &artifacts)
+                JobResponse::build(j, purged, &users, &artifacts, &without_runner)
             })
             .collect(),
         variables,
@@ -430,7 +460,8 @@ async fn play_job(
     );
     let job = use_case.execute(&pipeline, &repo, job_id, user_id).await?;
     let users = load_user_refs(&state, job.started_by).await;
-    let mut job = JobResponse::build(job, None, &users, &HashMap::new());
+    let without_runner = without_runner(&state, &pipeline, std::slice::from_ref(&job)).await?;
+    let mut job = JobResponse::build(job, None, &users, &HashMap::new(), &without_runner);
     // The list of the pipeline page carries the logs; this answer only says what changed.
     job.logs = String::new();
     Ok(Json(job))

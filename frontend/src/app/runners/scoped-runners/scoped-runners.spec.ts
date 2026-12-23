@@ -142,6 +142,11 @@ describe('ScopedRunnersSection', () => {
   it('has no such switch outside a repository, and warns when jobs run on Kubernetes', () => {
     const { el } = setup({}, { kind: 'user' }, '/api/me/runners', 'kubernetes');
     expect(el.querySelector('gbt-switch')).toBeNull();
-    expect(text(el.querySelector('gbt-alert'))).toContain('Kubernetes');
+    expect(text(el.querySelector('gbt-alert'))).toContain("n'en recevront aucun");
+  });
+
+  it('says that only jobs with tags come here when both engines work', () => {
+    const { el } = setup({}, REPOSITORY, LIST, 'kubernetes-and-runners');
+    expect(text(el.querySelector('gbt-alert'))).toContain('les runners ne prennent que les jobs avec des tags');
   });
 });

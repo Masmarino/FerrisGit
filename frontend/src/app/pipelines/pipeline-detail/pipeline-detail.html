@@ -61,6 +61,21 @@
         </ul>
       </gbt-alert>
     }
+    @if (jobsWithoutRunner().length > 0) {
+      <gbt-alert class="pipeline-detail__no-runner" variant="warning" live="off" [heading]="'pipelines.noRunner.heading' | transloco">
+        <ul class="pipeline-detail__manual-jobs">
+          @for (job of jobsWithoutRunner(); track job.id) {
+            <li class="pipeline-detail__manual-job">
+              <span class="pipeline-detail__manual-name">{{ job.name }}</span>
+              @for (tag of job.tags; track tag) {
+                <gbt-badge mono [fullText]="tag">{{ tag }}</gbt-badge>
+              }
+            </li>
+          }
+        </ul>
+        <p class="pipeline-detail__no-runner-hint">{{ 'pipelines.noRunner.hint' | transloco }}</p>
+      </gbt-alert>
+    }
     @if (variables().length > 0) {
       <section class="pipeline-detail__variables" [attr.aria-label]="'pipelines.run.variables' | transloco">
         <h2 class="pipeline-detail__variables-title">{{ 'pipelines.run.variables' | transloco }}</h2>

@@ -1,9 +1,12 @@
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use serde::Serialize;
+use std::collections::HashSet;
 use uuid::Uuid;
 
 use crate::error::DomainError;
+use crate::job::{Job, JobStatus};
+use crate::settings::ExecutionEngine;
 
 /// The longest name of a runner, in characters.
 pub const MAX_RUNNER_NAME_CHARS: usize = 100;
@@ -82,6 +85,30 @@ impl RunnerAudience {
     pub fn is_served_by(&self, scope: RunnerScope) -> bool {
         self.distance(scope).is_some()
     }
+}
+
+/// The pending jobs that wait for a runner nobody has registered: in a pipeline created with `engine`, for the repository
+/// of `audience`, none of `runners` both serves it and has all their tags. Runners that are switched off count: the job
+/// starts once they are back.
+pub fn jobs_without_runner(
+    engine: ExecutionEngine,
+    jobs: &[Job],
+    audience: &RunnerAudience,
+    runners: &[Runner],
+) -> HashSet<Uuid> {
+    let serving: Vec<&Runner> = runners
+        .iter()
+        .filter(|runner| audience.is_served_by(runner.scope))
+        .collect();
+    jobs.iter()
+        .filter(|job| job.status == JobStatus::Pending && engine.gives_to_runners(&job.tags))
+        .filter(|job| {
+            !serving
+                .iter()
+                .any(|runner| job.tags.iter().all(|tag| runner.tags.contains(tag)))
+        })
+        .map(|job| job.id)
+        .collect()
 }
 
 /// The name as it is stored, without the spaces around it.
@@ -197,6 +224,83 @@ mod tests {
         let companys = audience.distance(RunnerScope::Group(company));
         let instances = audience.distance(RunnerScope::Instance);
         assert!(own < teams && teams < companys && companys < instances);
+    }
+
+    fn runner(scope: RunnerScope, tags: &[&str]) -> Runner {
+        Runner {
+            id: Uuid::new_v4(),
+            name: "mac-mini".to_string(),
+            token_hash: String::new(),
+            tags: tags.iter().map(|tag| tag.to_string()).collect(),
+            scope,
+            last_heartbeat_at: None,
+            created_at: Utc::now(),
+        }
+    }
+
+    fn job(status: JobStatus, tags: &[&str]) -> Job {
+        Job {
+            id: Uuid::new_v4(),
+            pipeline_id: Uuid::new_v4(),
+            stage: "build".to_string(),
+            name: "compile".to_string(),
+            image: "alpine".to_string(),
+            script: vec![],
+            variables: Default::default(),
+            needs: vec![],
+            tags: tags.iter().map(|tag| tag.to_string()).collect(),
+            cache: vec![],
+            artifacts: None,
+            status,
+            runner_id: None,
+            logs: String::new(),
+            created_at: Utc::now(),
+            started_at: None,
+            finished_at: None,
+            manual: false,
+            started_by: None,
+            secrets: None,
+        }
+    }
+
+    #[test]
+    fn a_job_is_without_runner_when_none_that_serves_the_repository_has_all_its_tags() {
+        let audience = personal(Uuid::new_v4());
+        let runners = [
+            runner(RunnerScope::Instance, &["linux", "arm"]),
+            // It has the tag, but serves another repository.
+            runner(RunnerScope::Repository(Uuid::new_v4()), &["macos"]),
+        ];
+        let served = job(JobStatus::Pending, &["arm"]);
+        let one_tag_short = job(JobStatus::Pending, &["arm", "gpu"]);
+        let elsewhere = job(JobStatus::Pending, &["macos"]);
+        let untagged = job(JobStatus::Pending, &[]);
+        let already_over = job(JobStatus::Canceled, &["macos"]);
+        let jobs = [
+            served,
+            one_tag_short.clone(),
+            elsewhere.clone(),
+            untagged.clone(),
+            already_over,
+        ];
+
+        let mixed = ExecutionEngine::KubernetesAndRunners;
+        let stuck = HashSet::from([one_tag_short.id, elsewhere.id]);
+        assert_eq!(
+            jobs_without_runner(mixed, &jobs, &audience, &runners),
+            stuck
+        );
+        assert_eq!(
+            jobs_without_runner(mixed, &jobs[3..4], &audience, &[]),
+            HashSet::new(),
+            "Kubernetes runs it"
+        );
+        assert_eq!(
+            jobs_without_runner(ExecutionEngine::DockerRunners, &jobs[3..4], &audience, &[]),
+            HashSet::from([untagged.id]),
+            "no runner at all"
+        );
+        assert!(jobs_without_runner(ExecutionEngine::Kubernetes, &jobs, &audience, &[]).is_empty());
     }
 
     #[test]

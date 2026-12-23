@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COUNT(*) as count FROM jobs j JOIN runners r ON r.id = j.runner_id WHERE j.status = 'running' AND num_nonnulls(r.group_id, r.repository_id, r.user_id) = 0",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "ea1df1c20ec1d05fe8e1ca47c875f03b0e3d2cabbf34d559bf66438c43928718"
+}

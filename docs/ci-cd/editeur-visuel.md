@@ -73,7 +73,7 @@ L'éditeur aide à les utiliser :
 - **Insérer une variable.** Sous les commandes, ce menu liste les variables du job puis les secrets du dépôt, et écrit `$NOM` là où se trouvait le curseur.
 - **Un secret qui se cache dans une variable.** Une variable dont le nom évoque un secret (`TOKEN`, `PASSWORD`, `API_KEY`…) et qui a une valeur déclenche un avertissement, avec un bouton **En faire un secret** : la valeur part chiffrée dans le dépôt et quitte le fichier.
 - **Les secrets qui manquent.** Les noms que les commandes lisent et que rien ne fournit sont listés dans le tiroir du job, avec un bouton pour créer le secret quand il s'agit d'un secret. Le panneau des secrets donne la liste de ceux que vos jobs lisent sans qu'ils existent (« À créer ») et, pour chaque secret existant, les jobs qui le lisent, ou qu'aucun job ne le lit.
-- **Le moteur d'exécution.** Les caches n'ont d'effet qu'avec Kubernetes, et le tiroir le signale quand l'instance utilise des runners Docker.
+- **Le moteur d'exécution.** Les caches n'ont d'effet qu'avec Kubernetes, et le tiroir le signale quand le job part sur un runner Docker.
 
 Il faut le rôle **Mainteneur** pour voir et créer les secrets. Un contributeur peut utiliser `$NOM` dans ses commandes, mais l'éditeur ne peut pas lui lister les secrets : il lui indique de s'adresser à un mainteneur, et les contrôles qui dépendent de cette liste (secrets manquants, noms inconnus) ne sont pas affichés.
 

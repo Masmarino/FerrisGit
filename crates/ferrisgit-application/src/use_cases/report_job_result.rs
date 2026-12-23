@@ -166,9 +166,11 @@ impl ReportJobResultUseCase {
             .find_by_id(pipeline_id)
             .await?
             .ok_or_else(|| DomainError::NotFound("pipeline".to_string()))?;
-        let executor = self.job_execution.resolve(pipeline.execution_engine);
         let mut triggered_by = None;
         for runnable in self.jobs.list_runnable(pipeline_id).await? {
+            let executor = self
+                .job_execution
+                .resolve(pipeline.execution_engine, &runnable);
             if let Err(err) = executor.submit(&runnable).await {
                 tracing::error!(error = %err, job_id = %runnable.id, "failed to submit newly-runnable job to execution engine; marking it failed");
                 if let Some(t) = Box::pin(self.execute(runnable.id, JobStatus::Failed)).await? {

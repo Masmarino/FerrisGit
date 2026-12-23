@@ -9,14 +9,27 @@ use crate::merge_executor::MergeMethod;
 #[serde(rename_all = "kebab-case")]
 pub enum ExecutionEngine {
     DockerRunners,
+    /// Every job, whatever its tags.
     Kubernetes,
+    /// A job with tags waits for a runner that has them all, the others run on Kubernetes.
+    KubernetesAndRunners,
 }
 
 impl ExecutionEngine {
+    /// Whether a job with these tags waits for a runner, rather than run on Kubernetes. The one place that says so.
+    pub fn gives_to_runners(self, tags: &[String]) -> bool {
+        match self {
+            ExecutionEngine::DockerRunners => true,
+            ExecutionEngine::Kubernetes => false,
+            ExecutionEngine::KubernetesAndRunners => !tags.is_empty(),
+        }
+    }
+
     pub fn as_str(&self) -> &'static str {
         match self {
             ExecutionEngine::DockerRunners => "docker-runners",
             ExecutionEngine::Kubernetes => "kubernetes",
+            ExecutionEngine::KubernetesAndRunners => "kubernetes-and-runners",
         }
     }
 
@@ -24,6 +37,7 @@ impl ExecutionEngine {
         match value {
             "docker-runners" => Ok(ExecutionEngine::DockerRunners),
             "kubernetes" => Ok(ExecutionEngine::Kubernetes),
+            "kubernetes-and-runners" => Ok(ExecutionEngine::KubernetesAndRunners),
             other => Err(DomainError::Validation(format!(
                 "unknown execution engine: {other}"
             ))),
@@ -163,11 +177,28 @@ mod tests {
 
     #[test]
     fn execution_engine_round_trips_through_its_string_form() {
-        assert_eq!(
-            ExecutionEngine::parse("kubernetes").unwrap(),
-            ExecutionEngine::Kubernetes
-        );
-        assert_eq!(ExecutionEngine::DockerRunners.as_str(), "docker-runners");
+        for (engine, name) in [
+            (ExecutionEngine::DockerRunners, "docker-runners"),
+            (ExecutionEngine::Kubernetes, "kubernetes"),
+            (
+                ExecutionEngine::KubernetesAndRunners,
+                "kubernetes-and-runners",
+            ),
+        ] {
+            assert_eq!(engine.as_str(), name);
+            assert_eq!(ExecutionEngine::parse(name).unwrap(), engine);
+        }
+    }
+
+    #[test]
+    fn tags_send_a_job_to_a_runner_only_when_both_engines_work() {
+        let tags = ["macos".to_string()];
+        assert!(ExecutionEngine::DockerRunners.gives_to_runners(&[]));
+        assert!(ExecutionEngine::DockerRunners.gives_to_runners(&tags));
+        assert!(!ExecutionEngine::Kubernetes.gives_to_runners(&[]));
+        assert!(!ExecutionEngine::Kubernetes.gives_to_runners(&tags));
+        assert!(!ExecutionEngine::KubernetesAndRunners.gives_to_runners(&[]));
+        assert!(ExecutionEngine::KubernetesAndRunners.gives_to_runners(&tags));
     }
 
     #[test]

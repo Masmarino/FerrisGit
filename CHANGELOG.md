@@ -14,6 +14,12 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Added
 
+- Kubernetes and runners at the same time: a third execution engine, *Kubernetes and runners* (*Admin → Settings →
+  Execution*, `kubernetes-and-runners` in the API), sends a job with `tags` to a runner that has them all, and runs the
+  others in the cluster, in the same pipeline. Instances keep the engine they have: on *Kubernetes* alone, `tags` are
+  still ignored. The Runners page shows whenever some jobs go to runners. With any engine, a job that no registered
+  runner can take says so on the pipeline's page, and `noMatchingRunner` in the API. The limit of simultaneous jobs no
+  longer counts the jobs running on Kubernetes. The migration is `0022_kubernetes_and_runners.sql`.
 - Runners of a repository, a group or a user: besides the instance's runners, a Maintainer registers runners for a
   repository (*Settings → Runners*) or a group (its *Runners* page), and anyone for their personal repositories (*My
   account → Runners*). Such a runner only receives the jobs and CI variables of the repositories it serves, and its

@@ -6,7 +6,7 @@ import { Router, provideRouter } from '@angular/router';
 import { RepositoryContextService } from '../../repositories/repository-context.service';
 import { RepositoryRole } from '../../repositories/repositories.service';
 import { SearchResponse } from '../../search/search.service';
-import { SettingsService } from '../../settings/settings.service';
+import { ExecutionEngine, SettingsService } from '../../settings/settings.service';
 import { MeService } from '../me.service';
 import { QuickSearch } from './quick-search';
 
@@ -16,7 +16,7 @@ class EmptyTestComponent {}
 const NOTHING: SearchResponse = { repositories: [], issues: [], mergeRequests: [], users: [] };
 
 describe('QuickSearch', () => {
-  function setup(options: { admin?: boolean; engine?: 'docker-runners' | 'kubernetes'; userId?: string } = {}) {
+  function setup(options: { admin?: boolean; engine?: ExecutionEngine; userId?: string } = {}) {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([{ path: '**', component: EmptyTestComponent }])],
     });
@@ -113,6 +113,15 @@ describe('QuickSearch', () => {
       expect(Object.values(shown).flat().filter((label) => administration.includes(label))).toEqual([]);
       expect(Object.keys(shown)).not.toContain('Utilisateurs');
     }
+  });
+
+  it('has the runners whenever some jobs go to them', () => {
+    const labels = (engine: ExecutionEngine) => {
+      TestBed.resetTestingModule();
+      return setup({ engine }).fixture.componentInstance['pageItems']().map((item) => item.id);
+    };
+    expect(labels('kubernetes-and-runners')).toContain('page:runners');
+    expect(labels('kubernetes')).not.toContain('page:runners');
   });
 
   it('adds the runners with Docker and the administration pages for an administrator', () => {

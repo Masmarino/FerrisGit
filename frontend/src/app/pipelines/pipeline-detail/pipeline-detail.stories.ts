@@ -224,6 +224,32 @@ export const ManualJob: Story = {
   ],
 };
 
+const pipelineWithoutRunner = makePipeline({
+  ...runningPipeline,
+  jobs: [
+    ...runningPipeline.jobs.slice(0, 2),
+    makeJob({ id: 'job-8', stage: 'check', name: 'mac-build', status: 'pending', tags: ['macos', 'arm64'], noMatchingRunner: true }),
+  ],
+});
+
+/** A job asks for tags that no runner has: it stays pending, and the page says so. */
+export const NoMatchingRunner: Story = {
+  decorators: [
+    applicationConfig({ providers: [provideRouter([], withDisabledInitialNavigation())] }),
+    moduleMetadata({
+      providers: [
+        { provide: PipelinesService, useValue: fakePipelinesService(pipelineWithoutRunner) },
+        { provide: RepositoryContextService, useValue: fakeRepositoryContext('maintainer') },
+      ],
+    }),
+  ],
+};
+
+export const NoMatchingRunnerJobPage: Story = {
+  args: { jobId: 'job-8' },
+  decorators: NoMatchingRunner.decorators,
+};
+
 /** The page of the job that waits, with its "Lancer ce job" button. */
 export const ManualJobPage: Story = {
   args: { jobId: 'job-6' },

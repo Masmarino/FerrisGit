@@ -2,7 +2,7 @@
 
 Un cache conserve des fichiers (dépendances téléchargées, dossier de compilation) d'un job à l'autre et d'une pipeline à l'autre. FerrisGit ne fournit des caches que sur le moteur Kubernetes.
 
-> **Attention** : avec les runners Docker, la clé `cache` est validée puis ignorée : rien n'est conservé entre deux jobs, chaque job repart d'un conteneur et d'un dossier de travail neufs. Le reste de cette page ne concerne que Kubernetes.
+> **Attention** : avec les runners Docker, y compris pour un job avec `tags` quand l'instance utilise [Kubernetes et des runners](/docs/ci-cd/kubernetes#kubernetes-et-runners-à-la-fois), la clé `cache` est validée puis ignorée : rien n'est conservé entre deux jobs, chaque job repart d'un conteneur et d'un dossier de travail neufs. Le reste de cette page ne concerne que Kubernetes.
 
 ## Déclarer un cache
 

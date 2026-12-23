@@ -293,6 +293,8 @@ impl JobStorePort for PostgresJobStore {
         rows.into_iter().map(Job::try_from).collect()
     }
 
+    /// The engines in the query are those of `ExecutionEngine::gives_to_runners`.
+    ///
     /// `runnable_jobs` decides which jobs may start (same rule as `list_runnable`) and needs the whole pipeline. So
     /// read the candidates first, then claim with a conditional `UPDATE ... WHERE status = 'pending'`: if another
     /// runner got there first, try the next candidate. A stale read only errs on the side of waiting, since a
@@ -304,7 +306,8 @@ impl JobStorePort for PostgresJobStore {
     ) -> Result<Option<Job>, DomainError> {
         let candidates: Vec<Row> = sqlx::query_as(select_without_logs!(
             "WHERE status = 'pending' AND tags <@ $1::text[] \
-             AND EXISTS (SELECT 1 FROM pipelines p WHERE p.id = pipeline_id AND p.execution_engine = 'docker-runners') \
+             AND EXISTS (SELECT 1 FROM pipelines p WHERE p.id = pipeline_id AND (p.execution_engine = 'docker-runners' \
+             OR (p.execution_engine = 'kubernetes-and-runners' AND cardinality(jobs.tags) > 0))) \
              ORDER BY created_at"
         ))
         .bind(runner_tags)
@@ -403,8 +406,8 @@ impl JobStorePort for PostgresJobStore {
     }
 
     async fn count_running(&self) -> Result<i64, DomainError> {
-        let row = sqlx::query!("SELECT COUNT(*) as count FROM jobs j WHERE j.status = 'running' \
-             AND NOT EXISTS (SELECT 1 FROM runners r WHERE r.id = j.runner_id AND num_nonnulls(r.group_id, r.repository_id, r.user_id) = 1)")
+        let row = sqlx::query!("SELECT COUNT(*) as count FROM jobs j JOIN runners r ON r.id = j.runner_id \
+             WHERE j.status = 'running' AND num_nonnulls(r.group_id, r.repository_id, r.user_id) = 0")
             .fetch_one(&self.pool)
             .await
             .map_err(infra)?;
@@ -534,6 +537,33 @@ mod tests {
     }
 
     #[sqlx::test(migrations = "../../migrations")]
+    async fn with_both_engines_a_runner_only_claims_jobs_with_tags(pool: PgPool) {
+        let pipeline_id = seed_pipeline(&pool).await;
+        let runner_id = seed_runner(&pool).await;
+        let tags = ["macos".to_string()];
+        let store = PostgresJobStore::new(pool.clone());
+        for (name, tags) in [("linux", vec![]), ("mac", tags.to_vec())] {
+            store
+                .create(job(pipeline_id, name, vec![], tags))
+                .await
+                .unwrap();
+        }
+        let engine = |engine: &'static str| {
+            sqlx::query("UPDATE pipelines SET execution_engine = $1")
+                .bind(engine)
+                .execute(&pool)
+        };
+
+        engine("kubernetes").await.unwrap();
+        assert!(store.claim_next(runner_id, &tags).await.unwrap().is_none());
+
+        engine("kubernetes-and-runners").await.unwrap();
+        let claimed = store.claim_next(runner_id, &tags).await.unwrap().unwrap();
+        assert_eq!(claimed.name, "mac");
+        assert!(store.claim_next(runner_id, &tags).await.unwrap().is_none());
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
     async fn claim_next_ignores_a_job_whose_needs_are_not_yet_satisfied(pool: PgPool) {
         let pipeline_id = seed_pipeline(&pool).await;
         let runner_id = seed_runner(&pool).await;
@@ -620,16 +650,23 @@ mod tests {
     }
 
     #[sqlx::test(migrations = "../../migrations")]
-    async fn count_running_counts_only_running_jobs(pool: PgPool) {
+    async fn count_running_counts_only_the_jobs_the_instances_runners_are_running(pool: PgPool) {
         let pipeline_id = seed_pipeline(&pool).await;
+        let runner_id = seed_runner(&pool).await;
         let store = PostgresJobStore::new(pool);
 
-        let running = store
-            .create(job(pipeline_id, "running", vec![], vec![]))
+        store
+            .create(job(pipeline_id, "on-a-runner", vec![], vec![]))
+            .await
+            .unwrap();
+        store.claim_next(runner_id, &[]).await.unwrap().unwrap();
+        // Kubernetes starts a job without a runner.
+        let in_the_cluster = store
+            .create(job(pipeline_id, "in-the-cluster", vec![], vec![]))
             .await
             .unwrap();
         store
-            .update_status(running.id, JobStatus::Running)
+            .update_status(in_the_cluster.id, JobStatus::Running)
             .await
             .unwrap();
         store

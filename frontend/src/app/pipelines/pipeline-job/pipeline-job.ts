@@ -44,12 +44,15 @@ export class PipelineJob {
   protected glyph = computed(() => jobGlyphStatus(this.job().status));
   protected duration = computed(() => jobDurationLabel(this.job(), this.now()));
   protected logPlaceholder = computed(() => {
-    const { status, logsPurgedAt } = this.job();
+    const { status, logsPurgedAt, noMatchingRunner, tags } = this.job();
     if (logsPurgedAt) {
       return t('pipelines.logsPurged', { date: purgeDate().format(new Date(logsPurgedAt)) });
     }
     if (status === 'manual') {
       return t('pipelines.waitsToBeStarted');
+    }
+    if (noMatchingRunner) {
+      return tags.length > 0 ? t('pipelines.noRunner.withTags', { tags: tags.join(', ') }) : t('pipelines.noRunner.atAll');
     }
     return status === 'skipped' ? t('pipelines.notStarted') : t('pipelines.noLogsYet');
   });

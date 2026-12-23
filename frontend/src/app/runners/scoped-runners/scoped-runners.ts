@@ -49,8 +49,17 @@ export class ScopedRunnersSection implements OnInit {
   private tokenCard = viewChild(RunnerToken);
 
   protected help = computed(() => t(`runners.scoped.help.${this.scope().kind}`));
-  /** Its jobs go to the cluster, so none of these runners would get any. */
-  protected onKubernetes = computed(() => this.settings.publicSettings()?.executionEngine === 'kubernetes');
+  /** What to know when jobs go to the cluster: all of them, so that these runners get none, or those without tags. */
+  protected engineNotice = computed(() => {
+    switch (this.settings.publicSettings()?.executionEngine) {
+      case 'kubernetes':
+        return 'runners.scoped.kubernetes';
+      case 'kubernetes-and-runners':
+        return 'runners.onlyWithTags';
+      default:
+        return null;
+    }
+  });
 
   ngOnInit(): void {
     this.refresh();

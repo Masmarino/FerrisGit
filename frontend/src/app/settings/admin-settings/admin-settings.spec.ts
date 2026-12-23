@@ -258,6 +258,22 @@ describe('AdminSettings', () => {
         expect(cardTitles(el())).toEqual(["Moteur d'exécution", 'Kubernetes', 'Docker dans les jobs', 'Journaux des jobs', 'Artefacts des jobs']);
       });
 
+      it('shows the settings of both when both work, and saves them together', async () => {
+        const { harness, el, http } = await setup();
+        engineOptions(el())[2].click();
+        await settle(harness);
+
+        expect(checkedEngine(el())).toBe('Kubernetes et runners');
+        expect(cardTitles(el())).toEqual(["Moteur d'exécution", 'Kubernetes', 'Runners Docker', 'Docker dans les jobs', 'Journaux des jobs', 'Artefacts des jobs']);
+        expect(text(el().querySelector('[data-field="executionEngine"]'))).toContain('Un job avec des tags attend un runner');
+
+        type(fieldLabelled(el(), 'Namespace Kubernetes'), 'ci');
+        type(fieldLabelled(el(), 'Jobs simultanés'), '3');
+        await settle(harness);
+        await save(harness, el());
+        expect(http.expectOne('/api/admin/settings').request.body).toEqual({ executionEngine: 'kubernetes-and-runners', k8sNamespace: 'ci', maxConcurrentJobs: 3 });
+      });
+
       it('switches the cards at once, saves nothing, and says the engine changes once saved', async () => {
         const { harness, el, http } = await setup();
 

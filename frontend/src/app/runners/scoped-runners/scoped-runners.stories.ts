@@ -77,6 +77,8 @@ export const LoadFailed: Story = { decorators: [withData(LOADED, { listIn: () =>
 
 export const OnKubernetes: Story = { decorators: [withEngine('kubernetes')] };
 
+export const WithBothEngines: Story = { decorators: [withEngine('kubernetes-and-runners')] };
+
 export const TokenRevealed: Story = {
   play: async ({ canvasElement }) => {
     await rendered(canvasElement, 'gbt-list-row');

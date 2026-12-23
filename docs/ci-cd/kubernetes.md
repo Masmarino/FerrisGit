@@ -6,10 +6,50 @@ Avec le moteur Kubernetes, FerrisGit exécute chaque job de pipeline dans un Pod
 
 Un administrateur ouvre **Admin > Réglages**, section **Exécution** :
 
-- carte **Moteur d'exécution** : choisissez **Kubernetes** (l'autre choix est **Docker / runners**). Chaque réglage est enregistré dès que vous le modifiez ;
+- carte **Moteur d'exécution** : choisissez **Kubernetes**, ou **Kubernetes et runners** pour garder aussi des runners (voir [plus bas](#kubernetes-et-runners-à-la-fois)). L'autre choix est **Docker / runners**. Chaque réglage est enregistré dès que vous le modifiez ;
 - carte **Kubernetes** : **Namespace Kubernetes** et **StorageClass pour le cache (RWX requis)**.
 
-Le changement de moteur s'applique aux prochaines pipelines. Une pipeline garde le moteur avec lequel elle a été créée, même si vous rebasculez ensuite ; ses jobs en attente sont lancés par ce moteur-là. Quand le moteur actif n'est pas Docker, l'entrée **Runners** disparaît du menu.
+Le changement de moteur s'applique aux prochaines pipelines. Une pipeline garde le moteur avec lequel elle a été créée, même si vous rebasculez ensuite ; ses jobs en attente sont lancés par ce moteur-là. Avec **Kubernetes** seul, l'entrée **Runners** disparaît du menu.
+
+## Kubernetes et runners à la fois
+
+Avec le choix **Kubernetes et runners**, les deux moteurs servent dans une même pipeline, et ce sont les [`tags`](/docs/ci-cd/reference-yaml#tags) du job qui décident :
+
+- un job **avec** `tags` attend un [runner](/docs/ci-cd/runners-docker) qui sert le dépôt et porte toutes ses étiquettes ;
+- un job **sans** `tags` est lancé dans un Pod du cluster, même si le dépôt a ses propres runners.
+
+De quoi construire presque tout dans le cluster et réserver quelques jobs à une machine précise :
+
+```yaml ferrisgit-ci
+stages: [build]
+jobs:
+  image:
+    stage: build
+    image: alpine:3.24
+    script: ["./build.sh"]
+  carte:
+    stage: build
+    image: alpine:3.24
+    tags: [arm64]
+    script: ["./build-arm.sh"]
+```
+
+Ici, `image` tourne dans le cluster et `carte` sur un runner enregistré avec l'étiquette `arm64`. Un runner sans étiquette ne reçoit aucun job sur une telle instance.
+
+Chaque job se comporte comme sur le moteur qui l'exécute :
+
+| | Dans le cluster (sans `tags`) | Sur un runner (avec `tags`) |
+|---|---|---|
+| `cache` | monté | validé puis ignoré |
+| Docker dans les jobs | un démon dans le Pod | un démon à côté du conteneur, sur la machine du runner |
+| Variables CI, `CI_JOB_TOKEN` | les mêmes | les mêmes |
+| Journaux | à la fin du job | en direct |
+| Plafond de jobs simultanés | aucun | celui de l'instance, pour ses runners |
+| Annulation | le Pod est supprimé | le conteneur continue, son résultat est ignoré |
+
+Quand aucun runner enregistré ne peut prendre un job, il reste **En attente** et la page de la pipeline le dit, avec ses étiquettes.
+
+> **Attention** : avec **Kubernetes** seul, `tags` est ignoré. En passant à **Kubernetes et runners**, les jobs qui en déclarent partent sur des runners dès la pipeline suivante : enregistrez-les avant, ou retirez ces `tags`.
 
 ## Accès au cluster
 
@@ -133,7 +173,7 @@ Un Pod terminé dont la suppression échoue est laissé dans le cluster (avertis
 
 ## Limites
 
-- **`tags` ignoré.** Les étiquettes n'ont d'effet qu'avec les runners Docker.
+- **`tags` ignoré** quand l'instance n'utilise que Kubernetes. Voir [Kubernetes et runners à la fois](#kubernetes-et-runners-à-la-fois).
 - **Journaux à la fin seulement.**
 - **Le serveur doit être joignable depuis les Pods**, à l'adresse `JOB_SERVER_URL`, pour le clonage. Une `NetworkPolicy` qui filtre l'accès au serveur doit laisser passer les Pods des jobs (le chart Helm le fait).
 - **Pas de délai maximal.** Un Pod qui n'atteint jamais l'état terminal (non planifiable, image introuvable en `ImagePullBackOff`, volume qui ne peut pas être lié) laisse son job **En cours** indéfiniment. Si vous supprimez un Pod à la main pendant qu'il s'exécute, FerrisGit ne s'en aperçoit pas non plus.
