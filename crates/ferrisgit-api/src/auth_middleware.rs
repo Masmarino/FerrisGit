@@ -5,7 +5,7 @@ use chrono::Utc;
 use ferrisgit_application::token_hash::hash_token;
 use ferrisgit_domain::access_token::{ACCESS_TOKEN_PREFIX, AccessToken, ScopeArea};
 use ferrisgit_domain::error::DomainError;
-use ferrisgit_domain::runner::RunnerScope;
+use ferrisgit_domain::runner::{RunnerExecutor, RunnerScope};
 use uuid::Uuid;
 
 use crate::error::ApiError;
@@ -158,6 +158,8 @@ pub struct RunnerAuth {
     pub runner_id: Uuid,
     pub scope: RunnerScope,
     pub tags: Vec<String>,
+    /// What it said it is the last time it asked for a job.
+    pub executor: Option<RunnerExecutor>,
 }
 
 impl FromRequestParts<AppState> for RunnerAuth {
@@ -196,6 +198,7 @@ impl FromRequestParts<AppState> for RunnerAuth {
             runner_id: runner.id,
             scope: runner.scope,
             tags: runner.tags,
+            executor: runner.executor,
         })
     }
 }

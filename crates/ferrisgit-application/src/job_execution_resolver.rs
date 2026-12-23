@@ -58,7 +58,7 @@ mod tests {
             pipeline_id: Uuid::new_v4(),
             stage: "build".to_string(),
             name: "compile".to_string(),
-            image: "rust".to_string(),
+            image: Some("rust".to_string()),
             script: vec![],
             variables: BTreeMap::new(),
             needs: vec![],

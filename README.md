@@ -93,7 +93,7 @@ FerrisGit follows a hexagonal (ports and adapters) layout, split across five Car
 | `ferrisgit-application` | Use cases. Depends on the domain only and is tested against in-memory fakes. |
 | `ferrisgit-infrastructure` | Adapters: PostgreSQL stores (`sqlx`), Git access (`gix` and the `git` binary), SMTP (`lettre`), Kubernetes (`kube`), password hashing (Argon2), encryption (AES-GCM), JWT. |
 | `ferrisgit-api` | The HTTP server (`axum`): REST API under `/api`, the Git smart-HTTP endpoints, and the static Angular bundle. Produces the `ferrisgit-api` binary. |
-| `ferrisgit-runner` | The stand-alone Docker job runner. |
+| `ferrisgit-runner` | The stand-alone job runner, in Docker or directly on its machine. |
 | `ferrisgit-cli` | `fgit`, the command-line client: a typed client of the REST API, published on crates.io under that name. Depends on none of the crates above. |
 
 | Layer | Technology |
@@ -312,10 +312,20 @@ FERRISGIT_RUNNER_TAGS=linux,docker \
 | `FERRISGIT_RUNNER_TAGS` | empty | Comma-separated tags this runner accepts. |
 | `FERRISGIT_POLL_INTERVAL_SECS` | `5` | Seconds between polls when idle. |
 | `FERRISGIT_WORKDIR_ROOT` | `/tmp/ferrisgit-runner` | Where jobs are checked out. |
+| `FERRISGIT_RUNNER_EXECUTOR` | `docker` | `host` runs jobs directly on the machine, see below. |
+| `FERRISGIT_HOOK_BEFORE_JOB`, `FERRISGIT_HOOK_AFTER_JOB` | none | Absolute path of a program to run before and after each job. |
 
 A runner token is obtained either by an administrator creating the runner under *Runners* (the token is shown once),
 or by the runner self-registering at `POST /api/runner/register` with the instance registration token configured in
 the admin settings.
+
+#### Jobs directly on the machine
+
+With `FERRISGIT_RUNNER_EXECUTOR=host`, a runner runs its jobs without a container, on macOS, Linux (`sh`) or Windows
+(PowerShell): what Xcode builds or Windows packaging need. It only takes jobs that have `tags` and no `image`; every
+other job needs an image and never lands there. Each job gets a new folder, and it is removed afterwards along with every
+process the job started, canceled jobs included. **Nothing isolates such a job from the machine**: it has every right of
+the user that runs the runner. See [the documentation](docs/ci-cd/runners-machine.md).
 
 ### Kubernetes execution engine
 
@@ -769,7 +779,7 @@ crates/
   ferrisgit-application/     use cases
   ferrisgit-infrastructure/  PostgreSQL, Git, SMTP, Kubernetes, crypto adapters
   ferrisgit-api/             HTTP server and API (binary: ferrisgit-api)
-  ferrisgit-runner/          Docker job runner (binary: ferrisgit-runner)
+  ferrisgit-runner/          Job runner (binary: ferrisgit-runner)
 frontend/                    Angular application
 migrations/                  SQL schema (applied at startup)
 docs/                        documentation pages (Markdown) and their index

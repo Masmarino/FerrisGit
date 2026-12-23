@@ -27,6 +27,9 @@
           </span>
         </span>
 
+        @if (row.runner.executor === 'host') {
+          <gbt-badge row-trailing class="runner-rows__host" variant="warning" icon="terminal" [title]="'runners.onHostHelp' | transloco">{{ 'runners.onHost' | transloco }}</gbt-badge>
+        }
         <gbt-badge row-trailing [variant]="row.presentation.variant" [icon]="row.presentation.icon">{{ row.presentation.label }}</gbt-badge>
         <gbt-button
           row-trailing

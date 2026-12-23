@@ -401,6 +401,11 @@ describe('PipelineDetail', () => {
       expect(banner.textContent).toContain('Aucun runner ne peut prendre ces jobs');
       expect(banner.querySelectorAll('li').length).toBe(1);
       expect(banner.querySelector('li')!.textContent).toMatch(/mac\s*macos/);
+      expect(banner.textContent).not.toContain('Un job sans image');
+      TestBed.resetTestingModule();
+
+      const onMachine = [makeJob({ id: 'j1', name: 'sign', status: 'pending', tags: ['macos'], image: null, noMatchingRunner: true })];
+      expect(load({ pipeline: { status: 'running', finishedAt: null, jobs: onMachine } }).el.querySelector('.pipeline-detail__no-runner')!.textContent).toContain('Un job sans image a besoin d\'un runner');
       TestBed.resetTestingModule();
 
       expect(load().el.querySelector('.pipeline-detail__no-runner')).toBeNull();

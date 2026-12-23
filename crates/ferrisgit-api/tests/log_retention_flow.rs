@@ -119,7 +119,7 @@ impl Harness {
                     pipeline_id: pipeline.id,
                     stage: "test".to_string(),
                     name: name.to_string(),
-                    image: "alpine".to_string(),
+                    image: Some("alpine".to_string()),
                     script: vec!["echo hi".to_string()],
                     variables: Default::default(),
                     needs: vec![],

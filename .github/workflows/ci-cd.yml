@@ -525,7 +525,7 @@ jobs:
   # fgit for every platform, each built natively: on a tag for the release, and on pull requests so that a change that only
   # breaks on Windows or macOS shows up before the tag does. Static on Linux, so it runs anywhere.
   cli-binaries:
-    name: fgit binary (${{ matrix.target }})
+    name: fgit and runner binaries (${{ matrix.target }})
     runs-on: ${{ matrix.os }}
     needs: [lint-backend, test-backend]
     if: github.event_name == 'pull_request' || startsWith(github.ref, 'refs/tags/v')
@@ -560,7 +560,12 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y musl-tools
 
       - name: cargo build
-        run: cargo build --release --locked -p ferrisgit-cli --target ${{ matrix.target }}
+        run: cargo build --release --locked -p ferrisgit-cli -p ferrisgit-runner --target ${{ matrix.target }}
+
+      # Jobs that run directly on the machine depend on the system. Linux is covered by test-backend.
+      - name: The runner runs jobs on this system
+        if: runner.os != 'Linux'
+        run: cargo test --locked -p ferrisgit-runner --target ${{ matrix.target }}
 
       - name: The binary runs
         shell: bash
@@ -573,14 +578,15 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: |
           # No version in the name: it is what lets releases/latest/download/... be an address that always works.
-          name="fgit-$TARGET"
           mkdir -p "$RUNNER_TEMP/dist"
           cd "target/$TARGET/release"
-          if [[ "$TARGET" == *windows* ]]; then
-            7z a -bd "$RUNNER_TEMP/dist/$name.zip" fgit.exe > /dev/null
-          else
-            tar czf "$RUNNER_TEMP/dist/$name.tar.gz" fgit
-          fi
+          for program in fgit ferrisgit-runner; do
+            if [[ "$TARGET" == *windows* ]]; then
+              7z a -bd "$RUNNER_TEMP/dist/$program-$TARGET.zip" "$program.exe" > /dev/null
+            else
+              tar czf "$RUNNER_TEMP/dist/$program-$TARGET.tar.gz" "$program"
+            fi
+          done
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: startsWith(github.ref, 'refs/tags/v')
@@ -589,7 +595,7 @@ jobs:
           path: ${{ runner.temp }}/dist/*
           if-no-files-found: error
 
-  # The release for a version tag, with that version's CHANGELOG.md section as notes and the fgit binaries attached. It waits
+  # The release for a version tag, with that version's CHANGELOG.md section as notes and the binaries attached. It waits
   # for the image and the binaries, so a failed build leaves no release; a missing section fails this job only.
   github-release:
     name: GitHub release
@@ -630,12 +636,13 @@ jobs:
           path: ${{ runner.temp }}/fgit
           merge-multiple: true
 
-      - name: Attach the fgit binaries and their checksums
+      - name: Attach the binaries and their checksums
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd "$RUNNER_TEMP/fgit"
           sha256sum fgit-* > fgit-checksums.txt
+          sha256sum ferrisgit-runner-* > ferrisgit-runner-checksums.txt
           gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber ./*
 
       # What the documentation tells people to run, on what was just published.

@@ -498,6 +498,7 @@
     "howRegister": "Register a runner: its token is shown only once.",
     "howLaunch": "Start <code>ferrisgit-runner</code> on the machine with <code>FERRISGIT_SERVER_URL</code> and <code>FERRISGIT_RUNNER_TOKEN</code>.",
     "howOnline": "It is “online” as soon as it polls the server, and “offline” after {{ minutes }} minutes without news.",
+    "howHost": "To run jobs directly on the machine (macOS, Windows), add <code>FERRISGIT_RUNNER_EXECUTOR=host</code>. It only takes jobs without an image that have tags, and nothing isolates them from the machine.",
     "tagsTitle": "Tags",
     "tagsHelp": "A job that declares <code>tags:</code> only runs on a runner that has all of them. A job without tags can run on any runner that serves its repository.",
     "tagsHelpWithKubernetes": "A job that declares <code>tags:</code> only runs on a runner that has all of them. A job without tags runs on Kubernetes: a runner without tags never gets any.",
@@ -511,6 +512,8 @@
     "online": "Online",
     "offline": "Offline",
     "never": "Never connected",
+    "onHost": "On the machine",
+    "onHostHelp": "Runs jobs directly on the machine, with no container and no isolation.",
     "removeTag": "Remove the tag {{ tag }}",
     "loadFailedToast": "Unable to load the runners. Try again later.",
     "registeredToast": "Runner registered.",
@@ -2011,7 +2014,9 @@
     "noRunner": {
       "heading": "No runner can take these jobs",
       "hint": "They stay pending until a runner that serves this repository, with all their tags, is registered.",
+      "hintWithoutImage": "A job without an image needs a runner that runs jobs directly on its machine.",
       "withTags": "No runner that serves this repository has all the tags of this job: {{ tags }}. It stays pending until one is registered.",
+      "withoutImage": "This job has no image: it needs a runner that runs jobs on its machine and has all its tags: {{ tags }}. It stays pending until one is registered.",
       "atAll": "No runner serves this repository. This job stays pending until one is registered."
     },
     "waitsToBeStarted": "This job waits to be started.",
@@ -2401,7 +2406,7 @@
       },
       "image": {
         "title": "Image",
-        "body": "The container the commands run in: it brings the tools (rust:1 for Cargo, node:24 for npm, alpine for simple commands). A Docker Hub image is written name:version."
+        "body": "The container the commands run in: it brings the tools (rust:1 for Cargo, node:24 for npm, alpine for simple commands). A Docker Hub image is written name:version. Without an image, a job that has tags runs directly on the machine of a runner set up for it, such as a Mac."
       },
       "script": {
         "title": "Commands",
@@ -2447,6 +2452,8 @@
     "editor": {
       "helpFor": "Help: {{ title }}",
       "jobActions": "Actions for the job {{ name }}",
+      "noImage": "no image",
+      "onMachine": "on a runner's machine",
       "cards": "Cards",
       "yamlEdit": "YAML edit",
       "undoTip": "Undo: {{ label }} ({{ keys }})",
@@ -2635,7 +2642,7 @@
       "looksSecret": "“{{ name }}” looks like a secret: written here, anyone can read it in the repository.",
       "name": "Job name",
       "nameHint": "Unique in the pipeline. The jobs waiting for it follow its new name.",
-      "imageHint": "The image of the container the commands run in.",
+      "imageHint": "The image of the container the commands run in. Optional when the job has tags: it then runs directly on a runner's machine.",
       "commonImages": "Common images",
       "noCommand": "No commands: the job would do nothing.",
       "addCommand": "Add a command",

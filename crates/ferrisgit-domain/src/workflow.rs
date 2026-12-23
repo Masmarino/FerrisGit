@@ -556,7 +556,7 @@ jobs:
         assert_eq!(call.workflow.as_deref(), Some("tests"));
         assert_eq!(call.with, given(&[("SUITE", "full")]));
         assert_eq!(call.secrets, vec!["CODECOV_TOKEN".to_string()]);
-        assert!(call.image.is_empty() && call.script.is_empty());
+        assert!(call.image.is_none() && call.script.is_empty());
     }
 
     #[test]
@@ -575,6 +575,18 @@ jobs:
         assert!(yaml.starts_with("name: Release\non:\n- manual\n"), "{yaml}");
         assert!(!yaml.contains("image: ''"), "a call has no image: {yaml}");
         assert_eq!(parse_pipeline_definition(&yaml).unwrap(), release);
+    }
+
+    #[test]
+    fn a_job_with_tags_can_do_without_an_image_to_run_on_a_machine() {
+        let yaml =
+            "stages: [a]\njobs:\n  sign:\n    stage: a\n    script: [make]\n    tags: [macos]\n";
+        let definition = parse_pipeline_definition(yaml).unwrap();
+
+        assert_eq!(definition.jobs["sign"].image, None);
+        let rendered = render_pipeline_definition(&definition).unwrap();
+        assert!(!rendered.contains("image"), "{rendered}");
+        assert_eq!(parse_pipeline_definition(&rendered).unwrap(), definition);
     }
 
     #[test]

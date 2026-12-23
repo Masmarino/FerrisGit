@@ -297,7 +297,7 @@ pub fn build_pod(pod: &PodJob) -> Pod {
     }
     let mut containers = vec![Container {
         name: JOB_CONTAINER.to_string(),
-        image: Some(job.image.clone()),
+        image: job.image.clone(),
         command: Some(vec!["/bin/sh".to_string(), "-c".to_string()]),
         args: Some(vec![script]),
         working_dir: Some(WORKSPACE_DIR.to_string()),
@@ -397,7 +397,7 @@ mod tests {
             pipeline_id: Uuid::new_v4(),
             stage: "build".to_string(),
             name: "compile".to_string(),
-            image: "rust:1.80".to_string(),
+            image: Some("rust:1.80".to_string()),
             script: vec!["cargo build".to_string(), "cargo test".to_string()],
             variables: BTreeMap::from([
                 ("RUST_LOG".to_string(), "debug".to_string()),

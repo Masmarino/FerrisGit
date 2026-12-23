@@ -25,6 +25,15 @@ impl ExecutionEngine {
         }
     }
 
+    /// Why a job can't run on this engine, if it can't: without an image, only a runner's machine can run it.
+    pub fn refuses(self, name: &str, image: Option<&str>, tags: &[String]) -> Option<String> {
+        (image.is_none() && !self.gives_to_runners(tags)).then(|| {
+            format!(
+                "job '{name}' has no image, so only a host runner can run it, and this instance runs all its jobs on Kubernetes"
+            )
+        })
+    }
+
     pub fn as_str(&self) -> &'static str {
         match self {
             ExecutionEngine::DockerRunners => "docker-runners",
@@ -187,6 +196,26 @@ mod tests {
         ] {
             assert_eq!(engine.as_str(), name);
             assert_eq!(ExecutionEngine::parse(name).unwrap(), engine);
+        }
+    }
+
+    #[test]
+    fn kubernetes_alone_refuses_a_job_without_an_image() {
+        let tags = ["macos".to_string()];
+        assert!(
+            ExecutionEngine::Kubernetes
+                .refuses("sign", None, &tags)
+                .is_some_and(|reason| reason.contains("job 'sign' has no image"))
+        );
+        assert_eq!(
+            ExecutionEngine::Kubernetes.refuses("sign", Some("alpine"), &tags),
+            None
+        );
+        for engine in [
+            ExecutionEngine::DockerRunners,
+            ExecutionEngine::KubernetesAndRunners,
+        ] {
+            assert_eq!(engine.refuses("sign", None, &tags), None);
         }
     }
 

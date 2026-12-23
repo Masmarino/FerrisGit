@@ -74,6 +74,9 @@
           }
         </ul>
         <p class="pipeline-detail__no-runner-hint">{{ 'pipelines.noRunner.hint' | transloco }}</p>
+        @if (someNeedAMachine()) {
+          <p class="pipeline-detail__no-runner-hint">{{ 'pipelines.noRunner.hintWithoutImage' | transloco }}</p>
+        }
       </gbt-alert>
     }
     @if (variables().length > 0) {

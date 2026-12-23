@@ -11,7 +11,7 @@ import { RunnersService, RunnerSummary, ScopedRunners } from '../runners.service
 import { ScopedRunnersSection } from './scoped-runners';
 
 const RUNNERS: RunnerSummary[] = [
-  { id: 'r1', name: 'mac-mini', tags: ['macos', 'arm64'], lastHeartbeatAt: minutesAgo(0), createdAt: daysAgo(12) },
+  { id: 'r1', name: 'mac-mini', tags: ['macos', 'arm64'], executor: 'host', lastHeartbeatAt: minutesAgo(0), createdAt: daysAgo(12) },
   { id: 'r2', name: 'runner-de-la-salle-serveur-du-deuxième-étage', tags: ['docker', 'linux', 'x86_64', 'nightly'], lastHeartbeatAt: hoursAgo(5), createdAt: daysAgo(40) },
   { id: 'r3', name: 'gpu-box', tags: [], lastHeartbeatAt: null, createdAt: minutesAgo(20) },
 ];

@@ -2,12 +2,16 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::Stdio;
 
-use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader};
 use tokio::process::Command;
+use tokio::sync::watch;
 use uuid::Uuid;
 
 use crate::artifacts;
 use crate::client::{ClaimedJob, JobResultStatus, RunnerClient, build_clone_url};
+use crate::config::{Executor, RunnerConfig};
+use crate::host::{self, Hook};
+use crate::log::JobLog;
+use crate::process::{Interrupt, Interruption, Outcome};
 
 /// Shared by a job and its Docker daemon: the daemon's socket, its `docker` client in `bin`, the client's configuration
 /// and plugins (buildx, compose) in `config`.
@@ -104,83 +108,151 @@ pub fn strip_git_metadata(workdir: &Path) -> std::io::Result<()> {
     }
 }
 
-/// Replaces every occurrence of the secrets in `line` with `***`. Covers the clone token, which a failing `git clone`
-/// echoes to stderr, and the masked CI variables a step may print.
-fn redact_secrets(line: &str, secrets: &[&str]) -> String {
-    let mut redacted = line.to_string();
-    for secret in secrets {
-        if !secret.is_empty() {
-            redacted = redacted.replace(secret, "***");
-        }
-    }
-    redacted
-}
-
-/// Sends each line of `output` to the job's log endpoint as it comes, secrets redacted.
-async fn forward_lines(
-    output: impl AsyncRead + Unpin,
-    client: &RunnerClient,
-    job_id: Uuid,
-    secrets: &[&str],
-) {
-    let mut lines = BufReader::new(output).lines();
-    while let Ok(Some(line)) = lines.next_line().await {
-        let redacted = redact_secrets(&line, secrets);
-        let _ = client.append_logs(job_id, &format!("{redacted}\n")).await;
-    }
-}
-
-/// Streams combined stdout and stderr line by line to the job's log endpoint instead of buffering until exit.
-async fn run_streamed(
-    client: &RunnerClient,
-    job_id: Uuid,
-    program: &str,
-    args: &[String],
-    cwd: &Path,
-    secrets: &[&str],
-) -> bool {
+/// Runs a program of the runner itself, `git` or `docker`, its output in the job's log line by line.
+async fn run_streamed(program: &str, args: &[String], cwd: &Path, log: &JobLog<'_>) -> bool {
     let mut child = match Command::new(program)
         .args(args)
         .current_dir(cwd)
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
+        .kill_on_drop(true)
         .spawn()
     {
         Ok(child) => child,
         Err(err) => {
-            let _ = client
-                .append_logs(job_id, &format!("failed to start {program}: {err}\n"))
-                .await;
+            log.line(&format!("failed to start {program}: {err}")).await;
             return false;
         }
     };
 
     let stdout = child.stdout.take().expect("stdout piped");
     let stderr = child.stderr.take().expect("stderr piped");
-    tokio::join!(
-        forward_lines(stdout, client, job_id, secrets),
-        forward_lines(stderr, client, job_id, secrets),
-    );
+    tokio::join!(log.forward(stdout), log.forward(stderr));
 
     matches!(child.wait().await, Ok(status) if status.success())
 }
 
+/// How a job ended, for the runner. The server only hears of a success or a failure.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum JobEnd {
+    Success,
+    Failed,
+    Canceled,
+}
+
+impl JobEnd {
+    fn of(succeeded: bool) -> Self {
+        if succeeded {
+            JobEnd::Success
+        } else {
+            JobEnd::Failed
+        }
+    }
+
+    fn as_str(self) -> &'static str {
+        match self {
+            JobEnd::Success => "success",
+            JobEnd::Failed => "failed",
+            JobEnd::Canceled => "canceled",
+        }
+    }
+}
+
+/// Runs a claimed job from its folder to its end, between the hooks of the machine's owner. `stop` turns true when the
+/// runner has to stop: a job on the machine is then stopped too.
 pub async fn run_job(
     client: &RunnerClient,
     job: &ClaimedJob,
-    workdir_root: &Path,
+    config: &RunnerConfig,
+    stop: watch::Receiver<bool>,
 ) -> JobResultStatus {
-    let workdir = workdir_root.join(job.id.to_string());
-    if let Err(err) = std::fs::create_dir_all(&workdir) {
-        let _ = client
-            .append_logs(job.id, &format!("failed to create workdir: {err}\n"))
-            .await;
+    let log = JobLog::new(client, job);
+    let workdir = config.workdir_root.join(job.id.to_string());
+    // Left by an earlier try at the same job, when the runner was killed during it.
+    remove_workdir(&workdir, &log).await;
+    if let Err(err) = create_workdir(&workdir, config.executor) {
+        log.line(&format!("failed to create workdir: {err}")).await;
         return JobResultStatus::Failed;
     }
 
-    let status = run_in_workdir(client, job, &workdir).await;
-    let _ = std::fs::remove_dir_all(&workdir);
-    status
+    let ready = match &config.before_job {
+        Some(hook) => host::run_hook(hook, Hook::Before, job, &workdir, &log).await,
+        None => true,
+    };
+    let mut end = match (ready, config.executor) {
+        (false, _) => JobEnd::Failed,
+        (true, Executor::Docker) => run_in_docker(client, job, &workdir, &log).await,
+        (true, Executor::Host) => run_on_host(client, job, &workdir, &log, stop).await,
+    };
+    if let Some(hook) = &config.after_job {
+        let after = Hook::After {
+            status: end.as_str(),
+        };
+        if !host::run_hook(hook, after, job, &workdir, &log).await && end == JobEnd::Success {
+            end = JobEnd::Failed;
+        }
+    }
+    remove_workdir(&workdir, &log).await;
+    match end {
+        JobEnd::Success => JobResultStatus::Success,
+        JobEnd::Failed | JobEnd::Canceled => JobResultStatus::Failed,
+    }
+}
+
+fn create_workdir(workdir: &Path, executor: Executor) -> std::io::Result<()> {
+    if let Some(root) = workdir.parent() {
+        std::fs::create_dir_all(root)?;
+    }
+    std::fs::create_dir(workdir)?;
+    // Other users of the machine have no business in it. A container may run as any user, so there it stays open.
+    #[cfg(unix)]
+    if executor == Executor::Host {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(workdir, std::fs::Permissions::from_mode(0o700))?;
+    }
+    #[cfg(not(unix))]
+    let _ = executor;
+    Ok(())
+}
+
+/// Removes the job's folder, if it is there. Tries for a few seconds: Windows keeps the files of a process that was just
+/// stopped a little longer, and a job may have left folders without the right to write.
+async fn remove_workdir(workdir: &Path, log: &JobLog<'_>) {
+    let mut tries = 0;
+    loop {
+        match std::fs::remove_dir_all(workdir) {
+            Ok(()) => return,
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => return,
+            Err(err) if tries == 10 => {
+                tracing::error!(error = %err, folder = %workdir.display(), "failed to remove a job's folder");
+                log.line(&format!("failed to remove the job's folder: {err}"))
+                    .await;
+                return;
+            }
+            Err(_) => {}
+        }
+        tries += 1;
+        #[cfg(unix)]
+        make_folders_writable(workdir);
+        tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    }
+}
+
+/// Never through a symbolic link, which could lead out of the job's folder.
+#[cfg(unix)]
+fn make_folders_writable(folder: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    let _ = std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o700));
+    let Ok(entries) = std::fs::read_dir(folder) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+            make_folders_writable(&entry.path());
+        }
+    }
 }
 
 /// Whether the repository in `workdir` holds `commit_sha`, asked quietly so a miss leaves nothing in the job log.
@@ -195,83 +267,156 @@ async fn has_commit(workdir: &Path, commit_sha: &str) -> bool {
         .is_ok_and(|status| status.success())
 }
 
-async fn run_in_workdir(
+/// `git` for the runner. Without the machine's credential helpers, which would keep the token of the clone URL.
+fn git_args(args: &[&str]) -> Vec<String> {
+    ["-c", "credential.helper=", "-c", "core.longpaths=true"]
+        .iter()
+        .chain(args)
+        .map(|arg| arg.to_string())
+        .collect()
+}
+
+/// Puts the files of the job's commit in `workdir`, and nothing of the clone they come from.
+async fn check_out(
     client: &RunnerClient,
     job: &ClaimedJob,
     workdir: &Path,
-) -> JobResultStatus {
-    let mut secrets: Vec<&str> = vec![&client.token];
-    secrets.extend(job.masked_values.iter().map(String::as_str));
-
+    log: &JobLog<'_>,
+) -> bool {
     let clone_url = build_clone_url(
         &client.server_url,
         &client.token,
         &job.repository_owner,
         &job.repository_name,
     );
-    let clone = ["clone".to_string(), clone_url, ".".to_string()];
-    if !run_streamed(client, job.id, "git", &clone, workdir, &secrets).await {
-        return JobResultStatus::Failed;
+    if !run_streamed("git", &git_args(&["clone", &clone_url, "."]), workdir, log).await {
+        return false;
     }
     // A merge request pipeline runs on the merge of two branches, a commit no branch points to: the clone doesn't
     // have it, so it is fetched by its id.
     if !has_commit(workdir, &job.commit_sha).await {
-        let fetch = [
-            "fetch".to_string(),
-            "-q".to_string(),
-            "origin".to_string(),
-            job.commit_sha.clone(),
-        ];
-        if !run_streamed(client, job.id, "git", &fetch, workdir, &secrets).await {
-            return JobResultStatus::Failed;
+        let fetch = git_args(&["fetch", "-q", "origin", &job.commit_sha]);
+        if !run_streamed("git", &fetch, workdir, log).await {
+            return false;
         }
     }
-    let checkout = ["checkout".to_string(), job.commit_sha.clone()];
-    if !run_streamed(client, job.id, "git", &checkout, workdir, &secrets).await {
-        return JobResultStatus::Failed;
+    let checkout = git_args(&["checkout", &job.commit_sha]);
+    if !run_streamed("git", &checkout, workdir, log).await {
+        return false;
     }
 
-    // Has to happen before the bind mount, `.git/config` holds the runner token.
+    // Has to happen before the script can read the folder, `.git/config` holds the runner token.
     if let Err(err) = strip_git_metadata(workdir) {
-        let _ = client
-            .append_logs(
-                job.id,
-                &format!("failed to strip git metadata from the workdir: {err}\n"),
-            )
+        log.line(&format!(
+            "failed to strip git metadata from the workdir: {err}"
+        ))
+        .await;
+        return false;
+    }
+    true
+}
+
+fn job_variables(job: &ClaimedJob) -> BTreeMap<String, String> {
+    let mut variables = job.variables.clone();
+    variables.extend(job.ci_variables.clone());
+    variables
+}
+
+async fn run_in_docker(
+    client: &RunnerClient,
+    job: &ClaimedJob,
+    workdir: &Path,
+    log: &JobLog<'_>,
+) -> JobEnd {
+    let Some(image) = &job.image else {
+        log.line("This job has no image, and this runner only runs jobs in containers.")
             .await;
-        return JobResultStatus::Failed;
+        return JobEnd::Failed;
+    };
+    if !check_out(client, job, workdir, log).await {
+        return JobEnd::Failed;
     }
 
-    let mut env = job.variables.clone();
-    env.extend(job.ci_variables.clone());
     let docker = match &job.docker_image {
         Some(image) => {
             let docker = JobDocker::for_job(job.id);
             if !start_docker_daemon(client, job.id, image, &docker, workdir).await {
                 stop_docker_daemon(&docker, workdir).await;
-                return JobResultStatus::Failed;
+                return JobEnd::Failed;
             }
             Some(docker)
         }
         None => None,
     };
-    let docker_args =
-        build_docker_run_args(&job.image, workdir, &env, &job.script, docker.as_ref());
-    let mut succeeded =
-        run_streamed(client, job.id, "docker", &docker_args, workdir, &secrets).await;
+    let docker_args = build_docker_run_args(
+        image,
+        workdir,
+        &job_variables(job),
+        &job.script,
+        docker.as_ref(),
+    );
+    let succeeded = run_streamed("docker", &docker_args, workdir, log).await;
     if let Some(docker) = &docker {
         stop_docker_daemon(docker, workdir).await;
     }
-    if let Some(artifacts) = &job.artifacts
-        && artifacts.applies(succeeded)
-        && !upload_artifacts(client, job.id, &artifacts.paths, workdir).await
-    {
-        succeeded = false;
+    JobEnd::of(keep_artifacts(client, job, workdir, succeeded).await)
+}
+
+/// Runs a job directly on this machine. Stops when the server no longer wants it, or when the runner has to stop.
+async fn run_on_host(
+    client: &RunnerClient,
+    job: &ClaimedJob,
+    workdir: &Path,
+    log: &JobLog<'_>,
+    stop: watch::Receiver<bool>,
+) -> JobEnd {
+    if job.image.is_some() {
+        log.line("This job asks for an image, and this runner has no container to run it in.")
+            .await;
+        return JobEnd::Failed;
     }
-    if succeeded {
-        JobResultStatus::Success
-    } else {
-        JobResultStatus::Failed
+    let (sender, receiver) = watch::channel(None);
+    let interrupt = Interrupt::new(receiver);
+    let run = async {
+        let mut interrupted = interrupt.clone();
+        let checked_out = tokio::select! {
+            checked_out = check_out(client, job, workdir, log) => checked_out,
+            interruption = interrupted.requested() => return Outcome::Interrupted(interruption),
+        };
+        if !checked_out {
+            return Outcome::Failed;
+        }
+        host::run_script(job, workdir, job_variables(job), log, interrupt.clone()).await
+    };
+    let outcome = tokio::select! {
+        outcome = run => outcome,
+        never = host::watch_for_interruption(client, job.id, stop, sender) => match never {},
+    };
+    let succeeded = match outcome {
+        Outcome::Succeeded => true,
+        Outcome::Failed => false,
+        Outcome::Interrupted(Interruption::RunnerStopped) => {
+            log.line("The runner was stopped, and the job with it.")
+                .await;
+            return JobEnd::Failed;
+        }
+        Outcome::Interrupted(_) => return JobEnd::Canceled,
+    };
+    JobEnd::of(keep_artifacts(client, job, workdir, succeeded).await)
+}
+
+/// Uploads the artifacts the job keeps when it ends this way. Gives how it ends with that.
+async fn keep_artifacts(
+    client: &RunnerClient,
+    job: &ClaimedJob,
+    workdir: &Path,
+    succeeded: bool,
+) -> bool {
+    match &job.artifacts {
+        Some(artifacts) if artifacts.applies(succeeded) => {
+            upload_artifacts(client, job.id, &artifacts.paths, workdir).await && succeeded
+        }
+        _ => succeeded,
     }
 }
 
@@ -626,42 +771,5 @@ mod tests {
     fn stripping_git_metadata_is_a_no_op_when_there_is_no_dot_git_directory() {
         let tmp = tempfile::tempdir().unwrap();
         strip_git_metadata(tmp.path()).expect("a workdir with no .git must not be an error");
-    }
-
-    #[test]
-    fn redact_secrets_replaces_every_occurrence_of_a_secret() {
-        let line =
-            "fatal: could not read Username for 'http://runner:fgr_supersecret@host/o/r.git'";
-
-        let redacted = redact_secrets(line, &["fgr_supersecret"]);
-
-        assert!(!redacted.contains("fgr_supersecret"));
-        assert_eq!(
-            redacted,
-            "fatal: could not read Username for 'http://runner:***@host/o/r.git'"
-        );
-    }
-
-    #[test]
-    fn redact_secrets_is_a_no_op_when_no_secret_appears_in_the_line() {
-        let line = "Cloning into '.'...";
-
-        assert_eq!(redact_secrets(line, &["fgr_supersecret"]), line);
-    }
-
-    #[test]
-    fn redact_secrets_skips_empty_secrets() {
-        let line = "some ordinary log output";
-
-        assert_eq!(redact_secrets(line, &[""]), line);
-    }
-
-    #[test]
-    fn redact_secrets_redacts_every_secret_in_the_list_independently() {
-        let line = "token=fgr_supersecret masked_var=super-secret-db-password";
-
-        let redacted = redact_secrets(line, &["fgr_supersecret", "super-secret-db-password"]);
-
-        assert_eq!(redacted, "token=*** masked_var=***");
     }
 }

@@ -137,6 +137,11 @@
           "description": "Installer et enregistrer un runner."
         },
         {
+          "slug": "runners-machine",
+          "title": "Runners sur la machine",
+          "description": "Exécuter des jobs directement sous macOS, Windows ou Linux, sans conteneur."
+        },
+        {
           "slug": "kubernetes",
           "title": "Moteur Kubernetes",
           "description": "Exécuter chaque job dans un Pod."

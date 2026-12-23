@@ -95,6 +95,7 @@ Réponse 200 : les mêmes champs que dans la liste (`commitMessage` est résolu 
       "status": "success",
       "needs": [],
       "tags": ["docker"],
+      "image": "rust:1",
       "logs": "Compiling…\n",
       "createdAt": "2026-03-01T10:00:00Z",
       "startedAt": "2026-03-01T10:00:05Z",
@@ -113,7 +114,7 @@ Réponse 200 : les mêmes champs que dans la liste (`commitMessage` est résolu 
 }
 ```
 
-Les journaux de chaque job sont dans le champ `logs`, en un seul texte. Il n'y a pas de route séparée pour les journaux : relisez la pipeline pour suivre un job en cours. Quand la rétention des journaux de l'instance (`logRetentionDays`, voir [API d'administration](/docs/api/administration)) a effacé le journal d'un job terminé, `logs` est vide et `logsPurgedAt` donne la date de l'effacement ; il vaut `null` tant que le journal est intact. `needs` liste les jobs dont celui-ci dépend, `tags` les étiquettes de runner exigées. `manual` vaut `true` pour un job déclaré `rules: { manual: true }`, même après son lancement ; `startedBy` est la personne qui l'a lancé, `null` pour un job qui démarre seul, ou si le compte a été supprimé. `artifactPaths` reprend les `paths` des [artefacts](/docs/ci-cd/artefacts) du job (vide sans `artifacts`) ; `artifacts` décrit l'archive qu'il a gardée, `null` s'il n'en a pas ou qu'elle a expiré. `noMatchingRunner` vaut `true` pour un job `pending` qui attend un runner alors qu'aucun runner enregistré ne sert le dépôt avec toutes ses étiquettes. Erreur : 404 `pipeline`.
+Les journaux de chaque job sont dans le champ `logs`, en un seul texte. Il n'y a pas de route séparée pour les journaux : relisez la pipeline pour suivre un job en cours. Quand la rétention des journaux de l'instance (`logRetentionDays`, voir [API d'administration](/docs/api/administration)) a effacé le journal d'un job terminé, `logs` est vide et `logsPurgedAt` donne la date de l'effacement ; il vaut `null` tant que le journal est intact. `needs` liste les jobs dont celui-ci dépend, `tags` les étiquettes de runner exigées. `image` vaut `null` pour un job qui tourne [sur la machine d'un runner](/docs/ci-cd/runners-machine). `manual` vaut `true` pour un job déclaré `rules: { manual: true }`, même après son lancement ; `startedBy` est la personne qui l'a lancé, `null` pour un job qui démarre seul, ou si le compte a été supprimé. `artifactPaths` reprend les `paths` des [artefacts](/docs/ci-cd/artefacts) du job (vide sans `artifacts`) ; `artifacts` décrit l'archive qu'il a gardée, `null` s'il n'en a pas ou qu'elle a expiré. `noMatchingRunner` vaut `true` pour un job `pending` qui attend un runner alors qu'aucun runner enregistré ne sert le dépôt avec toutes ses étiquettes, ou qu'aucun de ceux-là n'exécute ses jobs où il faut (dans un conteneur avec `image`, sur la machine sans). Erreur : 404 `pipeline`.
 
 ### `POST /api/repositories/{repository_id}/pipelines`
 
@@ -328,7 +329,7 @@ Erreurs : 400 `CI is turned off for this repository`, 400 `there is no pipeline 
 
 Ces deux routes sont celles de l'[éditeur visuel](/docs/ci-cd/editeur-visuel) : elles font passer un fichier `.ferrisgit-ci.yml` à une description JSON et inversement, avec l'analyseur du serveur. Elles ne touchent à aucun dépôt et n'enregistrent rien ; tout utilisateur connecté peut les appeler. Le corps est limité à 256 Kio.
 
-Une description a la forme `{ "stages": ["build", "test"], "jobs": { "compile": { "stage": "build", "image": "rust:1", "script": ["cargo build"], "variables": {}, "needs": [], "tags": [], "cache": [] } } }`. Les champs vides d'un job peuvent être omis. Un job limité par des [`rules`](/docs/ci-cd/reference-yaml#rules) a aussi un champ `"rules": { "branches": [], "tags": [], "mergeRequests": true, "changes": [] }`, où seules figurent les clés du fichier ; il est absent sans `rules`. Une clé inconnue dans `rules` est refusée en 422.
+Une description a la forme `{ "stages": ["build", "test"], "jobs": { "compile": { "stage": "build", "image": "rust:1", "script": ["cargo build"], "variables": {}, "needs": [], "tags": [], "cache": [] } } }`. Les champs vides d'un job peuvent être omis. `image` vaut `""` pour un job qui n'en a pas : avec des `tags`, il tourne sur la machine d'un runner. Un job limité par des [`rules`](/docs/ci-cd/reference-yaml#rules) a aussi un champ `"rules": { "branches": [], "tags": [], "mergeRequests": true, "changes": [] }`, où seules figurent les clés du fichier ; il est absent sans `rules`. Une clé inconnue dans `rules` est refusée en 422.
 
 Un problème est un objet `{ "code", "message", … }` avec, selon le cas, `job`, `stage`, `dependency`, `key` ou `jobs`. Ce sont les erreurs de [validation](/docs/ci-cd/reference-yaml#erreurs-de-validation), mais toutes sont rapportées d'un coup, pas seulement la première. Les codes sont `invalid_yaml`, `unknown_stage`, `unknown_dependency`, `needs_must_precede_own_stage`, `needs_cycle`, `invalid_cache_key` et `invalid_rules`. Un avertissement est un objet `{ "code", "job"?, "stage"? }` qui n'empêche pas le fichier d'être accepté : `empty_image`, `empty_script`, `duplicate_stage`.
 
@@ -504,7 +505,7 @@ Le jeton (`fgr_` suivi de 64 caractères hexadécimaux) n'est visible qu'ici. Il
 
 ### `GET /api/admin/runners`
 
-Liste les runners de toutes les portées. Réponse 200 : `[ { "id", "name", "tags", "lastHeartbeatAt", "createdAt", "scope" } ]`. `scope` vaut `{ "kind", "path" }` : `kind` est `instance`, `group`, `repository` ou `user`, et `path` le chemin du groupe, celui du dépôt (`alice/blog`) ou le nom de l'utilisateur, `null` pour l'instance. `lastHeartbeatAt` est mis à jour à chaque requête authentifiée du runner, et vaut `null` s'il n'a jamais appelé le serveur.
+Liste les runners de toutes les portées. Réponse 200 : `[ { "id", "name", "tags", "executor", "lastHeartbeatAt", "createdAt", "scope" } ]`. `executor` vaut `docker` ou `host` (un [runner sur la machine](/docs/ci-cd/runners-machine)), et `null` tant que le runner n'a pas demandé de job. `scope` vaut `{ "kind", "path" }` : `kind` est `instance`, `group`, `repository` ou `user`, et `path` le chemin du groupe, celui du dépôt (`alice/blog`) ou le nom de l'utilisateur, `null` pour l'instance. `lastHeartbeatAt` est mis à jour à chaque requête authentifiée du runner, et vaut `null` s'il n'a jamais appelé le serveur.
 
 ### `PATCH /api/admin/runners/{id}`
 
@@ -522,7 +523,7 @@ Un runner d'une autre portée répond 404 `runner`, même à quelqu'un qui gère
 
 ### `GET /api/repositories/{repository_id}/runners`
 
-Réponse 200 : `{ "registrationTokenConfigured", "ownRunnersOnly", "runners": [ { "id", "name", "tags", "lastHeartbeatAt", "createdAt" } ] }`. `registrationTokenConfigured` dit si un jeton d'enregistrement existe, sans jamais donner sa valeur.
+Réponse 200 : `{ "registrationTokenConfigured", "ownRunnersOnly", "runners": [ { "id", "name", "tags", "executor", "lastHeartbeatAt", "createdAt" } ] }`. `registrationTokenConfigured` dit si un jeton d'enregistrement existe, sans jamais donner sa valeur.
 
 ### `POST /api/repositories/{repository_id}/runners`
 
@@ -608,7 +609,9 @@ Erreurs : 401 `invalid registration token`, y compris quand aucun jeton n'est co
 
 Demande le prochain job disponible. Authentification : jeton de runner.
 
-Le serveur choisit, parmi les dépôts que le runner sert et sauf s'il doit laisser le job à [un runner plus proche](/docs/ci-cd/runners-docker#quel-runner-prend-un-job), le plus ancien job `pending` dont toutes les étiquettes figurent parmi celles du runner et que l'ordonnancement libère : ses `needs` ont réussi, ou, sans `needs`, tous les jobs des étapes précédentes ont réussi (voir [Ordre de lancement](/docs/ci-cd/reference-yaml#ordre-de-lancement)). Le premier job qui démarre fait passer la pipeline à `running`. Le corps de la requête est ignoré : ce sont les étiquettes enregistrées avec le runner qui comptent. Le job passe à `running`.
+Le serveur choisit, parmi les dépôts que le runner sert et sauf s'il doit laisser le job à [un runner plus proche](/docs/ci-cd/runners-docker#quel-runner-prend-un-job), le plus ancien job `pending` dont toutes les étiquettes figurent parmi celles du runner et que l'ordonnancement libère : ses `needs` ont réussi, ou, sans `needs`, tous les jobs des étapes précédentes ont réussi (voir [Ordre de lancement](/docs/ci-cd/reference-yaml#ordre-de-lancement)). Le premier job qui démarre fait passer la pipeline à `running`. Le job passe à `running`.
+
+Corps, facultatif : `{ "executor": "docker" }` ou `{ "executor": "host" }`. Un runner `docker`, la valeur par défaut, ne reçoit que des jobs avec une `image` ; un runner `host` seulement des jobs sans `image`, qui ont toujours des étiquettes. Le reste du corps est ignoré : ce sont les étiquettes enregistrées avec le runner qui comptent.
 
 Réponse 204 (corps vide) s'il n'y a rien à faire, y compris quand le plafond de jobs simultanés (`maxConcurrentJobs`) est atteint, pour un runner de l'instance. Sinon, réponse 200 :
 
@@ -628,7 +631,15 @@ Réponse 204 (corps vide) s'il n'y a rien à faire, y compris quand le plafond d
 }
 ```
 
-`variables` vient du fichier de pipeline. `ciVariables` contient les variables CI du dépôt en clair, puis les variables prédéfinies, dont le `CI_JOB_TOKEN` émis pour ce job. `maskedValues` liste les valeurs de celles qui sont masquées, ce jeton compris : le runner les remplace dans chaque ligne de journal. `repositoryOwner` est ce qui précède le nom dans l'adresse de clonage : le propriétaire, ou le chemin du groupe (`acme/equipe`) pour un dépôt de groupe. `artifacts`, présent seulement quand le job déclare des [artefacts](/docs/ci-cd/artefacts), donne ses `paths` et son `when` : le runner envoie l'archive avec la route ci-dessous avant de rapporter le résultat. `dockerImage`, présent seulement quand Docker dans les jobs est activé, est l'image du démon Docker que le runner lance à côté du job (voir [Runners Docker](/docs/ci-cd/runners-docker#docker-dans-les-jobs)).
+`image` est absent pour un job sans image. `variables` vient du fichier de pipeline. `ciVariables` contient les variables CI du dépôt en clair, puis les variables prédéfinies, dont le `CI_JOB_TOKEN` émis pour ce job. `maskedValues` liste les valeurs de celles qui sont masquées, ce jeton compris : le runner les remplace dans chaque ligne de journal. `repositoryOwner` est ce qui précède le nom dans l'adresse de clonage : le propriétaire, ou le chemin du groupe (`acme/equipe`) pour un dépôt de groupe. `artifacts`, présent seulement quand le job déclare des [artefacts](/docs/ci-cd/artefacts), donne ses `paths` et son `when` : le runner envoie l'archive avec la route ci-dessous avant de rapporter le résultat. `dockerImage`, présent seulement quand Docker dans les jobs est activé, est l'image du démon Docker que le runner lance à côté du job (voir [Runners Docker](/docs/ci-cd/runners-docker#docker-dans-les-jobs)).
+
+### `GET /api/runner/jobs/{id}`
+
+Où en est le job. Authentification : jeton de runner. Un runner sur la machine l'appelle régulièrement pour savoir quand arrêter un job annulé.
+
+Réponse 200 : `{ "status": "running" }`. Toute autre valeur veut dire que le serveur n'attend plus ce job.
+
+Erreur : 404 `job` (inconnu, ou pris par un autre runner).
 
 ### `POST /api/runner/jobs/{id}/logs`
 

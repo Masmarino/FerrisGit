@@ -70,7 +70,8 @@ use ferrisgit_domain::repository_collaborator::{
     CollaboratorRole, RepositoryCollaborator, RepositoryCollaboratorStorePort,
 };
 use ferrisgit_domain::runner::{
-    NewRunner, Runner, RunnerAudience, RunnerRepositoryPort, RunnerScope, RunnerScopeSettingsPort,
+    NewRunner, Runner, RunnerAudience, RunnerExecutor, RunnerRepositoryPort, RunnerScope,
+    RunnerScopeSettingsPort,
 };
 use ferrisgit_domain::settings::{
     CiVariable, ExecutionEngine, NewCiVariable, RepositorySettings, RepositorySettingsStorePort,
@@ -3601,6 +3602,7 @@ impl RunnerRepositoryPort for FakeRunners {
             token_hash: new_runner.token_hash,
             tags: new_runner.tags,
             scope: new_runner.scope,
+            executor: None,
             last_heartbeat_at: None,
             created_at: Utc::now(),
         };
@@ -3642,6 +3644,15 @@ impl RunnerRepositoryPort for FakeRunners {
             &self.runners,
             |r| r.id == id,
             |runner| runner.last_heartbeat_at = Some(Utc::now()),
+        );
+        Ok(())
+    }
+
+    async fn set_executor(&self, id: Uuid, executor: RunnerExecutor) -> Result<(), DomainError> {
+        update_in(
+            &self.runners,
+            |r| r.id == id,
+            |runner| runner.executor = Some(executor),
         );
         Ok(())
     }

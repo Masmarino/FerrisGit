@@ -148,7 +148,7 @@ describe('RunnersList', () => {
   it('shows the runners as rows in a card, each tag as a gbt-tag chip', () => {
     const { el } = setup([
       { id: 'r1', name: 'vps-1', tags: ['docker', 'linux'], lastHeartbeatAt: null, createdAt: '2026-01-01T00:00:00Z' },
-      { id: 'r2', name: 'vps-2', tags: [], lastHeartbeatAt: null, createdAt: '2026-01-02T00:00:00Z' },
+      { id: 'r2', name: 'vps-2', tags: [], executor: 'host', lastHeartbeatAt: null, createdAt: '2026-01-02T00:00:00Z' },
     ]);
 
     expect(el.querySelector('gbt-empty-state')).toBeNull();
@@ -160,6 +160,8 @@ describe('RunnersList', () => {
     expect(first.querySelector('.runner-rows__name')?.getAttribute('title')).toBe('vps-1');
     expect(Array.from(first.querySelectorAll('gbt-tag')).map((t) => text(t))).toEqual(['docker', 'linux']);
     expect(text(second.querySelector('.runner-rows__no-tags'))).toBe('Aucun tag');
+    expect(first.querySelector('.runner-rows__host')).toBeNull();
+    expect(text(second.querySelector('.runner-rows__host'))).toContain('Sur la machine');
   });
 
   it('formats the last heartbeat as a relative date, the exact one on hover, instead of the raw ISO timestamp', () => {

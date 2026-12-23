@@ -60,12 +60,14 @@ pub fn predefined_variables(context: &JobContext<'_>) -> BTreeMap<String, String
         ("CI_JOB_ID", job.id.to_string()),
         ("CI_JOB_NAME", job.name.clone()),
         ("CI_JOB_STAGE", job.stage.clone()),
-        ("CI_JOB_IMAGE", job.image.clone()),
         ("CI_JOB_URL", format!("{pipeline_url}/jobs/{}", job.id)),
         ("CI_PIPELINE_URL", pipeline_url),
         ("CI_PROJECT_URL", project_url),
     ]);
 
+    if let Some(image) = &job.image {
+        variables.insert("CI_JOB_IMAGE", image.clone());
+    }
     match &pipeline.git_ref {
         Some(PipelineRef::Branch(name)) => {
             variables.insert("CI_COMMIT_REF_NAME", name.clone());

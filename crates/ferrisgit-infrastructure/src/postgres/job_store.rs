@@ -3,7 +3,7 @@ use async_trait::async_trait;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::job::{Job, JobStatus, JobStorePort, NewJob, runnable_jobs};
 use ferrisgit_domain::job_artifacts::{ArtifactsWhen, JobArtifactsSpec};
-use ferrisgit_domain::runner::{RunnerAudience, RunnerScope};
+use ferrisgit_domain::runner::{RunnerAudience, RunnerExecutor, RunnerScope};
 use sqlx::PgPool;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use uuid::Uuid;
@@ -30,7 +30,7 @@ struct Row {
     pipeline_id: Uuid,
     stage: String,
     name: String,
-    image: String,
+    image: Option<String>,
     script: serde_json::Value,
     variables: serde_json::Value,
     needs: Vec<String>,
@@ -77,8 +77,22 @@ impl PostgresJobStore {
 /// Whose turn it is: what a runner asking for a job may take, given its scope and the closer runners ready to work.
 struct Turn {
     scope: RunnerScope,
+    executor: RunnerExecutor,
     audiences: HashMap<Uuid, RunnerAudience>,
-    ready: Vec<(RunnerScope, Vec<String>)>,
+    ready: Vec<ReadyRunner>,
+}
+
+struct ReadyRunner {
+    scope: RunnerScope,
+    executor: RunnerExecutor,
+    tags: Vec<String>,
+}
+
+/// A runner that hasn't said what it is runs containers, as they all did before they could say.
+fn executor_from(column: Option<String>) -> Result<RunnerExecutor, DomainError> {
+    column.map_or(Ok(RunnerExecutor::Docker), |value| {
+        RunnerExecutor::parse(&value)
+    })
 }
 
 impl Turn {
@@ -89,17 +103,21 @@ impl Turn {
             .is_some_and(|audience| audience.is_served_by(self.scope))
     }
 
-    /// Whether the runner takes a job of this pipeline with these tags, rather than leave it to a closer one.
-    fn takes(&self, pipeline_id: Uuid, tags: &[String]) -> bool {
+    /// Whether the runner takes this job, rather than leave it to a closer one or to one that runs jobs where it needs.
+    fn takes(&self, pipeline_id: Uuid, image: Option<&str>, tags: &[String]) -> bool {
+        if !self.executor.takes(image, tags) {
+            return false;
+        }
         let Some(audience) = self.audiences.get(&pipeline_id) else {
             return false;
         };
         let Some(mine) = audience.distance(self.scope) else {
             return false;
         };
-        !self.ready.iter().any(|(scope, runner_tags)| {
-            audience.distance(*scope).is_some_and(|d| d < mine)
-                && tags.iter().all(|tag| runner_tags.contains(tag))
+        !self.ready.iter().any(|closer| {
+            audience.distance(closer.scope).is_some_and(|d| d < mine)
+                && closer.executor.takes(image, tags)
+                && tags.iter().all(|tag| closer.tags.contains(tag))
         })
     }
 }
@@ -112,7 +130,7 @@ impl PostgresJobStore {
         pipeline_ids: &[Uuid],
     ) -> Result<Option<Turn>, DomainError> {
         let Some(runner) = sqlx::query!(
-            "SELECT group_id, repository_id, user_id FROM runners WHERE id = $1",
+            "SELECT group_id, repository_id, user_id, executor FROM runners WHERE id = $1",
             runner_id
         )
         .fetch_optional(&self.pool)
@@ -139,7 +157,7 @@ impl PostgresJobStore {
                 .collect();
         // The instance's runners come last for every repository, so nobody ever leaves them a job.
         let ready = sqlx::query!(
-            "SELECT group_id, repository_id, user_id, tags FROM runners r \
+            "SELECT group_id, repository_id, user_id, executor, tags FROM runners r \
              WHERE r.id <> $1 AND num_nonnulls(r.group_id, r.repository_id, r.user_id) = 1 \
              AND r.last_heartbeat_at > now() - make_interval(secs => $2) \
              AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.runner_id = r.id AND j.status = 'running')",
@@ -151,14 +169,21 @@ impl PostgresJobStore {
         .map_err(infra)?;
         Ok(Some(Turn {
             scope: scope_from(runner.group_id, runner.repository_id, runner.user_id),
+            executor: executor_from(runner.executor)?,
             audiences: pipelines
                 .into_iter()
                 .filter_map(|p| Some((p.id, by_repository.get(&p.repository_id)?.clone())))
                 .collect(),
             ready: ready
                 .into_iter()
-                .map(|r| (scope_from(r.group_id, r.repository_id, r.user_id), r.tags))
-                .collect(),
+                .map(|r| {
+                    Ok(ReadyRunner {
+                        scope: scope_from(r.group_id, r.repository_id, r.user_id),
+                        executor: executor_from(r.executor)?,
+                        tags: r.tags,
+                    })
+                })
+                .collect::<Result<_, DomainError>>()?,
         }))
     }
 }
@@ -341,10 +366,9 @@ impl JobStorePort for PostgresJobStore {
             })
             .collect();
 
-        for candidate in candidates
-            .iter()
-            .filter(|c| runnable.contains(&c.id) && turn.takes(c.pipeline_id, &c.tags))
-        {
+        for candidate in candidates.iter().filter(|c| {
+            runnable.contains(&c.id) && turn.takes(c.pipeline_id, c.image.as_deref(), &c.tags)
+        }) {
             let claimed: Option<Row> = sqlx::query_as(
                 "UPDATE jobs SET status = 'running', runner_id = $1, started_at = now() WHERE id = $2 AND status = 'pending' RETURNING *",
             )
@@ -481,7 +505,7 @@ mod tests {
             pipeline_id,
             stage: "test".to_string(),
             name: name.to_string(),
-            image: "alpine".to_string(),
+            image: Some("alpine".to_string()),
             script: vec!["echo hi".to_string()],
             variables: BTreeMap::new(),
             needs,
@@ -560,6 +584,55 @@ mod tests {
         engine("kubernetes-and-runners").await.unwrap();
         let claimed = store.claim_next(runner_id, &tags).await.unwrap().unwrap();
         assert_eq!(claimed.name, "mac");
+        assert!(store.claim_next(runner_id, &tags).await.unwrap().is_none());
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn a_host_runner_only_claims_jobs_without_an_image_and_a_docker_runner_only_the_others(
+        pool: PgPool,
+    ) {
+        use ferrisgit_domain::runner::RunnerRepositoryPort;
+
+        let pipeline_id = seed_pipeline(&pool).await;
+        let runner_id = seed_runner(&pool).await;
+        let runners =
+            crate::postgres::runner_repository::PostgresRunnerRepository::new(pool.clone());
+        let tags = ["macos".to_string()];
+        let store = PostgresJobStore::new(pool);
+        store
+            .create(job(pipeline_id, "in-an-image", vec![], tags.to_vec()))
+            .await
+            .unwrap();
+        store
+            .create(job(pipeline_id, "untagged", vec![], vec![]))
+            .await
+            .unwrap();
+        store
+            .create(NewJob {
+                image: None,
+                ..job(pipeline_id, "on-the-machine", vec![], tags.to_vec())
+            })
+            .await
+            .unwrap();
+
+        runners
+            .set_executor(runner_id, RunnerExecutor::Host)
+            .await
+            .unwrap();
+        let claimed = store.claim_next(runner_id, &tags).await.unwrap().unwrap();
+        assert_eq!(claimed.name, "on-the-machine");
+        assert_eq!(claimed.image, None);
+        assert!(store.claim_next(runner_id, &tags).await.unwrap().is_none());
+
+        store.release_jobs_claimed_by(runner_id).await.unwrap();
+        runners
+            .set_executor(runner_id, RunnerExecutor::Docker)
+            .await
+            .unwrap();
+        for expected in ["in-an-image", "untagged"] {
+            let claimed = store.claim_next(runner_id, &tags).await.unwrap().unwrap();
+            assert_eq!(claimed.name, expected);
+        }
         assert!(store.claim_next(runner_id, &tags).await.unwrap().is_none());
     }
 

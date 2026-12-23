@@ -1,9 +1,43 @@
+use std::path::PathBuf;
+
+/// Where the jobs run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Executor {
+    /// Each one in a Docker container.
+    Docker,
+    /// Directly on this machine, as the user that runs the runner.
+    Host,
+}
+
+impl Executor {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Executor::Docker => "docker",
+            Executor::Host => "host",
+        }
+    }
+
+    fn parse(value: &str) -> Result<Self, String> {
+        match value.trim() {
+            "" | "docker" => Ok(Executor::Docker),
+            "host" => Ok(Executor::Host),
+            other => Err(format!(
+                "FERRISGIT_RUNNER_EXECUTOR is docker or host, not {other}"
+            )),
+        }
+    }
+}
+
 pub struct RunnerConfig {
     pub server_url: String,
     pub token: String,
     pub tags: Vec<String>,
     pub poll_interval_secs: u64,
-    pub workdir_root: std::path::PathBuf,
+    pub workdir_root: PathBuf,
+    pub executor: Executor,
+    /// Programs of the machine's owner, run before and after each job.
+    pub before_job: Option<PathBuf>,
+    pub after_job: Option<PathBuf>,
 }
 
 impl RunnerConfig {
@@ -18,11 +52,35 @@ impl RunnerConfig {
                 .ok()
                 .and_then(|v| v.parse().ok())
                 .unwrap_or(5),
-            workdir_root: std::env::var("FERRISGIT_WORKDIR_ROOT")
-                .unwrap_or_else(|_| "/tmp/ferrisgit-runner".to_string())
-                .into(),
+            workdir_root: std::env::var_os("FERRISGIT_WORKDIR_ROOT")
+                .map_or_else(default_workdir_root, PathBuf::from),
+            executor: Executor::parse(
+                &std::env::var("FERRISGIT_RUNNER_EXECUTOR").unwrap_or_default(),
+            )
+            .unwrap_or_else(|reason| panic!("{reason}")),
+            before_job: hook("FERRISGIT_HOOK_BEFORE_JOB"),
+            after_job: hook("FERRISGIT_HOOK_AFTER_JOB"),
         }
     }
+}
+
+fn default_workdir_root() -> PathBuf {
+    if cfg!(windows) {
+        std::env::temp_dir().join("ferrisgit-runner")
+    } else {
+        PathBuf::from("/tmp/ferrisgit-runner")
+    }
+}
+
+/// A hook that isn't there stops the runner at once, rather than every job later.
+fn hook(variable: &str) -> Option<PathBuf> {
+    let path = PathBuf::from(std::env::var_os(variable).filter(|value| !value.is_empty())?);
+    assert!(
+        path.is_absolute() && path.is_file(),
+        "{variable} must be the absolute path of a file, and {} isn't one",
+        path.display()
+    );
+    Some(path)
 }
 
 fn parse_tags(raw: &str) -> Vec<String> {
@@ -44,5 +102,13 @@ mod tests {
             vec!["docker", "linux", "arm64"]
         );
         assert_eq!(parse_tags(""), Vec::<String>::new());
+    }
+
+    #[test]
+    fn jobs_run_in_docker_unless_told_otherwise_and_a_typo_is_refused() {
+        assert_eq!(Executor::parse(""), Ok(Executor::Docker));
+        assert_eq!(Executor::parse("docker"), Ok(Executor::Docker));
+        assert_eq!(Executor::parse("host"), Ok(Executor::Host));
+        assert!(Executor::parse("Hsot").is_err());
     }
 }

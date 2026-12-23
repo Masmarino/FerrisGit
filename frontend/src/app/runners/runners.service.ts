@@ -5,6 +5,8 @@ export interface RunnerSummary {
   id: string;
   name: string;
   tags: string[];
+  /** Whether it runs jobs in containers or directly on its machine. `null` until it first connects. */
+  executor?: 'docker' | 'host' | null;
   lastHeartbeatAt: string | null;
   createdAt: string;
 }

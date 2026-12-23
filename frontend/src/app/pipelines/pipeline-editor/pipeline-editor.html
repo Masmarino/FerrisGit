@@ -141,7 +141,7 @@
                 <div class="pipeline-editor__card-head">
                   <button type="button" class="pipeline-editor__card-open" (click)="openJob(card.job.name)">
                     <span class="pipeline-editor__card-name">{{ card.job.name }}</span>
-                    <span class="pipeline-editor__card-image">{{ card.job.image || 'aucune image' }}</span>
+                    <span class="pipeline-editor__card-image">{{ card.job.image || ((card.job.tags.length > 0 ? 'pipelines.editor.onMachine' : 'pipelines.editor.noImage') | transloco) }}</span>
                     @if (card.mainCommand; as command) {
                       <span class="pipeline-editor__card-command" [attr.title]="card.setupCommands > 0 ? card.setupCommands + ' ' + (card.setupCommands === 1 ? 'commande avant' : 'commandes avant') : null">
                         @if (card.setupCommands > 0) {
