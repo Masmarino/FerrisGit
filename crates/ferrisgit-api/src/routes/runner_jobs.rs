@@ -2,7 +2,7 @@ use axum::body::Body;
 use axum::extract::{DefaultBodyLimit, Path, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use axum::routing::post;
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use ferrisgit_application::token_hash::hash_token;
 use ferrisgit_application::use_cases::claim_next_job::ClaimNextJobUseCase;
@@ -15,6 +15,7 @@ use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::job::{Job, JobStatus};
 use ferrisgit_domain::job_artifacts::{ArtifactsWhen, JobArtifact};
 use ferrisgit_domain::job_containers::DOCKER_DAEMON_IMAGE;
+use ferrisgit_domain::runner::RunnerExecutor;
 use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -31,7 +32,9 @@ struct ClaimedJobResponse {
     id: Uuid,
     stage: String,
     name: String,
-    image: String,
+    /// Absent for a job that runs on the machine of a host runner.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    image: Option<String>,
     script: Vec<String>,
     variables: BTreeMap<String, String>,
     /// What comes before the name in the clone URL: the owner, or the group's path (`acme/team`).
@@ -58,14 +61,30 @@ struct ClaimedArtifacts {
     when: ArtifactsWhen,
 }
 
+/// What the runner says of itself when it asks for a job. Its tags are those it was registered with, not these.
+#[derive(Deserialize)]
+struct ClaimRequest {
+    /// A runner too old to say runs containers.
+    executor: Option<RunnerExecutor>,
+}
+
 async fn claim(
     RunnerAuth {
         runner_id,
         scope,
         tags,
+        executor: known_executor,
     }: RunnerAuth,
     State(state): State<AppState>,
+    request: Option<Json<ClaimRequest>>,
 ) -> Result<Response, ApiError> {
+    let executor = request
+        .and_then(|Json(request)| request.executor)
+        .unwrap_or(RunnerExecutor::Docker);
+    // Before looking for a job: what it may take depends on it.
+    if known_executor != Some(executor) {
+        state.runners.set_executor(runner_id, executor).await?;
+    }
     let use_case = ClaimNextJobUseCase::new(
         state.jobs.clone(),
         state.pipelines.clone(),
@@ -95,6 +114,7 @@ async fn claim(
         .into_iter()
         .filter(|masked| environment.ci_variables.values().any(|v| v == masked))
         .collect();
+    let in_a_container = job.image.is_some();
     Ok(Json(ClaimedJobResponse {
         id: job.id,
         stage: job.stage,
@@ -107,13 +127,28 @@ async fn claim(
         commit_sha: environment.commit_sha,
         ci_variables: environment.ci_variables,
         masked_values,
-        docker_image: environment.docker.then_some(DOCKER_DAEMON_IMAGE),
+        docker_image: (environment.docker && in_a_container).then_some(DOCKER_DAEMON_IMAGE),
         artifacts: job.artifacts.map(|spec| ClaimedArtifacts {
             paths: spec.paths,
             when: spec.when,
         }),
     })
     .into_response())
+}
+
+#[derive(Serialize)]
+struct JobStatusResponse {
+    status: JobStatus,
+}
+
+/// Where the job stands, for the runner that claimed it: anything but `running` tells it to stop.
+async fn status(
+    RunnerAuth { runner_id, .. }: RunnerAuth,
+    State(state): State<AppState>,
+    Path(job_id): Path<Uuid>,
+) -> Result<Json<JobStatusResponse>, ApiError> {
+    let job = ensure_job_is_claimed_by(&state, runner_id, job_id).await?;
+    Ok(Json(JobStatusResponse { status: job.status }))
 }
 
 #[derive(Deserialize)]
@@ -340,6 +375,7 @@ fn not_gzip() -> Response {
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/runner/jobs/claim", post(claim))
+        .route("/runner/jobs/{id}", get(status))
         .route("/runner/jobs/{id}/logs", post(append_logs))
         .route("/runner/jobs/{id}/result", post(report_result))
         // Its own limit applies, the admin's, as the archive streams to disk.

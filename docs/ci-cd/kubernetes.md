@@ -18,6 +18,8 @@ Avec le choix **Kubernetes et runners**, les deux moteurs servent dans une même
 - un job **avec** `tags` attend un [runner](/docs/ci-cd/runners-docker) qui sert le dépôt et porte toutes ses étiquettes ;
 - un job **sans** `tags` est lancé dans un Pod du cluster, même si le dépôt a ses propres runners.
 
+Un job avec `tags` et sans `image` va sur un [runner qui exécute ses jobs sur la machine](/docs/ci-cd/runners-machine). Avec **Kubernetes** seul, il n'y a personne pour le lancer : la pipeline échoue dès sa création, en nommant le job.
+
 De quoi construire presque tout dans le cluster et réserver quelques jobs à une machine précise :
 
 ```yaml ferrisgit-ci
@@ -45,7 +47,7 @@ Chaque job se comporte comme sur le moteur qui l'exécute :
 | Variables CI, `CI_JOB_TOKEN` | les mêmes | les mêmes |
 | Journaux | à la fin du job | en direct |
 | Plafond de jobs simultanés | aucun | celui de l'instance, pour ses runners |
-| Annulation | le Pod est supprimé | le conteneur continue, son résultat est ignoré |
+| Annulation | le Pod est supprimé | le conteneur continue, son résultat est ignoré ; sans conteneur, le job est arrêté |
 
 Quand aucun runner enregistré ne peut prendre un job, il reste **En attente** et la page de la pipeline le dit, avec ses étiquettes.
 

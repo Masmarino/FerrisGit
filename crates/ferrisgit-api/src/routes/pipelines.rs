@@ -212,6 +212,8 @@ struct JobResponse {
     artifacts: Option<ArtifactResponse>,
     /// It waits for a runner, and none that serves the repository has all its tags.
     no_matching_runner: bool,
+    /// `null` for a job that runs directly on the machine of a host runner.
+    image: Option<String>,
 }
 
 impl JobResponse {
@@ -224,6 +226,7 @@ impl JobResponse {
     ) -> Self {
         Self {
             no_matching_runner: without_runner.contains(&job.id),
+            image: job.image,
             artifacts: artifacts.get(&job.id).cloned(),
             artifact_paths: job.artifacts.map(|spec| spec.paths).unwrap_or_default(),
             logs_purged_at,

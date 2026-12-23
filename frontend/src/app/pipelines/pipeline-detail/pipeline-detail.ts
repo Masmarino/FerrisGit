@@ -74,6 +74,7 @@ export class PipelineDetail implements OnInit, OnDestroy {
   protected downloadingReport = signal<string | null>(null);
   protected manualJobs = computed<JobSummary[]>(() => this.pipeline()?.jobs.filter((job) => job.status === 'manual') ?? []);
   /** They wait for a runner nobody has registered. */
+  protected someNeedAMachine = computed(() => this.jobsWithoutRunner().some((job) => job.image === null));
   protected jobsWithoutRunner = computed<JobSummary[]>(() => this.pipeline()?.jobs.filter((job) => job.noMatchingRunner) ?? []);
   protected variables = computed(() => Object.entries(this.pipeline()?.variables ?? {}));
   protected groups = computed(() => groupByStage(this.pipeline()?.jobs ?? []));

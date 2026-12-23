@@ -154,7 +154,7 @@ pub(crate) fn job(pipeline_id: Uuid, status: JobStatus) -> Job {
         pipeline_id,
         stage: "build".to_string(),
         name: "compile".to_string(),
-        image: "rust".to_string(),
+        image: Some("rust".to_string()),
         script: vec![],
         variables: BTreeMap::new(),
         needs: vec![],

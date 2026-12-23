@@ -64,6 +64,11 @@ impl KubernetesPodExecutor {
 #[async_trait]
 impl JobExecutionPort for KubernetesPodExecutor {
     async fn submit(&self, job: &Job) -> Result<(), DomainError> {
+        if job.image.is_none() {
+            return Err(DomainError::Validation(
+                "a job without an image can't run on Kubernetes".to_string(),
+            ));
+        }
         let settings = self.system_settings.get().await?;
         let namespace = self.namespace(&settings);
         let mut environment = self.environments.environment(job).await?;
@@ -218,7 +223,7 @@ mod tests {
             pipeline_id: Uuid::new_v4(),
             stage: "build".to_string(),
             name: "compile".to_string(),
-            image: "alpine:3.24".to_string(),
+            image: Some("alpine:3.24".to_string()),
             script: vec!["echo hi".to_string()],
             variables: BTreeMap::new(),
             needs: vec![],

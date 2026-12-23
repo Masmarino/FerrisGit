@@ -20,5 +20,12 @@ reqwest = { workspace = true, features = ["stream"] }
 tar = "0.4"
 flate2 = "1"
 
+# Everything a job on the machine started, stopped with it: a process group on Unix, a job object on Windows.
+process-wrap = { version = "11", default-features = false, features = ["tokio1", "job-object", "kill-on-drop", "process-group"] }
+
+[target.'cfg(unix)'.dependencies]
+nix = { version = "0.32", default-features = false, features = ["signal"] }
+
 [dev-dependencies]
+axum = "0.8"
 tempfile.workspace = true

@@ -498,6 +498,7 @@
     "howRegister": "Registrieren Sie einen Runner: Sein Token wird nur einmal angezeigt.",
     "howLaunch": "Starten Sie <code>ferrisgit-runner</code> auf der Maschine mit <code>FERRISGIT_SERVER_URL</code> und <code>FERRISGIT_RUNNER_TOKEN</code>.",
     "howOnline": "Er ist „online“, sobald er den Server abfragt, und „offline“ nach {{ minutes }} Minuten ohne Lebenszeichen.",
+    "howHost": "Um Jobs direkt auf der Maschine auszuführen (macOS, Windows), fügen Sie <code>FERRISGIT_RUNNER_EXECUTOR=host</code> hinzu. Er übernimmt nur Jobs ohne Image, die Tags haben, und nichts isoliert sie von der Maschine.",
     "tagsTitle": "Tags",
     "tagsHelp": "Ein Job, der <code>tags:</code> angibt, läuft nur auf einem Runner, der alle davon hat. Ein Job ohne Tags kann auf jedem Runner laufen, der sein Repository bedient.",
     "tagsHelpWithKubernetes": "Ein Job, der <code>tags:</code> angibt, läuft nur auf einem Runner, der alle davon hat. Ein Job ohne Tags läuft auf Kubernetes: Ein Runner ohne Tags erhält daher keinen.",
@@ -511,6 +512,8 @@
     "online": "Online",
     "offline": "Offline",
     "never": "Nie verbunden",
+    "onHost": "Auf der Maschine",
+    "onHostHelp": "Führt Jobs direkt auf der Maschine aus, ohne Container und ohne Isolierung.",
     "removeTag": "Tag {{ tag }} entfernen",
     "loadFailedToast": "Die Runner können nicht geladen werden. Versuchen Sie es später erneut.",
     "registeredToast": "Runner registriert.",
@@ -2011,7 +2014,9 @@
     "noRunner": {
       "heading": "Kein Runner kann diese Jobs übernehmen",
       "hint": "Sie bleiben ausstehend, bis ein Runner registriert ist, der dieses Repository bedient und alle ihre Tags hat.",
+      "hintWithoutImage": "Ein Job ohne Image braucht einen Runner, der Jobs direkt auf seiner Maschine ausführt.",
       "withTags": "Kein Runner, der dieses Repository bedient, hat alle Tags dieses Jobs: {{ tags }}. Er bleibt ausstehend, bis einer registriert ist.",
+      "withoutImage": "Dieser Job hat kein Image: Er braucht einen Runner, der Jobs auf seiner Maschine ausführt und alle seine Tags hat: {{ tags }}. Er bleibt ausstehend, bis einer registriert ist.",
       "atAll": "Kein Runner bedient dieses Repository. Dieser Job bleibt ausstehend, bis einer registriert ist."
     },
     "waitsToBeStarted": "Dieser Job wartet darauf, gestartet zu werden.",
@@ -2401,7 +2406,7 @@
       },
       "image": {
         "title": "Image",
-        "body": "Der Container, in dem die Befehle laufen: Er bringt die Werkzeuge mit (rust:1 für Cargo, node:24 für npm, alpine für einfache Befehle). Ein Image von Docker Hub schreibt sich name:version."
+        "body": "Der Container, in dem die Befehle laufen: Er bringt die Werkzeuge mit (rust:1 für Cargo, node:24 für npm, alpine für einfache Befehle). Ein Image von Docker Hub schreibt sich name:version. Ohne Image läuft ein Job mit Tags direkt auf der Maschine eines dafür eingerichteten Runners, zum Beispiel eines Macs."
       },
       "script": {
         "title": "Befehle",
@@ -2447,6 +2452,8 @@
     "editor": {
       "helpFor": "Hilfe: {{ title }}",
       "jobActions": "Aktionen für den Job {{ name }}",
+      "noImage": "kein Image",
+      "onMachine": "auf der Maschine eines Runners",
       "cards": "Karten",
       "yamlEdit": "Bearbeitung des YAML",
       "undoTip": "Rückgängig: {{ label }} ({{ keys }})",
@@ -2635,7 +2642,7 @@
       "looksSecret": "„{{ name }}“ sieht wie ein Secret aus: Hier geschrieben, kann es jeder im Repository lesen.",
       "name": "Name des Jobs",
       "nameHint": "Eindeutig in der Pipeline. Die Jobs, die auf ihn warten, übernehmen seinen neuen Namen.",
-      "imageHint": "Das Image des Containers, in dem die Befehle laufen.",
+      "imageHint": "Das Image des Containers, in dem die Befehle laufen. Optional, wenn der Job Tags hat: Er läuft dann direkt auf der Maschine eines Runners.",
       "commonImages": "Gängige Images",
       "noCommand": "Keine Befehle: Der Job würde nichts tun.",
       "addCommand": "Befehl hinzufügen",

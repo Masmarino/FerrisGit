@@ -344,6 +344,7 @@ mod tests {
 
     fn runner(plain: &str) -> Runner {
         Runner {
+            executor: None,
             id: Uuid::new_v4(),
             name: "vps-1".to_string(),
             token_hash: hash_token(plain),

@@ -228,7 +228,7 @@ const pipelineWithoutRunner = makePipeline({
   ...runningPipeline,
   jobs: [
     ...runningPipeline.jobs.slice(0, 2),
-    makeJob({ id: 'job-8', stage: 'check', name: 'mac-build', status: 'pending', tags: ['macos', 'arm64'], noMatchingRunner: true }),
+    makeJob({ id: 'job-8', stage: 'check', name: 'mac-build', status: 'pending', tags: ['macos', 'arm64'], image: null, noMatchingRunner: true }),
   ],
 });
 

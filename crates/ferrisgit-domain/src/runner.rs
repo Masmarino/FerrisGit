@@ -1,6 +1,6 @@
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use uuid::Uuid;
 
@@ -40,6 +40,44 @@ impl RunnerScope {
     }
 }
 
+/// Where a runner runs its jobs. The runner's own configuration says so, never a pipeline file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum RunnerExecutor {
+    /// Each job in a container of its own.
+    Docker,
+    /// Directly on the runner's machine, with nothing between them.
+    Host,
+}
+
+impl RunnerExecutor {
+    /// Whether such a runner may take a job. One that asks for an image never lands on a machine, and a machine only takes
+    /// the jobs that ask for it by its tags.
+    pub fn takes(self, image: Option<&str>, tags: &[String]) -> bool {
+        match self {
+            RunnerExecutor::Docker => image.is_some(),
+            RunnerExecutor::Host => image.is_none() && !tags.is_empty(),
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            RunnerExecutor::Docker => "docker",
+            RunnerExecutor::Host => "host",
+        }
+    }
+
+    pub fn parse(value: &str) -> Result<Self, DomainError> {
+        match value {
+            "docker" => Ok(RunnerExecutor::Docker),
+            "host" => Ok(RunnerExecutor::Host),
+            other => Err(DomainError::Validation(format!(
+                "unknown runner executor: {other}"
+            ))),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Runner {
     pub id: Uuid,
@@ -47,6 +85,8 @@ pub struct Runner {
     pub token_hash: String,
     pub tags: Vec<String>,
     pub scope: RunnerScope,
+    /// What it said it is the last time it asked for a job. `None` until it does.
+    pub executor: Option<RunnerExecutor>,
     pub last_heartbeat_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
 }
@@ -88,8 +128,9 @@ impl RunnerAudience {
 }
 
 /// The pending jobs that wait for a runner nobody has registered: in a pipeline created with `engine`, for the repository
-/// of `audience`, none of `runners` both serves it and has all their tags. Runners that are switched off count: the job
-/// starts once they are back.
+/// of `audience`, none of `runners` both serves it and has all their tags, or those that do run jobs elsewhere than
+/// they need (see `RunnerExecutor::takes`). Runners that are switched off count: the job starts once they are back. So do
+/// those that never called.
 pub fn jobs_without_runner(
     engine: ExecutionEngine,
     jobs: &[Job],
@@ -103,9 +144,12 @@ pub fn jobs_without_runner(
     jobs.iter()
         .filter(|job| job.status == JobStatus::Pending && engine.gives_to_runners(&job.tags))
         .filter(|job| {
-            !serving
-                .iter()
-                .any(|runner| job.tags.iter().all(|tag| runner.tags.contains(tag)))
+            !serving.iter().any(|runner| {
+                job.tags.iter().all(|tag| runner.tags.contains(tag))
+                    && runner
+                        .executor
+                        .is_none_or(|executor| executor.takes(job.image.as_deref(), &job.tags))
+            })
         })
         .map(|job| job.id)
         .collect()
@@ -159,6 +203,7 @@ pub trait RunnerRepositoryPort: Send + Sync {
     /// `None` for a missing runner.
     async fn rename(&self, id: Uuid, name: &str) -> Result<Option<Runner>, DomainError>;
     async fn touch_heartbeat(&self, id: Uuid) -> Result<(), DomainError>;
+    async fn set_executor(&self, id: Uuid, executor: RunnerExecutor) -> Result<(), DomainError>;
     /// Revokes a runner for good: its token stops working. Deleting a missing runner is fine.
     async fn delete(&self, id: Uuid) -> Result<(), DomainError>;
     /// Who serves this repository. `None` when it doesn't exist.
@@ -233,6 +278,7 @@ mod tests {
             token_hash: String::new(),
             tags: tags.iter().map(|tag| tag.to_string()).collect(),
             scope,
+            executor: None,
             last_heartbeat_at: None,
             created_at: Utc::now(),
         }
@@ -244,7 +290,7 @@ mod tests {
             pipeline_id: Uuid::new_v4(),
             stage: "build".to_string(),
             name: "compile".to_string(),
-            image: "alpine".to_string(),
+            image: Some("alpine".to_string()),
             script: vec![],
             variables: Default::default(),
             needs: vec![],
@@ -301,6 +347,42 @@ mod tests {
             "no runner at all"
         );
         assert!(jobs_without_runner(ExecutionEngine::Kubernetes, &jobs, &audience, &[]).is_empty());
+    }
+
+    #[test]
+    fn an_image_decides_between_a_container_and_the_machine() {
+        let tags = ["macos".to_string()];
+        assert!(RunnerExecutor::Docker.takes(Some("alpine"), &[]));
+        assert!(RunnerExecutor::Docker.takes(Some("alpine"), &tags));
+        assert!(!RunnerExecutor::Docker.takes(None, &tags));
+        assert!(RunnerExecutor::Host.takes(None, &tags));
+        assert!(!RunnerExecutor::Host.takes(Some("alpine"), &tags));
+        assert!(!RunnerExecutor::Host.takes(None, &[]), "never untagged");
+    }
+
+    #[test]
+    fn a_job_without_an_image_is_without_runner_until_a_host_runner_has_its_tags() {
+        let audience = personal(Uuid::new_v4());
+        let job = Job {
+            image: None,
+            ..job(JobStatus::Pending, &["macos"])
+        };
+        let stuck = |executor| {
+            let runner = Runner {
+                executor,
+                ..runner(RunnerScope::Instance, &["macos"])
+            };
+            !jobs_without_runner(
+                ExecutionEngine::DockerRunners,
+                std::slice::from_ref(&job),
+                &audience,
+                &[runner],
+            )
+            .is_empty()
+        };
+        assert!(stuck(Some(RunnerExecutor::Docker)));
+        assert!(!stuck(Some(RunnerExecutor::Host)));
+        assert!(!stuck(None), "it hasn't said yet");
     }
 
     #[test]

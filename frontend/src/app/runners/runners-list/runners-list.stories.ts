@@ -14,7 +14,7 @@ const secondsAgo = (seconds: number) => new Date(Date.now() - seconds * 1000).to
 const RUNNERS: InstanceRunner[] = [
   { id: 'r1', name: 'vps-1', tags: ['docker', 'linux'], lastHeartbeatAt: secondsAgo(4), createdAt: daysAgo(40), scope: { kind: 'instance', path: null } },
   { id: 'r2', name: 'build-arm64-01', tags: ['docker', 'arm64', 'rust', 'cache'], lastHeartbeatAt: secondsAgo(40), createdAt: daysAgo(12), scope: { kind: 'instance', path: null } },
-  { id: 'r3', name: 'gpu-box', tags: ['cuda'], lastHeartbeatAt: hoursAgo(5), createdAt: daysAgo(3), scope: { kind: 'group', path: 'acme/platform' } },
+  { id: 'r3', name: 'gpu-box', tags: ['cuda'], executor: 'host', lastHeartbeatAt: hoursAgo(5), createdAt: daysAgo(3), scope: { kind: 'group', path: 'acme/platform' } },
   { id: 'r4', name: 'runner-nouveau', tags: [], lastHeartbeatAt: null, createdAt: minutesAgo(20), scope: { kind: 'user', path: 'florian' } },
   {
     id: 'r5',

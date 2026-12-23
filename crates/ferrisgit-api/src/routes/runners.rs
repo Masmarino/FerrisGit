@@ -7,7 +7,7 @@ use ferrisgit_application::token_hash::hash_token;
 use ferrisgit_application::use_cases::job_environment::repository_path;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
-use ferrisgit_domain::runner::{Runner, RunnerScope};
+use ferrisgit_domain::runner::{Runner, RunnerExecutor, RunnerScope};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -64,6 +64,8 @@ struct RunnerSummary {
     id: Uuid,
     name: String,
     tags: Vec<String>,
+    /// `docker` or `host`, `null` until the runner first asks for a job.
+    executor: Option<RunnerExecutor>,
     last_heartbeat_at: Option<DateTime<Utc>>,
     created_at: DateTime<Utc>,
 }
@@ -74,6 +76,7 @@ impl From<Runner> for RunnerSummary {
             id: runner.id,
             name: runner.name,
             tags: runner.tags,
+            executor: runner.executor,
             last_heartbeat_at: runner.last_heartbeat_at,
             created_at: runner.created_at,
         }

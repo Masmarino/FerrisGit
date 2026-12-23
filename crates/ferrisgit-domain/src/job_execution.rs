@@ -44,7 +44,7 @@ mod tests {
             pipeline_id: Uuid::new_v4(),
             stage: "test".to_string(),
             name: "unit".to_string(),
-            image: "alpine".to_string(),
+            image: Some("alpine".to_string()),
             script: vec!["echo hi".to_string()],
             variables: BTreeMap::new(),
             needs: vec![],

@@ -101,6 +101,17 @@
             "name": "user_id"
           }
         }
+      },
+      {
+        "ordinal": 9,
+        "name": "executor",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "runners",
+            "name": "executor"
+          }
+        }
       }
     ],
     "parameters": {
@@ -117,6 +128,7 @@
       false,
       true,
       false,
+      true,
       true,
       true,
       true

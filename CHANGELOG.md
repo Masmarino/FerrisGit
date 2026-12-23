@@ -14,6 +14,15 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Added
 
+- Runners that run jobs directly on their machine, on macOS, Linux and Windows, for what a container can't do: Xcode
+  builds, signing, Windows packaging. `FERRISGIT_RUNNER_EXECUTOR=host` on the runner chooses it, never the pipeline file.
+  `image` becomes optional for a job that has `tags`: without one, only such a runner takes the job, and it takes no
+  other. The script runs with `sh`, or PowerShell on Windows, in a new folder that is removed afterwards; every process
+  the job started is stopped when it ends or is canceled. `FERRISGIT_HOOK_BEFORE_JOB` and `FERRISGIT_HOOK_AFTER_JOB` run
+  a program of the machine's owner around each job, with either kind of runner. Nothing isolates such a job from the
+  machine: the documentation says what it can reach. Releases now include `ferrisgit-runner` for Linux, macOS and
+  Windows. On an instance that only uses Kubernetes, a job without an image fails its pipeline with an explanation.
+  Docker runners don't have to be upgraded. The migration is `0023_host_runners.sql`.
 - Kubernetes and runners at the same time: a third execution engine, *Kubernetes and runners* (*Admin → Settings →
   Execution*, `kubernetes-and-runners` in the API), sends a job with `tags` to a runner that has them all, and runs the
   others in the cluster, in the same pipeline. Instances keep the engine they have: on *Kubernetes* alone, `tags` are

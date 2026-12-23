@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT group_id, repository_id, user_id, tags FROM runners r WHERE r.id <> $1 AND num_nonnulls(r.group_id, r.repository_id, r.user_id) = 1 AND r.last_heartbeat_at > now() - make_interval(secs => $2) AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.runner_id = r.id AND j.status = 'running')",
+  "query": "SELECT group_id, repository_id, user_id, executor, tags FROM runners r WHERE r.id <> $1 AND num_nonnulls(r.group_id, r.repository_id, r.user_id) = 1 AND r.last_heartbeat_at > now() - make_interval(secs => $2) AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.runner_id = r.id AND j.status = 'running')",
   "describe": {
     "columns": [
       {
@@ -38,6 +38,17 @@
       },
       {
         "ordinal": 3,
+        "name": "executor",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "runners",
+            "name": "executor"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
         "name": "tags",
         "type_info": "TextArray",
         "origin": {
@@ -58,8 +69,9 @@
       true,
       true,
       true,
+      true,
       false
     ]
   },
-  "hash": "b044bbeb7875167f639d981d12bda6ffa0eb0c9853fce8f16d7c7cff0721cfdf"
+  "hash": "533df5c0088d11c051fc075217eb63fd8fcd91ea2c426505902cb30a0a1450e6"
 }

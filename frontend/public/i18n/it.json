@@ -498,6 +498,7 @@
     "howRegister": "Registra un runner: il suo token viene mostrato una sola volta.",
     "howLaunch": "Avvia <code>ferrisgit-runner</code> sulla macchina con <code>FERRISGIT_SERVER_URL</code> e <code>FERRISGIT_RUNNER_TOKEN</code>.",
     "howOnline": "Diventa «online» appena interroga il server, «offline» dopo {{ minutes }} minuti senza notizie.",
+    "howHost": "Per eseguire job direttamente sulla macchina (macOS, Windows), aggiungi <code>FERRISGIT_RUNNER_EXECUTOR=host</code>. Prende solo i job senza immagine che hanno tag, e nulla li isola dalla macchina.",
     "tagsTitle": "Tag",
     "tagsHelp": "Un job che dichiara dei <code>tags:</code> parte solo su un runner che li ha tutti. Un job senza tag può partire su qualsiasi runner che serve il suo repository.",
     "tagsHelpWithKubernetes": "Un job che dichiara dei <code>tags:</code> parte solo su un runner che li ha tutti. Un job senza tag gira su Kubernetes: un runner senza tag non ne riceve nessuno.",
@@ -511,6 +512,8 @@
     "online": "Online",
     "offline": "Offline",
     "never": "Mai connesso",
+    "onHost": "Sulla macchina",
+    "onHostHelp": "Esegue i job direttamente sulla macchina, senza container né isolamento.",
     "removeTag": "Rimuovi il tag {{ tag }}",
     "loadFailedToast": "Impossibile caricare i runner. Riprova più tardi.",
     "registeredToast": "Runner registrato.",
@@ -2011,7 +2014,9 @@
     "noRunner": {
       "heading": "Nessun runner può prendere questi job",
       "hint": "Restano in attesa finché non viene registrato un runner che serve questo repository e ha tutte le loro etichette.",
+      "hintWithoutImage": "Un job senza immagine ha bisogno di un runner che esegua i job direttamente sulla sua macchina.",
       "withTags": "Nessun runner che serve questo repository ha tutte le etichette di questo job: {{ tags }}. Resta in attesa finché non ne viene registrato uno.",
+      "withoutImage": "Questo job non ha un'immagine: gli serve un runner che esegua i job sulla sua macchina e abbia tutte le sue etichette: {{ tags }}. Resta in attesa finché non ne viene registrato uno.",
       "atAll": "Nessun runner serve questo repository. Questo job resta in attesa finché non ne viene registrato uno."
     },
     "waitsToBeStarted": "Questo job attende di essere avviato.",
@@ -2401,7 +2406,7 @@
       },
       "image": {
         "title": "Immagine",
-        "body": "Il container in cui girano i comandi: fornisce gli strumenti (rust:1 per Cargo, node:24 per npm, alpine per comandi semplici). Un'immagine di Docker Hub si scrive nome:versione."
+        "body": "Il container in cui girano i comandi: fornisce gli strumenti (rust:1 per Cargo, node:24 per npm, alpine per comandi semplici). Un'immagine di Docker Hub si scrive nome:versione. Senza immagine, un job con etichette viene eseguito direttamente sulla macchina di un runner predisposto, per esempio un Mac."
       },
       "script": {
         "title": "Comandi",
@@ -2447,6 +2452,8 @@
     "editor": {
       "helpFor": "Aiuto: {{ title }}",
       "jobActions": "Azioni del job {{ name }}",
+      "noImage": "nessuna immagine",
+      "onMachine": "sulla macchina di un runner",
       "cards": "Schede",
       "yamlEdit": "modifica del YAML",
       "undoTip": "Annulla: {{ label }} ({{ keys }})",
@@ -2635,7 +2642,7 @@
       "looksSecret": "«{{ name }}» sembra un segreto: scritto qui, chiunque può leggerlo nel repository.",
       "name": "Nome del job",
       "nameHint": "Unico nella pipeline. I job che lo attendono seguono il suo nuovo nome.",
-      "imageHint": "L'immagine del container in cui vengono eseguiti i comandi.",
+      "imageHint": "L'immagine del container in cui vengono eseguiti i comandi. Facoltativa se il job ha etichette: viene allora eseguito direttamente sulla macchina di un runner.",
       "commonImages": "Immagini comuni",
       "noCommand": "Nessun comando: il job non farebbe nulla.",
       "addCommand": "Aggiungi un comando",

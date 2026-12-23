@@ -40,7 +40,7 @@ FerrisGit donne à chaque job, avec l'un ou l'autre moteur, des variables qui d�
 | `CI_PIPELINE_ID`, `CI_PIPELINE_URL` | L'identifiant de la pipeline et l'adresse de sa page | toujours |
 | `CI_PIPELINE_SOURCE` | `merge_request_event` pour une demande de fusion, `web` pour une pipeline lancée à la main, `schedule` pour une pipeline programmée, sinon `push` | toujours |
 | `CI_JOB_ID`, `CI_JOB_URL` | L'identifiant du job et l'adresse de sa page | toujours |
-| `CI_JOB_NAME`, `CI_JOB_STAGE`, `CI_JOB_IMAGE` | Son nom, son étape et son image, tels que dans le fichier | toujours |
+| `CI_JOB_NAME`, `CI_JOB_STAGE`, `CI_JOB_IMAGE` | Son nom, son étape et son image, tels que dans le fichier | toujours, sauf l'image d'un job [sans conteneur](/docs/ci-cd/runners-machine) |
 | `CI_JOB_MANUAL` | `true` | [job à lancer à la main](/docs/ci-cd/premiers-pas#jobs-à-lancer-à-la-main) |
 | `CI_JOB_TOKEN` | Le jeton du job : il [joint des rapports](/docs/ci-cd/rapports) à ce job, et rien d'autre, jusqu'à la fin du job. Masqué dans le journal. | toujours |
 | `CI_PROJECT_ID`, `CI_PROJECT_NAME` | L'identifiant et le nom du dépôt | toujours |

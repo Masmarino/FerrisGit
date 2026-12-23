@@ -101,6 +101,7 @@ N'ouvrez pas de ticket public. Utilisez le signalement privé de GitHub : dans l
 - Serveur SMTP configuré et testé, pour que les alertes de sécurité (mot de passe changé, double authentification modifiée) arrivent aux utilisateurs.
 - Inscription libre désactivée, sauf besoin explicite.
 - Pages publiques et référencement réglés selon votre besoin ; dépôts sensibles en privé.
+- Runners [sur la machine](/docs/ci-cd/runners-machine#ce-quun-job-peut-atteindre) réservés à des dépôts dont tous les Contributeurs sont de confiance : rien n'y isole un job.
 - Jetons de runner et jeton d'enregistrement traités comme des secrets ; runners inutilisés supprimés.
 - Limite de taille de push et limite de mémoire du conteneur cohérentes entre elles.
 - Sauvegardes de la base et du stockage planifiées, et une restauration testée. Voir [Sauvegardes et mises à jour](/docs/administration/sauvegardes-et-mises-a-jour).

@@ -51,6 +51,7 @@
         <li [innerHTML]="'runners.howLaunch' | transloco"></li>
         <li>{{ 'runners.howOnline' | transloco: { minutes: onlineThresholdMinutes } }}</li>
       </ol>
+      <p class="runners-list__help" [innerHTML]="'runners.howHost' | transloco"></p>
     </gbt-panel>
     <gbt-panel [heading]="'runners.tagsTitle' | transloco" [headingLevel]="2">
       <p class="runners-list__help" [innerHTML]="tagsHelp() | transloco"></p>

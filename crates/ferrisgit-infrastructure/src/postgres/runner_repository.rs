@@ -3,7 +3,8 @@ use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::runner::{
-    NewRunner, Runner, RunnerAudience, RunnerRepositoryPort, RunnerScope, RunnerScopeSettingsPort,
+    NewRunner, Runner, RunnerAudience, RunnerExecutor, RunnerRepositoryPort, RunnerScope,
+    RunnerScopeSettingsPort,
 };
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -25,6 +26,7 @@ struct Row {
     tags: Vec<String>,
     last_heartbeat_at: Option<DateTime<Utc>>,
     created_at: DateTime<Utc>,
+    executor: Option<String>,
     group_id: Option<Uuid>,
     repository_id: Option<Uuid>,
     user_id: Option<Uuid>,
@@ -33,6 +35,10 @@ struct Row {
 impl From<Row> for Runner {
     fn from(row: Row) -> Self {
         Runner {
+            // A constraint only lets known values in.
+            executor: row
+                .executor
+                .and_then(|value| RunnerExecutor::parse(&value).ok()),
             id: row.id,
             name: row.name,
             token_hash: row.token_hash,
@@ -186,6 +192,18 @@ impl RunnerRepositoryPort for PostgresRunnerRepository {
         sqlx::query!(
             "UPDATE runners SET last_heartbeat_at = now() WHERE id = $1",
             id
+        )
+        .execute(&self.pool)
+        .await
+        .map_err(infra)?;
+        Ok(())
+    }
+
+    async fn set_executor(&self, id: Uuid, executor: RunnerExecutor) -> Result<(), DomainError> {
+        sqlx::query!(
+            "UPDATE runners SET executor = $2 WHERE id = $1",
+            id,
+            executor.as_str()
         )
         .execute(&self.pool)
         .await
@@ -435,7 +453,7 @@ mod tests {
             pipeline_id,
             stage: "build".to_string(),
             name: "compile".to_string(),
-            image: "alpine".to_string(),
+            image: Some("alpine".to_string()),
             script: vec!["echo hi".to_string()],
             variables: Default::default(),
             needs: vec![],

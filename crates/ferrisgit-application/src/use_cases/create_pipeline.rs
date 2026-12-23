@@ -587,6 +587,13 @@ impl CreatePipelineUseCase {
             };
         }
 
+        if let Some(reason) = planned
+            .iter()
+            .find_map(|p| engine.refuses(&p.name, p.job.image.as_deref(), &p.job.tags))
+        {
+            return self.record_invalid_pipeline(new_pipeline, &reason).await;
+        }
+
         // Jobs are listed by creation time, and that's the only place the pipeline page can read the stage order from:
         // `expand_calls` gives them in that order.
         let jobs = planned
@@ -629,11 +636,19 @@ impl CreatePipelineUseCase {
                 "CI is turned off for this repository".to_string(),
             ));
         }
+        let engine = self.system_settings.get().await?.execution_engine;
+        let refusal = jobs.iter().find_map(|planned| match planned {
+            PlannedJob::Run(job) => engine.refuses(&job.name, job.image.as_deref(), &job.tags),
+            PlannedJob::Keep(_) => None,
+        });
+        if let Some(reason) = refusal {
+            return Err(DomainError::Validation(reason));
+        }
         self.start(
             NewPipeline {
                 repository_id: original.repository_id,
                 commit_sha: original.commit_sha.clone(),
-                execution_engine: self.system_settings.get().await?.execution_engine,
+                execution_engine: engine,
                 triggered_by,
                 merge_request: original.merge_request.clone(),
                 git_ref: original.git_ref.clone(),

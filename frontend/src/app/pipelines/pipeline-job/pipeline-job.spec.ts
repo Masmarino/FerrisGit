@@ -134,6 +134,8 @@ describe('PipelineJob', () => {
     const logs = (tags: string[]) => setup(job('b', 'check', 'pending', { tags, noMatchingRunner: true })).nativeElement.querySelector('.pipeline-job__logs').textContent;
     expect(logs(['macos', 'arm'])).toContain('ne porte toutes les étiquettes de ce job : macos, arm.');
     expect(logs([])).toContain('Aucun runner ne sert ce dépôt.');
+    const withoutImage = setup(job('c', 'check', 'pending', { tags: ['macos'], image: null, noMatchingRunner: true }));
+    expect(withoutImage.nativeElement.querySelector('.pipeline-job__logs').textContent).toContain('un runner qui exécute les jobs sur sa machine et porte toutes ses étiquettes : macos.');
   });
 
   it('exposes the logs as a named, focusable region', () => {

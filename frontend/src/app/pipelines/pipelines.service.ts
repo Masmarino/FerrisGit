@@ -72,6 +72,8 @@ export interface JobSummary {
   status: 'pending' | 'running' | 'success' | 'failed' | 'canceled' | 'skipped' | 'manual';
   needs: string[];
   tags: string[];
+  /** `null` for a job that runs directly on a runner's machine. */
+  image?: string | null;
   logs: string;
   /** When log retention emptied this job's log; absent or null while the log is intact. */
   logsPurgedAt?: string | null;
@@ -86,7 +88,7 @@ export interface JobSummary {
   artifactPaths?: string[];
   /** The archive it kept, until it expires. */
   artifacts?: JobArtifacts | null;
-  /** It waits for a runner, and none that serves the repository has all its tags. */
+  /** It waits for a runner, and none that serves the repository can take it: its tags, or the image it lacks. */
   noMatchingRunner?: boolean;
 }
 

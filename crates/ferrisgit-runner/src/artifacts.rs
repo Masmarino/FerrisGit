@@ -54,6 +54,10 @@ pub fn collect(workdir: &Path, patterns: &[String]) -> Vec<PathBuf> {
 }
 
 fn matching_names(folder: &Path, segment: &str) -> Vec<String> {
+    // On Windows, `C:` or a `\\` in a segment would lead out of the job's folder.
+    if cfg!(windows) && segment.contains(['\\', ':']) {
+        return Vec::new();
+    }
     if !segment.contains(['*', '?']) {
         return vec![segment.to_string()];
     }

@@ -3,13 +3,17 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::config::Executor;
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ClaimedJob {
     pub id: Uuid,
     pub stage: String,
     pub name: String,
-    pub image: String,
+    /// `None` for a job that runs directly on the machine.
+    #[serde(default)]
+    pub image: Option<String>,
     pub script: Vec<String>,
     pub variables: BTreeMap<String, String>,
     pub repository_owner: String,
@@ -45,8 +49,8 @@ impl ClaimedArtifacts {
     }
 }
 
-/// The runner can't stop a job mid-run, so a canceled job still runs to the end and reports what happened.
-#[derive(Debug, Clone, Copy, Serialize)]
+/// A canceled job reports a failure, which the server ignores: it already knows how the job ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum JobResultStatus {
     Success,
@@ -68,18 +72,41 @@ impl RunnerClient {
         }
     }
 
-    pub async fn claim_job(&self, tags: &[String]) -> Result<Option<ClaimedJob>, reqwest::Error> {
+    pub async fn claim_job(
+        &self,
+        tags: &[String],
+        executor: Executor,
+    ) -> Result<Option<ClaimedJob>, reqwest::Error> {
         let response = self
             .http
             .post(format!("{}/api/runner/jobs/claim", self.server_url))
             .bearer_auth(&self.token)
-            .json(&serde_json::json!({ "tags": tags }))
+            .json(&serde_json::json!({ "tags": tags, "executor": executor.as_str() }))
             .send()
             .await?;
         if response.status() == reqwest::StatusCode::NO_CONTENT {
             return Ok(None);
         }
         Ok(Some(response.error_for_status()?.json().await?))
+    }
+
+    /// Whether the server still wants the job to run. Not once it is canceled, nor once the runner is revoked or the
+    /// repository deleted. An error is no answer: the job goes on.
+    pub async fn wants(&self, job_id: Uuid) -> Result<bool, reqwest::Error> {
+        let response = self
+            .http
+            .get(format!("{}/api/runner/jobs/{job_id}", self.server_url))
+            .bearer_auth(&self.token)
+            .send()
+            .await?;
+        if matches!(
+            response.status(),
+            reqwest::StatusCode::UNAUTHORIZED | reqwest::StatusCode::NOT_FOUND
+        ) {
+            return Ok(false);
+        }
+        let job: serde_json::Value = response.error_for_status()?.json().await?;
+        Ok(job["status"] == "running")
     }
 
     pub async fn append_logs(&self, job_id: Uuid, chunk: &str) -> Result<(), reqwest::Error> {

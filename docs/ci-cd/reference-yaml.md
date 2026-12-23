@@ -47,7 +47,7 @@ jobs:
 | Clé | Type | Obligatoire | Valeur par défaut | Description |
 |---|---|---|---|---|
 | `stage` | chaîne | oui | aucune | Étape du job. Doit figurer dans `stages`. |
-| `image` | chaîne | oui | aucune | Image de conteneur dans laquelle le script s'exécute. |
+| `image` | chaîne | oui, sauf avec `tags` | aucune | Image de conteneur dans laquelle le script s'exécute. Sans elle, le job tourne [directement sur la machine d'un runner](/docs/ci-cd/runners-machine). |
 | `script` | liste de chaînes | oui | aucune | Commandes à exécuter. |
 | `variables` | table chaîne vers chaîne | non | table vide | Variables d'environnement du job. |
 | `needs` | liste de noms de jobs | non | liste vide | Jobs qui doivent réussir avant celui-ci. |
@@ -75,6 +75,7 @@ Nom de l'image de conteneur, par exemple `rust:1` ou `alpine:3.24`. FerrisGit ne
 
 - Runners Docker : le job est lancé par `docker run` ; le runner doit pouvoir télécharger l'image. Le point d'entrée (`ENTRYPOINT`) de l'image est conservé : le script est passé en arguments sous la forme `sh -c <script>`. Une image dont le point d'entrée n'est pas un shell ou un lanceur transparent ne conviendra pas.
 - Kubernetes : la commande du conteneur est remplacée par `/bin/sh -c <script>`. L'image doit donc contenir `/bin/sh`.
+- Sans `image`, un job qui déclare des `tags` tourne sans conteneur, sur la machine d'un [runner prévu pour](/docs/ci-cd/runners-machine) qui porte ces étiquettes. Une `image` écrite vide n'est pas la même chose : c'est une erreur, signalée comme telle.
 
 ### script
 
@@ -261,7 +262,7 @@ Pour un cycle, le message cite les jobs du cycle dans l'ordre des dépendances, 
 
 Le `<détail>` de `invalid YAML` vient de l'analyseur YAML. Il indique le chemin de la clé fautive et, en général, la ligne et la colonne. Quelques exemples de forme :
 
-- une clé obligatoire manque : `invalid YAML: jobs.compile: missing field `image` at line 3 column 5`, ou `missing field `jobs`` quand c'est la racine ;
+- une clé obligatoire manque : `invalid YAML: jobs.compile: missing field `image`: only a job with `tags` can do without…`, ou `missing field `jobs`` quand c'est la racine ;
 - un `script` donné comme une simple chaîne au lieu d'une liste : `invalid type: string "…", expected a sequence` ;
 - une table à la place d'une chaîne, ou une liste à la place d'une table ;
 - une clé inconnue dans `rules` : `invalid YAML: jobs.compile.rules: unknown field `branch`, expected one of `branches`, `tags`, `merge_requests`, `changes``.

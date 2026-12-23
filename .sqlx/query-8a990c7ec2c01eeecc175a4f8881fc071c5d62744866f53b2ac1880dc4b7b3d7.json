@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT group_id, repository_id, user_id FROM runners WHERE id = $1",
+  "query": "SELECT group_id, repository_id, user_id, executor FROM runners WHERE id = $1",
   "describe": {
     "columns": [
       {
@@ -35,6 +35,17 @@
             "name": "user_id"
           }
         }
+      },
+      {
+        "ordinal": 3,
+        "name": "executor",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "runners",
+            "name": "executor"
+          }
+        }
       }
     ],
     "parameters": {
@@ -45,8 +56,9 @@
     "nullable": [
       true,
       true,
+      true,
       true
     ]
   },
-  "hash": "eb7ec793f36f10015f66c199dcfb9b9796e2087be77131d01e435363c9f53d2d"
+  "hash": "8a990c7ec2c01eeecc175a4f8881fc071c5d62744866f53b2ac1880dc4b7b3d7"
 }

@@ -20,13 +20,13 @@ pub struct PipelineDefinition {
     pub jobs: BTreeMap<String, JobDefinition>,
 }
 
-/// A job: a command run in an image, or, with `workflow`, the jobs of another workflow, which then has no `image` nor
+/// A job: a command run in an image or, without one, on the machine of a host runner; or, with `workflow`, the jobs of another workflow, which then has no `image` nor
 /// `script`.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
 #[serde(try_from = "RawJobDefinition", into = "RawJobDefinition")]
 pub struct JobDefinition {
     pub stage: String,
-    pub image: String,
+    pub image: Option<String>,
     pub script: Vec<String>,
     pub variables: BTreeMap<String, String>,
     pub needs: Vec<String>,
@@ -43,7 +43,8 @@ pub struct JobDefinition {
     pub secrets: Vec<String>,
 }
 
-/// A job as the file writes it: `image` and `script` are required, unless it calls a workflow, which has neither.
+/// A job as the file writes it: `script` is required, and `image` too for a job without `tags`, unless it calls a
+/// workflow, which has neither.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 struct RawJobDefinition {
     stage: String,
@@ -76,13 +77,18 @@ impl TryFrom<RawJobDefinition> for JobDefinition {
 
     fn try_from(raw: RawJobDefinition) -> Result<Self, String> {
         let (image, script) = match (&raw.workflow, raw.image, raw.script) {
-            (Some(_), None, None) => (String::new(), Vec::new()),
+            (Some(_), None, None) => (None, Vec::new()),
             (Some(_), _, _) => {
                 return Err("a job that calls a workflow has no `image` nor `script`".to_string());
             }
-            (None, None, _) => return Err("missing field `image`".to_string()),
+            (None, None, _) if raw.tags.is_empty() => {
+                return Err(
+                    "missing field `image`: only a job with `tags` can do without, to run on the machine of a host runner"
+                        .to_string(),
+                );
+            }
             (None, _, None) => return Err("missing field `script`".to_string()),
-            (None, Some(image), Some(script)) => (image, script),
+            (None, image, Some(script)) => (image, script),
         };
         if raw.workflow.is_none() && (!raw.with.is_empty() || !raw.secrets.is_empty()) {
             return Err("`with` and `secrets` go with `workflow`".to_string());
@@ -113,7 +119,7 @@ impl From<JobDefinition> for RawJobDefinition {
         Self {
             stage: job.stage,
             workflow: job.workflow,
-            image: (!calls).then_some(job.image),
+            image: job.image,
             script: (!calls).then_some(job.script),
             variables: job.variables,
             needs: job.needs,
@@ -438,7 +444,11 @@ pub fn pipeline_definition_warnings(
         .iter()
         .filter(|(_, job)| job.workflow.is_none())
     {
-        if job.image.trim().is_empty() {
+        let no_image = match &job.image {
+            Some(image) => image.trim().is_empty(),
+            None => job.tags.is_empty(),
+        };
+        if no_image {
             warnings.push(PipelineDefinitionWarning::EmptyImage { job: name.clone() });
         }
         if job.script.iter().all(|line| line.trim().is_empty()) {
@@ -914,7 +924,7 @@ jobs:
     fn job(stage: &str, needs: &[&str]) -> JobDefinition {
         JobDefinition {
             stage: stage.to_string(),
-            image: "rust:1".to_string(),
+            image: Some("rust:1".to_string()),
             script: vec!["cargo build".to_string()],
             variables: BTreeMap::new(),
             needs: needs.iter().map(|n| n.to_string()).collect(),
@@ -1082,7 +1092,7 @@ jobs:
     #[test]
     fn warnings_flag_an_empty_image_an_empty_script_and_a_repeated_stage() {
         let mut blank = job("build", &[]);
-        blank.image = "  ".to_string();
+        blank.image = Some("  ".to_string());
         blank.script = vec![String::new(), "  ".to_string()];
         let d = definition(&["build", "test", "build"], vec![("blank", blank)]);
 

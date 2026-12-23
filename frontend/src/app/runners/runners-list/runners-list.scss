@@ -82,6 +82,10 @@ code {
   line-height: 1.25rem;
 }
 
+.runners-list__steps + .runners-list__help {
+  margin-top: 0.75rem;
+}
+
 .runners-list__steps code,
 .runners-list__help code {
   padding: 0 0.25rem;

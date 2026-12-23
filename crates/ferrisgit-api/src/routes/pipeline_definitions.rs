@@ -36,6 +36,7 @@ const BODY_LIMIT_BYTES: usize = 256 * 1024;
 #[serde(default)]
 struct JobDto {
     stage: String,
+    /// Empty for none.
     image: String,
     script: Vec<String>,
     variables: BTreeMap<String, String>,
@@ -129,7 +130,7 @@ impl From<PipelineDefinition> for DefinitionDto {
                         name,
                         JobDto {
                             stage: job.stage,
-                            image: job.image,
+                            image: job.image.unwrap_or_default(),
                             script: job.script,
                             variables: job.variables,
                             needs: job.needs,
@@ -159,11 +160,15 @@ impl From<DefinitionDto> for PipelineDefinition {
                 .jobs
                 .into_iter()
                 .map(|(name, job)| {
+                    // With tags, an empty image is no image: the job runs on the machine of a host runner. Without,
+                    // it is an oversight to point out.
+                    let runs_in_image = job.workflow.is_none()
+                        && (!job.image.trim().is_empty() || job.tags.is_empty());
                     (
                         name,
                         JobDefinition {
                             stage: job.stage,
-                            image: job.image,
+                            image: runs_in_image.then_some(job.image),
                             script: job.script,
                             variables: job.variables,
                             needs: job.needs,

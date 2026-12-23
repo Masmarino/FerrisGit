@@ -21,7 +21,7 @@ mod tests {
             pipeline_id: Uuid::new_v4(),
             stage: "build".to_string(),
             name: "compile".to_string(),
-            image: "busybox:1.36".to_string(),
+            image: Some("busybox:1.36".to_string()),
             script: vec!["true".to_string()],
             variables: BTreeMap::new(),
             needs: vec![],

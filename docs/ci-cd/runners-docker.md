@@ -2,6 +2,8 @@
 
 Un runner est le programme `ferrisgit-runner`. Il interroge le serveur FerrisGit, prend un job disponible, clone le dépôt, lance le script dans un conteneur Docker et renvoie les journaux et le résultat. Il sert quand le moteur d'exécution de l'instance (**Admin > Réglages > Exécution**) est **Docker / runners**, ou **Kubernetes et runners** : dans ce cas, il ne prend que les jobs qui déclarent des `tags`, et les autres [tournent dans le cluster](/docs/ci-cd/kubernetes#kubernetes-et-runners-à-la-fois).
 
+> **Note** : pour exécuter des jobs directement sur un Mac ou une machine Windows, sans conteneur, voir [Runners sur la machine](/docs/ci-cd/runners-machine).
+
 ## Ce que fait un runner, pas à pas
 
 1. Toutes les `FERRISGIT_POLL_INTERVAL_SECS` secondes (5 par défaut), il demande un job au serveur. S'il n'y en a pas, il attend et recommence.
@@ -34,7 +36,15 @@ Sur la machine du runner :
 
 ## Obtenir le binaire
 
-FerrisGit ne publie pas de binaire du runner ni d'image de conteneur pour lui : l'image du serveur ne contient que le serveur. Construisez-le depuis les sources du dépôt FerrisGit :
+À partir de la version 0.2.0, chaque [release de FerrisGit](https://github.com/Masmarino/FerrisGit/releases) joint le runner pour Linux, macOS et Windows, en x86_64 et en ARM : `ferrisgit-runner-<cible>.tar.gz`, ou `.zip` pour Windows, avec leurs empreintes dans `ferrisgit-runner-checksums.txt`. Prenez celui de la version de votre serveur. Par exemple, sur un Mac récent :
+
+```bash
+curl -fsSL https://github.com/Masmarino/FerrisGit/releases/latest/download/ferrisgit-runner-aarch64-apple-darwin.tar.gz | tar xz
+```
+
+Les cibles sont `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`, `x86_64-apple-darwin`, `aarch64-apple-darwin`, `x86_64-pc-windows-msvc` et `aarch64-pc-windows-msvc`. FerrisGit ne publie pas d'image de conteneur du runner.
+
+Vous pouvez aussi le construire depuis les sources :
 
 ```bash
 cargo build --release -p ferrisgit-runner
