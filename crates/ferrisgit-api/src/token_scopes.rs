@@ -55,6 +55,7 @@ pub fn required_access(method: &Method, template: &str) -> TokenAccess {
         ["pipeline-definitions", ..] => scoped(ScopeArea::Pipelines, ScopeLevel::Read),
         ["labels", ..] | ["milestones", ..] => scoped(ScopeArea::Issues, level),
 
+        ["groups", _, "runners" | "runner-registration-token", ..] => runners_access(level),
         ["groups", _, "labels" | "milestones", ..] => scoped(ScopeArea::Issues, level),
         ["groups", ..] => scoped(ScopeArea::Repositories, level),
 
@@ -72,6 +73,17 @@ pub fn required_access(method: &Method, template: &str) -> TokenAccess {
     }
 }
 
+/// A runner reads the code and receives the variables of what it serves, so adding one takes both scopes.
+fn runners_access(level: ScopeLevel) -> TokenAccess {
+    match level {
+        ScopeLevel::Read => scoped(ScopeArea::Pipelines, ScopeLevel::Read),
+        ScopeLevel::Write => TokenAccess::Requires(vec![
+            TokenScope::new(ScopeArea::Pipelines, ScopeLevel::Write),
+            TokenScope::new(ScopeArea::Repositories, ScopeLevel::Write),
+        ]),
+    }
+}
+
 fn repository_area(area: &str, level: ScopeLevel) -> TokenAccess {
     match area {
         "issues" | "labels" | "milestones" => scoped(ScopeArea::Issues, level),
@@ -82,6 +94,7 @@ fn repository_area(area: &str, level: ScopeLevel) -> TokenAccess {
         | "ci-variables"
         | "ci-secrets" => scoped(ScopeArea::Pipelines, level),
         "releases" | "tags" => scoped(ScopeArea::Releases, level),
+        "runners" | "runner-registration-token" | "runner-settings" => runners_access(level),
         // A webhook's URL often carries a secret, and its deliveries hold whole payloads.
         "webhooks" => scoped(ScopeArea::Repositories, ScopeLevel::Write),
         // A mirror pushes with stored credentials, to a server outside: reading them is managing them.
@@ -134,6 +147,28 @@ mod tests {
             assert_eq!(get(template), TokenAccess::SessionOnly, "GET {template}");
             assert_eq!(post(template), TokenAccess::SessionOnly, "POST {template}");
         }
+    }
+
+    #[test]
+    fn adding_a_runner_takes_the_pipelines_and_the_repositories() {
+        for template in [
+            "/api/repositories/{repository_id}/runners",
+            "/api/repositories/{repository_id}/runner-registration-token",
+            "/api/repositories/{repository_id}/runner-settings",
+            "/api/groups/{id}/runners",
+            "/api/groups/{id}/runner-registration-token",
+        ] {
+            assert_eq!(get(template), scope("pipelines:read"), "GET {template}");
+            assert_eq!(
+                post(template),
+                TokenAccess::Requires(vec![
+                    "pipelines:write".parse().unwrap(),
+                    "repositories:write".parse().unwrap(),
+                ]),
+                "POST {template}"
+            );
+        }
+        assert_eq!(post("/api/me/runners"), TokenAccess::SessionOnly);
     }
 
     #[test]

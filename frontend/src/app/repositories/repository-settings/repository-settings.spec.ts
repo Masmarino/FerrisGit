@@ -131,7 +131,7 @@ describe('RepositorySettings', () => {
     expect(el().querySelectorAll('nav')).toHaveLength(1);
   });
 
-  it('lists the ten sections, in order, as links to ?section=<key> (the default one on the bare path)', async () => {
+  it('lists the eleven sections, in order, as links to ?section=<key> (the default one on the bare path)', async () => {
     const { el } = await setup();
 
     const links = Array.from(el().querySelectorAll<HTMLAnchorElement>('gbt-nav-tabs a'));
@@ -141,6 +141,7 @@ describe('RepositorySettings', () => {
       'Pipeline',
       'Variables CI/CD',
       'Programmations',
+      'Runners',
       'Webhooks',
       'Miroirs',
       'Collaborateurs',
@@ -153,6 +154,7 @@ describe('RepositorySettings', () => {
       `${SETTINGS_URL}?section=pipeline`,
       `${SETTINGS_URL}?section=variables`,
       `${SETTINGS_URL}?section=schedules`,
+      `${SETTINGS_URL}?section=runners`,
       `${SETTINGS_URL}?section=webhooks`,
       `${SETTINGS_URL}?section=mirrors`,
       `${SETTINGS_URL}?section=collaborators`,
@@ -220,14 +222,14 @@ describe('RepositorySettings', () => {
     const { el } = await setup();
 
     const links = Array.from(el().querySelectorAll<HTMLAnchorElement>('gbt-nav-tabs a'));
-    expect(links).toHaveLength(10);
+    expect(links).toHaveLength(11);
     expect(links.every((a) => a.getAttribute('data-orientation') === 'vertical')).toBe(true);
   });
 
   it('moves to a section when its nav link is clicked', async () => {
     const { harness, rendered, el } = await setup();
 
-    el().querySelectorAll<HTMLAnchorElement>('gbt-nav-tabs a')[5].click();
+    el().querySelectorAll<HTMLAnchorElement>('gbt-nav-tabs a')[6].click();
     await harness.fixture.whenStable();
     harness.fixture.detectChanges();
 

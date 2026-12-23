@@ -14,6 +14,15 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Added
 
+- Runners of a repository, a group or a user: besides the instance's runners, a Maintainer registers runners for a
+  repository (*Settings → Runners*) or a group (its *Runners* page), and anyone for their personal repositories (*My
+  account → Runners*). Such a runner only receives the jobs and CI variables of the repositories it serves, and its
+  token only clones those. A job goes to the closest runner that is ready: the repository's, its groups', its owner's,
+  then the instance's. A repository can refuse the instance's runners, which then can't clone it either. Each scope has
+  its own registration token for `POST /api/runner/register`, which now always answers `invalid registration token` to a
+  wrong one. Runners can be renamed and revoked from the interface, and administrators see those of every scope. The
+  limit of simultaneous jobs applies to the instance's runners only. Runners registered so far remain the instance's
+  and don't have to be upgraded. The migration is `0021_scoped_runners.sql`.
 - Pipeline reports: a job attaches SARIF, LCOV, Cobertura, CycloneDX and JUnit reports to its pipeline by posting them
   to `/api/jobs/{job_id}/reports/{format}` with its new `CI_JOB_TOKEN`. Each report is checked against its format when
   it arrives (an XML one can't declare a DOCTYPE), kept with the pipeline, listed in a new *Reports* section of the

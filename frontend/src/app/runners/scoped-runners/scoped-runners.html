@@ -1,0 +1,70 @@
+@if (onKubernetes()) {
+  <gbt-alert variant="info" appearance="subtle" live="off">{{ 'runners.scoped.kubernetes' | transloco }}</gbt-alert>
+}
+
+@if (revealed(); as r) {
+  <fg-runner-token [heading]="r.heading" [usage]="r.usage" [token]="r.token" (dismissed)="revealed.set(null)" />
+}
+
+<gbt-card variant="outlined" icon="server" [heading]="'nav.runners' | transloco" [description]="help()" [count]="data()?.runners?.length ?? null" [flush]="!failed()">
+  <gbt-button card-header-actions iconName="plus" size="small" [text]="'runners.register' | transloco" (clicked)="registerOpen.set(true)" />
+  @if (data(); as loaded) {
+    @if (loaded.runners.length === 0) {
+      <gbt-empty-state size="compact" icon="server" [heading]="'runners.emptyTitle' | transloco" [message]="'runners.scoped.emptyMessage' | transloco" />
+    } @else {
+      <fg-runner-rows [runners]="loaded.runners" [scope]="scope()" (changed)="refresh()" />
+    }
+  } @else if (failed()) {
+    <gbt-alert class="scoped-runners__failed" variant="error" appearance="subtle" live="off">
+      {{ 'runners.loadFailed' | transloco }}
+      <gbt-button alert-actions variant="secondary" size="small" [text]="'common.retry' | transloco" (clicked)="retry()" />
+    </gbt-alert>
+  } @else {
+    <gbt-skeleton-list [rows]="2" leadingSize="1rem" [loadingLabel]="'runners.loading' | transloco" />
+  }
+</gbt-card>
+
+@if (data(); as loaded) {
+  @if (loaded.ownRunnersOnly !== undefined) {
+    <gbt-card variant="outlined" icon="shield-check" [heading]="'runners.ownOnly.title' | transloco">
+      <gbt-switch name="ownRunnersOnly" [label]="'runners.ownOnly.label' | transloco" [hint]="'runners.ownOnly.hint' | transloco" [disabled]="savingOwnOnly()" [ngModel]="loaded.ownRunnersOnly" (ngModelChange)="setOwnRunnersOnly($event)" />
+    </gbt-card>
+  }
+
+  <gbt-card variant="outlined" icon="key" [heading]="'runners.registration.title' | transloco" [description]="'runners.registration.help' | transloco">
+    <div class="scoped-runners__token">
+      @if (loaded.registrationTokenConfigured) {
+        <gbt-badge variant="success" icon="check-circle">{{ 'runners.registration.configured' | transloco }}</gbt-badge>
+      } @else {
+        <gbt-badge variant="neutral">{{ 'runners.registration.notConfigured' | transloco }}</gbt-badge>
+      }
+      <span class="scoped-runners__token-actions">
+        <gbt-button variant="secondary" size="small" iconName="refresh-cw" [text]="(loaded.registrationTokenConfigured ? 'runners.registration.replace' : 'runners.registration.generate') | transloco" [loading]="savingToken()" [loadingLabel]="'common.saving' | transloco" (clicked)="askNewToken()" />
+        @if (loaded.registrationTokenConfigured) {
+          <gbt-button variant="danger" size="small" iconName="trash-2" [text]="'runners.registration.remove' | transloco" (clicked)="pendingTokenAction.set('remove')" />
+        }
+      </span>
+    </div>
+  </gbt-card>
+}
+
+@if (registerOpen()) {
+  <fg-runner-register-modal [scope]="scope()" (registered)="onRegistered($event)" (closed)="registerOpen.set(false)" />
+}
+
+@if (pendingTokenAction(); as action) {
+  <gbt-confirm-danger-modal
+    [isOpen]="true"
+    [heading]="(action === 'remove' ? 'runners.registration.removeTitle' : 'runners.registration.replaceTitle') | transloco"
+    [message]="(action === 'remove' ? 'runners.registration.removeMessage' : 'runners.registration.replaceMessage') | transloco"
+    [confirmLabel]="(action === 'remove' ? 'runners.registration.remove' : 'runners.registration.replace') | transloco"
+    [confirmIcon]="action === 'remove' ? 'trash-2' : 'refresh-cw'"
+    [tone]="action === 'remove' ? 'danger' : 'warning'"
+    [cancelLabel]="'common.cancel' | transloco"
+    [closeLabel]="'common.close' | transloco"
+    [busyLabel]="'common.saving' | transloco"
+    [busy]="savingToken()"
+    (confirmed)="confirmTokenAction()"
+    (closed)="pendingTokenAction.set(null)"
+  />
+}

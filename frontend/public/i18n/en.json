@@ -499,7 +499,7 @@
     "howLaunch": "Start <code>ferrisgit-runner</code> on the machine with <code>FERRISGIT_SERVER_URL</code> and <code>FERRISGIT_RUNNER_TOKEN</code>.",
     "howOnline": "It is “online” as soon as it polls the server, and “offline” after {{ minutes }} minutes without news.",
     "tagsTitle": "Tags",
-    "tagsHelp": "A job that declares <code>tags:</code> only runs on a runner that has all of them. A job without tags can run on any runner.",
+    "tagsHelp": "A job that declares <code>tags:</code> only runs on a runner that has all of them. A job without tags can run on any runner that serves its repository.",
     "name": "Runner name",
     "namePlaceholder": "e.g. vps-1",
     "tags": "Tags",
@@ -513,7 +513,58 @@
     "loadFailedToast": "Unable to load the runners. Try again later.",
     "registeredToast": "Runner registered.",
     "registerFailedToast": "Unable to register the runner.",
-    "nameRequired": "Give the runner a name"
+    "nameRequired": "Give the runner a name",
+    "rename": "Rename",
+    "renameNamed": "Rename runner {{ name }}",
+    "renameTitle": "Rename {{ name }}",
+    "renamed": "Runner renamed.",
+    "renameFailed": "The runner couldn't be renamed. Try again.",
+    "revoke": "Revoke",
+    "revokeNamed": "Revoke runner {{ name }}",
+    "revokeTitle": "Revoke {{ name }}?",
+    "revokeMessage": "Its token stops working right away, and the jobs it is running go to another runner. This cannot be undone.",
+    "revoked": "Runner revoked.",
+    "revokeFailed": "The runner couldn't be revoked.",
+    "tooMany": "There are already 50 runners here, the maximum. Revoke one to register another.",
+    "scope": {
+      "instance": "Instance",
+      "group": "Group {{ path }}",
+      "repository": "Repository {{ path }}",
+      "user": "User {{ path }}"
+    },
+    "scoped": {
+      "help": {
+        "repository": "These machines only run this repository's jobs, and come before the other runners. They read its code and receive the CI variables of their jobs.",
+        "group": "These machines only run the jobs of the repositories of the group and its subgroups, before the instance's runners. They read their code and receive the CI variables of their jobs.",
+        "user": "Your machines, for your personal repositories only: not those of your groups. They come before the instance's runners."
+      },
+      "emptyMessage": "Jobs go to the other runners that serve these repositories.",
+      "kubernetes": "This instance runs its jobs on Kubernetes: runners registered here will not receive any."
+    },
+    "ownOnly": {
+      "title": "The instance's runners",
+      "label": "Refuse the instance's runners",
+      "hint": "Jobs only go to the runners of the repository, its groups or its owner. With none of those, they stay pending.",
+      "saved": "Setting saved.",
+      "failed": "The setting couldn't be saved."
+    },
+    "registration": {
+      "title": "Registration token",
+      "help": "Lets machines register themselves here, without going through this page. Optional.",
+      "configured": "Configured",
+      "notConfigured": "Not configured",
+      "generate": "Generate a token",
+      "replace": "Replace the token",
+      "remove": "Remove the token",
+      "removed": "Registration token removed.",
+      "failed": "The registration token couldn't be changed.",
+      "tokenHeading": "Registration token",
+      "usage": "Send it as <code>registration_token</code> to <code>POST /api/runner/register</code>: the answer holds the new runner's token.",
+      "replaceTitle": "Replace the registration token?",
+      "replaceMessage": "The old token will no longer register machines. Runners already registered keep working.",
+      "removeTitle": "Remove the registration token?",
+      "removeMessage": "Machines will no longer be able to register themselves here. Runners already registered keep working."
+    }
   },
   "account": {
     "intro": "Profile, password, two-factor authentication and access tokens",
@@ -922,6 +973,10 @@
       "submit": "Create the group",
       "nameRequired": "The name is required",
       "created": "Group created."
+    },
+    "runners": {
+      "title": "Group runners",
+      "back": "Back to the group"
     }
   },
   "wiki": {

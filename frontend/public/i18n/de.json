@@ -499,7 +499,7 @@
     "howLaunch": "Starten Sie <code>ferrisgit-runner</code> auf der Maschine mit <code>FERRISGIT_SERVER_URL</code> und <code>FERRISGIT_RUNNER_TOKEN</code>.",
     "howOnline": "Er ist „online“, sobald er den Server abfragt, und „offline“ nach {{ minutes }} Minuten ohne Lebenszeichen.",
     "tagsTitle": "Tags",
-    "tagsHelp": "Ein Job, der <code>tags:</code> angibt, läuft nur auf einem Runner, der alle davon hat. Ein Job ohne Tags kann auf jedem Runner laufen.",
+    "tagsHelp": "Ein Job, der <code>tags:</code> angibt, läuft nur auf einem Runner, der alle davon hat. Ein Job ohne Tags kann auf jedem Runner laufen, der sein Repository bedient.",
     "name": "Name des Runners",
     "namePlaceholder": "z. B. vps-1",
     "tags": "Tags",
@@ -513,7 +513,58 @@
     "loadFailedToast": "Die Runner können nicht geladen werden. Versuchen Sie es später erneut.",
     "registeredToast": "Runner registriert.",
     "registerFailedToast": "Der Runner kann nicht registriert werden.",
-    "nameRequired": "Geben Sie dem Runner einen Namen"
+    "nameRequired": "Geben Sie dem Runner einen Namen",
+    "rename": "Umbenennen",
+    "renameNamed": "Runner {{ name }} umbenennen",
+    "renameTitle": "{{ name }} umbenennen",
+    "renamed": "Runner umbenannt.",
+    "renameFailed": "Der Runner konnte nicht umbenannt werden. Versuchen Sie es erneut.",
+    "revoke": "Widerrufen",
+    "revokeNamed": "Runner {{ name }} widerrufen",
+    "revokeTitle": "{{ name }} widerrufen?",
+    "revokeMessage": "Sein Token funktioniert sofort nicht mehr, und seine laufenden Jobs gehen an einen anderen Runner. Das lässt sich nicht rückgängig machen.",
+    "revoked": "Runner widerrufen.",
+    "revokeFailed": "Der Runner konnte nicht widerrufen werden.",
+    "tooMany": "Hier gibt es bereits 50 Runner, das Maximum. Widerrufen Sie einen, um einen weiteren zu registrieren.",
+    "scope": {
+      "instance": "Instanz",
+      "group": "Gruppe {{ path }}",
+      "repository": "Repository {{ path }}",
+      "user": "Benutzer {{ path }}"
+    },
+    "scoped": {
+      "help": {
+        "repository": "Diese Maschinen führen nur Jobs dieses Repositorys aus und kommen vor den anderen Runnern. Sie lesen seinen Code und erhalten die CI-Variablen ihrer Jobs.",
+        "group": "Diese Maschinen führen nur Jobs der Repositorys der Gruppe und ihrer Untergruppen aus, vor den Runnern der Instanz. Sie lesen deren Code und erhalten die CI-Variablen ihrer Jobs.",
+        "user": "Ihre Maschinen, nur für Ihre persönlichen Repositorys, nicht für die Ihrer Gruppen. Sie kommen vor den Runnern der Instanz."
+      },
+      "emptyMessage": "Die Jobs gehen an die anderen Runner, die diese Repositorys bedienen.",
+      "kubernetes": "Diese Instanz führt ihre Jobs auf Kubernetes aus: Hier registrierte Runner erhalten keine."
+    },
+    "ownOnly": {
+      "title": "Runner der Instanz",
+      "label": "Runner der Instanz ablehnen",
+      "hint": "Jobs gehen nur an die Runner des Repositorys, seiner Gruppen oder seines Besitzers. Ohne solche Runner bleiben sie wartend.",
+      "saved": "Einstellung gespeichert.",
+      "failed": "Die Einstellung konnte nicht gespeichert werden."
+    },
+    "registration": {
+      "title": "Registrierungstoken",
+      "help": "Damit registrieren sich Maschinen hier selbst, ohne diese Seite. Optional.",
+      "configured": "Konfiguriert",
+      "notConfigured": "Nicht konfiguriert",
+      "generate": "Token erzeugen",
+      "replace": "Token ersetzen",
+      "remove": "Token löschen",
+      "removed": "Registrierungstoken gelöscht.",
+      "failed": "Das Registrierungstoken konnte nicht geändert werden.",
+      "tokenHeading": "Registrierungstoken",
+      "usage": "Senden Sie es als <code>registration_token</code> an <code>POST /api/runner/register</code>: Die Antwort enthält das Token des neuen Runners.",
+      "replaceTitle": "Registrierungstoken ersetzen?",
+      "replaceMessage": "Das alte Token registriert keine Maschinen mehr. Bereits registrierte Runner funktionieren weiter.",
+      "removeTitle": "Registrierungstoken löschen?",
+      "removeMessage": "Hier kann sich keine Maschine mehr selbst registrieren. Bereits registrierte Runner funktionieren weiter."
+    }
   },
   "account": {
     "intro": "Profil, Passwort, Zwei-Faktor-Authentifizierung und Zugriffstokens",
@@ -922,6 +973,10 @@
       "submit": "Gruppe erstellen",
       "nameRequired": "Der Name ist erforderlich",
       "created": "Gruppe erstellt."
+    },
+    "runners": {
+      "title": "Runner der Gruppe",
+      "back": "Zurück zur Gruppe"
     }
   },
   "wiki": {

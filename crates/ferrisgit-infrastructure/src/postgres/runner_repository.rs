@@ -1,7 +1,10 @@
 use crate::error::infra;
 use async_trait::async_trait;
+use chrono::{DateTime, Utc};
 use ferrisgit_domain::error::DomainError;
-use ferrisgit_domain::runner::{NewRunner, Runner, RunnerRepositoryPort};
+use ferrisgit_domain::runner::{
+    NewRunner, Runner, RunnerAudience, RunnerRepositoryPort, RunnerScope, RunnerScopeSettingsPort,
+};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -15,37 +18,168 @@ impl PostgresRunnerRepository {
     }
 }
 
+struct Row {
+    id: Uuid,
+    name: String,
+    token_hash: String,
+    tags: Vec<String>,
+    last_heartbeat_at: Option<DateTime<Utc>>,
+    created_at: DateTime<Utc>,
+    group_id: Option<Uuid>,
+    repository_id: Option<Uuid>,
+    user_id: Option<Uuid>,
+}
+
+impl From<Row> for Runner {
+    fn from(row: Row) -> Self {
+        Runner {
+            id: row.id,
+            name: row.name,
+            token_hash: row.token_hash,
+            tags: row.tags,
+            scope: scope_from(row.group_id, row.repository_id, row.user_id),
+            last_heartbeat_at: row.last_heartbeat_at,
+            created_at: row.created_at,
+        }
+    }
+}
+
+/// The scope held by the three columns, of which a constraint lets one at most be set.
+pub(crate) fn scope_from(
+    group_id: Option<Uuid>,
+    repository_id: Option<Uuid>,
+    user_id: Option<Uuid>,
+) -> RunnerScope {
+    match (group_id, repository_id, user_id) {
+        (Some(id), _, _) => RunnerScope::Group(id),
+        (_, Some(id), _) => RunnerScope::Repository(id),
+        (_, _, Some(id)) => RunnerScope::User(id),
+        (None, None, None) => RunnerScope::Instance,
+    }
+}
+
+/// `(group_id, repository_id, user_id)`, as the tables hold a scope.
+fn scope_columns(scope: RunnerScope) -> (Option<Uuid>, Option<Uuid>, Option<Uuid>) {
+    match scope {
+        RunnerScope::Instance => (None, None, None),
+        RunnerScope::Group(id) => (Some(id), None, None),
+        RunnerScope::Repository(id) => (None, Some(id), None),
+        RunnerScope::User(id) => (None, None, Some(id)),
+    }
+}
+
+/// Who serves each of these repositories. The ones that don't exist are left out.
+pub(crate) async fn runner_audiences(
+    pool: &PgPool,
+    repository_ids: &[Uuid],
+) -> Result<Vec<RunnerAudience>, DomainError> {
+    let rows = sqlx::query!(
+        r#"
+        WITH RECURSIVE chain AS (
+            SELECT r.id AS repository_id, r.group_id, 0 AS depth
+            FROM repositories r WHERE r.id = ANY($1) AND r.group_id IS NOT NULL
+            UNION ALL
+            SELECT c.repository_id, g.parent_group_id, c.depth + 1
+            FROM chain c JOIN groups g ON g.id = c.group_id WHERE g.parent_group_id IS NOT NULL
+        )
+        SELECT r.id,
+               CASE WHEN r.group_id IS NULL THEN r.owner_id END AS owner_id,
+               ARRAY(SELECT c.group_id FROM chain c WHERE c.repository_id = r.id ORDER BY c.depth) AS "group_ids!: Vec<Uuid>",
+               EXISTS (SELECT 1 FROM repositories_with_own_runners_only o WHERE o.repository_id = r.id) AS "own_runners_only!"
+        FROM repositories r WHERE r.id = ANY($1)
+        "#,
+        repository_ids
+    )
+    .fetch_all(pool)
+    .await
+    .map_err(infra)?;
+    Ok(rows
+        .into_iter()
+        .map(|row| RunnerAudience {
+            repository_id: row.id,
+            owner_id: row.owner_id,
+            group_ids: row.group_ids,
+            own_runners_only: row.own_runners_only,
+        })
+        .collect())
+}
+
 #[async_trait]
 impl RunnerRepositoryPort for PostgresRunnerRepository {
     async fn create(&self, new_runner: NewRunner) -> Result<Runner, DomainError> {
+        let (group_id, repository_id, user_id) = scope_columns(new_runner.scope);
         sqlx::query_as!(
-            Runner,
-            "INSERT INTO runners (name, token_hash, tags) VALUES ($1, $2, $3) RETURNING *",
+            Row,
+            "INSERT INTO runners (name, token_hash, tags, group_id, repository_id, user_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *",
             new_runner.name,
             new_runner.token_hash,
-            &new_runner.tags
+            &new_runner.tags,
+            group_id,
+            repository_id,
+            user_id
         )
         .fetch_one(&self.pool)
         .await
+        .map(Runner::from)
         .map_err(infra)
+    }
+
+    async fn find_by_id(&self, id: Uuid) -> Result<Option<Runner>, DomainError> {
+        sqlx::query_as!(Row, "SELECT * FROM runners WHERE id = $1", id)
+            .fetch_optional(&self.pool)
+            .await
+            .map(|row| row.map(Runner::from))
+            .map_err(infra)
     }
 
     async fn find_by_token_hash(&self, token_hash: &str) -> Result<Option<Runner>, DomainError> {
         sqlx::query_as!(
-            Runner,
+            Row,
             "SELECT * FROM runners WHERE token_hash = $1",
             token_hash
         )
         .fetch_optional(&self.pool)
         .await
+        .map(|row| row.map(Runner::from))
         .map_err(infra)
     }
 
     async fn list(&self) -> Result<Vec<Runner>, DomainError> {
-        sqlx::query_as!(Runner, "SELECT * FROM runners ORDER BY created_at DESC")
+        sqlx::query_as!(Row, "SELECT * FROM runners ORDER BY created_at DESC")
             .fetch_all(&self.pool)
             .await
+            .map(|rows| rows.into_iter().map(Runner::from).collect())
             .map_err(infra)
+    }
+
+    async fn list_in(&self, scope: RunnerScope) -> Result<Vec<Runner>, DomainError> {
+        let (group_id, repository_id, user_id) = scope_columns(scope);
+        sqlx::query_as!(
+            Row,
+            "SELECT * FROM runners \
+             WHERE group_id IS NOT DISTINCT FROM $1 AND repository_id IS NOT DISTINCT FROM $2 AND user_id IS NOT DISTINCT FROM $3 \
+             ORDER BY created_at DESC",
+            group_id,
+            repository_id,
+            user_id
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map(|rows| rows.into_iter().map(Runner::from).collect())
+        .map_err(infra)
+    }
+
+    async fn rename(&self, id: Uuid, name: &str) -> Result<Option<Runner>, DomainError> {
+        sqlx::query_as!(
+            Row,
+            "UPDATE runners SET name = $2 WHERE id = $1 RETURNING *",
+            id,
+            name
+        )
+        .fetch_optional(&self.pool)
+        .await
+        .map(|row| row.map(Runner::from))
+        .map_err(infra)
     }
 
     async fn touch_heartbeat(&self, id: Uuid) -> Result<(), DomainError> {
@@ -66,6 +200,110 @@ impl RunnerRepositoryPort for PostgresRunnerRepository {
             .map_err(infra)?;
         Ok(())
     }
+
+    async fn audience_of(
+        &self,
+        repository_id: Uuid,
+    ) -> Result<Option<RunnerAudience>, DomainError> {
+        Ok(runner_audiences(&self.pool, &[repository_id]).await?.pop())
+    }
+}
+
+#[async_trait]
+impl RunnerScopeSettingsPort for PostgresRunnerRepository {
+    async fn has_registration_token(&self, scope: RunnerScope) -> Result<bool, DomainError> {
+        let (group_id, repository_id, user_id) = scope_columns(scope);
+        sqlx::query_scalar!(
+            r#"SELECT EXISTS (SELECT 1 FROM runner_registration_tokens WHERE group_id = $1 OR repository_id = $2 OR user_id = $3) AS "exists!""#,
+            group_id,
+            repository_id,
+            user_id
+        )
+        .fetch_one(&self.pool)
+        .await
+        .map_err(infra)
+    }
+
+    async fn set_registration_token(
+        &self,
+        scope: RunnerScope,
+        token_hash: &str,
+    ) -> Result<(), DomainError> {
+        let (group_id, repository_id, user_id) = scope_columns(scope);
+        let mut tx = self.pool.begin().await.map_err(infra)?;
+        sqlx::query!(
+            "DELETE FROM runner_registration_tokens WHERE group_id = $1 OR repository_id = $2 OR user_id = $3",
+            group_id,
+            repository_id,
+            user_id
+        )
+        .execute(&mut *tx)
+        .await
+        .map_err(infra)?;
+        sqlx::query!(
+            "INSERT INTO runner_registration_tokens (group_id, repository_id, user_id, token_hash) VALUES ($1, $2, $3, $4)",
+            group_id,
+            repository_id,
+            user_id,
+            token_hash
+        )
+        .execute(&mut *tx)
+        .await
+        .map_err(infra)?;
+        tx.commit().await.map_err(infra)
+    }
+
+    async fn remove_registration_token(&self, scope: RunnerScope) -> Result<(), DomainError> {
+        let (group_id, repository_id, user_id) = scope_columns(scope);
+        sqlx::query!(
+            "DELETE FROM runner_registration_tokens WHERE group_id = $1 OR repository_id = $2 OR user_id = $3",
+            group_id,
+            repository_id,
+            user_id
+        )
+        .execute(&self.pool)
+        .await
+        .map_err(infra)?;
+        Ok(())
+    }
+
+    async fn scope_of_registration_token(
+        &self,
+        token_hash: &str,
+    ) -> Result<Option<RunnerScope>, DomainError> {
+        let row = sqlx::query!(
+            "SELECT group_id, repository_id, user_id FROM runner_registration_tokens WHERE token_hash = $1",
+            token_hash
+        )
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(infra)?;
+        Ok(row.map(|r| scope_from(r.group_id, r.repository_id, r.user_id)))
+    }
+
+    async fn set_own_runners_only(
+        &self,
+        repository_id: Uuid,
+        own_runners_only: bool,
+    ) -> Result<(), DomainError> {
+        if own_runners_only {
+            sqlx::query!(
+                "INSERT INTO repositories_with_own_runners_only (repository_id) VALUES ($1) ON CONFLICT DO NOTHING",
+                repository_id
+            )
+            .execute(&self.pool)
+            .await
+        } else {
+            sqlx::query!(
+                "DELETE FROM repositories_with_own_runners_only WHERE repository_id = $1",
+                repository_id
+            )
+            .execute(&self.pool)
+            .await
+        }
+        .map_err(infra)?;
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -84,6 +322,7 @@ mod tests {
                 name: "vps-1".to_string(),
                 token_hash: "abchash".to_string(),
                 tags: vec!["docker".to_string()],
+                scope: RunnerScope::Instance,
             })
             .await
             .unwrap();
@@ -101,6 +340,7 @@ mod tests {
                 name: "vps-1".to_string(),
                 token_hash: "h".to_string(),
                 tags: vec![],
+                scope: RunnerScope::Instance,
             })
             .await
             .unwrap();
@@ -120,6 +360,7 @@ mod tests {
                 name: "vps-1".to_string(),
                 token_hash: "h".to_string(),
                 tags: vec![],
+                scope: RunnerScope::Instance,
             })
             .await
             .unwrap();
@@ -213,6 +454,7 @@ mod tests {
                 name: "vps-1".to_string(),
                 token_hash: "h".to_string(),
                 tags: vec![],
+                scope: RunnerScope::Instance,
             })
             .await
             .unwrap();
@@ -238,6 +480,7 @@ mod tests {
                 name: "vps-2".to_string(),
                 token_hash: "h2".to_string(),
                 tags: vec![],
+                scope: RunnerScope::Instance,
             })
             .await
             .unwrap();
@@ -260,6 +503,7 @@ mod tests {
                 name: "vps-1".to_string(),
                 token_hash: "h".to_string(),
                 tags: vec![],
+                scope: RunnerScope::Instance,
             })
             .await
             .unwrap();
@@ -268,6 +512,133 @@ mod tests {
             jobs.release_jobs_claimed_by(runner.id).await.unwrap(),
             0,
             "a runner with no claimed jobs releases nothing"
+        );
+    }
+
+    /// `florian`, their group `acme`, its subgroup `acme/backend`, and the repository `acme/backend/hello`.
+    async fn seed_group_repository(pool: &PgPool) -> (Uuid, Uuid, Uuid, Uuid) {
+        use ferrisgit_domain::group::{GroupStorePort, NewGroup};
+        let owner_id = crate::postgres::user_repository::PostgresUserRepository::new(pool.clone())
+            .create(ferrisgit_domain::user::NewUser {
+                username: "florian".to_string(),
+                email: "f@example.com".to_string(),
+                password_hash: "h".to_string(),
+                is_admin: false,
+            })
+            .await
+            .unwrap()
+            .id;
+        let groups = crate::postgres::group_store::PostgresGroupStore::new(pool.clone());
+        let mut parent = None;
+        let mut ids = Vec::new();
+        for name in ["acme", "backend"] {
+            let group = groups
+                .create(NewGroup {
+                    parent_group_id: parent,
+                    name: name.to_string(),
+                    description: String::new(),
+                    created_by: owner_id,
+                })
+                .await
+                .unwrap();
+            parent = Some(group.id);
+            ids.push(group.id);
+        }
+        let repository_id =
+            crate::postgres::repository_store::PostgresRepositoryStore::new(pool.clone())
+                .create(
+                    ferrisgit_domain::repository::NewRepository {
+                        owner_id,
+                        name: "hello".to_string(),
+                        group_id: parent,
+                        description: String::new(),
+                        visibility: ferrisgit_domain::repository::RepositoryVisibility::Private,
+                    },
+                    "path".to_string(),
+                )
+                .await
+                .unwrap()
+                .id;
+        (owner_id, ids[0], ids[1], repository_id)
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn a_group_repositorys_audience_goes_up_its_groups_and_leaves_its_creator_out(
+        pool: PgPool,
+    ) {
+        let (_, acme, backend, repository_id) = seed_group_repository(&pool).await;
+        let repo = PostgresRunnerRepository::new(pool);
+
+        let audience = repo.audience_of(repository_id).await.unwrap().unwrap();
+        assert_eq!(audience.owner_id, None);
+        assert_eq!(audience.group_ids, [backend, acme], "nearest first");
+        assert!(!audience.own_runners_only);
+
+        for only in [true, true, false, false] {
+            repo.set_own_runners_only(repository_id, only)
+                .await
+                .unwrap();
+            let audience = repo.audience_of(repository_id).await.unwrap().unwrap();
+            assert_eq!(audience.own_runners_only, only);
+        }
+        assert!(repo.audience_of(Uuid::new_v4()).await.unwrap().is_none());
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn each_scope_has_its_own_runners_and_registration_token(pool: PgPool) {
+        let (user, acme, backend, repository_id) = seed_group_repository(&pool).await;
+        let repo = PostgresRunnerRepository::new(pool.clone());
+        let scopes = [
+            RunnerScope::User(user),
+            RunnerScope::Group(acme),
+            RunnerScope::Group(backend),
+            RunnerScope::Repository(repository_id),
+        ];
+        for (index, scope) in scopes.into_iter().enumerate() {
+            repo.create(NewRunner {
+                name: format!("runner-{index}"),
+                token_hash: format!("hash-{index}"),
+                tags: vec![],
+                scope,
+            })
+            .await
+            .unwrap();
+            assert!(!repo.has_registration_token(scope).await.unwrap());
+            for hash in [format!("old-{index}"), format!("new-{index}")] {
+                repo.set_registration_token(scope, &hash).await.unwrap();
+            }
+        }
+        for (index, scope) in scopes.into_iter().enumerate() {
+            let listed = repo.list_in(scope).await.unwrap();
+            assert_eq!(listed.len(), 1);
+            assert_eq!(listed[0].name, format!("runner-{index}"));
+            assert_eq!(listed[0].scope, scope);
+            let scope_of =
+                async |hash: String| repo.scope_of_registration_token(&hash).await.unwrap();
+            assert_eq!(scope_of(format!("old-{index}")).await, None);
+            assert_eq!(scope_of(format!("new-{index}")).await, Some(scope));
+        }
+        assert!(
+            repo.list_in(RunnerScope::Instance)
+                .await
+                .unwrap()
+                .is_empty()
+        );
+
+        repo.remove_registration_token(scopes[0]).await.unwrap();
+        assert!(!repo.has_registration_token(scopes[0]).await.unwrap());
+        assert!(repo.has_registration_token(scopes[1]).await.unwrap());
+
+        // Gone with its scope.
+        sqlx::query("DELETE FROM repositories WHERE id = $1")
+            .bind(repository_id)
+            .execute(&pool)
+            .await
+            .unwrap();
+        assert!(repo.list_in(scopes[3]).await.unwrap().is_empty());
+        assert_eq!(
+            repo.scope_of_registration_token("new-3").await.unwrap(),
+            None
         );
     }
 }

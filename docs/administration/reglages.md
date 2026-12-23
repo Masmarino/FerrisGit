@@ -38,13 +38,13 @@ Vous pouvez changer de moteur à tout moment. Les pipelines déjà créées cont
 
 La carte **Runners Docker** regroupe deux réglages qui ne concernent que ces runners. Ils sont sans effet avec le moteur **Kubernetes**.
 
-Le jeton d'enregistrement laisse des machines s'enregistrer elles-mêmes comme runners, sans passer par un administrateur : un runner qui le présente à `POST /api/runner/register` reçoit son propre jeton (voir [Runners Docker](/docs/ci-cd/runners-docker)). Tant qu'aucun jeton n'est défini, cette route est désactivée.
+Le jeton d'enregistrement laisse des machines s'enregistrer elles-mêmes comme runners, sans passer par un administrateur : un runner qui le présente à `POST /api/runner/register` reçoit son propre jeton (voir [Runners Docker](/docs/ci-cd/runners-docker)). Ces runners servent toute l'instance. Les dépôts, les groupes et les utilisateurs ont leurs propres jetons d'enregistrement, gérés par eux : cette route les accepte même quand aucun jeton n'est défini ici.
 
 La ligne **Jeton d'enregistrement** affiche **Configuré** ou **Non configuré**. Le jeton lui-même n'est jamais réaffiché : FerrisGit n'en conserve que l'empreinte (SHA-256).
 
 - **Définir un jeton** (ou **Remplacer le jeton**, quand il y en a déjà un) : saisissez le jeton dans le champ masqué. Il est enregistré quand vous quittez le champ, puis le champ se vide. Un champ laissé vide n'enregistre rien.
 - **Générer un jeton** : le navigateur tire un jeton aléatoire de 256 bits (64 caractères hexadécimaux), l'enregistre et l'affiche **une seule fois**, avec un bouton de copie. Copiez-le tout de suite, puis cliquez sur **J'ai copié le jeton**. Quand un jeton existe déjà, le bouton s'appelle **Générer un nouveau jeton** et demande confirmation : l'ancien jeton ne permet plus d'enregistrer de nouveaux runners.
-- **Supprimer le jeton** (visible quand un jeton est configuré) : demande confirmation, puis désactive l'auto-enregistrement.
+- **Supprimer le jeton** (visible quand un jeton est configuré) : demande confirmation ; plus aucune machine ne peut alors s'enregistrer comme runner de l'instance.
 
 Remplacer ou supprimer le jeton ne touche pas aux runners déjà enregistrés : chacun garde son propre jeton et continue de fonctionner. Pour en révoquer un, utilisez **Runners**.
 
@@ -52,9 +52,9 @@ Remplacer ou supprimer le jeton ne touche pas aux runners déjà enregistrés : 
 
 ### Runners Docker : jobs simultanés
 
-Nombre entier de 1 ou plus : le plafond de jobs « en cours » en même temps. Vide (le défaut), il n'y a pas de plafond. Quand le plafond est atteint, les runners Docker qui demandent un job reçoivent « aucun job » jusqu'à ce qu'un job se termine ; les jobs en attente restent en attente. Le champ refuse un zéro, un nombre négatif ou décimal.
+Nombre entier de 1 ou plus : le plafond de jobs « en cours » en même temps sur les runners de l'instance. Vide (le défaut), il n'y a pas de plafond. Quand le plafond est atteint, les runners de l'instance qui demandent un job reçoivent « aucun job » jusqu'à ce qu'un job se termine ; les jobs en attente restent en attente. Le champ refuse un zéro, un nombre négatif ou décimal.
 
-Le plafond ne s'applique qu'aux runners Docker : il n'est pas vérifié quand le moteur Kubernetes crée un Pod. Le compte, lui, porte sur tous les jobs « en cours » de l'instance, quel que soit le moteur avec lequel ils ont démarré.
+Les [runners d'un dépôt, d'un groupe ou d'un utilisateur](/docs/ci-cd/runners-docker#à-qui-sert-un-runner) ne sont pas limités, et leurs jobs ne comptent pas dans le plafond. Il n'est pas vérifié non plus quand le moteur Kubernetes crée un Pod, mais les jobs « en cours » sur Kubernetes, eux, comptent.
 
 ### Namespace Kubernetes
 

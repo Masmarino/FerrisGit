@@ -8,6 +8,7 @@
   <!-- One root per projected block: a conditional block is only projected through a single root element. -->
   @if (canWrite()) {
     <span header-actions class="group-detail__write-actions">
+      <a gbtButton variant="secondary" iconName="server" [routerLink]="runnersLink()">{{ 'nav.runners' | transloco }}</a>
       <gbt-button variant="secondary" iconName="folder" [text]="'groups.detail.newSubgroup' | transloco" (clicked)="openCreateGroup()" />
       <gbt-button iconName="plus" [text]="'common.newRepository' | transloco" (clicked)="createRepoOpen.set(true)" />
     </span>

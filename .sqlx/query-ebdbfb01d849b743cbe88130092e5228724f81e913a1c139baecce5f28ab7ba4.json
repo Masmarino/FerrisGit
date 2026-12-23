@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO runners (name, token_hash, tags) VALUES ($1, $2, $3) RETURNING *",
+  "query": "INSERT INTO runners (name, token_hash, tags, group_id, repository_id, user_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *",
   "describe": {
     "columns": [
       {
@@ -68,13 +68,49 @@
             "name": "created_at"
           }
         }
+      },
+      {
+        "ordinal": 6,
+        "name": "group_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "runners",
+            "name": "group_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "repository_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "runners",
+            "name": "repository_id"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "user_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "runners",
+            "name": "user_id"
+          }
+        }
       }
     ],
     "parameters": {
       "Left": [
         "Text",
         "Text",
-        "TextArray"
+        "TextArray",
+        "Uuid",
+        "Uuid",
+        "Uuid"
       ]
     },
     "nullable": [
@@ -83,8 +119,11 @@
       false,
       false,
       true,
-      false
+      false,
+      true,
+      true,
+      true
     ]
   },
-  "hash": "2af662a2f609b1e051037cede229808564f9a98f76248021e25b63507674ec58"
+  "hash": "ebdbfb01d849b743cbe88130092e5228724f81e913a1c139baecce5f28ab7ba4"
 }

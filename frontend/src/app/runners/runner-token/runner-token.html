@@ -1,0 +1,29 @@
+<section #tokenCard class="runner-token" tabindex="-1" [attr.aria-labelledby]="headingId">
+  <gbt-card variant="outlined">
+    <div card-header class="runner-token__header">
+      <gbt-icon-marker shape="tile" appearance="outline" tone="warning" icon="key" />
+      <div class="runner-token__titles">
+        <h2 [id]="headingId" class="runner-token__heading">{{ heading() }}</h2>
+        <p class="runner-token__warning">{{ 'runners.tokenWarning' | transloco }}</p>
+      </div>
+    </div>
+    <div class="runner-token__body">
+      <p class="runner-token__usage" [innerHTML]="usage()"></p>
+      <!-- The token can be hidden (say, on a shared screen). The widget handles the copy and its live region announces it. -->
+      <gbt-secret-reveal
+        class="runner-token__secret"
+        [value]="token()"
+        [revealed]="true"
+        [showLabel]="'runners.showToken' | transloco"
+        [hideLabel]="'runners.hideToken' | transloco"
+        [hiddenLabel]="'runners.tokenHidden' | transloco"
+        [copyLabel]="'runners.copyToken' | transloco"
+        [copiedText]="'runners.tokenCopied' | transloco"
+        [failedText]="'common.copyFailedSelected' | transloco"
+      />
+      <div class="runner-token__footer">
+        <gbt-button variant="secondary" size="small" [text]="'runners.copiedIt' | transloco" (clicked)="dismissed.emit()" />
+      </div>
+    </div>
+  </gbt-card>
+</section>

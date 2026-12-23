@@ -1,0 +1,54 @@
+@use '../../shared/layout/list-page';
+@use '../../shared/layout/settings-section';
+
+.runner-rows__rows {
+  @include settings-section.rows;
+}
+
+.runner-rows__status {
+  @include list-page.row-status;
+}
+
+// The class is doubled because gbt-list-row's `> *` rule would otherwise keep it from shrinking.
+.runner-rows__name.runner-rows__name {
+  @include settings-section.row-title-text;
+  font-family: var(--gbt-font-mono);
+  font-size: 0.875rem;
+}
+
+.runner-rows__no-tags {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.runner-rows__meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem 0.375rem;
+}
+
+.runner-rows__heartbeat,
+.runner-rows__created {
+  white-space: nowrap;
+}
+
+.runner-rows__heartbeat + .runner-rows__created::before {
+  content: '·' / '';
+  margin-right: 0.375rem;
+}
+
+.runner-rows__scope {
+  overflow-wrap: anywhere;
+}
+
+.runner-rows__scope:not(:last-child)::after {
+  content: '·' / '';
+  margin-left: 0.375rem;
+}
+
+.runner-rows__rename {
+  @include list-page.create-form;
+  width: min(28rem, 100%);
+}

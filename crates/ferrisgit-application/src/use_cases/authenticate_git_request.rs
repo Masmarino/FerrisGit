@@ -126,6 +126,18 @@ impl AuthenticateGitRequestUseCase {
                     "runner tokens cannot push".to_string(),
                 ));
             }
+            // Its scope's repositories only, the same rule that decides which jobs it gets.
+            let served = self
+                .runners
+                .audience_of(repo.id)
+                .await?
+                .is_some_and(|audience| audience.is_served_by(runner.scope));
+            if !served {
+                self.publish_denied(runner.name.clone(), &repo, None).await;
+                return Err(DomainError::Unauthorized(
+                    "this runner does not serve this repository".to_string(),
+                ));
+            }
             self.runners.touch_heartbeat(runner.id).await.ok();
             return Ok((repo, None));
         }
@@ -248,7 +260,7 @@ mod tests {
     use ferrisgit_domain::access_token::AccessToken;
     use ferrisgit_domain::api_token::ApiToken;
     use ferrisgit_domain::public_pages::{PublicPagesSettings, PublicPagesSettingsUpdate};
-    use ferrisgit_domain::runner::Runner;
+    use ferrisgit_domain::runner::{Runner, RunnerScope};
 
     fn public_pages(enabled: bool) -> Arc<dyn PublicPagesSettingsPort> {
         Arc::new(FakePublicPagesSettings::new(PublicPagesSettings {
@@ -336,6 +348,7 @@ mod tests {
             name: "vps-1".to_string(),
             token_hash: hash_token(plain),
             tags: vec![],
+            scope: RunnerScope::Instance,
             last_heartbeat_at: None,
             created_at: Utc::now(),
         }
@@ -595,8 +608,30 @@ mod tests {
             .await;
         assert!(
             result.is_ok(),
-            "a valid runner token must read any repository regardless of ownership, got {result:?}"
+            "an instance runner reads any repository regardless of ownership, got {result:?}"
         );
+    }
+
+    #[tokio::test]
+    async fn a_scoped_runner_token_only_reads_the_repositories_of_its_scope() {
+        let mine = personal_repo(Uuid::new_v4(), RepositoryVisibility::Private);
+        let other = personal_repo(Uuid::new_v4(), RepositoryVisibility::Private);
+        let scoped = Runner {
+            scope: RunnerScope::Repository(mine.id),
+            ..runner("fgr_scoped")
+        };
+        for (repo, allowed) in [(mine, true), (other, false)] {
+            let (use_case, events) = World {
+                runners: vec![scoped.clone()],
+                ..World::new()
+            }
+            .build();
+            let result = use_case
+                .execute(credentials("runner", "fgr_scoped"), repo, GitAccess::Read)
+                .await;
+            assert_eq!(result.is_ok(), allowed, "{result:?}");
+            assert_eq!(events.security_events().is_empty(), allowed);
+        }
     }
 
     #[tokio::test]

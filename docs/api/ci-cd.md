@@ -503,11 +503,73 @@ Le jeton (`fgr_` suivi de 64 caractères hexadécimaux) n'est visible qu'ici. Il
 
 ### `GET /api/admin/runners`
 
-Liste les runners. Réponse 200 : `[ { "id", "name", "tags", "lastHeartbeatAt", "createdAt" } ]`. `lastHeartbeatAt` est mis à jour à chaque requête authentifiée du runner, et vaut `null` s'il n'a jamais appelé le serveur.
+Liste les runners de toutes les portées. Réponse 200 : `[ { "id", "name", "tags", "lastHeartbeatAt", "createdAt", "scope" } ]`. `scope` vaut `{ "kind", "path" }` : `kind` est `instance`, `group`, `repository` ou `user`, et `path` le chemin du groupe, celui du dépôt (`alice/blog`) ou le nom de l'utilisateur, `null` pour l'instance. `lastHeartbeatAt` est mis à jour à chaque requête authentifiée du runner, et vaut `null` s'il n'a jamais appelé le serveur.
+
+### `PATCH /api/admin/runners/{id}`
+
+Renomme un runner, quelle que soit sa portée. Corps : `{ "name": "vps-1" }`, 100 caractères au plus. Réponse 200 : le runner, comme dans la liste. 404 si l'identifiant n'existe pas.
 
 ### `DELETE /api/admin/runners/{id}`
 
 Révoque un runner : son jeton cesse d'authentifier tout de suite. Les jobs qu'il avait pris et qui ne sont pas terminés repassent à `pending`, pour qu'un autre runner les reprenne. Réponse 204, même si l'identifiant n'existe pas.
+
+## Runners d'un dépôt, d'un groupe ou d'un utilisateur
+
+Ces runners ne servent que [leur portée](/docs/ci-cd/runners-docker#à-qui-sert-un-runner). Les routes d'un dépôt demandent le rôle Mainteneur sur le dépôt, celles d'un groupe le rôle Mainteneur sur le groupe ; sans lui, la réponse est 404. Celles de `/api/me` portent sur les dépôts personnels de l'utilisateur connecté et n'acceptent qu'une session.
+
+Un runner d'une autre portée répond 404 `runner`, même à quelqu'un qui gère les deux.
+
+### `GET /api/repositories/{repository_id}/runners`
+
+Réponse 200 : `{ "registrationTokenConfigured", "ownRunnersOnly", "runners": [ { "id", "name", "tags", "lastHeartbeatAt", "createdAt" } ] }`. `registrationTokenConfigured` dit si un jeton d'enregistrement existe, sans jamais donner sa valeur.
+
+### `POST /api/repositories/{repository_id}/runners`
+
+Enregistre un runner. Même corps que `POST /api/admin/runners`. Réponse 201 avec son jeton, visible cette seule fois. 409 quand la portée a déjà 50 runners.
+
+### `PATCH /api/repositories/{repository_id}/runners/{id}`
+
+Renomme le runner. Corps : `{ "name": "vps-1" }`, 100 caractères au plus. Réponse 200 : le runner, comme dans la liste.
+
+### `DELETE /api/repositories/{repository_id}/runners/{id}`
+
+Révoque le runner, avec les mêmes effets que `DELETE /api/admin/runners/{id}`. Réponse 204.
+
+### `POST /api/repositories/{repository_id}/runner-registration-token`
+
+Crée le jeton d'enregistrement de la portée, ou remplace l'ancien. Réponse 201 : `{ "token": "fgrt_…" }`, visible cette seule fois.
+
+### `DELETE /api/repositories/{repository_id}/runner-registration-token`
+
+Supprime le jeton d'enregistrement : il n'enregistre plus aucun runner, ceux déjà enregistrés restent. Réponse 204.
+
+### `GET /api/groups/{id}/runners`
+
+Comme pour un dépôt, sans `ownRunnersOnly`. `POST` sur la même route enregistre un runner du groupe.
+
+### `PATCH /api/groups/{id}/runners/{runner_id}`
+
+Renomme un runner du groupe. `DELETE` sur la même route le révoque.
+
+### `POST /api/groups/{id}/runner-registration-token`
+
+Crée ou remplace le jeton d'enregistrement du groupe. `DELETE` sur la même route le supprime.
+
+### `GET /api/me/runners`
+
+Comme pour un dépôt, sans `ownRunnersOnly`. `POST` sur la même route enregistre un runner de l'utilisateur.
+
+### `PATCH /api/me/runners/{id}`
+
+Renomme un runner de l'utilisateur. `DELETE` sur la même route le révoque.
+
+### `POST /api/me/runner-registration-token`
+
+Crée ou remplace le jeton d'enregistrement de l'utilisateur. `DELETE` sur la même route le supprime.
+
+### `PUT /api/repositories/{repository_id}/runner-settings`
+
+Corps : `{ "ownRunnersOnly": true }` refuse les runners de l'instance pour ce dépôt ; `false`, la valeur de départ, les accepte. Rôle Mainteneur. Réponse 204.
 
 ## API des runners
 
@@ -519,25 +581,25 @@ L'authentification se fait avec le jeton du runner :
 Authorization: Bearer fgr_…
 ```
 
-Un jeton inconnu répond 401 `invalid runner token`, un en-tête absent 401 `missing Authorization header`. Chaque requête authentifiée met à jour la date de dernier signe de vie du runner. Le même jeton permet aussi de cloner en lecture n'importe quel dépôt par Git en HTTP (le nom d'utilisateur n'est pas contrôlé), mais pas de pousser.
+Un jeton inconnu répond 401 `invalid runner token`, un en-tête absent 401 `missing Authorization header`. Chaque requête authentifiée met à jour la date de dernier signe de vie du runner. Le même jeton permet aussi de cloner en lecture, par Git en HTTP, les dépôts que le runner sert (le nom d'utilisateur n'est pas contrôlé), mais pas de pousser.
 
 Le déroulement est une boucle d'interrogation : toutes les 5 secondes par défaut (`FERRISGIT_POLL_INTERVAL_SECS`), le runner demande un job. S'il en reçoit un, il clone le dépôt, exécute les commandes, envoie les journaux par morceaux, puis rapporte le résultat.
 
 ### `POST /api/runner/register`
 
-Enregistre un runner sans passer par un administrateur, avec le jeton d'enregistrement que l'administrateur a configuré (réglage `runnerRegistrationToken`). Route anonyme.
+Enregistre un runner sans passer par un administrateur, avec le jeton d'enregistrement de l'instance (réglage `runnerRegistrationToken`) ou celui d'un dépôt, d'un groupe ou d'un utilisateur. Le runner prend la portée du jeton. Route anonyme.
 
 Corps :
 
 | Champ | Type | Obligatoire | Description |
 |---|---|---|---|
-| `registration_token` | texte | oui | Jeton d'enregistrement de l'instance. Ce champ est en `snake_case`, contrairement au reste de l'API. |
+| `registration_token` | texte | oui | Jeton d'enregistrement. Ce champ est en `snake_case`, contrairement au reste de l'API. |
 | `name` | texte | oui | Nom du runner. |
 | `tags` | tableau de textes | non | Étiquettes du runner. |
 
 Réponse 200 : `{ "id", "name", "tags", "token" }`, comme `POST /api/admin/runners`.
 
-Erreurs : 401 `self-service runner registration is disabled` (aucun jeton d'enregistrement n'est configuré), 401 `invalid registration token`.
+Erreurs : 401 `invalid registration token`, y compris quand aucun jeton n'est configuré ; 409 quand la portée a déjà 50 runners.
 
 > **Note** : `ferrisgit-runner` n'appelle pas cette route. Il se configure avec un jeton déjà émis (`FERRISGIT_RUNNER_TOKEN`).
 
@@ -545,9 +607,9 @@ Erreurs : 401 `self-service runner registration is disabled` (aucun jeton d'enre
 
 Demande le prochain job disponible. Authentification : jeton de runner.
 
-Le serveur choisit le plus ancien job `pending` dont toutes les étiquettes figurent parmi celles du runner et que l'ordonnancement libère : ses `needs` ont réussi, ou, sans `needs`, tous les jobs des étapes précédentes ont réussi (voir [Ordre de lancement](/docs/ci-cd/reference-yaml#ordre-de-lancement)). Le premier job qui démarre fait passer la pipeline à `running`. Le corps de la requête est ignoré : ce sont les étiquettes enregistrées avec le runner qui comptent. Le job passe à `running`.
+Le serveur choisit, parmi les dépôts que le runner sert et sauf s'il doit laisser le job à [un runner plus proche](/docs/ci-cd/runners-docker#quel-runner-prend-un-job), le plus ancien job `pending` dont toutes les étiquettes figurent parmi celles du runner et que l'ordonnancement libère : ses `needs` ont réussi, ou, sans `needs`, tous les jobs des étapes précédentes ont réussi (voir [Ordre de lancement](/docs/ci-cd/reference-yaml#ordre-de-lancement)). Le premier job qui démarre fait passer la pipeline à `running`. Le corps de la requête est ignoré : ce sont les étiquettes enregistrées avec le runner qui comptent. Le job passe à `running`.
 
-Réponse 204 (corps vide) s'il n'y a rien à faire, y compris quand le plafond de jobs simultanés (`maxConcurrentJobs`) est atteint. Sinon, réponse 200 :
+Réponse 204 (corps vide) s'il n'y a rien à faire, y compris quand le plafond de jobs simultanés (`maxConcurrentJobs`) est atteint, pour un runner de l'instance. Sinon, réponse 200 :
 
 ```json
 {

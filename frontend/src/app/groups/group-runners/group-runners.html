@@ -1,0 +1,10 @@
+<gbt-page-header [heading]="'groups.runners.title' | transloco">
+  @if (path(); as groupPath) {
+    <p header-meta class="group-runners__meta">{{ 'groups.members.group' | transloco }} <code class="group-runners__path">{{ groupPath }}</code></p>
+  }
+  <a header-actions gbtButton variant="secondary" iconName="arrow-left" [routerLink]="backLink()">{{ 'groups.runners.back' | transloco }}</a>
+</gbt-page-header>
+
+<gbt-page-layout width="wide">
+  <fg-scoped-runners [scope]="scope" />
+</gbt-page-layout>

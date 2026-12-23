@@ -85,6 +85,7 @@ export class GroupDetail implements OnInit {
     return entries;
   });
   protected membersLink = computed(() => ['/groups', this.groupId(), 'members']);
+  protected runnersLink = computed(() => ['/groups', this.groupId(), 'runners']);
 
   // A group's maintainer maintains its whole subtree, so the subgroup rows get the same role.
   protected workspaceGroups = computed<WorkspaceGroupItem[]>(() => {

@@ -12,6 +12,9 @@ const DYNAMIC_PREFIXES: string[] = [
   'notifications.roles.',
   // quick-search.ts: the search words of each item.
   'shell.quickSearch.keywords.',
+  // runner-rows.ts: whose runner it is. scoped-runners.ts: what the runners of this scope do.
+  'runners.scope.',
+  'runners.scoped.help.',
 ];
 
 const SOURCE_ROOT = join(process.cwd(), 'src', 'app');

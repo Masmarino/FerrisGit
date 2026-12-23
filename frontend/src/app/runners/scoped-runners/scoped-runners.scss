@@ -1,0 +1,23 @@
+@use '../../shared/layout/settings-section';
+
+:host {
+  @include settings-section.section;
+}
+
+.scoped-runners__token,
+.scoped-runners__token-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.scoped-runners__token {
+  justify-content: space-between;
+}
+
+// The card's description would otherwise squeeze its button onto two lines.
+gbt-button[card-header-actions] {
+  flex: none;
+  white-space: nowrap;
+}

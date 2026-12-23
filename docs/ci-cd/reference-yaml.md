@@ -99,7 +99,7 @@ Liste de noms de jobs de la même pipeline. Un job n'est lancé que lorsque tous
 
 ### tags
 
-Liste d'étiquettes. Avec les runners Docker, un job n'est donné qu'à un runner qui porte **toutes** ses étiquettes (comparaison exacte, sensible à la casse). Un job sans étiquette peut être pris par n'importe quel runner ; un runner sans étiquette ne prend que des jobs sans étiquette. Avec Kubernetes, `tags` est ignoré. Voir [Runners Docker](/docs/ci-cd/runners-docker#étiquettes).
+Liste d'étiquettes. Avec les runners Docker, un job n'est donné qu'à un runner qui porte **toutes** ses étiquettes (comparaison exacte, sensible à la casse). Un job sans étiquette peut être pris par n'importe quel runner qui sert son dépôt ; un runner sans étiquette ne prend que des jobs sans étiquette. Avec Kubernetes, `tags` est ignoré. Voir [Runners Docker](/docs/ci-cd/runners-docker#étiquettes).
 
 ### cache
 
@@ -324,7 +324,7 @@ Sur un tag `v1.2.0`, `compile` puis `summary` tournent ; `release` attend, et `a
    - sinon, il n'est pas dans la première étape : dès que **tous les jobs de toutes les étapes précédentes** présents dans la pipeline sont **Réussis** (une étape est une barrière), sauf les jobs à lancer à la main et ceux qui en ont besoin ;
    - sinon (première étape, sans `needs`) : immédiatement.
 3. Les jobs d'une même étape qui n'ont pas de dépendance entre eux sont parallèles : ils sont disponibles en même temps.
-4. Avec les runners Docker, chaque runner prend, à chaque interrogation, le plus ancien job disponible dont les étiquettes conviennent (ordre de création : donc d'abord les pipelines les plus anciennes, puis l'ordre des étapes, puis l'ordre alphabétique). Un runner exécute un seul job à la fois ; le parallélisme est donné par le nombre de runners.
+4. Avec les runners Docker, chaque runner prend, à chaque interrogation, le plus ancien job disponible des dépôts qu'il sert dont les étiquettes conviennent, sauf s'il doit le laisser à [un runner plus proche](/docs/ci-cd/runners-docker#quel-runner-prend-un-job) (ordre de création : donc d'abord les pipelines les plus anciennes, puis l'ordre des étapes, puis l'ordre alphabétique). Un runner exécute un seul job à la fois ; le parallélisme est donné par le nombre de runners.
 5. Avec Kubernetes, tous les jobs disponibles sont lancés ensemble, chacun dans son Pod, dès qu'ils le deviennent.
 
 Les deux moteurs appliquent exactement la même règle : c'est le serveur qui décide quels jobs sont disponibles.
@@ -393,5 +393,5 @@ Une pipeline a l'un de ces statuts : **En attente**, **En cours**, **Réussie**,
 - Aucune limite de nombre de jobs, de lignes de script ou de variables n'est appliquée, ni de taille de journal.
 - Un même push crée au plus 20 pipelines : les branches et les tags au-delà, dans l'ordre où le push les envoie, n'en reçoivent pas.
 - Un job en attente d'un runner (étiquettes qu'aucun runner ne porte, aucun runner en ligne) reste en attente sans limite de temps.
-- Le nombre de jobs simultanés des runners Docker peut être plafonné pour toute l'instance par un administrateur (réglage **Jobs simultanés (runners Docker)** dans **Admin > Réglages > Exécution**). Il ne s'applique pas au moteur Kubernetes.
+- Le nombre de jobs simultanés des runners Docker peut être plafonné, pour les runners de l'instance, par un administrateur (réglage **Jobs simultanés (runners Docker)** dans **Admin > Réglages > Exécution**). Il ne s'applique pas au moteur Kubernetes.
 - La taille d'un push est limitée par le réglage de l'instance (voir [Réglages de l'instance](/docs/administration/reglages)), pas par le fichier de pipeline.

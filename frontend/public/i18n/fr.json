@@ -499,7 +499,7 @@
     "howLaunch": "Lancez <code>ferrisgit-runner</code> sur la machine avec <code>FERRISGIT_SERVER_URL</code> et <code>FERRISGIT_RUNNER_TOKEN</code>.",
     "howOnline": "Il passe « en ligne » dès qu'il interroge le serveur, « hors ligne » après {{ minutes }} minutes sans nouvelles.",
     "tagsTitle": "Tags",
-    "tagsHelp": "Un job qui déclare des <code>tags:</code> ne part que sur un runner qui les porte tous. Un job sans tag peut partir sur n'importe quel runner.",
+    "tagsHelp": "Un job qui déclare des <code>tags:</code> ne part que sur un runner qui les porte tous. Un job sans tag peut partir sur n'importe quel runner qui sert son dépôt.",
     "name": "Nom du runner",
     "namePlaceholder": "ex : vps-1",
     "tags": "Tags",
@@ -513,7 +513,58 @@
     "loadFailedToast": "Impossible de charger les runners. Réessayez plus tard.",
     "registeredToast": "Runner enregistré.",
     "registerFailedToast": "Impossible d'enregistrer le runner.",
-    "nameRequired": "Donnez un nom au runner"
+    "nameRequired": "Donnez un nom au runner",
+    "rename": "Renommer",
+    "renameNamed": "Renommer le runner {{ name }}",
+    "renameTitle": "Renommer {{ name }}",
+    "renamed": "Runner renommé.",
+    "renameFailed": "Le runner n'a pas pu être renommé. Réessayez.",
+    "revoke": "Révoquer",
+    "revokeNamed": "Révoquer le runner {{ name }}",
+    "revokeTitle": "Révoquer {{ name }} ?",
+    "revokeMessage": "Son jeton cesse de fonctionner tout de suite, et les jobs qu'il exécute repartent sur un autre runner. Cette action est définitive.",
+    "revoked": "Runner révoqué.",
+    "revokeFailed": "Le runner n'a pas pu être révoqué.",
+    "tooMany": "Il y a déjà 50 runners ici, le maximum. Révoquez-en un pour en enregistrer un autre.",
+    "scope": {
+      "instance": "Instance",
+      "group": "Groupe {{ path }}",
+      "repository": "Dépôt {{ path }}",
+      "user": "Utilisateur {{ path }}"
+    },
+    "scoped": {
+      "help": {
+        "repository": "Ces machines n'exécutent que les jobs de ce dépôt et passent avant les autres runners. Elles lisent son code et reçoivent les variables CI de leurs jobs.",
+        "group": "Ces machines n'exécutent que les jobs des dépôts du groupe et de ses sous-groupes, avant les runners de l'instance. Elles lisent leur code et reçoivent les variables CI de leurs jobs.",
+        "user": "Vos machines, pour vos dépôts personnels seulement : pas ceux de vos groupes. Elles passent avant les runners de l'instance."
+      },
+      "emptyMessage": "Les jobs partent sur les autres runners qui servent ces dépôts.",
+      "kubernetes": "Cette instance exécute ses jobs sur Kubernetes : les runners enregistrés ici n'en recevront aucun."
+    },
+    "ownOnly": {
+      "title": "Runners de l'instance",
+      "label": "Refuser les runners de l'instance",
+      "hint": "Les jobs n'iront que sur les runners du dépôt, de ses groupes ou de son propriétaire. Sans aucun de ceux-là, ils restent en attente.",
+      "saved": "Réglage enregistré.",
+      "failed": "Le réglage n'a pas pu être enregistré."
+    },
+    "registration": {
+      "title": "Jeton d'enregistrement",
+      "help": "Laisse des machines s'enregistrer elles-mêmes ici, sans passer par cette page. Facultatif.",
+      "configured": "Configuré",
+      "notConfigured": "Non configuré",
+      "generate": "Générer un jeton",
+      "replace": "Remplacer le jeton",
+      "remove": "Supprimer le jeton",
+      "removed": "Jeton d'enregistrement supprimé.",
+      "failed": "Le jeton d'enregistrement n'a pas pu être modifié.",
+      "tokenHeading": "Jeton d'enregistrement",
+      "usage": "Envoyez-le dans <code>registration_token</code> à <code>POST /api/runner/register</code> : la réponse contient le jeton du nouveau runner.",
+      "replaceTitle": "Remplacer le jeton d'enregistrement ?",
+      "replaceMessage": "L'ancien jeton n'enregistrera plus de machine. Les runners déjà enregistrés continuent de fonctionner.",
+      "removeTitle": "Supprimer le jeton d'enregistrement ?",
+      "removeMessage": "Plus aucune machine ne pourra s'enregistrer elle-même ici. Les runners déjà enregistrés continuent de fonctionner."
+    }
   },
   "account": {
     "intro": "Profil, mot de passe, double authentification et jetons d'accès",
@@ -922,6 +973,10 @@
       "submit": "Créer le groupe",
       "nameRequired": "Le nom est requis",
       "created": "Groupe créé."
+    },
+    "runners": {
+      "title": "Runners du groupe",
+      "back": "Retour au groupe"
     }
   },
   "wiki": {

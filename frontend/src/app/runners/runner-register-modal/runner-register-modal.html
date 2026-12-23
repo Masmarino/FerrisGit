@@ -1,0 +1,22 @@
+<!-- The form wraps the whole dialog because the submit button is in the footer slot, outside the body. -->
+<form (submit)="$event.preventDefault(); register()">
+  <gbt-modal [isOpen]="true" [heading]="'runners.register' | transloco" [closeLabel]="'common.close' | transloco" [busy]="busy()" [busyLabel]="'common.saving' | transloco" (closed)="close()">
+    <div class="runner-register">
+      <gbt-input name="name" [label]="'runners.name' | transloco" [placeholder]="'runners.namePlaceholder' | transloco" required [errorMessage]="nameError()" [ngModel]="name()" (ngModelChange)="name.set($event)" />
+      <div class="runner-register__field">
+        <gbt-tag-input name="tags" [label]="'runners.tags' | transloco" [placeholder]="'runners.tagsPlaceholder' | transloco" [removeLabel]="removeTagLabel" [ngModel]="tags()" (ngModelChange)="tags.set($event)" />
+        <p class="runner-register__hint">{{ 'runners.tagsHint' | transloco }}</p>
+      </div>
+
+      @if (refusal(); as reason) {
+        <gbt-alert variant="error">
+          <p class="runner-register__error">{{ reason }}</p>
+        </gbt-alert>
+      }
+    </div>
+    <div modal-footer>
+      <gbt-button variant="secondary" [text]="'common.cancel' | transloco" [disabled]="busy()" (clicked)="close()" />
+      <gbt-button type="submit" iconName="plus" [text]="'common.save' | transloco" [loading]="busy()" [loadingLabel]="'common.saving' | transloco" />
+    </div>
+  </gbt-modal>
+</form>

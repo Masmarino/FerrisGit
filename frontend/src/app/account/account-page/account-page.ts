@@ -27,11 +27,13 @@ import { PasskeySettings } from '../passkey-settings/passkey-settings';
 import { SessionSettings } from '../session-settings/session-settings';
 import { ApiTokensList } from '../../api-tokens/api-tokens-list/api-tokens-list';
 import { AccessTokensList } from '../../api-tokens/access-tokens-list/access-tokens-list';
+import { RunnerScope } from '../../runners/runners.service';
+import { ScopedRunnersSection } from '../../runners/scoped-runners/scoped-runners';
 import { LANGUAGE_NAMES, Language, SUPPORTED_LANGUAGES, detectBrowserLanguage } from '../../shared/i18n/languages';
 import { activeLocale, t } from '../../shared/i18n/translator';
 import { TranslocoPipe } from '@jsverse/transloco';
 
-type AccountSectionKey = 'profile' | 'password' | 'security' | 'tokens' | 'access-tokens';
+type AccountSectionKey = 'profile' | 'password' | 'security' | 'tokens' | 'access-tokens' | 'runners';
 
 const SECTIONS: { key: AccountSectionKey; label: string; icon: string }[] = [
   { key: 'profile', get label() { return t('account.tabs.profile'); }, icon: 'user' },
@@ -39,6 +41,7 @@ const SECTIONS: { key: AccountSectionKey; label: string; icon: string }[] = [
   { key: 'security', get label() { return t('account.tabs.security'); }, icon: 'shield-check' },
   { key: 'tokens', get label() { return t('account.tabs.tokens'); }, icon: 'key' },
   { key: 'access-tokens', get label() { return t('account.tabs.accessTokens'); }, icon: 'terminal' },
+  { key: 'runners', get label() { return t('nav.runners'); }, icon: 'server' },
 ];
 
 const DEFAULT_SECTION: AccountSectionKey = 'profile';
@@ -56,12 +59,13 @@ type LanguageChoice = Language | typeof BROWSER_LANGUAGE;
 @Component({
   selector: 'fg-account-page',
   standalone: true,
-  imports: [TranslocoPipe, FormsModule, NgTemplateOutlet, Avatar, Badge, Button, GbtInput, Icon, SaveStatus, Select, Skeleton, ApiTokensList, AccessTokensList, MfaSettings, PasskeySettings, SessionSettings, PageHeader, PageLayout, Card, NavTab, NavTabs, RouterLink, GbtDateTimePipe],
+  imports: [TranslocoPipe, FormsModule, NgTemplateOutlet, Avatar, Badge, Button, GbtInput, Icon, SaveStatus, Select, Skeleton, ApiTokensList, AccessTokensList, ScopedRunnersSection, MfaSettings, PasskeySettings, SessionSettings, PageHeader, PageLayout, Card, NavTab, NavTabs, RouterLink, GbtDateTimePipe],
   templateUrl: './account-page.html',
   styleUrl: './account-page.scss',
 })
 export class AccountPage implements OnInit {
   protected readonly locale = activeLocale;
+  protected readonly runnerScope: RunnerScope = { kind: 'user' };
   private auth = inject(AuthService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
