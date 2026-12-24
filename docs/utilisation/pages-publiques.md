@@ -20,7 +20,7 @@ Le bouton **Se connecter** de l'en-tête ramène le visiteur sur la page qu'il c
 
 Les visiteurs peuvent aussi **cloner** un dépôt public avec Git, sans identifiants, y compris son wiki (`.wiki.git`). Ce droit suit le réglage « Pages publiques » : une fois les pages publiques coupées, le clonage anonyme est refusé comme pour un dépôt privé. Les utilisateurs connectés, eux, clonent toujours avec leur nom et un jeton. Voir [Cloner et pousser](/docs/utilisation/cloner-et-pousser).
 
-Le menu de langue, en haut à droite, affiche l'interface en français, en anglais, en espagnol, en italien ou en allemand. Le choix reste dans le navigateur ; une personne connectée l'enregistre aussi sur son compte (voir [Langue de l'interface](/docs/utilisation/compte-et-securite#langue-de-linterface)).
+Le menu de langue, en haut à droite, affiche l'interface en français, en anglais, en espagnol, en italien ou en allemand. Le choix reste dans le navigateur ; une personne connectée l'enregistre aussi sur son compte (voir [Langue de l'interface](/docs/utilisation/compte-et-securite#langue-de-linterface)). Sans choix, les pages suivent la langue du navigateur (l'en-tête `Accept-Language`) et sont en anglais pour les autres langues et pour les robots. La documentation, elle, n'existe qu'en français pour le moment.
 
 À côté, le menu de thème affiche les pages en clair, en sombre, ou selon le réglage de l'appareil. Le choix est gardé de la même façon (voir [Thème de l'interface](/docs/utilisation/compte-et-securite#thème-de-linterface)).
 

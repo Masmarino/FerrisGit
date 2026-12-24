@@ -8,11 +8,20 @@ Le nom d'utilisateur est affiché mais ne peut pas être modifié. L'adresse e-m
 
 ### Langue de l'interface
 
-L'interface existe en français, en anglais, en espagnol, en italien et en allemand. Tant que vous n'avez rien choisi, elle s'affiche dans la langue de votre navigateur, ou en français si elle n'y est pas traduite.
+L'interface existe en français, en anglais, en espagnol, en italien et en allemand. Tant que vous n'avez rien choisi, elle s'affiche dans la langue de votre navigateur, ou en anglais si elle n'y est pas traduite.
 
 Le champ **Langue de l'interface** change la langue tout de suite, textes, dates et nombres compris, et l'enregistre sur votre compte : vous la retrouvez sur chaque appareil où vous vous connectez. **Langue du navigateur** revient à la langue du navigateur. Le changement réaffiche la page : terminez d'abord une saisie en cours.
 
 Sans être connecté, le menu de langue des pages publiques et de la page de connexion garde le choix dans ce navigateur seulement.
+
+### Langue des e-mails
+
+Les e-mails que FerrisGit vous envoie sont dans la langue choisie ci-dessus. Tant que vous n'avez rien choisi :
+
+- un e-mail qui suit une de vos actions (inscription, mot de passe changé, second facteur ajouté) est dans la langue de la page où vous l'avez faite ;
+- un e-mail qui suit l'action d'un administrateur (mot de passe ou double authentification réinitialisés) est dans la langue de l'interface à votre dernière connexion, que FerrisGit retient pour cela. Si vous ne vous êtes jamais connecté, il est dans la langue de l'administrateur.
+
+À défaut, l'e-mail est en anglais.
 
 ### Thème de l'interface
 

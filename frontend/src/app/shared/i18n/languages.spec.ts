@@ -12,6 +12,7 @@ describe('languages', () => {
   it('falls back when none is translated', () => {
     expect(pickLanguage(['ja', 'zh-TW'])).toBe(FALLBACK_LANGUAGE);
     expect(pickLanguage([])).toBe(FALLBACK_LANGUAGE);
+    expect(FALLBACK_LANGUAGE).toBe('en');
   });
 
   describe('the choice kept in the browser', () => {

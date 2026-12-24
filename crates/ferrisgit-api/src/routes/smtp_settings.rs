@@ -1,6 +1,7 @@
 use axum::extract::State;
 use axum::routing::{get, post};
 use axum::{Json, Router};
+use ferrisgit_application::mail_language::language_of_actor;
 use ferrisgit_application::use_cases::smtp_settings::{
     SendTestEmailUseCase, SmtpSettingsInput, UpdateSmtpSettingsUseCase,
 };
@@ -10,6 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::auth_middleware::AdminUser;
 use crate::error::ApiError;
+use crate::request_language::RequestLanguage;
 use crate::state::AppState;
 
 // The password is stored encrypted and never sent back, only whether one is set.
@@ -117,12 +119,14 @@ async fn put_smtp(
 /// A delivery problem (bad credentials, unreachable server, nothing configured) is what this endpoint is there to
 /// show, so it's a `200 { sent: false, error }`. Only a bad recipient is a 400.
 async fn test_smtp(
-    AdminUser(_admin_id): AdminUser,
+    AdminUser(admin_id): AdminUser,
+    RequestLanguage(requested): RequestLanguage,
     State(state): State<AppState>,
     Json(req): Json<TestEmailRequest>,
 ) -> Result<Json<TestEmailResponse>, ApiError> {
+    let language = language_of_actor(state.users.as_ref(), admin_id, requested).await;
     match SendTestEmailUseCase::new(state.mailer.clone())
-        .execute(&req.to)
+        .execute(&req.to, language)
         .await
     {
         Ok(()) => Ok(Json(TestEmailResponse {

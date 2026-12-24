@@ -15,7 +15,8 @@ import { hasOutline, WikiOutline } from '../../wiki/wiki-outline/wiki-outline';
 import { DocsNav } from '../docs-nav/docs-nav';
 import { DOCS_ROOT, DocsIndex, DocsLocation, docsPageCommands, DocsService, firstDocsPage, isNotFound, locateDocsPage } from '../docs.service';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { t } from '../../shared/i18n/translator';
+import { DOCS_LANGUAGE } from '../../shared/i18n/languages';
+import { activeLanguage, t } from '../../shared/i18n/translator';
 
 type DocsView =
   | { kind: 'loading' }
@@ -48,6 +49,8 @@ export class DocsPage {
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly docsRoot = DOCS_ROOT;
+  protected readonly docsLanguage = DOCS_LANGUAGE;
+  protected untranslated = computed(() => activeLanguage() !== DOCS_LANGUAGE);
   protected readonly skeletonRows = ['38%', '92%', '84%', '96%', '60%'];
 
   private reload$ = new BehaviorSubject<void>(undefined);

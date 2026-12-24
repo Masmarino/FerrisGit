@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
 use ferrisgit_domain::error::DomainError;
-use ferrisgit_domain::user::{UserRepositoryPort, normalize_language};
+use ferrisgit_domain::language::Language;
+use ferrisgit_domain::user::UserRepositoryPort;
 use uuid::Uuid;
 
 pub struct SetUserLanguageUseCase {
@@ -19,11 +20,9 @@ impl SetUserLanguageUseCase {
         &self,
         user_id: Uuid,
         language: Option<&str>,
-    ) -> Result<Option<String>, DomainError> {
-        let language = language.map(normalize_language).transpose()?;
-        self.users
-            .set_language(user_id, language.as_deref())
-            .await?;
+    ) -> Result<Option<Language>, DomainError> {
+        let language = language.map(Language::parse).transpose()?;
+        self.users.set_language(user_id, language).await?;
         Ok(language)
     }
 }
@@ -41,10 +40,10 @@ mod tests {
         let use_case = SetUserLanguageUseCase::new(users.clone());
 
         let saved = use_case.execute(seed.id, Some("DE")).await.unwrap();
-        assert_eq!(saved.as_deref(), Some("de"));
+        assert_eq!(saved, Some(Language::German));
         assert_eq!(
-            users.language(seed.id).await.unwrap().as_deref(),
-            Some("de")
+            users.language(seed.id).await.unwrap(),
+            Some(Language::German)
         );
 
         assert_eq!(use_case.execute(seed.id, None).await.unwrap(), None);
@@ -55,15 +54,18 @@ mod tests {
     async fn refuses_a_language_the_interface_is_not_translated_into() {
         let seed = user("florian");
         let users = Arc::new(FakeUsers::new(vec![seed.clone()]));
-        users.set_language(seed.id, Some("it")).await.unwrap();
+        users
+            .set_language(seed.id, Some(Language::Italian))
+            .await
+            .unwrap();
         let use_case = SetUserLanguageUseCase::new(users.clone());
 
         let result = use_case.execute(seed.id, Some("pt")).await;
 
         assert!(matches!(result, Err(DomainError::Validation(_))));
         assert_eq!(
-            users.language(seed.id).await.unwrap().as_deref(),
-            Some("it")
+            users.language(seed.id).await.unwrap(),
+            Some(Language::Italian)
         );
     }
 }

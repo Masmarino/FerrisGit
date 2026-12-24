@@ -8,11 +8,15 @@
     @if (page(); as page) {
       <gbt-breadcrumb class="docs-page__breadcrumb" [ariaLabel]="'common.breadcrumb' | transloco">
         <li breadcrumb-ancestor><a class="gbt-breadcrumb__item" [routerLink]="docsRoot">{{ 'docs.title' | transloco }}</a></li>
-        <li breadcrumb-ancestor><a class="gbt-breadcrumb__item" [routerLink]="sectionLink(page.location)">{{ page.location.section.title }}</a></li>
-        {{ page.location.page.title }}
+        <li breadcrumb-ancestor><a class="gbt-breadcrumb__item" [routerLink]="sectionLink(page.location)" [lang]="docsLanguage">{{ page.location.section.title }}</a></li>
+        <span [lang]="docsLanguage">{{ page.location.page.title }}</span>
       </gbt-breadcrumb>
 
-      <article class="docs-page__article">
+      @if (untranslated()) {
+        <gbt-alert variant="info" appearance="subtle">{{ 'docs.onlyInFrench' | transloco }}</gbt-alert>
+      }
+
+      <article class="docs-page__article" [lang]="docsLanguage">
         <gbt-card variant="outlined" [flush]="true">
           <div class="docs-page__body">
             <fg-markdown-view class="docs-page__content" [content]="page.content" routedLinkPrefix="/docs" (outline)="onRendered($event)" />
@@ -25,13 +29,13 @@
           @if (page.location.previous; as previous) {
             <gbt-card class="docs-page__neighbour" variant="outlined" hoverable>
               <span class="docs-page__neighbour-label">{{ 'docs.previous' | transloco: { section: previous.sectionTitle } }}</span>
-              <a gbtCardLink class="docs-page__neighbour-link" [routerLink]="previous.commands">{{ previous.title }}</a>
+              <a gbtCardLink class="docs-page__neighbour-link" [routerLink]="previous.commands" [lang]="docsLanguage">{{ previous.title }}</a>
             </gbt-card>
           }
           @if (page.location.next; as next) {
             <gbt-card class="docs-page__neighbour docs-page__neighbour--next" variant="outlined" hoverable>
               <span class="docs-page__neighbour-label">{{ 'docs.next' | transloco: { section: next.sectionTitle } }}</span>
-              <a gbtCardLink class="docs-page__neighbour-link" [routerLink]="next.commands">{{ next.title }}</a>
+              <a gbtCardLink class="docs-page__neighbour-link" [routerLink]="next.commands" [lang]="docsLanguage">{{ next.title }}</a>
             </gbt-card>
           }
         </nav>

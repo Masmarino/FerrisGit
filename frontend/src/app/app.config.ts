@@ -5,6 +5,7 @@ import { provideTransloco } from '@jsverse/transloco';
 import { authInterceptor } from './auth/auth.interceptor';
 import { routes } from './app.routes';
 import { provideFerrisgitIcons } from './shared/register-icons';
+import { languageInterceptor } from './shared/i18n/language.interceptor';
 import { LanguageService } from './shared/i18n/language.service';
 import { FALLBACK_LANGUAGE, LANGUAGE_LOCALES, SUPPORTED_LANGUAGES, initialLanguage } from './shared/i18n/languages';
 import { TranslocoHttpLoader } from './shared/i18n/transloco-loader';
@@ -14,7 +15,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideZonelessChangeDetection(),
     provideRouter(routes),
-    provideHttpClient(withInterceptors([authInterceptor])),
+    provideHttpClient(withInterceptors([authInterceptor, languageInterceptor])),
     provideFerrisgitIcons(),
     // Gabarit's format pipes write dates, numbers and relative times in this locale. The views get theirs from
     // LocaleScope, which follows a change of language; this one serves what lives outside it.

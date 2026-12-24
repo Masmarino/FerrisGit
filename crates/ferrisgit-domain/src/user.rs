@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::error::DomainError;
+use crate::language::Language;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct User {
@@ -89,9 +90,9 @@ pub trait UserRepositoryPort: Send + Sync {
     async fn bump_token_epoch(&self, _user_id: Uuid) -> Result<(), DomainError> {
         Ok(())
     }
-    /// The interface language the account chose, one of [`USER_LANGUAGES`]. `None` while it follows the browser, and by
-    /// default for stores that don't keep it.
-    async fn language(&self, _user_id: Uuid) -> Result<Option<String>, DomainError> {
+    /// The interface language the account chose, if any. `None` while it follows the browser, and by default for
+    /// stores that don't keep it.
+    async fn language(&self, _user_id: Uuid) -> Result<Option<Language>, DomainError> {
         Ok(None)
     }
     /// Sets the account's interface language, or clears it with `None` so the interface follows the browser again.
@@ -99,11 +100,24 @@ pub trait UserRepositoryPort: Send + Sync {
     async fn set_language(
         &self,
         _user_id: Uuid,
-        _language: Option<&str>,
+        _language: Option<Language>,
     ) -> Result<(), DomainError> {
         Err(DomainError::Infrastructure(
             "the interface language is not supported by this store".to_string(),
         ))
+    }
+    /// The language the account last used the interface in, or the one of its invitation or registration until it signs
+    /// in. The mails it gets are written in it while it has chosen none. `None` by default for stores that don't keep it.
+    async fn last_language(&self, _user_id: Uuid) -> Result<Option<Language>, DomainError> {
+        Ok(None)
+    }
+    /// Remembers the language the account uses. Nothing happens for an unknown user, and by default.
+    async fn set_last_language(
+        &self,
+        _user_id: Uuid,
+        _language: Language,
+    ) -> Result<(), DomainError> {
+        Ok(())
     }
     /// The theme the account chose for the interface. `None` until it chooses one, and by default for stores that don't
     /// keep it.
@@ -145,22 +159,6 @@ impl Theme {
                 "unknown theme: {theme} (expected one of system, light, dark)"
             ))),
         }
-    }
-}
-
-/// The languages the interface is translated into, as the frontend's `LANGUAGE_LOCALES` lists them.
-pub const USER_LANGUAGES: [&str; 5] = ["fr", "en", "es", "it", "de"];
-
-/// `language` trimmed and lowercased if it is one of [`USER_LANGUAGES`], a `Validation` error otherwise.
-pub fn normalize_language(language: &str) -> Result<String, DomainError> {
-    let language = language.trim().to_ascii_lowercase();
-    if USER_LANGUAGES.contains(&language.as_str()) {
-        Ok(language)
-    } else {
-        Err(DomainError::Validation(format!(
-            "unknown language: {language} (expected one of {})",
-            USER_LANGUAGES.join(", ")
-        )))
     }
 }
 
@@ -218,20 +216,6 @@ mod tests {
         for unknown in ["", "Dark", "auto"] {
             assert!(
                 matches!(Theme::parse(unknown), Err(DomainError::Validation(_))),
-                "{unknown:?}"
-            );
-        }
-    }
-
-    #[test]
-    fn a_language_is_one_the_interface_is_translated_into() {
-        assert_eq!(normalize_language(" EN ").unwrap(), "en");
-        for language in USER_LANGUAGES {
-            assert_eq!(normalize_language(language).unwrap(), language);
-        }
-        for unknown in ["", "pt", "fr-FR", "english"] {
-            assert!(
-                matches!(normalize_language(unknown), Err(DomainError::Validation(_))),
                 "{unknown:?}"
             );
         }

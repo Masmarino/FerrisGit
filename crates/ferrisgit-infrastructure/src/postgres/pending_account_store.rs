@@ -3,6 +3,7 @@ use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::invitation::{PendingAccount, PendingAccountPort};
+use ferrisgit_domain::language::Language;
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -23,6 +24,7 @@ struct PendingRow {
     email: String,
     created_at: DateTime<Utc>,
     link_expires_at: DateTime<Utc>,
+    language: Option<String>,
 }
 
 #[async_trait]
@@ -30,7 +32,8 @@ impl PendingAccountPort for PostgresPendingAccountStore {
     async fn list(&self) -> Result<Vec<PendingAccount>, DomainError> {
         // The invitation row is what says an account was never activated: activating consumes it.
         let rows = sqlx::query_as::<_, PendingRow>(
-            "SELECT u.id AS user_id, u.username, u.email, u.created_at, i.expires_at AS link_expires_at \
+            "SELECT u.id AS user_id, u.username, u.email, u.created_at, i.expires_at AS link_expires_at, \
+                    COALESCE(u.language, u.last_language) AS language \
              FROM user_invitations i JOIN users u ON u.id = i.user_id \
              ORDER BY u.created_at, u.id",
         )
@@ -45,6 +48,8 @@ impl PendingAccountPort for PostgresPendingAccountStore {
                 email: row.email,
                 created_at: row.created_at,
                 link_expires_at: row.link_expires_at,
+                // A code this version doesn't know must not hold the clean-up up.
+                language: row.language.and_then(|code| Language::parse(&code).ok()),
             })
             .collect())
     }

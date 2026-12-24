@@ -482,7 +482,8 @@
     "hideToc": "Nascondi il sommario",
     "showToc": "Mostra il sommario",
     "searching": "Ricerca…",
-    "noMatch": "Nessuna pagina corrisponde."
+    "noMatch": "Nessuna pagina corrisponde.",
+    "onlyInFrench": "Per ora la documentazione è disponibile solo in francese."
   },
   "runners": {
     "register": "Registra un runner",

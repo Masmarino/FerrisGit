@@ -3,6 +3,7 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use crate::error::DomainError;
+use crate::language::Language;
 
 /// A consumed activation token: the account it activates.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -44,6 +45,8 @@ pub struct PendingAccount {
     pub created_at: DateTime<Utc>,
     /// When the link in the last mail expires. From then on the account is due a reminder.
     pub link_expires_at: DateTime<Utc>,
+    /// The language of its mails: the one it chose, else the one of its invitation or registration.
+    pub language: Option<Language>,
 }
 
 /// What the clean-up of unactivated accounts needs: who is still waiting, and a way to remove them.

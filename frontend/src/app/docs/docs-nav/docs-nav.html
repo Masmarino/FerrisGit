@@ -15,7 +15,7 @@
 
   <fg-docs-search class="docs-nav__search" (opened)="close()" />
 
-  <div class="docs-nav__body" [id]="bodyId">
+  <div class="docs-nav__body" [id]="bodyId" [lang]="docsLanguage">
     @for (section of sections(); track section.slug) {
       <gbt-disclosure class="docs-nav__section" appearance="plain" [headingLevel]="3" [label]="section.title" [open]="section.open" (openChange)="setOpen(section.slug, $event)">
         <gbt-nav-tabs orientation="vertical" [landmark]="false">

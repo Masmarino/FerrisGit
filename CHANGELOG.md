@@ -14,6 +14,14 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Added
 
+- The e-mails are written in the language of their recipient, in French, English, Spanish, Italian and German, instead of
+  French only: the language chosen on the account, else the one of the interface when the person acts, else the one they
+  last signed in with. An invitation and its reminders use the language of the administrator who sends it. The date an
+  account is deleted on is written in full. `Accept-Language` gives scripts the same choice.
+- The page the server sends announces the reader's language, from `Accept-Language`, before its scripts run, with
+  `Content-Language` and `Vary`. **English replaces French** for a reader whose languages FerrisGit isn't translated
+  into, for robots, and in e-mails to an account whose language is unknown. The documentation says that it is only in
+  French for now when the interface is in another language. The migration is `0026_user_last_language.sql`.
 - An audit log page in the administration. The security events the server already recorded, sign-ins, refused Git
   accesses, changes of a second factor and administrator actions, are listed newest first, with a search by username or
   repository, a filter by event and a period. *Export as CSV* saves every event the filters keep; a value a spreadsheet

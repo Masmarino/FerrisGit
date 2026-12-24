@@ -5,6 +5,7 @@ import { Disclosure } from '@masmarino/gabarit/disclosure';
 import { NavTab, NavTabs } from '@masmarino/gabarit/nav-tabs';
 import { DocsSearch } from '../docs-search/docs-search';
 import { docsPageCommands, DocsIndex } from '../docs.service';
+import { DOCS_LANGUAGE } from '../../shared/i18n/languages';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 let nextNavId = 0;
@@ -26,6 +27,7 @@ export class DocsNav {
   section = input<string | null>(null);
   page = input<string | null>(null);
 
+  protected readonly docsLanguage = DOCS_LANGUAGE;
   protected readonly bodyId = `fg-docs-nav-${++nextNavId}`;
   protected navOpen = signal(false);
 

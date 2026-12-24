@@ -3,6 +3,7 @@ use crate::error::{conflict_on_duplicate, infra};
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use ferrisgit_domain::error::DomainError;
+use ferrisgit_domain::language::Language;
 use ferrisgit_domain::repository::Repository;
 use ferrisgit_domain::user::{NewUser, Theme, User, UserRepositoryPort};
 use sqlx::PgPool;
@@ -336,19 +337,23 @@ impl UserRepositoryPort for PostgresUserRepository {
         Ok(())
     }
 
-    async fn language(&self, user_id: Uuid) -> Result<Option<String>, DomainError> {
+    async fn language(&self, user_id: Uuid) -> Result<Option<Language>, DomainError> {
         let row = sqlx::query!("SELECT language FROM users WHERE id = $1", user_id)
             .fetch_optional(&self.pool)
             .await
             .map_err(infra)?
             .ok_or_else(|| DomainError::NotFound("user".to_string()))?;
-        Ok(row.language)
+        row.language.as_deref().map(Language::parse).transpose()
     }
 
-    async fn set_language(&self, user_id: Uuid, language: Option<&str>) -> Result<(), DomainError> {
+    async fn set_language(
+        &self,
+        user_id: Uuid,
+        language: Option<Language>,
+    ) -> Result<(), DomainError> {
         let result = sqlx::query!(
             "UPDATE users SET language = $1 WHERE id = $2",
-            language,
+            language.map(Language::code),
             user_id
         )
         .execute(&self.pool)
@@ -357,6 +362,35 @@ impl UserRepositoryPort for PostgresUserRepository {
         if result.rows_affected() == 0 {
             return Err(DomainError::NotFound("user".to_string()));
         }
+        Ok(())
+    }
+
+    async fn last_language(&self, user_id: Uuid) -> Result<Option<Language>, DomainError> {
+        let row = sqlx::query!("SELECT last_language FROM users WHERE id = $1", user_id)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(infra)?
+            .ok_or_else(|| DomainError::NotFound("user".to_string()))?;
+        row.last_language
+            .as_deref()
+            .map(Language::parse)
+            .transpose()
+    }
+
+    async fn set_last_language(
+        &self,
+        user_id: Uuid,
+        language: Language,
+    ) -> Result<(), DomainError> {
+        // Runs at every sign-in, and there is seldom anything to write.
+        sqlx::query!(
+            "UPDATE users SET last_language = $1 WHERE id = $2 AND last_language IS DISTINCT FROM $1",
+            language.code(),
+            user_id
+        )
+        .execute(&self.pool)
+        .await
+        .map_err(infra)?;
         Ok(())
     }
 
@@ -632,23 +666,45 @@ mod tests {
         let created = create_user(&repo, "florian", false).await;
         assert_eq!(repo.language(created.id).await.unwrap(), None);
 
-        repo.set_language(created.id, Some("en")).await.unwrap();
-        assert_eq!(
-            repo.language(created.id).await.unwrap().as_deref(),
-            Some("en")
-        );
+        // The columns take every language FerrisGit is translated into.
+        for language in Language::ALL {
+            repo.set_language(created.id, Some(language)).await.unwrap();
+            assert_eq!(repo.language(created.id).await.unwrap(), Some(language));
+        }
 
         repo.set_language(created.id, None).await.unwrap();
         assert_eq!(repo.language(created.id).await.unwrap(), None);
 
-        // The column only takes a language the interface is translated into.
-        assert!(repo.set_language(created.id, Some("pt")).await.is_err());
         for result in [
-            repo.set_language(Uuid::new_v4(), Some("en")).await,
+            repo.set_language(Uuid::new_v4(), Some(Language::English))
+                .await,
             repo.language(Uuid::new_v4()).await.map(|_| ()),
+            repo.last_language(Uuid::new_v4()).await.map(|_| ()),
         ] {
             assert!(matches!(result, Err(DomainError::NotFound(_))));
         }
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn the_last_language_used_is_kept_apart_from_the_one_chosen(pool: PgPool) {
+        let repo = PostgresUserRepository::new(pool);
+        let created = create_user(&repo, "florian", false).await;
+        let other = create_user(&repo, "alice", false).await;
+        assert_eq!(repo.last_language(created.id).await.unwrap(), None);
+
+        for language in Language::ALL {
+            repo.set_last_language(created.id, language).await.unwrap();
+            assert_eq!(
+                repo.last_language(created.id).await.unwrap(),
+                Some(language)
+            );
+        }
+        assert_eq!(repo.language(created.id).await.unwrap(), None);
+        assert_eq!(repo.last_language(other.id).await.unwrap(), None);
+        // Nothing to remember it on, and nothing to report either.
+        repo.set_last_language(Uuid::new_v4(), Language::French)
+            .await
+            .unwrap();
     }
 
     #[sqlx::test(migrations = "../../migrations")]

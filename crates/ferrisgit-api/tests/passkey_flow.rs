@@ -4,7 +4,8 @@
 mod common;
 
 use common::*;
-use ferrisgit_application::email_templates;
+use ferrisgit_application::email_templates::{self, MfaMethod};
+use ferrisgit_domain::language::Language;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
@@ -131,13 +132,13 @@ async fn first_setup_with_a_passkey_gives_a_session_backup_codes_and_the_enrolme
     assert_eq!(status["passkeys"][0]["name"], json!("MacBook de Florian"));
 
     wait_for_attempts(&server.mailer, 1).await;
-    let expected = email_templates::mfa_enrolled("alice", PASSKEY_METHOD_LABEL);
+    let expected = email_templates::mfa_enrolled(Language::English, "alice", MfaMethod::Passkey);
     assert_eq!(
         server.mailer.sent(),
         vec![("alice@example.com".to_string(), expected.subject)]
     );
     assert!(
-        server.mailer.texts()[0].contains("une clé d'accès (passkey)"),
+        server.mailer.texts()[0].contains("a passkey"),
         "{}",
         server.mailer.texts()[0]
     );
