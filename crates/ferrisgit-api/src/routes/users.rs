@@ -5,6 +5,7 @@ use axum::{Json, Router};
 use chrono::{DateTime, Utc};
 use ferrisgit_application::account_rules::{activation_url, is_placeholder_username};
 use ferrisgit_application::email_templates;
+use ferrisgit_application::mail_language::{language_of_actor, language_of_recipient};
 use ferrisgit_application::use_cases::admin_reset_password::{
     AdminResetPasswordUseCase, IssuedPasswordReset,
 };
@@ -18,12 +19,15 @@ use ferrisgit_application::use_cases::set_admin::SetAdminUseCase;
 use ferrisgit_domain::audit::SecurityEvent;
 use ferrisgit_domain::email::is_valid_mailbox;
 use ferrisgit_domain::error::DomainError;
+use ferrisgit_domain::language::Language;
 use ferrisgit_domain::user::User;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::auth_middleware::AdminUser;
 use crate::error::ApiError;
+use crate::request_language::RequestLanguage;
+use crate::routes::auth::remember_language;
 use crate::routes::repositories::remove_git_storage;
 use crate::routes::user_ref::require_user;
 use crate::state::AppState;
@@ -71,6 +75,7 @@ async fn create(
 /// only on a self-reset), then deletes their factors. Idempotent, 404 for an unknown user.
 async fn reset_mfa(
     AdminUser(admin_id): AdminUser,
+    RequestLanguage(requested): RequestLanguage,
     State(state): State<AppState>,
     Path(user_id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
@@ -91,9 +96,10 @@ async fn reset_mfa(
         .ok();
     // A mail failure doesn't undo a reset that already happened.
     if is_valid_mailbox(&user.email) {
+        let language = language_of_recipient(state.users.as_ref(), user_id, requested).await;
         state.mailer.send_in_background(
             user.email.clone(),
-            email_templates::mfa_reset(&user.username),
+            email_templates::mfa_reset(language, &user.username),
         );
     }
     Ok(StatusCode::NO_CONTENT)
@@ -178,9 +184,14 @@ struct InvitationResponse {
 /// The token is in the URL fragment, which browsers never send, so it stays out of access logs. Neither it nor
 /// the URL is logged. An invitee who still has to choose a name gets the invitation mail and its page; an account
 /// that has one (registered, or invited before names were chosen at activation) the activation mail.
+///
+/// An invitation is in the language of the admin who sends it, and so are the reminders that follow. Someone who
+/// registered has a language of their own.
 async fn deliver_invitation(
     state: &AppState,
     invited: InvitedUser,
+    admin_id: Uuid,
+    requested: Option<Language>,
 ) -> Result<Json<InvitationResponse>, ApiError> {
     let InvitedUser { user, token } = invited;
     let activation_url = activation_url(&state.config.public_url, &user.username, &token);
@@ -207,9 +218,12 @@ async fn deliver_invitation(
     let user_id = user.id;
     let to = user.email.clone();
     let mail = if is_placeholder_username(&user.username) {
-        email_templates::invitation(&activation_url)
+        let language = language_of_actor(state.users.as_ref(), admin_id, requested).await;
+        remember_language(state, user_id, Some(language)).await;
+        email_templates::invitation(language, &activation_url)
     } else {
-        email_templates::account_created(&user.username, &activation_url)
+        let language = language_of_recipient(state.users.as_ref(), user_id, requested).await;
+        email_templates::account_created(language, &user.username, &activation_url)
     };
     let row = AdminUserRow::new(user, user_state, mfa_enabled);
 
@@ -255,6 +269,7 @@ struct PasswordResetResponse {
 /// address that isn't a real mailbox, like the bootstrap admin's `@localhost`).
 async fn reset_password(
     AdminUser(admin_id): AdminUser,
+    RequestLanguage(requested): RequestLanguage,
     State(state): State<AppState>,
     Path(user_id): Path<Uuid>,
 ) -> Result<Json<PasswordResetResponse>, ApiError> {
@@ -285,12 +300,13 @@ async fn reset_password(
             reset_url: Some(reset_url),
         }));
     }
+    let language = language_of_recipient(state.users.as_ref(), user_id, requested).await;
     Ok(Json(
         match state
             .mailer
             .send(
                 &user.email,
-                email_templates::password_reset(&user.username, &reset_url),
+                email_templates::password_reset(language, &user.username, &reset_url),
             )
             .await
         {
@@ -356,7 +372,8 @@ async fn set_admin(
 }
 
 async fn invite(
-    AdminUser(_admin_id): AdminUser,
+    AdminUser(admin_id): AdminUser,
+    RequestLanguage(requested): RequestLanguage,
     State(state): State<AppState>,
     Json(req): Json<InviteRequest>,
 ) -> Result<Json<InvitationResponse>, ApiError> {
@@ -367,18 +384,19 @@ async fn invite(
         state.invitations.clone(),
     );
     let invited = use_case.execute(req.email, req.is_admin).await?;
-    deliver_invitation(&state, invited).await
+    deliver_invitation(&state, invited, admin_id, requested).await
 }
 
 async fn resend_invitation(
-    AdminUser(_admin_id): AdminUser,
+    AdminUser(admin_id): AdminUser,
+    RequestLanguage(requested): RequestLanguage,
     State(state): State<AppState>,
     Path(user_id): Path<Uuid>,
 ) -> Result<Json<InvitationResponse>, ApiError> {
     let invited = ResendInvitationUseCase::new(state.users.clone(), state.invitations.clone())
         .execute(user_id)
         .await?;
-    deliver_invitation(&state, invited).await
+    deliver_invitation(&state, invited, admin_id, requested).await
 }
 
 /// Metadata and size only, never content, so this is no way into what the user wrote. Group repositories they

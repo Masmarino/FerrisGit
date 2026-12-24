@@ -482,7 +482,8 @@
     "hideToc": "Inhaltsverzeichnis ausblenden",
     "showToc": "Inhaltsverzeichnis anzeigen",
     "searching": "Suche…",
-    "noMatch": "Keine Seite passt."
+    "noMatch": "Keine Seite passt.",
+    "onlyInFrench": "Die Dokumentation ist derzeit nur auf Französisch verfügbar."
   },
   "runners": {
     "register": "Runner registrieren",

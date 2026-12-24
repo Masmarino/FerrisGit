@@ -23,7 +23,11 @@ export const LANGUAGE_NAMES: Record<Language, string> = {
 
 export const SUPPORTED_LANGUAGES = Object.keys(LANGUAGE_LOCALES) as Language[];
 
-export const FALLBACK_LANGUAGE: Language = 'fr';
+/** For a reader who asks for none of them. The server's fallback too, for its e-mails and for robots. */
+export const FALLBACK_LANGUAGE: Language = 'en';
+
+/** The documentation is only written in French for now, whatever the interface is in. */
+export const DOCS_LANGUAGE: Language = 'fr';
 
 export function isSupported(code: string): code is Language {
   return Object.hasOwn(LANGUAGE_LOCALES, code);

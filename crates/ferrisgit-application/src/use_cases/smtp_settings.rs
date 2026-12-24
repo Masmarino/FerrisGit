@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use ferrisgit_domain::email::{SmtpSecurity, SmtpSettings, SmtpSettingsPort, is_valid_mailbox};
 use ferrisgit_domain::error::DomainError;
+use ferrisgit_domain::language::Language;
 
 use crate::email_templates;
 use crate::mailer::Mailer;
@@ -90,14 +91,17 @@ impl SendTestEmailUseCase {
         Self { mailer }
     }
 
-    pub async fn execute(&self, to: &str) -> Result<(), DomainError> {
+    /// Written in `language`, the administrator's: they are the one who reads the result.
+    pub async fn execute(&self, to: &str, language: Language) -> Result<(), DomainError> {
         let to = to.trim();
         if !is_valid_mailbox(to) {
             return Err(DomainError::Validation(
                 "recipient must be a valid e-mail address".to_string(),
             ));
         }
-        self.mailer.send(to, email_templates::smtp_test()).await
+        self.mailer
+            .send(to, email_templates::smtp_test(language))
+            .await
     }
 }
 
@@ -441,7 +445,7 @@ mod tests {
         let email = Arc::new(Recording::default());
         let uc = SendTestEmailUseCase::new(Arc::new(Mailer::new(email.clone())));
         assert!(matches!(
-            uc.execute("nope").await,
+            uc.execute("nope", Language::French).await,
             Err(DomainError::Validation(_))
         ));
         assert!(email.sent.lock().unwrap().is_empty());
@@ -451,7 +455,9 @@ mod tests {
     async fn the_test_email_is_sent_to_a_valid_recipient() {
         let email = Arc::new(Recording::default());
         let uc = SendTestEmailUseCase::new(Arc::new(Mailer::new(email.clone())));
-        uc.execute(" admin@example.com ").await.unwrap();
+        uc.execute(" admin@example.com ", Language::French)
+            .await
+            .unwrap();
         assert_eq!(
             email.sent.lock().unwrap().as_slice(),
             &[(
@@ -464,7 +470,7 @@ mod tests {
     #[tokio::test]
     async fn a_delivery_failure_surfaces_as_the_underlying_error() {
         let uc = SendTestEmailUseCase::new(Arc::new(Mailer::new(Arc::new(Failing))));
-        let result = uc.execute("admin@example.com").await;
+        let result = uc.execute("admin@example.com", Language::French).await;
         assert!(matches!(result, Err(DomainError::Infrastructure(_))));
     }
 }

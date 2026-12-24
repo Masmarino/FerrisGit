@@ -11,8 +11,8 @@ use std::sync::Arc;
 
 const NEW_PASSWORD: &str = "a-brand-new-password";
 const PUBLIC_URL: &str = common::ORIGIN;
-const RESET_SUBJECT: &str = "Réinitialisation de votre mot de passe FerrisGit";
-const PASSWORD_CHANGED_SUBJECT: &str = "Votre mot de passe FerrisGit a été modifié";
+const RESET_SUBJECT: &str = "Your FerrisGit password has been reset";
+const PASSWORD_CHANGED_SUBJECT: &str = "Your FerrisGit password has been changed";
 
 struct Server {
     addr: SocketAddr,

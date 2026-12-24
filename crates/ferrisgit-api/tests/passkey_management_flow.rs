@@ -3,7 +3,8 @@
 mod common;
 
 use common::*;
-use ferrisgit_application::email_templates;
+use ferrisgit_application::email_templates::{self, MfaMethod};
+use ferrisgit_domain::language::Language;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
@@ -270,12 +271,12 @@ async fn registration_finish_stores_the_passkey_sends_the_mail_and_refuses_repla
     assert_eq!(server.backup_code_rows(&alice.id).await, 10);
 
     wait_for_attempts(&server.mailer, 3).await;
-    let expected = email_templates::mfa_enrolled("alice", PASSKEY_METHOD_LABEL);
+    let expected = email_templates::mfa_enrolled(Language::English, "alice", MfaMethod::Passkey);
     assert_eq!(
         server.mailer.sent()[2],
         ("alice@example.com".to_string(), expected.subject)
     );
-    assert!(server.mailer.texts()[2].contains("une clé d'accès (passkey)"));
+    assert!(server.mailer.texts()[2].contains("a passkey"));
 
     assert_error(
         server
@@ -903,7 +904,7 @@ async fn the_users_list_counts_a_passkey_as_mfa_and_an_admin_reset_removes_it(po
         .map(|(_, subject)| subject)
         .collect();
     assert!(
-        subjects.contains(&email_templates::mfa_reset("alice").subject),
+        subjects.contains(&email_templates::mfa_reset(Language::English, "alice").subject),
         "{subjects:?}"
     );
 }

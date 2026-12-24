@@ -2,6 +2,7 @@ pub mod access;
 pub mod account_rules;
 pub mod email_templates;
 pub mod job_execution_resolver;
+pub mod mail_language;
 pub mod mailer;
 pub mod merge_request_activity;
 pub mod merge_request_timeline;

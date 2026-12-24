@@ -473,6 +473,8 @@ Réponse 200 :
 
 `language` est la langue de l'interface choisie par le compte (`fr`, `en`, `es`, `it` ou `de`), ou `null` tant qu'il n'en a pas choisi : l'interface suit alors la langue du navigateur.
 
+Les e-mails sont envoyés dans cette langue. Tant qu'elle vaut `null`, l'en-tête `Accept-Language` de la requête compte : l'inscription, l'activation d'un second facteur, le changement de mot de passe et l'e-mail de test y prennent leur langue, et une connexion la retient pour les e-mails suivants. L'interface envoie dans cet en-tête la langue où elle s'affiche. Sans langue connue, l'e-mail est en anglais.
+
 `theme` est le thème choisi par le compte (`system`, `light` ou `dark`), ou `null` tant qu'il n'en a pas choisi : chaque navigateur garde alors le sien.
 
 ### `PATCH /api/auth/me`

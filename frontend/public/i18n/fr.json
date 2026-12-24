@@ -482,7 +482,8 @@
     "hideToc": "Masquer le sommaire",
     "showToc": "Afficher le sommaire",
     "searching": "Recherche…",
-    "noMatch": "Aucune page ne correspond."
+    "noMatch": "Aucune page ne correspond.",
+    "onlyInFrench": "La documentation n'existe qu'en français pour le moment."
   },
   "runners": {
     "register": "Enregistrer un runner",

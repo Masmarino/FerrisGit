@@ -44,7 +44,6 @@ pub const WRONG_PASSWORD: &str = "definitely-not-the-password";
 pub const ORIGIN: &str = "http://localhost:4200";
 /// What the app shell (`index.html`) of a test server contains.
 pub const SHELL: &str = "<html>spa</html>";
-pub const PASSKEY_METHOD_LABEL: &str = "une clé d'accès (passkey)";
 
 pub struct Device {
     authenticator: SoftPasskey,

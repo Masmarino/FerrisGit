@@ -16,7 +16,7 @@
 />
 
 <ng-template #result let-hit>
-  <span class="docs-search__result">
+  <span class="docs-search__result" [lang]="docsLanguage">
     <span class="docs-search__where">{{ hit.sectionTitle }}</span>
     <span class="docs-search__title">
       {{ hit.pageTitle }}

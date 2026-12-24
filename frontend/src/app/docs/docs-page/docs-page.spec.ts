@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Observable } from 'rxjs';
+import { setActiveLanguage } from '../../shared/i18n/translator';
 import { PageTitleService } from '../../shell/page-title.service';
 import { DOCS_ROUTES } from '../docs.routes';
 import { DocsIndex, DocsService } from '../docs.service';
@@ -168,5 +169,18 @@ describe('DocsPage', () => {
 
     expect(el().querySelector('gbt-alert')).toBeNull();
     expect(text(el().querySelector('article h1'))).toBe('Référence de .ferrisgit-ci.yml');
+  });
+
+  it('says that the documentation is in French to readers of another language, and marks it as such', async () => {
+    const { el, settle } = await setup('/docs/ci-cd/reference-yaml');
+    expect(el().querySelector('gbt-alert')).toBeNull();
+
+    setActiveLanguage('de');
+    await settle();
+
+    expect(text(el().querySelector('gbt-alert'))).toBe("La documentation n'existe qu'en français pour le moment.");
+    for (const written of ['.docs-page__article', '.docs-nav__body', '.docs-page__breadcrumb li:last-child span']) {
+      expect(el().querySelector(written)?.getAttribute('lang'), written).toBe('fr');
+    }
   });
 });

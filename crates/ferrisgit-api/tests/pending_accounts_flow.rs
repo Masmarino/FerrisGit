@@ -11,8 +11,8 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 
 const PASSWORD: &str = "correct-horse-battery";
-const CONFIRMATION: &str = "Confirmez votre inscription à FerrisGit";
-const REMINDER: &str = "Votre compte FerrisGit n'est pas encore activé";
+const CONFIRMATION: &str = "Confirm your FerrisGit registration";
+const REMINDER: &str = "Your FerrisGit account is not activated yet";
 
 async fn admin_session(server: &common::Server) -> String {
     let body = server.login("admin", ADMIN_PASSWORD).await;
@@ -166,7 +166,7 @@ async fn a_reminder_with_a_new_working_link_follows_the_expiry_of_the_first_link
     assert_eq!(reminder.to, "alice@example.com");
     assert_eq!(reminder.subject, REMINDER);
     assert!(reminder.text.contains("alice"), "{}", reminder.text);
-    let deletion = (start + Duration::days(7)).format("%d/%m/%Y").to_string();
+    let deletion = (start + Duration::days(7)).format("%B %-d, %Y").to_string();
     assert!(
         reminder.text.contains(&deletion),
         "the deletion date {deletion} is in the mail: {}",

@@ -154,7 +154,7 @@ Les réglages sont relus à chaque envoi : pas de redémarrage nécessaire.
 
 ### Tester l'envoi
 
-La carte **Tester l'envoi** envoie un e-mail d'objet « E-mail de test FerrisGit » au **Destinataire du test**, avec les réglages **enregistrés** : enregistrez avant de tester. Le bouton **Envoyer un e-mail de test** reste inactif tant que le formulaire contient des modifications non enregistrées, qu'aucun serveur n'est configuré ou que l'adresse n'est pas valide.
+La carte **Tester l'envoi** envoie un e-mail d'objet « E-mail de test FerrisGit », dans votre langue, au **Destinataire du test**, avec les réglages **enregistrés** : enregistrez avant de tester. Le bouton **Envoyer un e-mail de test** reste inactif tant que le formulaire contient des modifications non enregistrées, qu'aucun serveur n'est configuré ou que l'adresse n'est pas valide.
 
 Le résultat s'affiche sous le champ : « E-mail de test envoyé à … » ou « Échec de l'envoi : … » suivi du motif donné par le serveur (identifiants refusés, serveur injoignable…).
 

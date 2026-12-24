@@ -6,6 +6,7 @@ use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use chrono::{DateTime, Utc};
 use ferrisgit_application::email_templates;
+use ferrisgit_application::mail_language::language_of_actor;
 use ferrisgit_application::use_cases::admin_reset_password::ConsumePasswordResetUseCase;
 use ferrisgit_application::use_cases::change_password::ChangePasswordUseCase;
 use ferrisgit_application::use_cases::invitations::{ActivateAccountUseCase, InvitedUser};
@@ -16,6 +17,7 @@ use ferrisgit_application::use_cases::update_email::UpdateEmailUseCase;
 use ferrisgit_domain::audit::SecurityEvent;
 use ferrisgit_domain::email::is_valid_mailbox;
 use ferrisgit_domain::error::DomainError;
+use ferrisgit_domain::language::Language;
 use ferrisgit_domain::user::{Theme, User};
 use serde::{Deserialize, Serialize};
 use std::convert::Infallible;
@@ -25,6 +27,7 @@ use uuid::Uuid;
 use crate::auth_middleware::AuthUser;
 use crate::client_ip::resolve_client_ip;
 use crate::error::ApiError;
+use crate::request_language::RequestLanguage;
 use crate::routes::mfa::UNAUTHENTICATED_BODY_LIMIT_BYTES;
 use crate::routes::user_ref::require_user;
 use crate::state::AppState;
@@ -108,7 +111,7 @@ struct MeResponse {
     is_admin: bool,
     created_at: DateTime<Utc>,
     /// `null` while the interface follows the browser.
-    language: Option<String>,
+    language: Option<&'static str>,
     /// `null` until the account chooses one: each browser then keeps its own.
     theme: Option<&'static str>,
 }
@@ -123,7 +126,7 @@ impl MeResponse {
             email: user.email,
             is_admin: user.is_admin,
             created_at: user.created_at,
-            language,
+            language: language.map(Language::code),
             theme: theme.map(Theme::as_str),
         })
     }
@@ -192,13 +195,18 @@ async fn login(
         state.events.clone(),
     );
     let user_id = use_case.execute(&req.username, &req.password).await?;
-    login_outcome(&state, user_id).await.map(Json)
+    let RequestLanguage(language) = RequestLanguage::of(&headers);
+    login_outcome(&state, user_id, language).await.map(Json)
 }
 
 /// With `mfa_enforced` off (tests only) it's a plain session.
-async fn login_outcome(state: &AppState, user_id: Uuid) -> Result<LoginResponse, ApiError> {
+async fn login_outcome(
+    state: &AppState,
+    user_id: Uuid,
+    language: Option<Language>,
+) -> Result<LoginResponse, ApiError> {
     if !state.mfa_enforced {
-        let token = issue_session(state, user_id).await?;
+        let token = issue_session(state, user_id, language).await?;
         return Ok(LoginResponse {
             token: Some(token),
             mfa_token: None,
@@ -254,11 +262,18 @@ async fn register(
     let InvitedUser { user, token } = use_case.execute(req.username, req.email).await?;
     // The token is in the URL fragment, which browsers never send, so it stays out of access logs.
     let activation_url = format!("{}/activate#token={}", state.config.public_url, token);
+    let RequestLanguage(language) = RequestLanguage::of(&headers);
+    // For the reminders, sent without a request.
+    remember_language(&state, user.id, language).await;
     state
         .mailer
         .send(
             &user.email,
-            email_templates::registration_confirmation(&user.username, &activation_url),
+            email_templates::registration_confirmation(
+                language.unwrap_or(Language::FALLBACK),
+                &user.username,
+                &activation_url,
+            ),
         )
         .await
         .map_err(|error| {
@@ -324,13 +339,15 @@ async fn reset_password(
     )
     .execute(&req.token, &req.password)
     .await?;
+    let RequestLanguage(requested) = RequestLanguage::of(&headers);
     // A mail failure doesn't undo a reset that already succeeded.
     if let Ok(Some(user)) = state.users.find_by_id(user_id).await
         && is_valid_mailbox(&user.email)
     {
+        let language = language_of_actor(state.users.as_ref(), user_id, requested).await;
         state.mailer.send_in_background(
             user.email.clone(),
-            email_templates::password_changed(&user.username),
+            email_templates::password_changed(language, &user.username),
         );
     }
     Ok(StatusCode::NO_CONTENT)
@@ -354,24 +371,39 @@ pub(crate) async fn mfa_login_response(
     })
 }
 
-pub(crate) async fn issue_session(state: &AppState, user_id: Uuid) -> Result<String, ApiError> {
+pub(crate) async fn issue_session(
+    state: &AppState,
+    user_id: Uuid,
+    language: Option<Language>,
+) -> Result<String, ApiError> {
     let epoch = state.users.get_token_epoch(user_id).await?;
-    issue_session_with_epoch(state, user_id, epoch).await
+    issue_session_with_epoch(state, user_id, epoch, language).await
 }
 
 /// Takes an epoch the caller already read: if the user's epoch moved since, the session is born revoked.
+/// `language` is the one the person signs in in, kept for the mails they will get.
 pub(crate) async fn issue_session_with_epoch(
     state: &AppState,
     user_id: Uuid,
     epoch: i32,
+    language: Option<Language>,
 ) -> Result<String, ApiError> {
     let token = state.token_issuer.issue(user_id, epoch)?;
+    remember_language(state, user_id, language).await;
     state
         .events
         .publish_security_event(SecurityEvent::LoginSucceeded { user_id }, Some(user_id))
         .await
         .ok();
     Ok(token)
+}
+
+/// Failing to keep it never fails the action: the next mail would only be in another language.
+pub(crate) async fn remember_language(state: &AppState, user_id: Uuid, language: Option<Language>) {
+    let Some(language) = language else { return };
+    if let Err(error) = state.users.set_last_language(user_id, language).await {
+        tracing::warn!(%user_id, %error, "could not keep the language of an account");
+    }
 }
 
 async fn me(
@@ -421,6 +453,7 @@ async fn update_theme(
 
 async fn change_password(
     AuthUser(user_id): AuthUser,
+    RequestLanguage(requested): RequestLanguage,
     State(state): State<AppState>,
     Json(req): Json<ChangePasswordRequest>,
 ) -> Result<Json<SessionResponse>, ApiError> {
@@ -439,9 +472,10 @@ async fn change_password(
     if let Ok(Some(user)) = state.users.find_by_id(user_id).await
         && is_valid_mailbox(&user.email)
     {
+        let language = language_of_actor(state.users.as_ref(), user_id, requested).await;
         state.mailer.send_in_background(
             user.email.clone(),
-            email_templates::password_changed(&user.username),
+            email_templates::password_changed(language, &user.username),
         );
     }
     Ok(Json(SessionResponse { token }))

@@ -482,7 +482,8 @@
     "hideToc": "Ocultar el índice",
     "showToc": "Mostrar el índice",
     "searching": "Buscando…",
-    "noMatch": "Ninguna página coincide."
+    "noMatch": "Ninguna página coincide.",
+    "onlyInFrench": "Por ahora, la documentación solo está disponible en francés."
   },
   "runners": {
     "register": "Registrar un runner",

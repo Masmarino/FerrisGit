@@ -261,7 +261,7 @@ async fn changing_the_password_sends_a_notification_to_the_users_email(pool: PgP
         mailer.sent(),
         [(
             email,
-            "Votre mot de passe FerrisGit a été modifié".to_string()
+            "Your FerrisGit password has been changed".to_string()
         )]
     );
 }
@@ -388,7 +388,7 @@ async fn an_address_no_relay_can_deliver_to_gets_no_notification(pool: PgPool) {
         mailer.sent(),
         [(
             "x@example.com".to_string(),
-            "Votre mot de passe FerrisGit a été modifié".to_string()
+            "Your FerrisGit password has been changed".to_string()
         )]
     );
 }

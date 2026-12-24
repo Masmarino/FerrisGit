@@ -271,7 +271,7 @@ async fn test_endpoint_sends_the_test_message_to_the_recipient(pool: PgPool) {
     let sent = fake.delivered();
     assert_eq!(sent.len(), 1);
     assert_eq!(sent[0].to, "someone@example.com");
-    assert_eq!(sent[0].subject, "E-mail de test FerrisGit");
+    assert_eq!(sent[0].subject, "FerrisGit test e-mail");
     assert!(sent[0].html.contains("cid:ferrisgit-logo"));
 }
 

@@ -8,8 +8,9 @@ use common::{
 };
 
 use ferrisgit_api::state::AppState;
-use ferrisgit_application::email_templates;
+use ferrisgit_application::email_templates::{self, MfaMethod};
 use ferrisgit_application::mfa_crypto::generate_code_at;
+use ferrisgit_domain::language::Language;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::net::SocketAddr;
@@ -550,7 +551,7 @@ async fn confirming_from_the_account_publishes_the_event_and_mails_a_valid_addre
     assert_eq!(sent[1].0, "x@example.com");
     assert_eq!(
         sent[1].1,
-        email_templates::mfa_enrolled("dave", "une application d'authentification (TOTP)").subject
+        email_templates::mfa_enrolled(Language::English, "dave", MfaMethod::Totp).subject
     );
     let events = server.security_events_of(&dave.id).await;
     assert_eq!(
@@ -938,7 +939,7 @@ async fn admin_reset_sends_the_reset_mail_to_a_valid_address(pool: PgPool) {
         sent[1],
         (
             "bob@example.com".to_string(),
-            email_templates::mfa_reset("bob").subject
+            email_templates::mfa_reset(Language::English, "bob").subject
         )
     );
 

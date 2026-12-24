@@ -12,7 +12,7 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 
 const PASSWORD: &str = "correct-horse-battery";
-const SUBJECT: &str = "Confirmez votre inscription à FerrisGit";
+const SUBJECT: &str = "Confirm your FerrisGit registration";
 
 struct Server {
     addr: SocketAddr,

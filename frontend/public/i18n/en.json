@@ -482,7 +482,8 @@
     "hideToc": "Hide the table of contents",
     "showToc": "Show the table of contents",
     "searching": "Searching…",
-    "noMatch": "No page matches."
+    "noMatch": "No page matches.",
+    "onlyInFrench": "The documentation is only available in French for now."
   },
   "runners": {
     "register": "Register a runner",

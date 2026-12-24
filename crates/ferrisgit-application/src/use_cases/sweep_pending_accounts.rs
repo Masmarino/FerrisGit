@@ -4,6 +4,7 @@ use chrono::{DateTime, Duration, Utc};
 use ferrisgit_domain::email::SmtpSettingsPort;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::invitation::{PendingAccount, PendingAccountPort, UserInvitationPort};
+use ferrisgit_domain::language::Language;
 
 use crate::account_rules::{
     INVITATION_TTL_HOURS, PENDING_ACCOUNT_RETENTION_DAYS, activation_url,
@@ -102,12 +103,18 @@ impl SweepPendingAccountsUseCase {
     ) -> Result<bool, DomainError> {
         let token = generate_invitation_token();
         let activation_url = activation_url(&self.public_url, &account.username, &token);
-        let deletion_date = deletion.format("%d/%m/%Y").to_string();
+        let deletion_date = deletion.date_naive();
+        let language = account.language.unwrap_or(Language::FALLBACK);
         // An invitation whose name is still to be chosen has no name to show.
         let mail = if is_placeholder_username(&account.username) {
-            email_templates::invitation_reminder(&activation_url, &deletion_date)
+            email_templates::invitation_reminder(language, &activation_url, deletion_date)
         } else {
-            email_templates::activation_reminder(&account.username, &activation_url, &deletion_date)
+            email_templates::activation_reminder(
+                language,
+                &account.username,
+                &activation_url,
+                deletion_date,
+            )
         };
         self.mailer.send(&account.email, mail).await?;
         self.invitations
@@ -148,6 +155,7 @@ mod tests {
             email: format!("{username}@example.com"),
             created_at: day(0),
             link_expires_at: day(0) + Duration::hours(INVITATION_TTL_HOURS),
+            language: Some(Language::French),
         }
     }
 
@@ -241,9 +249,48 @@ mod tests {
         );
         assert_eq!(expires_at, now + Duration::hours(INVITATION_TTL_HOURS));
         assert!(
-            sent[0].2.contains("08/10/2026"),
+            sent[0].2.contains("8 octobre 2026"),
             "the account goes on day 7: {}",
             sent[0].2
+        );
+    }
+
+    #[tokio::test]
+    async fn a_reminder_is_in_the_language_of_the_account_else_in_english() {
+        let german = PendingAccount {
+            language: Some(Language::German),
+            ..account("alice")
+        };
+        let unknown = PendingAccount {
+            language: None,
+            ..account("bob")
+        };
+        let f = fixture(vec![german, unknown]);
+
+        f.use_case
+            .execute(day(1) + Duration::minutes(5))
+            .await
+            .unwrap();
+
+        let mut subjects: Vec<_> = f
+            .email
+            .sent()
+            .into_iter()
+            .map(|(to, subject, _)| (to, subject))
+            .collect();
+        subjects.sort();
+        assert_eq!(
+            subjects,
+            [
+                (
+                    "alice@example.com".to_string(),
+                    "Ihr FerrisGit-Konto ist noch nicht aktiviert".to_string()
+                ),
+                (
+                    "bob@example.com".to_string(),
+                    "Your FerrisGit account is not activated yet".to_string()
+                ),
+            ]
         );
     }
 

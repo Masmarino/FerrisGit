@@ -18,10 +18,12 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use chrono::{DateTime, Utc};
-use ferrisgit_application::email_templates;
+use ferrisgit_application::email_templates::{self, MfaMethod};
+use ferrisgit_application::mail_language::language_of_actor;
 use ferrisgit_domain::audit::SecurityEvent;
 use ferrisgit_domain::email::is_valid_mailbox;
 use ferrisgit_domain::error::DomainError;
+use ferrisgit_domain::language::Language;
 use ferrisgit_domain::mfa::PendingToken;
 use ferrisgit_domain::webauthn::StoredPasskey;
 use serde::de::DeserializeOwned;
@@ -31,14 +33,12 @@ use webauthn_rs::prelude::{PublicKeyCredential, RegisterPublicKeyCredential};
 
 use crate::auth_middleware::AuthUser;
 use crate::error::ApiError;
+use crate::request_language::RequestLanguage;
 use crate::routes::auth::{MaybeConnectInfo, SessionResponse, client_ip, issue_session_with_epoch};
 use crate::state::AppState;
 
 /// Plenty for a token and a short code. Axum's 2 MB default would let anyone push megabytes without logging in.
 pub(crate) const UNAUTHENTICATED_BODY_LIMIT_BYTES: usize = 16 * 1024;
-
-const TOTP_METHOD_LABEL: &str = "une application d'authentification (TOTP)";
-const PASSKEY_METHOD_LABEL: &str = "une clé d'accès (passkey)";
 
 const ALREADY_SET_UP: &str = "MFA is already set up";
 const PASSKEYS_UNAVAILABLE: &str = "passkeys are not available on this server";
@@ -119,15 +119,17 @@ async fn complete_login(
     state: &AppState,
     mfa_token: &str,
     pending: &PendingToken,
+    language: Option<Language>,
 ) -> Result<String, ApiError> {
     if !state.mfa_spent_tokens.consume(mfa_token) {
         return Err(invalid_token());
     }
     ensure_epoch_is_current(state, pending).await?;
-    issue_session_with_epoch(state, pending.user_id, pending.epoch).await
+    issue_session_with_epoch(state, pending.user_id, pending.epoch, language).await
 }
 
 async fn verify(
+    RequestLanguage(language): RequestLanguage,
     State(state): State<AppState>,
     Json(req): Json<VerifyRequest>,
 ) -> Result<Json<SessionResponse>, ApiError> {
@@ -142,7 +144,7 @@ async fn verify(
         .await
     {
         Ok(()) => {
-            let token = complete_login(&state, &req.mfa_token, &pending).await?;
+            let token = complete_login(&state, &req.mfa_token, &pending, language).await?;
             Ok(Json(SessionResponse { token }))
         }
         Err(refused @ DomainError::Unauthorized(_)) => {
@@ -202,6 +204,7 @@ async fn enroll(
 
 /// Refused like the first step if a passkey appeared since the enrolment started.
 async fn confirm(
+    RequestLanguage(language): RequestLanguage,
     State(state): State<AppState>,
     Json(req): Json<ConfirmRequest>,
 ) -> Result<Json<SetupCompleteResponse>, ApiError> {
@@ -219,8 +222,8 @@ async fn confirm(
         )
         .await
         .ok();
-    notify_enrolled(&state, pending.user_id, TOTP_METHOD_LABEL).await;
-    let token = complete_login(&state, &req.mfa_token, &pending).await?;
+    notify_enrolled(&state, pending.user_id, MfaMethod::Totp, language).await;
+    let token = complete_login(&state, &req.mfa_token, &pending, language).await?;
     Ok(Json(SetupCompleteResponse {
         token,
         backup_codes,
@@ -228,13 +231,19 @@ async fn confirm(
 }
 
 /// A mail failure doesn't undo an enrolment that already succeeded.
-async fn notify_enrolled(state: &AppState, user_id: Uuid, method_label: &str) {
+async fn notify_enrolled(
+    state: &AppState,
+    user_id: Uuid,
+    method: MfaMethod,
+    requested: Option<Language>,
+) {
     if let Ok(Some(user)) = state.users.find_by_id(user_id).await
         && is_valid_mailbox(&user.email)
     {
+        let language = language_of_actor(state.users.as_ref(), user_id, requested).await;
         state.mailer.send_in_background(
             user.email.clone(),
-            email_templates::mfa_enrolled(&user.username, method_label),
+            email_templates::mfa_enrolled(language, &user.username, method),
         );
     }
 }
@@ -344,6 +353,7 @@ async fn passkey_start(
 
 /// A failure is the same 401 as a wrong TOTP code and doesn't spend the token.
 async fn passkey_finish(
+    RequestLanguage(language): RequestLanguage,
     State(state): State<AppState>,
     StrictJson(req): StrictJson<AssertionRequest>,
 ) -> Result<Json<SessionResponse>, ApiError> {
@@ -356,7 +366,7 @@ async fn passkey_finish(
         .await
     {
         Ok(()) => {
-            let token = complete_login(&state, &req.mfa_token, &pending).await?;
+            let token = complete_login(&state, &req.mfa_token, &pending, language).await?;
             Ok(Json(SessionResponse { token }))
         }
         // Passkey deleted between the assertion and the counter write: a failed login, not a 404.
@@ -396,6 +406,7 @@ async fn setup_passkey_start(
 /// `finish_first_passkey_setup` re-checks that no factor exists before taking the ceremony, in case of a
 /// start/finish race.
 async fn setup_passkey_finish(
+    RequestLanguage(language): RequestLanguage,
     State(state): State<AppState>,
     StrictJson(req): StrictJson<SetupPasskeyFinishRequest>,
 ) -> Result<Json<SetupCompleteResponse>, ApiError> {
@@ -423,8 +434,8 @@ async fn setup_passkey_finish(
         )
         .await
         .ok();
-    notify_enrolled(&state, pending.user_id, PASSKEY_METHOD_LABEL).await;
-    let token = complete_login(&state, &req.mfa_token, &pending).await?;
+    notify_enrolled(&state, pending.user_id, MfaMethod::Passkey, language).await;
+    let token = complete_login(&state, &req.mfa_token, &pending, language).await?;
     Ok(Json(SetupCompleteResponse {
         token,
         backup_codes,
@@ -534,6 +545,7 @@ async fn enroll_self(
 
 async fn confirm_self(
     AuthUser(user_id): AuthUser,
+    RequestLanguage(language): RequestLanguage,
     State(state): State<AppState>,
     Json(req): Json<CodeRequest>,
 ) -> Result<Json<BackupCodesResponse>, ApiError> {
@@ -544,7 +556,7 @@ async fn confirm_self(
         .publish_security_event(SecurityEvent::MfaEnrolled { user_id }, Some(user_id))
         .await
         .ok();
-    notify_enrolled(&state, user_id, TOTP_METHOD_LABEL).await;
+    notify_enrolled(&state, user_id, MfaMethod::Totp, language).await;
     Ok(Json(BackupCodesResponse { backup_codes }))
 }
 
@@ -602,6 +614,7 @@ async fn register_passkey_start(
 
 async fn register_passkey_finish(
     AuthUser(user_id): AuthUser,
+    RequestLanguage(language): RequestLanguage,
     State(state): State<AppState>,
     StrictJson(req): StrictJson<RegisterFinishRequest>,
 ) -> Result<(StatusCode, Json<PasskeyResponse>), ApiError> {
@@ -617,7 +630,7 @@ async fn register_passkey_finish(
         .publish_security_event(SecurityEvent::PasskeyAdded { user_id }, Some(user_id))
         .await
         .ok();
-    notify_enrolled(&state, user_id, PASSKEY_METHOD_LABEL).await;
+    notify_enrolled(&state, user_id, MfaMethod::Passkey, language).await;
     Ok((StatusCode::CREATED, Json(passkey.into())))
 }
 

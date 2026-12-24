@@ -11,6 +11,7 @@ pub mod login_rate_limiter;
 pub mod mfa_rate_limiter;
 pub mod pending_account_sweep;
 pub mod pipeline_scheduler;
+pub mod request_language;
 pub mod routes;
 pub mod state;
 pub mod token_scopes;
@@ -22,11 +23,13 @@ use axum::extract::{Request, State};
 use axum::http::{HeaderName, HeaderValue};
 use axum::response::IntoResponse;
 use axum::routing::get;
+use ferrisgit_domain::language::Language;
 use tower::ServiceExt;
 use tower_http::services::{ServeDir, ServeFile};
 use tower_http::set_header::SetResponseHeaderLayer;
 use tower_http::trace::TraceLayer;
 
+use crate::request_language::{RequestLanguage, localize_shell};
 use crate::state::AppState;
 
 /// The JWT lives in localStorage, so an XSS bug could read it; the CSP limits the damage by locking down
@@ -77,6 +80,7 @@ pub fn build_router(state: AppState, static_dir: &Path) -> Router {
                 } else {
                     // The docs files have no content hash either.
                     let is_docs_asset = req.uri().path().starts_with("/docs/");
+                    let RequestLanguage(language) = RequestLanguage::of(req.headers());
                     match spa_fallback.oneshot(req).await {
                         Ok(mut res) => {
                             // The shell has no content hash in its name. Without Cache-Control, heuristic caching can keep
@@ -91,7 +95,12 @@ pub fn build_router(state: AppState, static_dir: &Path) -> Router {
                                     HeaderValue::from_static("no-cache"),
                                 );
                             }
-                            res.into_response()
+                            let res = res.into_response();
+                            if is_html {
+                                localize_shell(res, language.unwrap_or(Language::FALLBACK)).await
+                            } else {
+                                res
+                            }
                         }
                         Err(never) => match never {},
                     }

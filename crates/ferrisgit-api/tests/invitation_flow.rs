@@ -236,11 +236,9 @@ async fn an_invitation_by_e_mail_creates_an_unnamed_invited_user_and_mails_the_l
     let mails = server.mailer.delivered();
     assert_eq!(mails.len(), 1);
     assert_eq!(mails[0].to, "Bob@Example.com");
-    assert_eq!(mails[0].subject, "Votre compte FerrisGit");
+    assert_eq!(mails[0].subject, "Your FerrisGit account");
     assert!(
-        mails[0]
-            .html
-            .contains("choisissez votre nom d'utilisateur et votre mot de passe"),
+        mails[0].html.contains("choose your username and password"),
         "the mail asks for a name: {}",
         mails[0].html
     );
@@ -585,7 +583,7 @@ async fn a_resend_issues_a_new_link_and_kills_the_old_one(pool: PgPool) {
     let mails = server.mailer.delivered();
     assert_eq!(mails.len(), 2);
     assert_eq!(mails[1].to, "bob@example.com");
-    assert_eq!(mails[1].subject, "Votre compte FerrisGit");
+    assert_eq!(mails[1].subject, "Your FerrisGit account");
     let new_token = token_of(&invitation_link(&mails[1].html));
     assert_ne!(new_token, old_token);
     let invitations: i64 = sqlx::query_scalar("SELECT count(*) FROM user_invitations")

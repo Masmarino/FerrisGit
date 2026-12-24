@@ -33,6 +33,7 @@ use ferrisgit_domain::issue_comment::IssueCommentPort;
 use ferrisgit_domain::job::{Job, JobStatus, JobStorePort, NewJob, runnable_jobs};
 use ferrisgit_domain::job_execution::JobExecutionPort;
 use ferrisgit_domain::label::{Label, LabelStorePort, NewLabel};
+use ferrisgit_domain::language::Language;
 use ferrisgit_domain::merge_request::{
     MergeRequest, MergeRequestReview, MergeRequestReviewPort, MergeRequestStatus,
     MergeRequestStorePort, NewMergeRequest, ReviewDecision,
@@ -123,7 +124,8 @@ fn row_limit(limit: i64) -> usize {
 pub struct FakeUsers {
     users: Mutex<Vec<User>>,
     token_epochs: Mutex<HashMap<Uuid, i32>>,
-    languages: Mutex<HashMap<Uuid, String>>,
+    languages: Mutex<HashMap<Uuid, Language>>,
+    last_languages: Mutex<HashMap<Uuid, Language>>,
     fail_next_password_update: Mutex<bool>,
     /// An admin with a pending invitation or reset doesn't count, they can't sign in.
     invitations: Option<Arc<FakeInvitations>>,
@@ -137,6 +139,7 @@ impl FakeUsers {
             users: Mutex::new(users),
             token_epochs: Mutex::new(HashMap::new()),
             languages: Mutex::new(HashMap::new()),
+            last_languages: Mutex::new(HashMap::new()),
             fail_next_password_update: Mutex::new(false),
             invitations: None,
             password_resets: None,
@@ -239,22 +242,42 @@ impl UserRepositoryPort for FakeUsers {
         Ok(self.users.lock().unwrap().len() as i64)
     }
 
-    async fn language(&self, user_id: Uuid) -> Result<Option<String>, DomainError> {
+    async fn language(&self, user_id: Uuid) -> Result<Option<Language>, DomainError> {
         if find_in(&self.users, |u| u.id == user_id).is_none() {
             return Err(DomainError::NotFound("user".to_string()));
         }
-        Ok(self.languages.lock().unwrap().get(&user_id).cloned())
+        Ok(self.languages.lock().unwrap().get(&user_id).copied())
     }
 
-    async fn set_language(&self, user_id: Uuid, language: Option<&str>) -> Result<(), DomainError> {
+    async fn set_language(
+        &self,
+        user_id: Uuid,
+        language: Option<Language>,
+    ) -> Result<(), DomainError> {
         if find_in(&self.users, |u| u.id == user_id).is_none() {
             return Err(DomainError::NotFound("user".to_string()));
         }
         let mut languages = self.languages.lock().unwrap();
         match language {
-            Some(language) => languages.insert(user_id, language.to_string()),
+            Some(language) => languages.insert(user_id, language),
             None => languages.remove(&user_id),
         };
+        Ok(())
+    }
+
+    async fn last_language(&self, user_id: Uuid) -> Result<Option<Language>, DomainError> {
+        Ok(self.last_languages.lock().unwrap().get(&user_id).copied())
+    }
+
+    async fn set_last_language(
+        &self,
+        user_id: Uuid,
+        language: Language,
+    ) -> Result<(), DomainError> {
+        self.last_languages
+            .lock()
+            .unwrap()
+            .insert(user_id, language);
         Ok(())
     }
 
