@@ -20,6 +20,22 @@ Ces pages décrivent l'état actuel du code. Les chemins ne portent pas de numé
 | [Administration](/docs/api/administration) | Routes réservées aux administrateurs |
 | [API publique](/docs/api/api-publique) | Routes anonymes des dépôts publics |
 
+## Description OpenAPI
+
+Votre instance décrit elle-même son API au format [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0). La description est calculée à partir du code : elle correspond toujours à la version qui répond. Un générateur de client, Postman, Bruno ou Insomnia savent la lire.
+
+```bash
+curl -o ferrisgit.json https://git.example.com/api/openapi.json
+```
+
+Elle donne, pour chaque route sous `/api`, les paramètres, le corps attendu, la forme de la réponse et les [portées](/docs/api/authentification#portées) qu'un jeton d'API doit avoir. Elle ne dit ni le rôle minimal dans le dépôt, ni le statut de chaque erreur, ni toutes les valeurs que prend un champ : ces pages-ci les donnent. Ses textes sont en anglais.
+
+Les identifiants d'opération (`operationId`) et les noms des schémas viennent du code. Ils peuvent changer d'une version à l'autre : régénérez votre client quand vous mettez FerrisGit à jour.
+
+### `GET /api/openapi.json`
+
+La description OpenAPI de l'API, sans authentification. Réponse 200 : un document JSON.
+
 ## Principes
 
 - La base de toutes les routes est `/api`, sur l'adresse de votre instance : `https://git.example.com/api`.

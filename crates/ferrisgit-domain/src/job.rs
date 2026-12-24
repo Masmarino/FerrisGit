@@ -1,11 +1,12 @@
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
+use schemars::JsonSchema;
 use serde::Serialize;
 use uuid::Uuid;
 
 use crate::error::DomainError;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, serde::Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum JobStatus {
     Pending,
@@ -15,8 +16,7 @@ pub enum JobStatus {
     Canceled,
     /// Never started because a job it depends on, through `needs` or a stage barrier, didn't succeed.
     Skipped,
-    /// A job with `rules: { manual: true }`, waiting for someone to start it. It doesn't hold the pipeline back: see
-    /// `pipeline_outcome`.
+    /// A job with `rules: { manual: true }`, waiting for someone to start it. It doesn't hold the pipeline back.
     Manual,
 }
 

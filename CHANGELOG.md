@@ -14,6 +14,10 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Added
 
+- `GET /api/openapi.json` describes the REST API in the OpenAPI 3.1 format, for client generators and tools such as
+  Postman. It is worked out from the code, so it always matches the version that answers: the parameters, body and answer
+  of every route under `/api`, and the scopes an access token needs. It needs no sign-in. The reference in the
+  documentation stays, for what the types can't say, and is now checked against it, method by method.
 - The e-mails are written in the language of their recipient, in French, English, Spanish, Italian and German, instead of
   French only: the language chosen on the account, else the one of the interface when the person acts, else the one they
   last signed in with. An invitation and its reminders use the language of the administrator who sends it. The date an

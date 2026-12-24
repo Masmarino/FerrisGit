@@ -547,27 +547,51 @@ Supprime le jeton d'enregistrement : il n'enregistre plus aucun runner, ceux dé
 
 ### `GET /api/groups/{id}/runners`
 
-Comme pour un dépôt, sans `ownRunnersOnly`. `POST` sur la même route enregistre un runner du groupe.
+Comme pour un dépôt, sans `ownRunnersOnly`.
+
+### `POST /api/groups/{id}/runners`
+
+Enregistre un runner du groupe, comme pour un dépôt.
 
 ### `PATCH /api/groups/{id}/runners/{runner_id}`
 
-Renomme un runner du groupe. `DELETE` sur la même route le révoque.
+Renomme un runner du groupe.
+
+### `DELETE /api/groups/{id}/runners/{runner_id}`
+
+Révoque un runner du groupe. Réponse 204.
 
 ### `POST /api/groups/{id}/runner-registration-token`
 
-Crée ou remplace le jeton d'enregistrement du groupe. `DELETE` sur la même route le supprime.
+Crée ou remplace le jeton d'enregistrement du groupe.
+
+### `DELETE /api/groups/{id}/runner-registration-token`
+
+Supprime le jeton d'enregistrement du groupe. Réponse 204.
 
 ### `GET /api/me/runners`
 
-Comme pour un dépôt, sans `ownRunnersOnly`. `POST` sur la même route enregistre un runner de l'utilisateur.
+Comme pour un dépôt, sans `ownRunnersOnly`.
+
+### `POST /api/me/runners`
+
+Enregistre un runner de l'utilisateur, comme pour un dépôt.
 
 ### `PATCH /api/me/runners/{id}`
 
-Renomme un runner de l'utilisateur. `DELETE` sur la même route le révoque.
+Renomme un runner de l'utilisateur.
+
+### `DELETE /api/me/runners/{id}`
+
+Révoque un runner de l'utilisateur. Réponse 204.
 
 ### `POST /api/me/runner-registration-token`
 
-Crée ou remplace le jeton d'enregistrement de l'utilisateur. `DELETE` sur la même route le supprime.
+Crée ou remplace le jeton d'enregistrement de l'utilisateur.
+
+### `DELETE /api/me/runner-registration-token`
+
+Supprime le jeton d'enregistrement de l'utilisateur. Réponse 204.
 
 ### `PUT /api/repositories/{repository_id}/runner-settings`
 

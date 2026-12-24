@@ -1,17 +1,18 @@
+use axum::Json;
 use axum::extract::{Path, Query, State};
-use axum::routing::get;
-use axum::{Json, Router};
 use ferrisgit_domain::diff::{DiffSide, FileChangeKind, FileDiff};
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::merge_request::{MergeRequest, MergeRequestStatus};
 use ferrisgit_domain::merge_request_comment::MergeRequestComment;
 use ferrisgit_domain::repository::Repository;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::auth_middleware::AuthUser;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get};
 use crate::state::AppState;
 
 use super::find_accessible_merge_request;
@@ -22,7 +23,7 @@ const CONTEXT_ROWS: usize = 3;
 const MAX_FILE_ROWS: usize = 1_000;
 const MAX_DIFF_ROWS: usize = 10_000;
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct SplitDiffRow {
     old_line: Option<u32>,
@@ -32,12 +33,12 @@ struct SplitDiffRow {
     kind: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 struct HunkResponse {
     rows: Vec<SplitDiffRow>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct FileDiffResponse {
     path: String,
@@ -47,7 +48,7 @@ struct FileDiffResponse {
     hidden_rows: usize,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct DiffQuery {
     /// Only this file.
     path: Option<String>,
@@ -267,8 +268,11 @@ pub(super) async fn live_diffs(
     }
 }
 
-pub(super) fn router() -> Router<AppState> {
-    Router::new().route("/merge-requests/{id}/diff", get(diff))
+pub(super) fn router() -> ApiRouter {
+    ApiRouter::new().route(
+        "/merge-requests/{id}/diff",
+        get(diff, "Get the diff of a merge request"),
+    )
 }
 
 #[cfg(test)]

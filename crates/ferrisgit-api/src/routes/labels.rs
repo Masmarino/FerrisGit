@@ -1,7 +1,6 @@
+use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
-use axum::routing::{get, patch};
-use axum::{Json, Router};
+use axum::response::NoContent;
 use chrono::{DateTime, Utc};
 use ferrisgit_application::use_cases::create_label::CreateLabelUseCase;
 use ferrisgit_application::use_cases::delete_label::DeleteLabelUseCase;
@@ -9,15 +8,17 @@ use ferrisgit_application::use_cases::update_label::UpdateLabelUseCase;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::label::Label;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::auth_middleware::AuthUser;
 use crate::authz::{require_group_role_by_id, require_role_by_id};
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get, patch};
 use crate::state::AppState;
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct LabelResponse {
     id: Uuid,
@@ -42,9 +43,10 @@ impl From<Label> for LabelResponse {
 }
 
 /// Query string of the issue and merge request listings. `labelIds` is comma-separated UUIDs.
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Default, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct LabelFilterQuery {
+    /// Label ids, comma-separated.
     #[serde(default)]
     label_ids: Option<String>,
     #[serde(default)]
@@ -64,20 +66,20 @@ impl LabelFilterQuery {
 }
 
 /// Body of `PUT .../labels`, replacing the labels of an issue or merge request.
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SetLabelsRequest {
     pub(crate) label_ids: Vec<Uuid>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct CreateLabelRequest {
     name: String,
     color: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct UpdateLabelRequest {
     name: String,
@@ -173,22 +175,27 @@ async fn delete(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path(label_id): Path<Uuid>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     require_manage_access(&state, user_id, label_id).await?;
     let use_case = DeleteLabelUseCase::new(state.labels.clone());
     use_case.execute(label_id).await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new()
+pub fn router() -> ApiRouter {
+    ApiRouter::new()
         .route(
             "/repositories/{repository_id}/labels",
-            get(list_for_repository).post(create_for_repository),
+            get(list_for_repository, "List the labels of a repository")
+                .post(create_for_repository, "Create a label in a repository"),
         )
         .route(
             "/groups/{group_id}/labels",
-            get(list_for_group).post(create_for_group),
+            get(list_for_group, "List the labels of a group")
+                .post(create_for_group, "Create a label in a group"),
         )
-        .route("/labels/{id}", patch(update).delete(delete))
+        .route(
+            "/labels/{id}",
+            patch(update, "Update a label").delete(delete, "Delete a label"),
+        )
 }

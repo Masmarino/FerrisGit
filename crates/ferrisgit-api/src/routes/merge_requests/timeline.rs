@@ -1,17 +1,18 @@
+use axum::Json;
 use axum::extract::{Path, State};
-use axum::routing::get;
-use axum::{Json, Router};
 use chrono::{DateTime, Utc};
 use ferrisgit_application::merge_request_timeline::{
     ExcerptLine, TimelineItem, assemble_timeline, with_pipelines,
 };
 use ferrisgit_domain::diff::DiffLineKind;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
+use schemars::JsonSchema;
 use serde::Serialize;
 use uuid::Uuid;
 
 use crate::auth_middleware::AuthUser;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get};
 use crate::routes::user_ref::{UserRef, load_user_refs};
 use crate::state::AppState;
 
@@ -19,7 +20,7 @@ use super::comments::CommentResponse;
 use super::diff::live_diffs;
 use super::find_accessible_merge_request;
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct ExcerptLineResponse {
     line: Option<u32>,
@@ -44,7 +45,7 @@ impl From<ExcerptLine> for ExcerptLineResponse {
 
 // Built once per entry and serialized right away, so boxing the large variant would only add an allocation.
 #[allow(clippy::large_enum_variant)]
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "camelCase")]
 enum TimelineItemResponse {
     #[serde(rename_all = "camelCase")]
@@ -88,7 +89,7 @@ enum TimelineItemResponse {
     },
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 struct TimelineResponse {
     author: Option<UserRef>,
     items: Vec<TimelineItemResponse>,
@@ -197,6 +198,9 @@ async fn timeline(
     }))
 }
 
-pub(super) fn router() -> Router<AppState> {
-    Router::new().route("/merge-requests/{id}/timeline", get(timeline))
+pub(super) fn router() -> ApiRouter {
+    ApiRouter::new().route(
+        "/merge-requests/{id}/timeline",
+        get(timeline, "Get the history of a merge request"),
+    )
 }

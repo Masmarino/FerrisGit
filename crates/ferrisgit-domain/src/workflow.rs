@@ -1,6 +1,7 @@
 //! Several pipeline files per repository: the main one, and every workflow under `.ferrisgit/workflows/`. Each says
 //! what starts it (`on`), may take typed `inputs` when started by hand, and may call another workflow as one of its jobs.
 
+use schemars::JsonSchema;
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
@@ -17,7 +18,9 @@ pub const MAX_INPUTS: usize = 20;
 const MAX_KEY_CHARS: usize = 64;
 
 /// What starts the pipelines of a pipeline file.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize, JsonSchema,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum Trigger {
     /// A branch moved: a push, or a merge.
@@ -51,7 +54,7 @@ impl Trigger {
 }
 
 /// The type of an input.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum InputType {
     #[default]
@@ -62,7 +65,7 @@ pub enum InputType {
 
 /// An input of a workflow, given when someone starts it or when another workflow calls it. Its value reaches the jobs as
 /// a variable of the same name.
-#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct InputDefinition {
     #[serde(default, rename = "type")]
@@ -73,6 +76,7 @@ pub struct InputDefinition {
     pub required: bool,
     /// A YAML scalar: `false` for a boolean, a text otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(with = "Option<serde_json::Value>")]
     pub default: Option<serde_yaml_ng::Value>,
     /// The values a `choice` takes.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

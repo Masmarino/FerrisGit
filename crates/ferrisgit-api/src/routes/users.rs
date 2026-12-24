@@ -1,7 +1,6 @@
+use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
-use axum::routing::{delete, get, post, put};
-use axum::{Json, Router};
+use axum::response::NoContent;
 use chrono::{DateTime, Utc};
 use ferrisgit_application::account_rules::{activation_url, is_placeholder_username};
 use ferrisgit_application::email_templates;
@@ -21,25 +20,27 @@ use ferrisgit_domain::email::is_valid_mailbox;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::language::Language;
 use ferrisgit_domain::user::User;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::auth_middleware::AdminUser;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, delete, get, post, put};
 use crate::request_language::RequestLanguage;
 use crate::routes::auth::remember_language;
 use crate::routes::repositories::remove_git_storage;
 use crate::routes::user_ref::require_user;
 use crate::state::AppState;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct CreateUserRequest {
     username: String,
     email: String,
     password: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct UserResponse {
     id: Uuid,
@@ -78,7 +79,7 @@ async fn reset_mfa(
     RequestLanguage(requested): RequestLanguage,
     State(state): State<AppState>,
     Path(user_id): Path<Uuid>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     let user = require_user(&state, user_id).await?;
     // Bump first, delete second: if the delete fails the sessions are dead and a retry finishes the job. The
     // other order could leave live sessions with no factor.
@@ -102,14 +103,14 @@ async fn reset_mfa(
             email_templates::mfa_reset(language, &user.username),
         );
     }
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct AdminUserRow {
     id: Uuid,
-    /// `None` while an invitee has not chosen theirs: the placeholder is never shown.
+    /// `null` while an invitee has not chosen theirs.
     username: Option<String>,
     email: String,
     is_admin: bool,
@@ -160,7 +161,7 @@ async fn list(
     Ok(Json(listings.into_iter().map(AdminUserRow::from).collect()))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct InviteRequest {
     email: String,
@@ -168,7 +169,7 @@ struct InviteRequest {
     is_admin: bool,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct InvitationResponse {
     user: AdminUserRow,
@@ -253,7 +254,7 @@ async fn deliver_invitation(
     }))
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct PasswordResetResponse {
     email_sent: bool,
@@ -331,7 +332,7 @@ async fn reset_password(
     ))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct SetAdminRequest {
     is_admin: bool,
@@ -344,7 +345,7 @@ async fn set_admin(
     State(state): State<AppState>,
     Path(user_id): Path<Uuid>,
     Json(req): Json<SetAdminRequest>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     let changed = SetAdminUseCase::new(
         state.users.clone(),
         state.invitations.clone(),
@@ -368,7 +369,7 @@ async fn set_admin(
             .await
             .ok();
     }
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
 async fn invite(
@@ -399,9 +400,9 @@ async fn resend_invitation(
     deliver_invitation(&state, invited, admin_id, requested).await
 }
 
-/// Metadata and size only, never content, so this is no way into what the user wrote. Group repositories they
-/// created aren't listed: they belong to the group.
-#[derive(Serialize)]
+// Metadata and size only, never content, so this is no way into what the user wrote. Group repositories they created
+// aren't listed: they belong to the group.
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct AdminUserRepositoryRow {
     id: Uuid,
@@ -456,7 +457,7 @@ async fn delete_user(
     AdminUser(admin_id): AdminUser,
     State(state): State<AppState>,
     Path(user_id): Path<Uuid>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     let deleted = DeleteUserUseCase::new(
         state.users.clone(),
         state.invitations.clone(),
@@ -477,17 +478,41 @@ async fn delete_user(
         .publish_security_event(event, Some(admin_id))
         .await
         .ok();
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new()
-        .route("/admin/users", post(create).get(list))
-        .route("/admin/users/invite", post(invite))
-        .route("/admin/users/{id}/invitation", post(resend_invitation))
-        .route("/admin/users/{id}/mfa", delete(reset_mfa))
-        .route("/admin/users/{id}/reset-password", post(reset_password))
-        .route("/admin/users/{id}", delete(delete_user))
-        .route("/admin/users/{id}/repositories", get(list_repositories))
-        .route("/admin/users/{id}/admin", put(set_admin))
+pub fn router() -> ApiRouter {
+    ApiRouter::new()
+        .route(
+            "/admin/users",
+            post(create, "Create an account").get(list, "List the accounts"),
+        )
+        .route(
+            "/admin/users/invite",
+            post(invite, "Invite someone by e-mail"),
+        )
+        .route(
+            "/admin/users/{id}/invitation",
+            post(resend_invitation, "Send an invitation again"),
+        )
+        .route(
+            "/admin/users/{id}/mfa",
+            delete(reset_mfa, "Remove an account's second factors"),
+        )
+        .route(
+            "/admin/users/{id}/reset-password",
+            post(reset_password, "Reset an account's password"),
+        )
+        .route(
+            "/admin/users/{id}",
+            delete(delete_user, "Delete an account"),
+        )
+        .route(
+            "/admin/users/{id}/repositories",
+            get(list_repositories, "List an account's repositories"),
+        )
+        .route(
+            "/admin/users/{id}/admin",
+            put(set_admin, "Grant or withdraw administration rights"),
+        )
 }

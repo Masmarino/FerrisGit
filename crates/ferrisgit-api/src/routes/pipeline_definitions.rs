@@ -1,8 +1,7 @@
 use std::collections::BTreeMap;
 
+use axum::Json;
 use axum::extract::{DefaultBodyLimit, Path, State};
-use axum::routing::{get, post};
-use axum::{Json, Router};
 use ferrisgit_application::use_cases::pipeline_definition_builder::{
     ReadPipelineDefinitionUseCase, RenderPipelineDefinitionUseCase,
 };
@@ -18,6 +17,7 @@ use ferrisgit_domain::pipeline_rules::JobRules;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
 use ferrisgit_domain::repository_profile::RepositoryProfile;
 use ferrisgit_domain::workflow::{InputDefinition, Trigger};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use uuid::Uuid;
@@ -25,15 +25,16 @@ use uuid::Uuid;
 use crate::auth_middleware::AuthUser;
 use crate::authz::require_role_by_id;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get, post};
 use crate::state::AppState;
 
 /// A pipeline file is a few KiB; this leaves room for a large one and nothing more.
 const BODY_LIMIT_BYTES: usize = 256 * 1024;
 
-/// A job as the editor holds it. Every field except the stage may be missing or empty: a draft is unfinished, so the
-/// answer says what is wrong with it instead of refusing it.
-#[derive(Debug, Default, Serialize, Deserialize)]
+/// A job, finished or not: a missing or empty field is a problem the answer reports, not a refusal.
+#[derive(Debug, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(default)]
+#[schemars(rename = "PipelineDraftJob")]
 struct JobDto {
     stage: String,
     /// Empty for none.
@@ -57,10 +58,11 @@ struct JobDto {
     secrets: Vec<String>,
 }
 
-/// The `rules` of a job. As in the file, a key left out is no condition, and unlike the rest of a draft an unknown key
-/// is refused: dropping it would silently widen when the job runs.
-#[derive(Debug, Default, Serialize, Deserialize)]
+/// The `rules` of a job. As in the file, a key left out is no condition, and an unknown key is
+/// refused: dropping it would silently widen when the job runs.
+#[derive(Debug, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
+#[schemars(rename = "JobRules")]
 struct JobRulesDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     branches: Option<Vec<String>>,
@@ -102,8 +104,9 @@ impl From<JobRulesDto> for JobRules {
     }
 }
 
-#[derive(Debug, Default, Serialize, Deserialize)]
+#[derive(Debug, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(default)]
+#[schemars(rename = "PipelineDraft")]
 struct DefinitionDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     name: Option<String>,
@@ -187,9 +190,10 @@ impl From<DefinitionDto> for PipelineDefinition {
     }
 }
 
-/// A stable `code` for the interface to translate, the parser's English `message`, and the names the problem is about.
-#[derive(Serialize)]
+/// A stable `code`, the `message` in English, and the names the problem is about.
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[schemars(rename = "PipelineProblem")]
 struct ProblemDto {
     code: &'static str,
     message: String,
@@ -264,7 +268,8 @@ impl From<&PipelineDefinitionError> for ProblemDto {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
+#[schemars(rename = "PipelineWarning")]
 struct WarningDto {
     code: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -290,12 +295,12 @@ impl From<&PipelineDefinitionWarning> for WarningDto {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct ParseRequest {
     yaml: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct ParseResponse {
     definition: Option<DefinitionDto>,
@@ -305,12 +310,12 @@ struct ParseResponse {
     has_comments: bool,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct RenderRequest {
     definition: DefinitionDto,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 struct RenderResponse {
     yaml: String,
     problems: Vec<ProblemDto>,
@@ -346,7 +351,7 @@ async fn render(
     }))
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct RepositoryFileResponse {
     path: String,
@@ -407,7 +412,7 @@ async fn repository_profile(
     Ok(Json(profile))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct ProposalRequest {
     yaml: String,
@@ -418,7 +423,7 @@ struct ProposalRequest {
     description: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct ProposalResponse {
     branch: String,
@@ -476,21 +481,30 @@ async fn propose(
     }))
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new()
-        .route("/pipeline-definitions/parse", post(parse))
-        .route("/pipeline-definitions/render", post(render))
+pub fn router() -> ApiRouter {
+    ApiRouter::new()
+        .route(
+            "/pipeline-definitions/parse",
+            post(parse, "Read a pipeline file into a definition"),
+        )
+        .route(
+            "/pipeline-definitions/render",
+            post(render, "Write a definition as a pipeline file"),
+        )
         .route(
             "/repositories/{repository_id}/pipeline-definition",
-            get(repository_file),
+            get(repository_file, "Get the pipeline file of a repository"),
         )
         .route(
             "/repositories/{repository_id}/pipeline-definition/proposal",
-            post(propose),
+            post(propose, "Propose a pipeline file on a new branch"),
         )
         .route(
             "/repositories/{repository_id}/pipeline-definition/profile",
-            get(repository_profile),
+            get(
+                repository_profile,
+                "Get what a repository is made of, to suggest a pipeline",
+            ),
         )
         .layer(DefaultBodyLimit::max(BODY_LIMIT_BYTES))
 }

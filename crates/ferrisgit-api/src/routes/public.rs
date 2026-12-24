@@ -3,12 +3,11 @@
 
 use std::time::Duration;
 
+use axum::Json;
 use axum::extract::{Path, Query, Request, State};
 use axum::http::{HeaderName, HeaderValue, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
-use axum::routing::get;
-use axum::{Json, Router};
 use chrono::{DateTime, Utc};
 use ferrisgit_application::use_cases::public_pages::{
     RawPublicCatalogSearch, RequirePublicRepositoryUseCase, SearchPublicRepositoriesUseCase,
@@ -17,11 +16,13 @@ use ferrisgit_application::use_cases::resolve_path::ResolvedPath;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::repository::Repository;
 use ferrisgit_infrastructure::gix_reader::{CommitInfo, ContributorInfo, TreeEntryInfo};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tower_http::set_header::SetResponseHeaderLayer;
 use uuid::Uuid;
 
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get};
 use crate::routes::auth::{MaybeConnectInfo, client_ip};
 use crate::routes::merge_requests::{BranchResponse, branches_response};
 use crate::routes::releases::{
@@ -111,16 +112,22 @@ async fn throttle(
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct ListQuery {
+    /// Searched in the name, the path and the description.
     q: Option<String>,
+    /// `stars`, the default, `name` or `created`.
     sort: Option<String>,
+    /// From 1 to 100.
+    #[schemars(with = "Option<u32>")]
     page: Option<String>,
+    /// 20 when left out, 50 at most.
+    #[schemars(with = "Option<u32>")]
     per_page: Option<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct PublicRepositoryItem {
     id: Uuid,
@@ -132,7 +139,7 @@ struct PublicRepositoryItem {
     created_at: DateTime<Utc>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct PublicRepositoryListResponse {
     items: Vec<PublicRepositoryItem>,
@@ -314,41 +321,77 @@ async fn release_asset(
     asset_download_response(&state, &release, asset_id).await
 }
 
-pub fn router(state: AppState) -> Router<AppState> {
-    Router::new()
-        .route("/public/repositories", get(list))
-        .route("/public/resolve/{*path}", get(resolve))
-        .route("/public/repositories/by-id/{id}", get(summary))
-        .route("/public/repositories/by-id/{id}/tree/{ref}", get(tree_root))
+pub fn router() -> ApiRouter {
+    ApiRouter::new()
+        .route(
+            "/public/repositories",
+            get(list, "Search the public repositories"),
+        )
+        .route(
+            "/public/resolve/{*path}",
+            get(resolve, "Find a public repository by its path"),
+        )
+        .route(
+            "/public/repositories/by-id/{id}",
+            get(summary, "Get a public repository"),
+        )
+        .route(
+            "/public/repositories/by-id/{id}/tree/{ref}",
+            get(tree_root, "List the root of a public repository"),
+        )
         .route(
             "/public/repositories/by-id/{id}/tree/{ref}/{*path}",
-            get(tree_path),
+            get(tree_path, "List a folder of a public repository"),
         )
         .route(
             "/public/repositories/by-id/{id}/blob/{ref}/{*path}",
-            get(blob),
+            get(blob, "Read a file of a public repository"),
         )
-        .route("/public/repositories/by-id/{id}/readme/{ref}", get(readme))
+        .route(
+            "/public/repositories/by-id/{id}/readme/{ref}",
+            get(readme, "Get the README of a public repository"),
+        )
         .route(
             "/public/repositories/by-id/{id}/contributors/{ref}",
-            get(contributors),
+            get(contributors, "List the contributors of a public repository"),
         )
         .route(
             "/public/repositories/by-id/{id}/languages/{ref}",
-            get(languages),
+            get(languages, "Get the languages of a public repository"),
         )
-        .route("/public/repositories/by-id/{id}/commits", get(commits))
-        .route("/public/repositories/{id}/branches", get(branches))
-        .route("/public/repositories/{id}/tags", get(tags))
-        .route("/public/repositories/{id}/releases", get(releases))
+        .route(
+            "/public/repositories/by-id/{id}/commits",
+            get(commits, "List the latest commits of a public repository"),
+        )
+        .route(
+            "/public/repositories/{id}/branches",
+            get(branches, "List the branches of a public repository"),
+        )
+        .route(
+            "/public/repositories/{id}/tags",
+            get(tags, "List the tags of a public repository"),
+        )
+        .route(
+            "/public/repositories/{id}/releases",
+            get(releases, "List the releases of a public repository"),
+        )
         .route(
             "/public/repositories/{id}/releases/{tag_name}",
-            get(release_detail),
+            get(release_detail, "Get a release of a public repository"),
         )
         .route(
             "/public/repositories/{id}/releases/{tag_name}/assets/{asset_id}",
-            get(release_asset),
+            get(
+                release_asset,
+                "Download a file of a release of a public repository",
+            )
+            .answers_file("*/*"),
         )
+}
+
+/// What every anonymous route goes through.
+pub fn guarded(router: ApiRouter, state: AppState) -> ApiRouter {
+    router
         .layer(middleware::from_fn_with_state(state, throttle))
         // Outside the throttle so a 429 gets no-cache too.
         .layer(SetResponseHeaderLayer::overriding(

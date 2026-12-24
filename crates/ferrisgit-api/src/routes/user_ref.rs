@@ -1,3 +1,4 @@
+use schemars::JsonSchema;
 use std::collections::HashMap;
 
 use ferrisgit_domain::error::DomainError;
@@ -7,7 +8,7 @@ use uuid::Uuid;
 
 use crate::state::AppState;
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Clone, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct UserRef {
     pub id: Uuid,

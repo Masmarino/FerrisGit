@@ -1,24 +1,25 @@
 use std::collections::{BTreeMap, HashMap};
 
+use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
-use axum::routing::{get, post, put};
-use axum::{Json, Router};
+use axum::response::NoContent;
 use chrono::{DateTime, Utc};
 use ferrisgit_application::use_cases::pipeline_schedules::ScheduleInput;
 use ferrisgit_domain::pipeline_schedule::PipelineSchedule;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::auth_middleware::AuthUser;
 use crate::authz::require_role_by_id;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, Created, get, post, put};
 use crate::routes::pipelines::PipelineResponse;
 use crate::routes::user_ref::{UserRef, load_user_refs};
 use crate::state::AppState;
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct ScheduleResponse {
     id: Uuid,
@@ -40,7 +41,7 @@ struct ScheduleResponse {
     updated_at: DateTime<Utc>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct LastPipeline {
     id: Uuid,
@@ -88,7 +89,7 @@ impl ScheduleResponse {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct ScheduleRequest {
     description: String,
@@ -142,17 +143,14 @@ async fn create(
     State(state): State<AppState>,
     Path(repository_id): Path<Uuid>,
     Json(req): Json<ScheduleRequest>,
-) -> Result<(StatusCode, Json<ScheduleResponse>), ApiError> {
+) -> Result<Created<ScheduleResponse>, ApiError> {
     let repo =
         require_role_by_id(&state, user_id, repository_id, CollaboratorRole::Maintainer).await?;
     let schedule = state
         .pipeline_schedules_use_case()
         .create(&repo, req.into(), user_id)
         .await?;
-    Ok((
-        StatusCode::CREATED,
-        Json(ScheduleResponse::build(&state, schedule).await),
-    ))
+    Ok(Created(ScheduleResponse::build(&state, schedule).await))
 }
 
 /// Replaces the whole schedule, and makes the caller its owner.
@@ -175,14 +173,14 @@ async fn delete(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path((repository_id, id)): Path<(Uuid, Uuid)>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     let repo =
         require_role_by_id(&state, user_id, repository_id, CollaboratorRole::Maintainer).await?;
     state
         .pipeline_schedules_use_case()
         .delete(&repo, id)
         .await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
 /// Starts the schedule's pipeline now, as the caller. The schedule's next time doesn't move.
@@ -190,7 +188,7 @@ async fn run(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path((repository_id, id)): Path<(Uuid, Uuid)>,
-) -> Result<(StatusCode, Json<PipelineResponse>), ApiError> {
+) -> Result<Created<PipelineResponse>, ApiError> {
     let repo =
         require_role_by_id(&state, user_id, repository_id, CollaboratorRole::Maintainer).await?;
     let pipeline = state
@@ -198,21 +196,22 @@ async fn run(
         .run_now(&repo, id, user_id)
         .await?;
     let response = PipelineResponse::build(&state, &repo.disk_path, pipeline).await;
-    Ok((StatusCode::CREATED, Json(response)))
+    Ok(Created(response))
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new()
+pub fn router() -> ApiRouter {
+    ApiRouter::new()
         .route(
             "/repositories/{repository_id}/pipeline-schedules",
-            get(list).post(create),
+            get(list, "List the pipeline schedules of a repository")
+                .post(create, "Create a pipeline schedule"),
         )
         .route(
             "/repositories/{repository_id}/pipeline-schedules/{id}",
-            put(update).delete(delete),
+            put(update, "Replace a pipeline schedule").delete(delete, "Delete a pipeline schedule"),
         )
         .route(
             "/repositories/{repository_id}/pipeline-schedules/{id}/run",
-            post(run),
+            post(run, "Run a pipeline schedule now"),
         )
 }

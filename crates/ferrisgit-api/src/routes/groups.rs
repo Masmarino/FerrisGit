@@ -1,7 +1,6 @@
+use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
-use axum::routing::{get, post};
-use axum::{Json, Router};
+use axum::response::NoContent;
 use chrono::{DateTime, Utc};
 use ferrisgit_application::use_cases::add_group_member::AddGroupMemberUseCase;
 use ferrisgit_application::use_cases::create_group::CreateGroupUseCase;
@@ -10,6 +9,7 @@ use ferrisgit_application::use_cases::remove_group_member::RemoveGroupMemberUseC
 use ferrisgit_application::use_cases::set_group_member_role::SetGroupMemberRoleUseCase;
 use ferrisgit_domain::group::Group;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -19,17 +19,18 @@ use crate::authz::{
     role_label_or_reader,
 };
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, delete, get, patch, post};
 use crate::routes::user_ref::require_user;
 use crate::state::AppState;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct CreateGroupRequest {
     name: String,
     #[serde(default)]
     description: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct GroupResponse {
     id: Uuid,
@@ -39,14 +40,14 @@ struct GroupResponse {
     created_at: DateTime<Utc>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct WritableGroupResponse {
     id: Uuid,
     path: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct GroupMembershipResponse {
     id: Uuid,
@@ -54,7 +55,7 @@ struct GroupMembershipResponse {
     role: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct GroupMemberResponse {
     user_id: Uuid,
@@ -63,13 +64,13 @@ struct GroupMemberResponse {
     created_at: DateTime<Utc>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct AddGroupMemberRequest {
     username: String,
     role: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct SetGroupMemberRoleRequest {
     role: String,
 }
@@ -162,11 +163,11 @@ async fn delete_group(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     require_group_role_by_id(&state, user_id, id, CollaboratorRole::Maintainer).await?;
     let use_case = DeleteGroupUseCase::new(state.groups.clone(), state.repositories.clone());
     use_case.execute(id).await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
 async fn list_members(
@@ -275,18 +276,41 @@ async fn list_repositories(
     Ok(Json(result))
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new()
-        .route("/groups", post(create_root))
-        .route("/groups/writable", get(writable))
-        .route("/groups/member", get(member))
-        .route("/groups/{id}", axum::routing::delete(delete_group))
-        .route("/groups/{id}/subgroups", post(create_subgroup))
-        .route("/groups/{id}/members", get(list_members).post(add_member))
+pub fn router() -> ApiRouter {
+    ApiRouter::new()
+        .route("/groups", post(create_root, "Create a group"))
+        .route(
+            "/groups/writable",
+            get(writable, "List the groups you can create in"),
+        )
+        .route(
+            "/groups/member",
+            get(member, "List the groups you belong to"),
+        )
+        .route(
+            "/groups/{id}",
+            delete(delete_group, "Delete an empty group"),
+        )
+        .route(
+            "/groups/{id}/subgroups",
+            post(create_subgroup, "Create a subgroup"),
+        )
+        .route(
+            "/groups/{id}/members",
+            get(list_members, "List the members of a group")
+                .post(add_member, "Add a member to a group"),
+        )
         .route(
             "/groups/{id}/members/{username}",
-            axum::routing::patch(set_member_role).delete(remove_member),
+            patch(set_member_role, "Change a member's role")
+                .delete(remove_member, "Remove a member from a group"),
         )
-        .route("/groups/{id}/children", get(list_children))
-        .route("/groups/{id}/repositories", get(list_repositories))
+        .route(
+            "/groups/{id}/children",
+            get(list_children, "List the subgroups of a group"),
+        )
+        .route(
+            "/groups/{id}/repositories",
+            get(list_repositories, "List the repositories of a group"),
+        )
 }

@@ -1,7 +1,6 @@
+use axum::Json;
 use axum::extract::{Path, Query, State};
-use axum::http::StatusCode;
-use axum::routing::{get, post};
-use axum::{Json, Router};
+use axum::response::NoContent;
 use chrono::{DateTime, Utc};
 use ferrisgit_application::use_cases::create_repository::CreateRepositoryUseCase;
 use ferrisgit_application::use_cases::delete_repository::DeleteRepositoryUseCase;
@@ -10,6 +9,7 @@ use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::repository::{Repository, RepositoryNamespace, RepositoryVisibility};
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
 use ferrisgit_domain::settings::RepositorySettingsUpdate;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -19,6 +19,7 @@ use crate::authz::{
     role_label_or_reader,
 };
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get, post};
 use crate::routes::user_ref::require_user;
 use crate::state::AppState;
 
@@ -29,7 +30,7 @@ pub(crate) use browse::{
     commits_response, contributors_response, languages_response, readme_response, tree_response,
 };
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct CreateRepositoryRequest {
     name: String,
@@ -48,7 +49,7 @@ struct CreateRepositoryRequest {
 
 /// Every field is optional and only the ones sent change. A new `name` or `namespace` (a username or a group path)
 /// moves the repository, and its old path keeps working as a redirect.
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct UpdateRepositoryRequest {
     #[serde(default)]
@@ -101,13 +102,14 @@ async fn destination_namespace(
     Ok(RepositoryNamespace::Group(group_id))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct ListRepositoriesQuery {
+    /// Only those you starred.
     #[serde(default)]
     starred: bool,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct RepositoryResponse {
     id: Uuid,
@@ -118,7 +120,7 @@ pub(crate) struct RepositoryResponse {
     role: Option<String>,
     visibility: String,
     created_at: DateTime<Utc>,
-    /// Group repositories have no `{owner}/{name}` link, so listings have to link through this.
+    /// Its full path, one name per item: the owner or the groups, then the repository.
     path: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     star_count: Option<i64>,
@@ -428,7 +430,7 @@ pub(crate) async fn repository_summary(
         .with_stats(star_count, is_starred, size_bytes))
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct StarResponse {
     star_count: i64,
@@ -506,7 +508,7 @@ async fn delete_by_id(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     require_role_by_id(&state, user_id, id, CollaboratorRole::Maintainer).await?;
 
     let use_case = DeleteRepositoryUseCase::new(
@@ -517,7 +519,7 @@ async fn delete_by_id(
         .execute(id, |repo| remove_git_storage(&state, repo))
         .await?;
 
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
 /// A filesystem failure is only logged, the deletion already happened. Also used when an admin deletes a user.
@@ -566,17 +568,26 @@ fn run_blocking<T>(work: impl FnOnce() -> T) -> T {
     }
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new()
-        .route("/repositories", post(create).get(list))
-        .route("/repositories/{owner}/{name}", get(get_one))
+pub fn router() -> ApiRouter {
+    ApiRouter::new()
+        .route(
+            "/repositories",
+            post(create, "Create a repository")
+                .get(list, "List the repositories you have access to"),
+        )
+        .route(
+            "/repositories/{owner}/{name}",
+            get(get_one, "Get a user's repository by name"),
+        )
         .route(
             "/repositories/by-id/{id}",
-            get(get_by_id).patch(update_by_id).delete(delete_by_id),
+            get(get_by_id, "Get a repository")
+                .patch(update_by_id, "Update, rename or transfer a repository")
+                .delete(delete_by_id, "Delete a repository"),
         )
         .route(
             "/repositories/by-id/{id}/star",
-            post(star_by_id).delete(unstar_by_id),
+            post(star_by_id, "Star a repository").delete(unstar_by_id, "Unstar a repository"),
         )
         .merge(browse::router())
 }

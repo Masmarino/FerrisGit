@@ -1,7 +1,6 @@
+use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
-use axum::routing::get;
-use axum::{Json, Router};
+use axum::response::NoContent;
 use chrono::{DateTime, Utc};
 use ferrisgit_application::use_cases::create_webhook::CreateWebhookUseCase;
 use ferrisgit_application::use_cases::update_webhook::{
@@ -9,15 +8,17 @@ use ferrisgit_application::use_cases::update_webhook::{
 };
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
 use ferrisgit_domain::webhook::WebhookUpdate;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::auth_middleware::AuthUser;
 use crate::authz::require_role_by_id;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get, patch};
 use crate::state::AppState;
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct WebhookResponse {
     id: Uuid,
@@ -39,7 +40,7 @@ impl From<ferrisgit_domain::webhook::Webhook> for WebhookResponse {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct WebhookDeliveryResponse {
     id: Uuid,
@@ -63,14 +64,14 @@ impl From<ferrisgit_domain::webhook::WebhookDelivery> for WebhookDeliveryRespons
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct CreateWebhookRequest {
     url: String,
     secret: String,
     events: Vec<String>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct UpdateWebhookRequest {
     #[serde(default)]
     url: Option<String>,
@@ -136,11 +137,11 @@ async fn delete(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path((repository_id, id)): Path<(Uuid, Uuid)>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     require_role_by_id(&state, user_id, repository_id, CollaboratorRole::Maintainer).await?;
     let use_case = DeleteWebhookUseCase::new(state.webhook_store.clone());
     use_case.execute(id, repository_id).await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
 async fn deliveries(
@@ -156,18 +157,18 @@ async fn deliveries(
     Ok(Json(deliveries.into_iter().map(Into::into).collect()))
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new()
+pub fn router() -> ApiRouter {
+    ApiRouter::new()
         .route(
             "/repositories/{repository_id}/webhooks",
-            get(list).post(create),
+            get(list, "List the webhooks of a repository").post(create, "Create a webhook"),
         )
         .route(
             "/repositories/{repository_id}/webhooks/{id}",
-            axum::routing::patch(update).delete(delete),
+            patch(update, "Update a webhook").delete(delete, "Delete a webhook"),
         )
         .route(
             "/repositories/{repository_id}/webhooks/{id}/deliveries",
-            get(deliveries),
+            get(deliveries, "List the deliveries of a webhook"),
         )
 }

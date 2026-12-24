@@ -1,11 +1,16 @@
+use std::sync::LazyLock;
 use std::time::Duration;
 
+use axum::body::Bytes;
 use axum::extract::State;
 use axum::http::StatusCode;
-use axum::routing::get;
+use axum::http::header::CONTENT_TYPE;
+use axum::response::{IntoResponse, Response};
 use axum::{Json, Router};
 use ferrisgit_domain::health::{ComponentHealth, HealthCheckPort};
+use schemars::JsonSchema;
 
+use crate::openapi::{self, ApiRouter, get};
 use crate::state::AppState;
 
 pub mod access_tokens;
@@ -80,9 +85,9 @@ where
     T::deserialize(deserializer).map(Some)
 }
 
-pub fn api_router(state: AppState) -> Router<AppState> {
-    Router::new()
-        .merge(public::router(state))
+/// The routes of a signed-in user, a runner or a job, and those that sign in.
+fn own_routes() -> ApiRouter {
+    ApiRouter::new()
         .merge(auth::router())
         .merge(mfa::router())
         .merge(api_tokens::router())
@@ -114,10 +119,32 @@ pub fn api_router(state: AppState) -> Router<AppState> {
         .merge(search::router())
         .merge(webhooks::router())
         .merge(wikis::router())
-        .route("/version", get(version))
+        .route("/version", get(version, "Get the version of FerrisGit"))
+        .route(
+            "/openapi.json",
+            get(openapi_document, "Get this description")
+                .answers_json::<serde_json::Map<String, serde_json::Value>>(200),
+        )
 }
 
-#[derive(serde::Serialize)]
+pub fn api_router(state: AppState) -> Router<AppState> {
+    public::guarded(public::router(), state)
+        .merge(own_routes())
+        .into_router()
+}
+
+/// The OpenAPI description of every route of [`api_router`].
+pub fn api_description() -> serde_json::Value {
+    openapi::document(&public::router().merge(own_routes()).into_routes())
+}
+
+/// Public, as `docs/api` is: it says nothing of this instance but its release.
+async fn openapi_document() -> Response {
+    static DOCUMENT: LazyLock<Bytes> = LazyLock::new(|| api_description().to_string().into());
+    ([(CONTENT_TYPE, "application/json")], DOCUMENT.clone()).into_response()
+}
+
+#[derive(serde::Serialize, JsonSchema)]
 pub struct VersionResponse {
     version: &'static str,
 }

@@ -2,6 +2,7 @@
 
 use async_trait::async_trait;
 use chrono::{DateTime, Duration, Utc};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -18,7 +19,7 @@ pub const DEFAULT_MAX_ARTIFACT_SIZE_MB: i32 = 100;
 pub const MAX_ARTIFACT_SIZE_MB_LIMIT: i32 = 10_240;
 
 /// When a job uploads its artifacts, from how it ended.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ArtifactsWhen {
     #[default]
@@ -62,7 +63,7 @@ fn is_on_success(when: &ArtifactsWhen) -> bool {
 }
 
 /// `artifacts:` as the pipeline file writes it.
-#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ArtifactsDefinition {
     pub paths: Vec<String>,

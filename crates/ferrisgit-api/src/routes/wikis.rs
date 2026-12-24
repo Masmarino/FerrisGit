@@ -1,37 +1,38 @@
+use axum::Json;
 use axum::extract::{Path, Query, State};
-use axum::http::StatusCode;
-use axum::routing::get;
-use axum::{Json, Router};
+use axum::response::NoContent;
 use chrono::{DateTime, Utc};
 use ferrisgit_application::use_cases::delete_wiki_page::DeleteWikiPageUseCase;
 use ferrisgit_application::use_cases::save_wiki_page::SaveWikiPageUseCase;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
 use ferrisgit_domain::wiki_page::WikiRevision;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::auth_middleware::AuthUser;
 use crate::authz::require_role_by_id;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get};
 use crate::routes::user_ref::require_user;
 use crate::state::AppState;
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct WikiPageSummaryResponse {
     slug: String,
     title: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct WikiListResponse {
     head_sha: Option<String>,
     pages: Vec<WikiPageSummaryResponse>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct WikiPageDetailResponse {
     content: String,
@@ -39,7 +40,7 @@ struct WikiPageDetailResponse {
     title: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct SaveWikiPageRequest {
     content: String,
@@ -47,9 +48,10 @@ struct SaveWikiPageRequest {
     message: Option<String>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct DeleteWikiPageQuery {
+    /// The `headSha` the page was read at.
     base_sha: String,
 }
 
@@ -151,7 +153,7 @@ async fn delete(
     State(state): State<AppState>,
     Path((repository_id, slug)): Path<(Uuid, String)>,
     Query(query): Query<DeleteWikiPageQuery>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     require_role_by_id(&state, user_id, repository_id, CollaboratorRole::Maintainer).await?;
 
     let user = require_user(&state, user_id).await?;
@@ -167,10 +169,10 @@ async fn delete(
         )
         .await?;
 
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct WikiRevisionResponse {
     commit_sha: String,
@@ -192,7 +194,7 @@ impl From<WikiRevision> for WikiRevisionResponse {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct WikiPageRevisionContentResponse {
     content: String,
@@ -235,19 +237,24 @@ async fn revision_content(
     Ok(Json(WikiPageRevisionContentResponse { content }))
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new()
-        .route("/repositories/{repository_id}/wiki", get(list))
+pub fn router() -> ApiRouter {
+    ApiRouter::new()
+        .route(
+            "/repositories/{repository_id}/wiki",
+            get(list, "List the pages of a wiki"),
+        )
         .route(
             "/repositories/{repository_id}/wiki/pages/{slug}",
-            get(detail).put(save).delete(delete),
+            get(detail, "Get a wiki page")
+                .put(save, "Create or replace a wiki page")
+                .delete(delete, "Delete a wiki page"),
         )
         .route(
             "/repositories/{repository_id}/wiki/pages/{slug}/revisions",
-            get(revisions),
+            get(revisions, "List the revisions of a wiki page"),
         )
         .route(
             "/repositories/{repository_id}/wiki/pages/{slug}/revisions/{commit_sha}",
-            get(revision_content),
+            get(revision_content, "Get a wiki page as it was in a revision"),
         )
 }
