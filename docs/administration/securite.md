@@ -68,7 +68,7 @@ Une clé d'accès est liée à l'origine de `PUBLIC_URL`, c'est-à-dire à l'hô
 
 ## Journal d'audit
 
-Les événements de sécurité (connexions réussies et échouées, ajout ou retrait de facteurs, accès Git refusés, actions d'administration : réinitialisations, changement de droits, suppression de compte) sont enregistrés dans la table `domain_events` de la base. L'interface ne les affiche pas : lisez-les en SQL. La liste des événements et une requête d'exemple sont dans [Utilisateurs et invitations](/docs/administration/utilisateurs). Aucun délai de conservation n'est appliqué : surveillez la taille de la table si l'instance est exposée à des tentatives répétées.
+Les événements de sécurité (connexions réussies et échouées, ajout ou retrait de facteurs, accès Git refusés, actions d'administration : réinitialisations, changement de droits, suppression de compte) sont enregistrés dans la base. Un administrateur les consulte, les filtre et les exporte dans **Admin**, **Journal d'audit**. La liste des événements est dans [Utilisateurs et invitations](/docs/administration/utilisateurs#le-journal-daudit). Aucun délai de conservation n'est appliqué : surveillez la taille de la table `domain_events` si l'instance est exposée à des tentatives répétées.
 
 ## Pages publiques et ce qu'elles exposent
 

@@ -405,7 +405,8 @@
     "docs": "Dokumentation",
     "logout": "Abmelden",
     "groups": "Gruppen",
-    "explore": "Erkunden"
+    "explore": "Erkunden",
+    "auditLog": "Audit-Protokoll"
   },
   "shell": {
     "skip": "Zum Hauptinhalt springen",
@@ -459,7 +460,8 @@
         "users": "admin,konten,einladen",
         "health": "admin,status",
         "instance": "admin,smtp,kubernetes,docker",
-        "logout": "beenden,abmelden"
+        "logout": "beenden,abmelden",
+        "audit": "admin,audit,sicherheit,ereignisse"
       },
       "navigate": "Navigieren"
     },
@@ -850,6 +852,55 @@
       "storageCaption": "Gesamtspeicher pro Messung",
       "countsChart": "Entwicklung von Benutzern und Repositories",
       "countsCaption": "Benutzer und Repositories pro Messung"
+    },
+    "audit": {
+      "export": "Als CSV exportieren",
+      "exporting": "Export läuft",
+      "exportFailed": "Das Protokoll konnte nicht exportiert werden. Versuchen Sie es später erneut.",
+      "loading": "Audit-Protokoll wird geladen…",
+      "loadFailed": "Das Audit-Protokoll konnte nicht geladen werden.",
+      "emptyTitle": "Keine Ereignisse",
+      "emptyMessage": "Anmeldungen, verweigerte Git-Zugriffe und Verwaltungsaktionen erscheinen hier.",
+      "noMatch": "Kein Ereignis entspricht diesen Filtern",
+      "count_one": "{{ count }} Ereignis",
+      "count_other": "{{ count }} Ereignisse",
+      "filters": "Filter",
+      "search": "Benutzer oder Repository",
+      "searchPlaceholder": "Nach einem Namen suchen",
+      "event": "Ereignis",
+      "allEvents": "Alle Ereignisse",
+      "addEvent": "Ereignis hinzufügen",
+      "period": "Zeitraum",
+      "allDates": "Alle Daten",
+      "rangeStart": "Ab {{ start }}, wählen Sie das Enddatum",
+      "range": "Vom {{ start }} bis {{ end }}",
+      "pages": "Seiten des Audit-Protokolls",
+      "typedName": "eingegebener Name: {{ name }}",
+      "repository": "Repository: {{ name }}",
+      "deletedRepositories": "gelöschte Repositorys: {{ names }}",
+      "deletedAccount": "gelöschtes Konto",
+      "invitee": "Eingeladene Person ohne Benutzernamen",
+      "type": {
+        "LoginFailed": "Fehlgeschlagene Anmeldung",
+        "LoginSucceeded": "Erfolgreiche Anmeldung",
+        "GitAccessDenied": "Git-Zugriff verweigert",
+        "GitTokenInvalid": "Ungültiges Git-Token",
+        "MfaVerificationFailed": "Zwei-Faktor-Code abgelehnt",
+        "MfaEnrolled": "Authentifizierungs-App hinzugefügt",
+        "MfaDisabled": "Authentifizierungs-App entfernt",
+        "MfaResetByAdmin": "Zwei-Faktor-Authentifizierung zurückgesetzt",
+        "PasswordResetByAdmin": "Passwort zurückgesetzt",
+        "AdminGranted": "Super-Administrator-Rechte erteilt",
+        "AdminRevoked": "Super-Administrator-Rechte entzogen",
+        "UserDeletedByAdmin": "Konto gelöscht",
+        "PasskeyAdded": "Passkey hinzugefügt",
+        "PasskeyDeleted": "Passkey gelöscht",
+        "PasskeyVerificationFailed": "Passkey abgelehnt",
+        "SessionsRevoked": "Alle Sitzungen beendet",
+        "AccessTokenCreated": "API-Token erstellt",
+        "AccessTokenRevoked": "API-Token widerrufen",
+        "DeviceLoginApproved": "Terminal autorisiert"
+      }
     }
   },
   "status": {

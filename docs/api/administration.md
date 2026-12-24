@@ -1,10 +1,8 @@
 # Administration
 
-Cette page décrit les routes réservées aux administrateurs : comptes utilisateurs, réglages de l'instance, SMTP, statistiques et santé. Elles demandent toutes un JWT d'administrateur (voir [Authentification](/docs/api/authentification)). Un utilisateur qui n'est pas administrateur reçoit `401` avec `{ "error": "admin access required" }`. Le statut d'administrateur est relu en base à chaque requête : une rétrogradation prend effet immédiatement, sans révoquer les sessions.
+Cette page décrit les routes réservées aux administrateurs : comptes utilisateurs, journal d'audit, réglages de l'instance, SMTP, statistiques et santé. Elles demandent toutes un JWT d'administrateur (voir [Authentification](/docs/api/authentification)). Un utilisateur qui n'est pas administrateur reçoit `401` avec `{ "error": "admin access required" }`. Le statut d'administrateur est relu en base à chaque requête : une rétrogradation prend effet immédiatement, sans révoquer les sessions.
 
 Les routes d'administration des runners (`/api/admin/runners`) sont décrites avec les pipelines, dans [Pipelines et runners](/docs/api/ci-cd). Pour l'usage dans l'interface, voir [Utilisateurs et invitations](/docs/administration/utilisateurs) et [Réglages de l'instance](/docs/administration/reglages).
-
-> **Note** : le serveur enregistre des événements de sécurité (connexions, échecs, actions d'administration), mais aucune route de l'API ne permet de consulter ce journal.
 
 ## Utilisateurs
 
@@ -235,6 +233,64 @@ Envoie un e-mail de test avec la configuration enregistrée.
 Corps : `{ "to": "vous@example.com" }`.
 
 Réponse 200 : `{ "sent": true }`. Un échec d'envoi (identifiants refusés, serveur injoignable, SMTP non configuré) n'est pas une erreur HTTP : la réponse est `200` avec `{ "sent": false, "error": "…" }`, car révéler ce problème est le but de la route. Seule une adresse de destinataire invalide répond 400 `recipient must be a valid e-mail address`.
+
+## Journal d'audit
+
+Les événements de sécurité de l'instance, du plus récent au plus ancien. La liste des types est dans [Utilisateurs et invitations](/docs/administration/utilisateurs#le-journal-daudit). Un jeton d'API lit ces routes avec la portée `admin:read`.
+
+### `GET /api/admin/audit-log`
+
+Paramètres de requête, tous facultatifs :
+
+| Paramètre | Effet |
+|---|---|
+| `q` | Garde les événements dont un nom d'utilisateur ou de dépôt contient ce texte, sans tenir compte de la casse. 100 caractères au plus. |
+| `type` | Un ou plusieurs types séparés par des virgules, par exemple `LoginFailed,MfaVerificationFailed`. |
+| `from`, `to` | La période, en RFC 3339 (`2026-03-01T00:00:00Z`). `from` est inclus, `to` est exclu. |
+| `page` | Le numéro de la page, à partir de 1. |
+| `perPage` | Le nombre d'événements par page : 50 par défaut, 100 au plus. |
+
+Réponse 200 :
+
+```json
+{
+  "items": [
+    {
+      "id": 812,
+      "occurredAt": "2026-03-01T10:00:00Z",
+      "type": "UserDeletedByAdmin",
+      "actor": { "id": "0b6c…", "username": "alice", "deleted": false },
+      "user": { "id": "7d21…", "username": "bob", "deleted": true },
+      "typedUsername": null,
+      "repositories": ["notes"],
+      "tokenId": null
+    }
+  ],
+  "total": 1284,
+  "page": 1,
+  "perPage": 50
+}
+```
+
+- `actor` est la personne qui a agi. Il vaut `null` quand personne n'a été identifié, comme pour un échec de connexion.
+- `user` est le compte concerné. Pour un échec de connexion, c'est le compte visé, s'il existe : rien ne dit que la tentative vient de son propriétaire.
+- `deleted` signale un compte qui n'existe plus. `username` garde alors le nom enregistré à sa suppression, ou vaut `null` s'il n'est pas connu. Il vaut aussi `null` pour un invité qui n'a pas encore choisi le sien.
+- `typedUsername` est le nom donné avec une connexion ou un accès Git refusé : n'importe qui peut y écrire n'importe quoi.
+- `repositories` contient le dépôt dont l'accès a été refusé, ou ceux supprimés avec un compte.
+- `tokenId` est l'identifiant du jeton d'API créé ou révoqué.
+
+Erreurs : 400 `unknown event type: …`, 400 `q must not exceed 100 characters`, 400 `from must be a date and time such as 2026-01-31T00:00:00Z` (de même pour `to`), 400 `page must be a number between 1 and 1000000`, 400 `perPage must be a number between 1 and 100`.
+
+### `GET /api/admin/audit-log/export`
+
+Tous les événements en CSV, avec les mêmes filtres `q`, `type`, `from` et `to`. Les colonnes sont `id`, `occurred_at` (en UTC), `event_type`, `actor`, `actor_id`, `user`, `user_id`, `typed_username`, `repositories` (séparés par des espaces) et `token_id`.
+
+Une valeur qui commence par `=`, `+`, `-` ou `@` est précédée d'une apostrophe, pour qu'un tableur ne l'exécute pas comme une formule. Si le serveur ne peut pas lire le journal jusqu'au bout, la connexion est coupée : un fichier incomplet n'est jamais présenté comme complet.
+
+```bash
+curl -sf "$BASE/api/admin/audit-log/export?type=LoginFailed&from=2026-03-01T00:00:00Z" \
+  -H "Authorization: Bearer $JWT" -o audit-log.csv
+```
 
 ## Statistiques et santé
 

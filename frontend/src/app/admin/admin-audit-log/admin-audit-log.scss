@@ -1,0 +1,66 @@
+@use '../../shared/layout/list-page';
+
+:host {
+  @include list-page.page-host;
+}
+
+.admin-audit-log__summary {
+  margin: 0;
+}
+
+.admin-audit-log__rows {
+  @include list-page.row-list;
+}
+
+.admin-audit-log__rows--busy {
+  opacity: 0.55;
+}
+
+.admin-audit-log__icon {
+  @include list-page.row-status;
+}
+
+.admin-audit-log__event {
+  font-weight: 500;
+}
+
+// Names come from what people typed: any length, any character.
+.admin-audit-log__user,
+.admin-audit-log__meta > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-audit-log__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.875rem;
+  min-width: 0;
+}
+
+.admin-audit-log__date {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-audit-log__pagination {
+  @include list-page.pagination;
+}
+
+.admin-audit-log__reset {
+  @include list-page.filter-reset;
+}
+
+.admin-audit-log__filters {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+// Gabarit gap: the range picker has no fullWidth option, unlike the two fields above it.
+.admin-audit-log__period {
+  ::ng-deep .gbt-date-range-picker,
+  ::ng-deep .gbt-date-range-picker__trigger {
+    width: 100%;
+  }
+}

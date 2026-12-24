@@ -130,17 +130,14 @@ Les refus sont tous prononcés avant que quoi que ce soit ne soit modifié. La s
 
 ## Le journal d'audit
 
-FerrisGit enregistre les événements de sécurité dans la table `domain_events` de la base, avec `aggregate_type = 'Security'`. **L'interface n'a pas de page pour les consulter** : on les lit avec SQL.
+FerrisGit enregistre les événements de sécurité de l'instance. **Admin**, **Journal d'audit** les affiche du plus récent au plus ancien, avec la date, le compte concerné et la personne qui a agi quand ce n'est pas la même.
 
-```sql
-SELECT occurred_at, event_type, actor_id, payload
-FROM domain_events
-WHERE aggregate_type = 'Security'
-ORDER BY occurred_at DESC
-LIMIT 50;
-```
+- **Filtres** : un nom d'utilisateur ou de dépôt, un ou plusieurs types d'événements, une période. Ils sont dans l'adresse de la page, que vous pouvez donc garder ou partager avec un autre administrateur.
+- **Exporter en CSV** enregistre tous les événements que les filtres gardent, pas seulement la page affichée. Les dates y sont en UTC.
+- **Nom saisi** : pour une connexion ou un accès Git refusé, la page montre le nom donné, même s'il ne correspond à aucun compte. Il arrive que quelqu'un tape son mot de passe à la place de son nom : il se retrouve alors dans le journal, et doit être changé.
+- **Échec de connexion sur un compte** : le compte affiché est celui qui était visé. Rien ne dit que la tentative vient de son propriétaire.
 
-Chaque ligne a l'heure, le type, l'identifiant de la personne qui a agi (`actor_id`, quand elle est connue) et le détail en JSON. Les types enregistrés :
+Un script peut lire le même journal par [l'API](/docs/api/administration#journal-daudit). Les types enregistrés :
 
 | Type | Quand |
 |---|---|
@@ -149,6 +146,9 @@ Chaque ligne a l'heure, le type, l'identifiant de la personne qui a agi (`actor_
 | `MfaVerificationFailed`, `PasskeyVerificationFailed` | Code ou clé d'accès refusé. |
 | `MfaEnrolled`, `MfaDisabled` | Un utilisateur ajoute ou retire une application d'authentification. |
 | `PasskeyAdded`, `PasskeyDeleted` | Un utilisateur ajoute ou supprime une clé d'accès. |
+| `SessionsRevoked` | Un utilisateur ferme toutes ses sessions. |
+| `AccessTokenCreated`, `AccessTokenRevoked` | Un utilisateur crée ou révoque un jeton d'API. |
+| `DeviceLoginApproved` | Un utilisateur autorise un terminal (`fgit`) à se connecter. |
 | `GitAccessDenied`, `GitTokenInvalid` | Accès Git refusé, ou jeton inconnu. |
 | `MfaResetByAdmin` | Un administrateur réinitialise la double authentification d'un compte. |
 | `PasswordResetByAdmin` | Un administrateur réinitialise le mot de passe d'un compte. |

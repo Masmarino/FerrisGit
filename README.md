@@ -422,7 +422,8 @@ look for such a Pod with `kubectl get pods -n <namespace>`.
   (IPv6 clients are counted per /64). Configure `TRUSTED_PROXY_CIDRS` correctly behind a proxy, otherwise every client
   shares one budget.
 - **Passkeys** are bound to the exact origin in `PUBLIC_URL`. Changing the public host invalidates registered passkeys.
-- Administrator actions such as password resets, promotions, MFA resets and user deletion are recorded as audit events.
+- Sign-ins, refused Git accesses and administrator actions such as password resets, promotions, MFA resets and user
+  deletion are recorded as audit events. Administrators read, filter and export them under *Admin → Audit log*.
 - The repository itself is scanned for vulnerable dependencies on every pull request and on `main` (see
   [Continuous integration and delivery](#continuous-integration-and-delivery)), and the release image is scanned before
   it is pushed.

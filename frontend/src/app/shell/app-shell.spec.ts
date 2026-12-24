@@ -681,8 +681,8 @@ describe('AppShell', () => {
 
       const items = fixture.componentInstance.navItems();
       const admin = items.find((i) => i.text === 'Administration');
-      expect(admin?.children?.map((c) => c.text)).toEqual(['Tableau de bord', 'Utilisateurs', 'Santé', 'Réglages']);
-      expect(admin?.children?.map((c) => c.link)).toEqual(['/admin/dashboard', '/admin/users', '/admin/health', '/admin/settings']);
+      expect(admin?.children?.map((c) => c.text)).toEqual(['Tableau de bord', 'Utilisateurs', "Journal d'audit", 'Santé', 'Réglages']);
+      expect(admin?.children?.map((c) => c.link)).toEqual(['/admin/dashboard', '/admin/users', '/admin/audit-log', '/admin/health', '/admin/settings']);
     });
 
     it('is one Gabarit nav group: a toggle named "Administration" whose name does not change with its state, and the four sub links in a panel', () => {
@@ -701,8 +701,8 @@ describe('AppShell', () => {
       expect(toggle.getAttribute('aria-controls')).toBe(panel.id);
       expect(panel.hasAttribute('hidden')).toBe(true);
       const links = Array.from(panel.querySelectorAll<HTMLAnchorElement>('a'));
-      expect(links.map((a) => a.textContent?.trim())).toEqual(['Tableau de bord', 'Utilisateurs', 'Santé', 'Réglages']);
-      expect(links.map((a) => a.getAttribute('href'))).toEqual(['/admin/dashboard', '/admin/users', '/admin/health', '/admin/settings']);
+      expect(links.map((a) => a.textContent?.trim())).toEqual(['Tableau de bord', 'Utilisateurs', "Journal d'audit", 'Santé', 'Réglages']);
+      expect(links.map((a) => a.getAttribute('href'))).toEqual(['/admin/dashboard', '/admin/users', '/admin/audit-log', '/admin/health', '/admin/settings']);
 
       toggle.click();
       fixture.detectChanges();
@@ -724,7 +724,7 @@ describe('AppShell', () => {
 
       expect(fixture.nativeElement.querySelector('.gbt-app-shell__nav--collapsed gbt-app-shell-nav-group')).toBeTruthy();
       const sublinks = Array.from(fixture.nativeElement.querySelectorAll('.gbt-app-shell-nav-group__panel a') as NodeListOf<HTMLElement>);
-      expect(sublinks).toHaveLength(4);
+      expect(sublinks).toHaveLength(5);
       for (const link of sublinks) {
         expect(link.classList).toContain('gbt-app-shell__link');
         expect(link.querySelector(':scope > gbt-icon')).toBeTruthy();

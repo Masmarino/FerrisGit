@@ -32,7 +32,7 @@ use ferrisgit_application::use_cases::sweep_pending_accounts::SweepPendingAccoun
 use ferrisgit_domain::access_token::{AccessTokenRepositoryPort, DeviceAuthorizationPort};
 use ferrisgit_domain::api_token::ApiTokenRepositoryPort;
 use ferrisgit_domain::apply_suggestion_executor::ApplySuggestionExecutorPort;
-use ferrisgit_domain::audit::EventPublisherPort;
+use ferrisgit_domain::audit::{AuditLogPort, EventPublisherPort};
 use ferrisgit_domain::branch::BranchReaderPort;
 use ferrisgit_domain::branch_file_writer::BranchFileWriterPort;
 use ferrisgit_domain::diff::DiffReaderPort;
@@ -109,6 +109,7 @@ use ferrisgit_infrastructure::postgres::access_token_repository::{
     PostgresAccessTokenRepository, PostgresDeviceAuthorizationStore,
 };
 use ferrisgit_infrastructure::postgres::api_token_repository::PostgresApiTokenRepository;
+use ferrisgit_infrastructure::postgres::audit_log_store::PostgresAuditLogStore;
 use ferrisgit_infrastructure::postgres::backup_code_store::PostgresBackupCodeStore;
 use ferrisgit_infrastructure::postgres::event_publisher::PostgresEventPublisher;
 use ferrisgit_infrastructure::postgres::group_store::PostgresGroupStore;
@@ -180,6 +181,7 @@ pub struct AppState {
     pub hasher: Arc<dyn PasswordHasherPort>,
     pub token_issuer: Arc<dyn TokenIssuerPort>,
     pub events: Arc<dyn EventPublisherPort>,
+    pub audit_log: Arc<dyn AuditLogPort>,
     pub git_backend: Arc<GitBackend>,
     pub git_reader: Arc<GixRepositoryReader>,
     pub config: Arc<Config>,
@@ -596,6 +598,7 @@ impl AppState {
             hasher,
             token_issuer: Arc::new(JwtTokenIssuer::new(config.jwt_secret.clone())),
             events: Arc::new(PostgresEventPublisher::new(pool.clone())),
+            audit_log: Arc::new(PostgresAuditLogStore::new(pool.clone())),
             git_backend,
             git_reader: Arc::new(GixRepositoryReader),
             pipelines,

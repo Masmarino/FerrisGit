@@ -67,6 +67,7 @@ export const routes: Routes = [
       { path: 'admin/users', data: { trail: ADMIN_TRAIL }, loadComponent: () => import('./admin/admin-users/admin-users').then((m) => m.AdminUsers) },
       { path: 'admin/users/:id', data: { trail: [...ADMIN_TRAIL, { get label() { return t('nav.users'); }, link: ['/admin', 'users'] }] }, loadComponent: () => import('./admin/admin-users/admin-user-detail/admin-user-detail').then((m) => m.AdminUserDetail) },
       { path: 'admin/dashboard', data: { trail: ADMIN_TRAIL }, loadComponent: () => import('./admin/admin-dashboard/admin-dashboard').then((m) => m.AdminDashboard) },
+      { path: 'admin/audit-log', data: { trail: ADMIN_TRAIL }, loadComponent: () => import('./admin/admin-audit-log/admin-audit-log').then((m) => m.AdminAuditLog) },
       { path: 'admin/health', data: { trail: ADMIN_TRAIL }, loadComponent: () => import('./admin/admin-health/admin-health').then((m) => m.AdminHealth) },
     ],
   },

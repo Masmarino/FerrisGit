@@ -138,6 +138,7 @@ describe('QuickSearch', () => {
       'Documentation',
       'Tableau de bord',
       'Utilisateurs',
+      "Journal d'audit",
       'Santé',
       "Réglages de l'instance",
     ]);
