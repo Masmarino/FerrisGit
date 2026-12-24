@@ -1,9 +1,8 @@
+use axum::Json;
 use axum::body::Body;
 use axum::extract::{Multipart, Path, State};
-use axum::http::{StatusCode, header};
-use axum::response::{IntoResponse, Response};
-use axum::routing::get;
-use axum::{Json, Router};
+use axum::http::header;
+use axum::response::{IntoResponse, NoContent, Response};
 use chrono::{DateTime, Utc};
 use ferrisgit_application::use_cases::create_release::CreateReleaseUseCase;
 use ferrisgit_application::use_cases::delete_release::DeleteReleaseUseCase;
@@ -14,12 +13,14 @@ use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::release::{Release, ReleaseAsset, ReleaseUpdate};
 use ferrisgit_domain::repository::Repository;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::auth_middleware::AuthUser;
 use crate::authz::require_role_by_id;
 use crate::error::ApiError;
+use crate::openapi::{self, ApiRouter, get, post};
 use crate::routes::user_ref::{UserRef, load_user_refs};
 use crate::state::AppState;
 
@@ -29,7 +30,7 @@ fn notes_excerpt(notes: &str) -> String {
     notes.trim().chars().take(NOTES_EXCERPT_CHARS).collect()
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ReleaseSummaryResponse {
     id: Uuid,
@@ -78,7 +79,7 @@ impl ReleaseSummaryResponse {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ReleaseAssetResponse {
     id: Uuid,
@@ -105,7 +106,7 @@ impl ReleaseAssetResponse {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ReleaseDetailResponse {
     id: Uuid,
@@ -119,12 +120,12 @@ pub(crate) struct ReleaseDetailResponse {
     author: Option<UserRef>,
     created_at: DateTime<Utc>,
     published_at: Option<DateTime<Utc>>,
-    /// Read live from git. `None` if the tag was deleted after the release.
+    /// `null` if the tag was deleted after the release.
     target_commit_sha: Option<String>,
     assets: Vec<ReleaseAssetResponse>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TagResponse {
     name: String,
@@ -162,7 +163,7 @@ async fn delete_tag(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path((repository_id, tag_name)): Path<(Uuid, String)>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     require_role_by_id(&state, user_id, repository_id, CollaboratorRole::Maintainer).await?;
     let use_case = DeleteTagUseCase::new(
         state.repositories.clone(),
@@ -170,7 +171,7 @@ async fn delete_tag(
         state.tag_creator.clone(),
     );
     use_case.execute(repository_id, tag_name).await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
 async fn list(
@@ -219,7 +220,7 @@ pub(crate) async fn find_release(
         .ok_or_else(release_not_found)
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct CreateReleaseRequest {
     tag_name: String,
@@ -379,7 +380,7 @@ async fn detail(
     ))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct UpdateReleaseRequest {
     #[serde(default)]
@@ -388,7 +389,7 @@ struct UpdateReleaseRequest {
     notes: Option<String>,
     #[serde(default)]
     prerelease: Option<bool>,
-    /// Only `Some(false)` on a draft does anything: it publishes. There's no un-publish.
+    /// `false` publishes a draft. Nothing turns a published release back into one.
     #[serde(default)]
     draft: Option<bool>,
 }
@@ -440,7 +441,7 @@ async fn delete(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path((repository_id, tag_name)): Path<(Uuid, String)>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     require_role_by_id(&state, user_id, repository_id, CollaboratorRole::Maintainer).await?;
     let release = state
         .releases
@@ -450,7 +451,7 @@ async fn delete(
     let use_case =
         DeleteReleaseUseCase::new(state.releases.clone(), state.release_asset_storage.clone());
     use_case.execute(release.id, repository_id).await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
 async fn upload_asset(
@@ -572,7 +573,7 @@ async fn delete_asset(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path((repository_id, tag_name, asset_id)): Path<(Uuid, String, Uuid)>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     require_role_by_id(&state, user_id, repository_id, CollaboratorRole::Maintainer).await?;
     let release = state
         .releases
@@ -582,34 +583,41 @@ async fn delete_asset(
     let use_case =
         DeleteReleaseAssetUseCase::new(state.releases.clone(), state.release_asset_storage.clone());
     use_case.execute(asset_id, release.id).await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
-pub fn router() -> Router<AppState> {
-    let asset_upload = Router::new()
+pub fn router() -> ApiRouter {
+    let asset_upload = ApiRouter::new()
         .route(
             "/repositories/{repository_id}/releases/{tag_name}/assets",
-            axum::routing::post(upload_asset),
+            post(upload_asset, "Add a file to a release").takes_form_file("file"),
         )
         .layer(axum::extract::DefaultBodyLimit::max(100 * 1024 * 1024));
 
-    Router::new()
-        .route("/repositories/{repository_id}/tags", get(list_tags))
+    ApiRouter::new()
+        .route(
+            "/repositories/{repository_id}/tags",
+            get(list_tags, "List the tags of a repository"),
+        )
         .route(
             "/repositories/{repository_id}/tags/{tag_name}",
-            axum::routing::delete(delete_tag),
+            openapi::delete(delete_tag, "Delete a tag without a release"),
         )
         .route(
             "/repositories/{repository_id}/releases",
-            get(list).post(create),
+            get(list, "List the releases of a repository").post(create, "Create a release"),
         )
         .route(
             "/repositories/{repository_id}/releases/{tag_name}",
-            get(detail).patch(update).delete(delete),
+            get(detail, "Get a release")
+                .patch(update, "Update a release")
+                .delete(delete, "Delete a release"),
         )
         .route(
             "/repositories/{repository_id}/releases/{tag_name}/assets/{asset_id}",
-            get(download_asset).delete(delete_asset),
+            get(download_asset, "Download a file of a release")
+                .answers_file("*/*")
+                .delete(delete_asset, "Delete a file of a release"),
         )
         .merge(asset_upload)
 }

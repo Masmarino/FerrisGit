@@ -1,7 +1,6 @@
+use axum::Json;
 use axum::extract::{Path, Query, State};
-use axum::http::StatusCode;
-use axum::routing::{get, post};
-use axum::{Json, Router};
+use axum::response::NoContent;
 use chrono::{DateTime, Utc};
 use ferrisgit_application::use_cases::cancel_pipeline::CancelPipelineUseCase;
 use ferrisgit_application::use_cases::close_merge_request::CloseMergeRequestUseCase;
@@ -18,6 +17,7 @@ use ferrisgit_domain::merge_request::MergeRequest;
 use ferrisgit_domain::pipeline::Pipeline;
 use ferrisgit_domain::repository::Repository;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use uuid::Uuid;
@@ -25,6 +25,7 @@ use uuid::Uuid;
 use crate::auth_middleware::AuthUser;
 use crate::authz::require_role_by_id;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get, post, put};
 use crate::routes::labels::{LabelFilterQuery, LabelResponse, SetLabelsRequest};
 use crate::routes::user_ref::{UserRef, load_user_refs};
 use crate::state::AppState;
@@ -77,7 +78,7 @@ async fn find_accessible_merge_request(
     Ok((mr, repo))
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct BranchResponse {
     name: String,
@@ -85,7 +86,7 @@ pub(crate) struct BranchResponse {
     is_default: bool,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct MergeRequestResponse {
     id: Uuid,
@@ -101,11 +102,11 @@ struct MergeRequestResponse {
     labels: Vec<LabelResponse>,
     author: Option<UserRef>,
     comment_count: i64,
-    /// The latest merge request pipeline, `None` before the first one.
+    /// The latest merge request pipeline, `null` before the first one.
     pipeline: Option<MergeRequestPipelineResponse>,
 }
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Clone, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct MergeRequestPipelineResponse {
     id: Uuid,
@@ -204,7 +205,7 @@ impl MergeRequestResponse {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct CreateMergeRequestRequest {
     source_branch: String,
@@ -215,7 +216,7 @@ struct CreateMergeRequestRequest {
 
 // Built once per merge attempt and serialized right away, so boxing the large variant would only add an allocation.
 #[allow(clippy::large_enum_variant)]
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(tag = "outcome", rename_all = "camelCase")]
 enum MergeAttemptResponse {
     #[serde(rename = "merged")]
@@ -281,13 +282,13 @@ async fn detail(
     Ok(Json(MergeRequestResponse::build(&state, mr).await?))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct UpdateMergeRequestRequest {
     title: String,
     description: String,
-    /// Double `Option` so an absent field (`None`) differs from an explicit `null` (`Some(None)`, which clears it).
-    /// With a plain `Option`, leaving out `milestoneId` would silently clear the milestone.
+    // With a plain `Option`, leaving out `milestoneId` would silently clear the milestone.
+    /// `null` clears it; left out, it stays.
     #[serde(default, deserialize_with = "crate::routes::deserialize_present")]
     milestone_id: Option<Option<Uuid>>,
 }
@@ -432,7 +433,7 @@ async fn create(
 }
 
 /// The body of a merge is optional: without one, or without `method`, the repository's default method applies.
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Default, JsonSchema)]
 struct MergeRequestBody {
     #[serde(default)]
     method: Option<String>,
@@ -496,7 +497,7 @@ async fn close(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path(merge_request_id): Path<Uuid>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     find_accessible_merge_request(
         &state,
         user_id,
@@ -516,23 +517,39 @@ async fn close(
         .merge_request_activity
         .closed(merge_request_id, user_id)
         .await;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new()
-        .route("/repositories/{repository_id}/branches", get(list_branches))
+pub fn router() -> ApiRouter {
+    ApiRouter::new()
+        .route(
+            "/repositories/{repository_id}/branches",
+            get(list_branches, "List the branches of a repository"),
+        )
         .route(
             "/repositories/{repository_id}/merge-requests",
-            get(list_for_repository).post(create),
+            get(
+                list_for_repository,
+                "List the merge requests of a repository",
+            )
+            .post(create, "Create a merge request"),
         )
-        .route("/merge-requests/{id}", get(detail).patch(update))
+        .route(
+            "/merge-requests/{id}",
+            get(detail, "Get a merge request").patch(update, "Update a merge request"),
+        )
         .route(
             "/merge-requests/{id}/labels",
-            axum::routing::put(set_labels),
+            put(set_labels, "Replace the labels of a merge request"),
         )
-        .route("/merge-requests/{id}/merge", post(merge))
-        .route("/merge-requests/{id}/close", post(close))
+        .route(
+            "/merge-requests/{id}/merge",
+            post(merge, "Merge a merge request"),
+        )
+        .route(
+            "/merge-requests/{id}/close",
+            post(close, "Close a merge request without merging it"),
+        )
         .merge(diff::router())
         .merge(mergeability::router())
         .merge(comments::router())

@@ -1,12 +1,11 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::PathBuf;
 
+use axum::Json;
 use axum::body::Body;
 use axum::extract::{Path, Query, State};
-use axum::http::{StatusCode, header};
-use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
-use axum::{Json, Router};
+use axum::http::header;
+use axum::response::{IntoResponse, NoContent, Response};
 use chrono::{DateTime, Utc};
 use ferrisgit_application::use_cases::cancel_pipeline::CancelPipelineUseCase;
 use ferrisgit_application::use_cases::play_job::PlayJobUseCase;
@@ -19,12 +18,14 @@ use ferrisgit_domain::repository::Repository;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
 use ferrisgit_domain::runner::jobs_without_runner;
 use ferrisgit_domain::workflow::{InputType, Trigger};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::auth_middleware::AuthUser;
 use crate::authz::require_role_by_id;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, Created, get, post};
 use crate::routes::runner_jobs::ArtifactResponse;
 use crate::routes::user_ref::{UserRef, load_user_refs};
 use crate::state::AppState;
@@ -48,7 +49,7 @@ pub(crate) async fn find_accessible_pipeline(
     Ok((pipeline, repo))
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct PipelineResponse {
     id: Uuid,
@@ -77,7 +78,7 @@ pub(crate) struct PipelineResponse {
     workflow: Option<WorkflowRef>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct WorkflowRef {
     key: String,
@@ -85,7 +86,7 @@ pub(crate) struct WorkflowRef {
     name: Option<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ScheduleRef {
     id: Uuid,
@@ -187,7 +188,7 @@ impl PipelineResponse {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct JobResponse {
     id: Uuid,
@@ -197,7 +198,7 @@ struct JobResponse {
     needs: Vec<String>,
     tags: Vec<String>,
     logs: String,
-    /// Set when the log retention emptied this log, so the UI can tell it from one that was never written.
+    /// Set when the log retention emptied this log.
     logs_purged_at: Option<DateTime<Utc>>,
     created_at: DateTime<Utc>,
     started_at: Option<DateTime<Utc>>,
@@ -246,7 +247,7 @@ impl JobResponse {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct PipelineDetailResponse {
     #[serde(flatten)]
@@ -394,7 +395,7 @@ async fn detail(
 }
 
 /// Exactly one of `branch`, `tag` and `ref`, which is a branch, or a tag when no branch has that name.
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RunPipelineRequest {
     branch: Option<String>,
@@ -413,7 +414,7 @@ async fn run(
     State(state): State<AppState>,
     Path(repository_id): Path<Uuid>,
     Json(req): Json<RunPipelineRequest>,
-) -> Result<(StatusCode, Json<PipelineResponse>), ApiError> {
+) -> Result<Created<PipelineResponse>, ApiError> {
     let repo = require_role_by_id(
         &state,
         user_id,
@@ -443,7 +444,7 @@ async fn run(
         )
         .await?;
     let response = PipelineResponse::build(&state, &repo.disk_path, pipeline).await;
-    Ok((StatusCode::CREATED, Json(response)))
+    Ok(Created(response))
 }
 
 async fn play_job(
@@ -474,7 +475,7 @@ async fn cancel(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path(pipeline_id): Path<Uuid>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     find_accessible_pipeline(&state, user_id, pipeline_id, CollaboratorRole::Contributor).await?;
     let use_case = CancelPipelineUseCase::new(
         state.pipelines.clone(),
@@ -483,14 +484,14 @@ async fn cancel(
         state.pipeline_events.clone(),
     );
     use_case.execute(pipeline_id).await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
 async fn rerun(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path(pipeline_id): Path<Uuid>,
-) -> Result<(StatusCode, Json<PipelineResponse>), ApiError> {
+) -> Result<Created<PipelineResponse>, ApiError> {
     run_again(&state, user_id, pipeline_id, None).await
 }
 
@@ -498,7 +499,7 @@ async fn rerun_job(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path((pipeline_id, job_id)): Path<(Uuid, Uuid)>,
-) -> Result<(StatusCode, Json<PipelineResponse>), ApiError> {
+) -> Result<Created<PipelineResponse>, ApiError> {
     run_again(&state, user_id, pipeline_id, Some(job_id)).await
 }
 
@@ -507,7 +508,7 @@ async fn run_again(
     user_id: Uuid,
     pipeline_id: Uuid,
     job_id: Option<Uuid>,
-) -> Result<(StatusCode, Json<PipelineResponse>), ApiError> {
+) -> Result<Created<PipelineResponse>, ApiError> {
     let (original, repo) =
         find_accessible_pipeline(state, user_id, pipeline_id, CollaboratorRole::Contributor)
             .await?;
@@ -521,7 +522,7 @@ async fn run_again(
     );
     let pipeline = use_case.execute(&original, &repo, job_id, user_id).await?;
     let response = PipelineResponse::build(state, &repo.disk_path, pipeline).await;
-    Ok((StatusCode::CREATED, Json(response)))
+    Ok(Created(response))
 }
 
 fn run_pipeline_use_case(state: &AppState) -> RunPipelineUseCase {
@@ -534,7 +535,7 @@ fn run_pipeline_use_case(state: &AppState) -> RunPipelineUseCase {
     )
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct WorkflowsQuery {
     /// A branch, or a tag when no branch has that name. Left out, the default branch.
@@ -543,7 +544,7 @@ struct WorkflowsQuery {
 }
 
 /// A pipeline file of a branch or a tag: the main one, `key` null, or a workflow.
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct WorkflowResponse {
     key: Option<String>,
@@ -557,8 +558,9 @@ struct WorkflowResponse {
     error: Option<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[schemars(rename = "WorkflowInputResponse")]
 struct InputResponse {
     #[serde(rename = "type")]
     kind: InputType,
@@ -569,7 +571,7 @@ struct InputResponse {
     options: Vec<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct WorkflowsResponse {
     #[serde(rename = "ref")]
@@ -631,23 +633,40 @@ async fn list_workflows(
     }))
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new()
+pub fn router() -> ApiRouter {
+    ApiRouter::new()
         .route(
             "/repositories/{repository_id}/pipelines",
-            get(list_for_repository).post(run),
+            get(list_for_repository, "List the pipelines of a repository")
+                .post(run, "Run a pipeline"),
         )
         .route(
             "/repositories/{repository_id}/workflows",
-            get(list_workflows),
+            get(
+                list_workflows,
+                "List the pipeline files of a branch or a tag",
+            ),
         )
-        .route("/pipelines/{id}", get(detail))
-        .route("/pipelines/{id}/cancel", post(cancel))
-        .route("/pipelines/{id}/rerun", post(rerun))
-        .route("/pipelines/{id}/jobs/{job_id}/rerun", post(rerun_job))
-        .route("/pipelines/{id}/jobs/{job_id}/play", post(play_job))
+        .route(
+            "/pipelines/{id}",
+            get(detail, "Get a pipeline with its jobs"),
+        )
+        .route("/pipelines/{id}/cancel", post(cancel, "Cancel a pipeline"))
+        .route(
+            "/pipelines/{id}/rerun",
+            post(rerun, "Run a finished pipeline again"),
+        )
+        .route(
+            "/pipelines/{id}/jobs/{job_id}/rerun",
+            post(rerun_job, "Run a failed job again"),
+        )
+        .route(
+            "/pipelines/{id}/jobs/{job_id}/play",
+            post(play_job, "Start a manual job"),
+        )
         .route(
             "/pipelines/{id}/jobs/{job_id}/artifacts",
-            get(download_artifacts),
+            get(download_artifacts, "Download the artifacts of a job")
+                .answers_file("application/gzip"),
         )
 }

@@ -3,6 +3,7 @@
 //! whether it ships a Dockerfile or a Helm chart. This is pure code: the caller lists the files and reads the few that
 //! this module asks for.
 
+use schemars::JsonSchema;
 use std::collections::{BTreeMap, BTreeSet};
 
 use async_trait::async_trait;
@@ -77,7 +78,7 @@ pub trait RepositoryFilesPort: Send + Sync {
     ) -> Result<BTreeMap<String, String>, DomainError>;
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RepositoryProfile {
     pub projects: Vec<DetectedProject>,
@@ -87,7 +88,7 @@ pub struct RepositoryProfile {
     pub helm_charts: Vec<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct DetectedProject {
     /// The project's folder, `""` for the root.
@@ -98,7 +99,7 @@ pub struct DetectedProject {
     pub kind: ProjectKind,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum ProjectKind {
     #[serde(rename_all = "camelCase")]
@@ -137,7 +138,7 @@ pub enum ProjectKind {
     },
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum PackageManager {
     Npm,
@@ -149,7 +150,7 @@ pub enum PackageManager {
     Bun,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum NodeFramework {
     Angular,
@@ -159,7 +160,7 @@ pub enum NodeFramework {
     Next,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum TestRunner {
     Vitest,
@@ -169,7 +170,7 @@ pub enum TestRunner {
     Playwright,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum PythonTool {
     Pip,

@@ -1,7 +1,6 @@
+use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
-use axum::routing::{get, post};
-use axum::{Json, Router};
+use axum::response::NoContent;
 use chrono::{DateTime, Utc};
 use ferrisgit_application::merge_request_timeline::is_outdated;
 use ferrisgit_application::use_cases::add_merge_request_comment::AddMergeRequestCommentUseCase;
@@ -9,19 +8,22 @@ use ferrisgit_application::use_cases::resolve_merge_request_comment::ResolveMerg
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::merge_request_comment::MergeRequestComment;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::auth_middleware::AuthUser;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get, post};
 use crate::routes::user_ref::{UserRef, load_user_refs};
 use crate::state::AppState;
 
 use super::diff::live_diffs;
 use super::find_accessible_merge_request;
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[schemars(rename = "MergeRequestCommentResponse")]
 pub(super) struct CommentResponse {
     id: Uuid,
     author_id: Option<Uuid>,
@@ -66,8 +68,9 @@ impl CommentResponse {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[schemars(rename = "AddMergeRequestCommentRequest")]
 struct AddCommentRequest {
     body: String,
     #[serde(default)]
@@ -224,7 +227,7 @@ async fn resolve_comment(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path((merge_request_id, comment_id)): Path<(Uuid, Uuid)>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     find_accessible_merge_request(
         &state,
         user_id,
@@ -238,14 +241,14 @@ async fn resolve_comment(
         .merge_request_activity
         .thread_resolved(merge_request_id, user_id, comment_id, true)
         .await;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
 async fn unresolve_comment(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path((merge_request_id, comment_id)): Path<(Uuid, Uuid)>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     find_accessible_merge_request(
         &state,
         user_id,
@@ -261,25 +264,26 @@ async fn unresolve_comment(
         .merge_request_activity
         .thread_resolved(merge_request_id, user_id, comment_id, false)
         .await;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
-pub(super) fn router() -> Router<AppState> {
-    Router::new()
+pub(super) fn router() -> ApiRouter {
+    ApiRouter::new()
         .route(
             "/merge-requests/{id}/comments",
-            get(list_comments).post(add_comment),
+            get(list_comments, "List the comments of a merge request")
+                .post(add_comment, "Comment on a merge request"),
         )
         .route(
             "/merge-requests/{id}/comments/{comment_id}/resolve",
-            post(resolve_comment),
+            post(resolve_comment, "Resolve a thread"),
         )
         .route(
             "/merge-requests/{id}/comments/{comment_id}/unresolve",
-            post(unresolve_comment),
+            post(unresolve_comment, "Reopen a resolved thread"),
         )
         .route(
             "/merge-requests/{id}/comments/{comment_id}/apply-suggestion",
-            post(apply_suggestion),
+            post(apply_suggestion, "Commit the suggestion of a comment"),
         )
 }

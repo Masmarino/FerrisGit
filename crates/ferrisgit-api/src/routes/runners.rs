@@ -1,19 +1,20 @@
+use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
-use axum::routing::{get, patch, post, put};
-use axum::{Json, Router};
+use axum::response::NoContent;
 use chrono::{DateTime, Utc};
 use ferrisgit_application::token_hash::hash_token;
 use ferrisgit_application::use_cases::job_environment::repository_path;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
 use ferrisgit_domain::runner::{Runner, RunnerExecutor, RunnerScope};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::auth_middleware::{AdminUser, AuthUser};
 use crate::authz::{require_group_role_by_id, require_role_by_id};
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, Created, get, patch, post, put};
 use crate::state::AppState;
 
 /// Constant time, so comparing a caller-supplied hash can't leak how many leading bytes matched.
@@ -25,14 +26,14 @@ fn constant_time_eq(a: &str, b: &str) -> bool {
     a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct RegisterRunnerRequest {
     name: String,
     #[serde(default)]
     tags: Vec<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct RegisterRunnerResponse {
     id: Uuid,
@@ -52,13 +53,13 @@ impl From<(Runner, String)> for RegisterRunnerResponse {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct RenameRunnerRequest {
     name: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct RunnerSummary {
     id: Uuid,
@@ -84,7 +85,7 @@ impl From<Runner> for RunnerSummary {
 }
 
 /// A runner on the instance's page, which lists those of every scope.
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct InstanceRunnerSummary {
     #[serde(flatten)]
@@ -92,7 +93,7 @@ struct InstanceRunnerSummary {
     scope: ScopeSummary,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct ScopeSummary {
     kind: &'static str,
@@ -173,7 +174,7 @@ async fn rename(
     Ok(Json(instance_summary(&state, runner).await?))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct SelfRegisterRunnerRequest {
     registration_token: String,
     name: String,
@@ -210,13 +211,13 @@ async fn revoke(
     AdminUser(_admin_id): AdminUser,
     State(state): State<AppState>,
     Path(runner_id): Path<Uuid>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     state.runners_use_case().revoke(runner_id).await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
 /// The runners of one group, repository or user, with what its managers set about them.
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct ScopedRunnersResponse {
     registration_token_configured: bool,
@@ -226,7 +227,7 @@ struct ScopedRunnersResponse {
     runners: Vec<RunnerSummary>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 struct RegistrationTokenResponse {
     token: String,
 }
@@ -300,13 +301,13 @@ macro_rules! scoped_handlers {
                 State(state): State<AppState>,
                 Path(id): Path<Uuid>,
                 Json(req): Json<RegisterRunnerRequest>,
-            ) -> Result<(StatusCode, Json<RegisterRunnerResponse>), ApiError> {
+            ) -> Result<Created<RegisterRunnerResponse>, ApiError> {
                 let scope = $scope(&state, user_id, id).await?;
                 let registered = state
                     .runners_use_case()
                     .register(scope, &req.name, req.tags)
                     .await?;
-                Ok((StatusCode::CREATED, Json(registered.into())))
+                Ok(Created(registered.into()))
             }
 
             pub(super) async fn rename(
@@ -327,39 +328,36 @@ macro_rules! scoped_handlers {
                 AuthUser(user_id): AuthUser,
                 State(state): State<AppState>,
                 Path((id, runner_id)): Path<(Uuid, Uuid)>,
-            ) -> Result<StatusCode, ApiError> {
+            ) -> Result<NoContent, ApiError> {
                 let scope = $scope(&state, user_id, id).await?;
                 state.runners_use_case().revoke_in(scope, runner_id).await?;
-                Ok(StatusCode::NO_CONTENT)
+                Ok(NoContent)
             }
 
             pub(super) async fn new_token(
                 AuthUser(user_id): AuthUser,
                 State(state): State<AppState>,
                 Path(id): Path<Uuid>,
-            ) -> Result<(StatusCode, Json<RegistrationTokenResponse>), ApiError> {
+            ) -> Result<Created<RegistrationTokenResponse>, ApiError> {
                 let scope = $scope(&state, user_id, id).await?;
                 let token = state
                     .runners_use_case()
                     .new_registration_token(scope)
                     .await?;
-                Ok((
-                    StatusCode::CREATED,
-                    Json(RegistrationTokenResponse { token }),
-                ))
+                Ok(Created(RegistrationTokenResponse { token }))
             }
 
             pub(super) async fn remove_token(
                 AuthUser(user_id): AuthUser,
                 State(state): State<AppState>,
                 Path(id): Path<Uuid>,
-            ) -> Result<StatusCode, ApiError> {
+            ) -> Result<NoContent, ApiError> {
                 let scope = $scope(&state, user_id, id).await?;
                 state
                     .runner_scope_settings
                     .remove_registration_token(scope)
                     .await?;
-                Ok(StatusCode::NO_CONTENT)
+                Ok(NoContent)
             }
         }
     };
@@ -379,12 +377,12 @@ async fn my_register(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Json(req): Json<RegisterRunnerRequest>,
-) -> Result<(StatusCode, Json<RegisterRunnerResponse>), ApiError> {
+) -> Result<Created<RegisterRunnerResponse>, ApiError> {
     let registered = state
         .runners_use_case()
         .register(RunnerScope::User(user_id), &req.name, req.tags)
         .await?;
-    Ok((StatusCode::CREATED, Json(registered.into())))
+    Ok(Created(registered.into()))
 }
 
 async fn my_rename(
@@ -404,40 +402,37 @@ async fn my_revoke(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path(runner_id): Path<Uuid>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     state
         .runners_use_case()
         .revoke_in(RunnerScope::User(user_id), runner_id)
         .await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
 async fn my_new_token(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
-) -> Result<(StatusCode, Json<RegistrationTokenResponse>), ApiError> {
+) -> Result<Created<RegistrationTokenResponse>, ApiError> {
     let token = state
         .runners_use_case()
         .new_registration_token(RunnerScope::User(user_id))
         .await?;
-    Ok((
-        StatusCode::CREATED,
-        Json(RegistrationTokenResponse { token }),
-    ))
+    Ok(Created(RegistrationTokenResponse { token }))
 }
 
 async fn my_remove_token(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     state
         .runner_scope_settings
         .remove_registration_token(RunnerScope::User(user_id))
         .await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RunnerSettingsRequest {
     own_runners_only: bool,
@@ -448,54 +443,92 @@ async fn update_repository_settings(
     State(state): State<AppState>,
     Path(repository_id): Path<Uuid>,
     Json(req): Json<RunnerSettingsRequest>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     let repo =
         require_role_by_id(&state, user_id, repository_id, CollaboratorRole::Maintainer).await?;
     state
         .runner_scope_settings
         .set_own_runners_only(repo.id, req.own_runners_only)
         .await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new()
-        .route("/admin/runners", post(register).get(list))
-        .route("/admin/runners/{id}", patch(rename).delete(revoke))
-        .route("/runner/register", post(self_register))
+pub fn router() -> ApiRouter {
+    ApiRouter::new()
+        .route(
+            "/admin/runners",
+            post(register, "Register a runner of the instance").get(list, "List every runner"),
+        )
+        .route(
+            "/admin/runners/{id}",
+            patch(rename, "Rename any runner").delete(revoke, "Revoke any runner"),
+        )
+        .route(
+            "/runner/register",
+            post(self_register, "Register a runner with a registration token"),
+        )
         .route(
             "/repositories/{repository_id}/runners",
-            get(of_repository::list).post(of_repository::register),
+            get(of_repository::list, "List the runners of a repository")
+                .post(of_repository::register, "Register a runner of a repository"),
         )
         .route(
             "/repositories/{repository_id}/runners/{id}",
-            patch(of_repository::rename).delete(of_repository::revoke),
+            patch(of_repository::rename, "Rename a runner of a repository")
+                .delete(of_repository::revoke, "Revoke a runner of a repository"),
         )
         .route(
             "/repositories/{repository_id}/runner-registration-token",
-            post(of_repository::new_token).delete(of_repository::remove_token),
+            post(
+                of_repository::new_token,
+                "Create or replace the registration token of a repository",
+            )
+            .delete(
+                of_repository::remove_token,
+                "Delete the registration token of a repository",
+            ),
         )
         .route(
             "/repositories/{repository_id}/runner-settings",
-            put(update_repository_settings),
+            put(
+                update_repository_settings,
+                "Choose whether a repository takes the instance's runners",
+            ),
         )
         .route(
             "/groups/{id}/runners",
-            get(of_group::list).post(of_group::register),
+            get(of_group::list, "List the runners of a group")
+                .post(of_group::register, "Register a runner of a group"),
         )
         .route(
             "/groups/{id}/runners/{runner_id}",
-            patch(of_group::rename).delete(of_group::revoke),
+            patch(of_group::rename, "Rename a runner of a group")
+                .delete(of_group::revoke, "Revoke a runner of a group"),
         )
         .route(
             "/groups/{id}/runner-registration-token",
-            post(of_group::new_token).delete(of_group::remove_token),
+            post(
+                of_group::new_token,
+                "Create or replace the registration token of a group",
+            )
+            .delete(
+                of_group::remove_token,
+                "Delete the registration token of a group",
+            ),
         )
-        .route("/me/runners", get(my_list).post(my_register))
-        .route("/me/runners/{id}", patch(my_rename).delete(my_revoke))
+        .route(
+            "/me/runners",
+            get(my_list, "List your runners").post(my_register, "Register a runner of yours"),
+        )
+        .route(
+            "/me/runners/{id}",
+            patch(my_rename, "Rename a runner of yours")
+                .delete(my_revoke, "Revoke a runner of yours"),
+        )
         .route(
             "/me/runner-registration-token",
-            post(my_new_token).delete(my_remove_token),
+            post(my_new_token, "Create or replace your registration token")
+                .delete(my_remove_token, "Delete your registration token"),
         )
 }
 

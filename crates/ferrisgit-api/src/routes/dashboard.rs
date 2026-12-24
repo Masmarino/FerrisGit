@@ -1,18 +1,19 @@
+use axum::Json;
 use axum::extract::State;
-use axum::routing::get;
-use axum::{Json, Router};
 use ferrisgit_application::use_cases::dashboard::DashboardUseCase;
+use schemars::JsonSchema;
 use serde::Serialize;
 
 use crate::auth_middleware::AuthUser;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get};
 use crate::routes::notifications::NotificationResponse;
 use crate::routes::summaries::{
     IssueSummary, MergeRequestSummary, RepositoryRefs, issue_summaries, merge_request_summaries,
 };
 use crate::state::AppState;
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct DashboardResponse {
     assigned_issues: Vec<IssueSummary>,
@@ -59,6 +60,6 @@ async fn dashboard(
     }))
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new().route("/dashboard", get(dashboard))
+pub fn router() -> ApiRouter {
+    ApiRouter::new().route("/dashboard", get(dashboard, "Get your dashboard"))
 }

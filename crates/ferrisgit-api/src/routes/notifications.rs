@@ -1,18 +1,19 @@
+use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
-use axum::routing::{get, post};
-use axum::{Json, Router};
+use axum::response::NoContent;
 use chrono::{DateTime, Utc};
 use ferrisgit_application::use_cases::mark_all_notifications_read::MarkAllNotificationsReadUseCase;
 use ferrisgit_application::use_cases::mark_notification_read::MarkNotificationReadUseCase;
+use schemars::JsonSchema;
 use serde::Serialize;
 use uuid::Uuid;
 
 use crate::auth_middleware::AuthUser;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get, post};
 use crate::state::AppState;
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct NotificationResponse {
     id: Uuid,
@@ -54,7 +55,7 @@ impl From<ferrisgit_domain::notification::Notification> for NotificationResponse
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 struct UnreadCountResponse {
     count: i64,
 }
@@ -79,25 +80,34 @@ async fn mark_read(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path(notification_id): Path<Uuid>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     let use_case = MarkNotificationReadUseCase::new(state.notifications.clone());
     use_case.execute(notification_id, user_id).await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
 async fn mark_all_read(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     let use_case = MarkAllNotificationsReadUseCase::new(state.notifications.clone());
     use_case.execute(user_id).await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new()
-        .route("/notifications", get(list))
-        .route("/notifications/unread-count", get(unread_count))
-        .route("/notifications/{id}/read", post(mark_read))
-        .route("/notifications/read-all", post(mark_all_read))
+pub fn router() -> ApiRouter {
+    ApiRouter::new()
+        .route("/notifications", get(list, "List your notifications"))
+        .route(
+            "/notifications/unread-count",
+            get(unread_count, "Count your unread notifications"),
+        )
+        .route(
+            "/notifications/{id}/read",
+            post(mark_read, "Mark a notification as read"),
+        )
+        .route(
+            "/notifications/read-all",
+            post(mark_all_read, "Mark all your notifications as read"),
+        )
 }

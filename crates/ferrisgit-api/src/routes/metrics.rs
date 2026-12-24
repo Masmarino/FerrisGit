@@ -1,19 +1,20 @@
+use axum::Json;
 use axum::extract::{Query, State};
-use axum::routing::get;
-use axum::{Json, Router};
 use chrono::{DateTime, Utc};
 use ferrisgit_application::use_cases::get_admin_stats::{AdminStats, GetAdminStatsUseCase};
 use ferrisgit_application::use_cases::get_health_status::{GetHealthStatusUseCase, HealthStatus};
 use ferrisgit_application::use_cases::get_metrics_history::GetMetricsHistoryUseCase;
 use ferrisgit_domain::health::{DatabaseHealth, StorageHealth};
 use ferrisgit_domain::metrics_snapshot::MetricsSnapshot;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::auth_middleware::AdminUser;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get};
 use crate::state::AppState;
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct AdminStatsResponse {
     total_users: i64,
@@ -43,12 +44,12 @@ async fn get_admin_stats(
     Ok(Json(use_case.execute().await?.into()))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct MetricsHistoryParams {
     days: Option<i64>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct MetricsSnapshotResponse {
     recorded_at: DateTime<Utc>,
@@ -80,7 +81,7 @@ async fn get_metrics_history(
     Ok(Json(snapshots.into_iter().map(Into::into).collect()))
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct DatabaseHealthResponse {
     status: &'static str,
@@ -104,7 +105,7 @@ impl From<DatabaseHealth> for DatabaseHealthResponse {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct StorageHealthResponse {
     status: &'static str,
@@ -126,7 +127,7 @@ impl From<StorageHealth> for StorageHealthResponse {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct HealthResponse {
     database: DatabaseHealthResponse,
@@ -156,9 +157,18 @@ async fn get_health(
     Json(use_case.execute().await.into())
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new()
-        .route("/admin/stats", get(get_admin_stats))
-        .route("/admin/metrics/history", get(get_metrics_history))
-        .route("/admin/health", get(get_health))
+pub fn router() -> ApiRouter {
+    ApiRouter::new()
+        .route(
+            "/admin/stats",
+            get(get_admin_stats, "Get the statistics of the instance"),
+        )
+        .route(
+            "/admin/metrics/history",
+            get(get_metrics_history, "Get the past metrics of the instance"),
+        )
+        .route(
+            "/admin/health",
+            get(get_health, "Get the health of the instance"),
+        )
 }

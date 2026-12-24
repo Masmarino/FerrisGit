@@ -1,7 +1,7 @@
+use axum::Json;
 use axum::extract::{DefaultBodyLimit, Path, State};
 use axum::http::HeaderMap;
-use axum::routing::{delete, get, post};
-use axum::{Json, Router};
+use axum::response::NoContent;
 use chrono::{DateTime, Utc};
 use ferrisgit_application::use_cases::access_tokens::{
     CreateAccessTokenUseCase, DeviceCollect, DeviceLoginService,
@@ -11,12 +11,14 @@ use ferrisgit_domain::access_token::{
 };
 use ferrisgit_domain::audit::SecurityEvent;
 use ferrisgit_domain::error::DomainError;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 use webauthn_rs::prelude::PublicKeyCredential;
 
 use crate::auth_middleware::AuthUser;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, delete, get, post};
 use crate::routes::auth::MaybeConnectInfo;
 use crate::routes::mfa::{
     ChallengeResponse, TOO_MANY_ATTEMPTS, UNAUTHENTICATED_BODY_LIMIT_BYTES, challenge_response,
@@ -29,16 +31,18 @@ fn scope_strings(scopes: &[TokenScope]) -> Vec<String> {
     scopes.iter().map(ToString::to_string).collect()
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[schemars(rename = "CreateAccessTokenRequest")]
 struct CreateRequest {
     name: String,
     scopes: Vec<String>,
     expires_in_days: i64,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[schemars(rename = "AccessTokenResponse")]
 struct TokenSummary {
     id: Uuid,
     name: String,
@@ -63,8 +67,9 @@ impl From<AccessToken> for TokenSummary {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[schemars(rename = "CreatedAccessTokenResponse")]
 struct CreatedToken {
     #[serde(flatten)]
     summary: TokenSummary,
@@ -122,7 +127,7 @@ async fn revoke(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
-) -> Result<axum::http::StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     state.access_tokens.revoke(id, user_id).await?;
     publish(
         &state,
@@ -133,7 +138,7 @@ async fn revoke(
         user_id,
     )
     .await;
-    Ok(axum::http::StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
 fn device_service(state: &AppState) -> DeviceLoginService {
@@ -143,7 +148,7 @@ fn device_service(state: &AppState) -> DeviceLoginService {
     )
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct DeviceStartRequest {
     client_name: String,
@@ -151,7 +156,7 @@ struct DeviceStartRequest {
     expires_in_days: i64,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct DeviceStartResponse {
     device_code: String,
@@ -190,7 +195,7 @@ async fn device_start(
     }))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct DeviceTokenRequest {
     device_code: String,
@@ -226,7 +231,7 @@ async fn device_token(
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct DeviceRequestResponse {
     user_code: String,
@@ -258,7 +263,7 @@ async fn device_request(
     }))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct DeviceApproveRequest {
     code: Option<String>,
@@ -274,7 +279,7 @@ async fn device_approve(
     State(state): State<AppState>,
     Path(user_code): Path<String>,
     Json(req): Json<DeviceApproveRequest>,
-) -> Result<axum::http::StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     let service = device_service(&state);
     let request = service.find_pending(&user_code).await?;
     // Before the factor is checked: a refusal mustn't cost a backup code or a TOTP step.
@@ -323,7 +328,7 @@ async fn device_approve(
         user_id,
     )
     .await;
-    Ok(axum::http::StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
 async fn device_passkey_start(
@@ -344,25 +349,49 @@ async fn device_deny(
     AuthUser(_): AuthUser,
     State(state): State<AppState>,
     Path(user_code): Path<String>,
-) -> Result<axum::http::StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     device_service(&state).deny(&user_code).await?;
-    Ok(axum::http::StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
-pub fn router() -> Router<AppState> {
-    let anonymous = Router::new()
-        .route("/auth/device/start", post(device_start))
-        .route("/auth/device/token", post(device_token))
+pub fn router() -> ApiRouter {
+    let anonymous = ApiRouter::new()
+        .route(
+            "/auth/device/start",
+            post(device_start, "Start a device sign-in"),
+        )
+        .route(
+            "/auth/device/token",
+            post(device_token, "Collect the token of a device sign-in"),
+        )
         .layer(DefaultBodyLimit::max(UNAUTHENTICATED_BODY_LIMIT_BYTES));
-    Router::new()
-        .route("/access-tokens", post(create).get(list))
-        .route("/access-tokens/{id}", delete(revoke))
-        .route("/auth/device/{user_code}", get(device_request))
-        .route("/auth/device/{user_code}/approve", post(device_approve))
+    ApiRouter::new()
+        .route(
+            "/access-tokens",
+            post(create, "Create an access token").get(list, "List your access tokens"),
+        )
+        .route(
+            "/access-tokens/{id}",
+            delete(revoke, "Revoke an access token"),
+        )
+        .route(
+            "/auth/device/{user_code}",
+            get(device_request, "Get a pending device sign-in"),
+        )
+        .route(
+            "/auth/device/{user_code}/approve",
+            post(device_approve, "Approve a device sign-in"),
+        )
         .route(
             "/auth/device/{user_code}/passkey",
-            post(device_passkey_start),
+            post(
+                device_passkey_start,
+                "Start the passkey check of a device sign-in",
+            ),
         )
-        .route("/auth/device/{user_code}/deny", post(device_deny))
+        .route(
+            "/auth/device/{user_code}/deny",
+            post(device_deny, "Deny a device sign-in"),
+        )
         .merge(anonymous)
 }

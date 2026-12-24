@@ -1,21 +1,22 @@
+use axum::Json;
 use axum::extract::State;
-use axum::routing::{get, post};
-use axum::{Json, Router};
 use ferrisgit_application::mail_language::language_of_actor;
 use ferrisgit_application::use_cases::smtp_settings::{
     SendTestEmailUseCase, SmtpSettingsInput, UpdateSmtpSettingsUseCase,
 };
 use ferrisgit_domain::email::SmtpSettings;
 use ferrisgit_domain::error::DomainError;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::auth_middleware::AdminUser;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get, post};
 use crate::request_language::RequestLanguage;
 use crate::state::AppState;
 
 // The password is stored encrypted and never sent back, only whether one is set.
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct SmtpSettingsResponse {
     configured: bool,
@@ -57,7 +58,7 @@ impl SmtpSettingsResponse {
 }
 
 // No Debug derive, it holds the plaintext password.
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct SmtpSettingsRequest {
     host: String,
@@ -72,12 +73,12 @@ struct SmtpSettingsRequest {
     from_name: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct TestEmailRequest {
     to: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct TestEmailResponse {
     sent: bool,
@@ -145,8 +146,14 @@ async fn test_smtp(
     }
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new()
-        .route("/admin/settings/smtp", get(get_smtp).put(put_smtp))
-        .route("/admin/settings/smtp/test", post(test_smtp))
+pub fn router() -> ApiRouter {
+    ApiRouter::new()
+        .route(
+            "/admin/settings/smtp",
+            get(get_smtp, "Get the e-mail settings").put(put_smtp, "Change the e-mail settings"),
+        )
+        .route(
+            "/admin/settings/smtp/test",
+            post(test_smtp, "Send a test e-mail"),
+        )
 }

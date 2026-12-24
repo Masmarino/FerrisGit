@@ -1,25 +1,26 @@
+use axum::Json;
 use axum::extract::{Path, State};
-use axum::routing::get;
-use axum::{Json, Router};
 use chrono::{DateTime, Utc};
 use ferrisgit_application::use_cases::submit_merge_request_review::SubmitMergeRequestReviewUseCase;
 use ferrisgit_domain::merge_request::ReviewDecision;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::auth_middleware::AuthUser;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get};
 use crate::state::AppState;
 
 use super::find_accessible_merge_request;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct SubmitReviewRequest {
     decision: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct ReviewResponse {
     user_id: Uuid,
@@ -29,7 +30,7 @@ struct ReviewResponse {
     created_at: DateTime<Utc>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct ReviewSummaryResponse {
     reviews: Vec<ReviewResponse>,
@@ -145,9 +146,10 @@ async fn list_reviews(
     }))
 }
 
-pub(super) fn router() -> Router<AppState> {
-    Router::new().route(
+pub(super) fn router() -> ApiRouter {
+    ApiRouter::new().route(
         "/merge-requests/{id}/reviews",
-        get(list_reviews).post(submit_review),
+        get(list_reviews, "List the reviews of a merge request")
+            .post(submit_review, "Submit your review of a merge request"),
     )
 }

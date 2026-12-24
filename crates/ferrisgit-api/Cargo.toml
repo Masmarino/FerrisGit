@@ -20,6 +20,7 @@ ferrisgit-domain = { path = "../ferrisgit-domain" }
 ferrisgit-application = { path = "../ferrisgit-application" }
 ferrisgit-infrastructure = { path = "../ferrisgit-infrastructure" }
 chrono.workspace = true
+schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sqlx.workspace = true

@@ -1,12 +1,13 @@
+use axum::Json;
 use axum::extract::{Query, State};
-use axum::routing::get;
-use axum::{Json, Router};
 use ferrisgit_application::use_cases::search::SearchUseCase;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::auth_middleware::AuthUser;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get};
 use crate::routes::repositories::repository_path;
 use crate::routes::summaries::{
     IssueSummary, MergeRequestSummary, RepositoryRefs, issue_summaries, merge_request_summaries,
@@ -14,13 +15,13 @@ use crate::routes::summaries::{
 use crate::routes::user_ref::require_user;
 use crate::state::AppState;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct SearchQuery {
     #[serde(default)]
     q: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct SearchRepositoryResponse {
     id: Uuid,
@@ -30,14 +31,14 @@ struct SearchRepositoryResponse {
     visibility: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct SearchUserResponse {
     id: Uuid,
     username: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct SearchResponse {
     repositories: Vec<SearchRepositoryResponse>,
@@ -96,6 +97,12 @@ async fn search(
     }))
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new().route("/search", get(search))
+pub fn router() -> ApiRouter {
+    ApiRouter::new().route(
+        "/search",
+        get(
+            search,
+            "Search the repositories, groups, issues, merge requests and users",
+        ),
+    )
 }

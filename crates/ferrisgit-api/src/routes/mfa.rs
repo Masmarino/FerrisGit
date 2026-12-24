@@ -12,11 +12,10 @@
 //! When `PUBLIC_URL` can't carry passkeys (IP literal, or plain http on a non-localhost host) the ceremony routes
 //! answer 503, while listing and deleting keep working. Malformed passkey bodies are a 400 (`StrictJson`).
 
+use axum::Json;
 use axum::extract::{DefaultBodyLimit, FromRequest, Path, Request, State};
 use axum::http::{HeaderMap, StatusCode};
-use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
-use axum::{Json, Router};
+use axum::response::{IntoResponse, NoContent, Response};
 use chrono::{DateTime, Utc};
 use ferrisgit_application::email_templates::{self, MfaMethod};
 use ferrisgit_application::mail_language::language_of_actor;
@@ -26,6 +25,7 @@ use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::language::Language;
 use ferrisgit_domain::mfa::PendingToken;
 use ferrisgit_domain::webauthn::StoredPasskey;
+use schemars::JsonSchema;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -33,6 +33,7 @@ use webauthn_rs::prelude::{PublicKeyCredential, RegisterPublicKeyCredential};
 
 use crate::auth_middleware::AuthUser;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, Created, get, post};
 use crate::request_language::RequestLanguage;
 use crate::routes::auth::{MaybeConnectInfo, SessionResponse, client_ip, issue_session_with_epoch};
 use crate::state::AppState;
@@ -44,7 +45,7 @@ const ALREADY_SET_UP: &str = "MFA is already set up";
 const PASSKEYS_UNAVAILABLE: &str = "passkeys are not available on this server";
 pub(crate) const TOO_MANY_ATTEMPTS: &str = "too many attempts, try again later";
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct VerifyRequest {
     mfa_token: String,
@@ -52,27 +53,29 @@ struct VerifyRequest {
     backup_code: Option<String>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct SetupTokenRequest {
     mfa_token: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[schemars(rename = "ConfirmTotpRequest")]
 struct ConfirmRequest {
     mfa_token: String,
     code: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[schemars(rename = "EnrollTotpResponse")]
 struct EnrollResponse {
     secret: String,
     otpauth_url: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct SetupCompleteResponse {
     token: String,
@@ -248,7 +251,7 @@ async fn notify_enrolled(
     }
 }
 
-struct StrictJson<T>(T);
+pub(crate) struct StrictJson<T>(T);
 
 impl<S: Send + Sync, T: DeserializeOwned> FromRequest<S> for StrictJson<T> {
     type Rejection = Response;
@@ -299,8 +302,9 @@ pub(crate) fn within_start_budget(
     }
 }
 
-/// webauthn-rs nests the challenge under a second `publicKey`, which we unwrap.
-#[derive(Serialize)]
+// webauthn-rs nests the challenge under a second `publicKey`, which we unwrap.
+/// What `navigator.credentials` takes in `publicKey`, and the id to send back with its answer.
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ChallengeResponse {
     challenge_id: Uuid,
@@ -319,7 +323,7 @@ pub(crate) fn challenge_response(
     }))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct AssertionRequest {
     mfa_token: String,
@@ -327,7 +331,7 @@ struct AssertionRequest {
     credential: serde_json::Value,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct SetupPasskeyFinishRequest {
     mfa_token: String,
@@ -442,26 +446,27 @@ async fn setup_passkey_finish(
     }))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct PasswordRequest {
     current_password: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct CodeRequest {
     code: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[schemars(rename = "MfaStatusResponse")]
 struct StatusResponse {
     totp_enabled: bool,
     backup_codes_remaining: i64,
     passkeys: Vec<PasskeyResponse>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct PasskeyResponse {
     id: Uuid,
@@ -481,7 +486,7 @@ impl From<StoredPasskey> for PasskeyResponse {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct RegisterFinishRequest {
     challenge_id: Uuid,
@@ -489,7 +494,7 @@ struct RegisterFinishRequest {
     name: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct BackupCodesResponse {
     backup_codes: Vec<String>,
@@ -579,7 +584,7 @@ async fn disable(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Json(req): Json<PasswordRequest>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     within_budget(&state, user_id)?;
     state
         .mfa
@@ -592,7 +597,7 @@ async fn disable(
         .publish_security_event(SecurityEvent::MfaDisabled { user_id }, Some(user_id))
         .await
         .ok();
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
 /// Needs the current password (a stolen session shouldn't be able to plant an attacker's authenticator) and spends
@@ -617,7 +622,7 @@ async fn register_passkey_finish(
     RequestLanguage(language): RequestLanguage,
     State(state): State<AppState>,
     StrictJson(req): StrictJson<RegisterFinishRequest>,
-) -> Result<(StatusCode, Json<PasskeyResponse>), ApiError> {
+) -> Result<Created<PasskeyResponse>, ApiError> {
     ensure_passkeys_available(&state)?;
     let credential: RegisterPublicKeyCredential = parse_credential(req.credential)?;
     within_budget(&state, user_id)?;
@@ -631,7 +636,7 @@ async fn register_passkey_finish(
         .await
         .ok();
     notify_enrolled(&state, user_id, MfaMethod::Passkey, language).await;
-    Ok((StatusCode::CREATED, Json(passkey.into())))
+    Ok(Created(passkey.into()))
 }
 
 /// 404 for someone else's or an unknown passkey, without signing anyone out. Bumps the epoch before removing, like
@@ -641,7 +646,7 @@ async fn delete_passkey(
     State(state): State<AppState>,
     Path(passkey_id): Path<Uuid>,
     StrictJson(req): StrictJson<PasswordRequest>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     within_budget(&state, user_id)?;
     state
         .mfa
@@ -664,37 +669,85 @@ async fn delete_passkey(
         .publish_security_event(SecurityEvent::PasskeyDeleted { user_id }, Some(user_id))
         .await
         .ok();
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
-fn self_service_router() -> Router<AppState> {
-    Router::new()
-        .route("/me/mfa", get(status))
+fn self_service_router() -> ApiRouter {
+    ApiRouter::new()
+        .route("/me/mfa", get(status, "Get your second factors"))
         .route(
             "/me/mfa/passkeys/register/start",
-            post(register_passkey_start),
+            post(register_passkey_start, "Start adding a passkey"),
         )
         .route(
             "/me/mfa/passkeys/register/finish",
-            post(register_passkey_finish),
+            post(register_passkey_finish, "Add a passkey"),
         )
-        .route("/me/mfa/passkeys/{id}/delete", post(delete_passkey))
-        .route("/me/mfa/totp/enroll", post(enroll_self))
-        .route("/me/mfa/totp/confirm", post(confirm_self))
-        .route("/me/mfa/totp/disable", post(disable))
-        .route("/me/mfa/backup-codes/regenerate", post(regenerate))
+        .route(
+            "/me/mfa/passkeys/{id}/delete",
+            post(delete_passkey, "Delete a passkey"),
+        )
+        .route(
+            "/me/mfa/totp/enroll",
+            post(enroll_self, "Prepare an authenticator app"),
+        )
+        .route(
+            "/me/mfa/totp/confirm",
+            post(confirm_self, "Confirm an authenticator app"),
+        )
+        .route(
+            "/me/mfa/totp/disable",
+            post(disable, "Remove your authenticator app"),
+        )
+        .route(
+            "/me/mfa/backup-codes/regenerate",
+            post(regenerate, "Replace your backup codes"),
+        )
 }
 
-pub fn router() -> Router<AppState> {
+pub fn router() -> ApiRouter {
     // layer() only wraps the routes added before it, so the body limit hits the unauthenticated ones alone.
-    let unauthenticated = Router::new()
-        .route("/auth/mfa/verify", post(verify))
-        .route("/auth/mfa/setup/totp/enroll", post(enroll))
-        .route("/auth/mfa/setup/totp/confirm", post(confirm))
-        .route("/auth/mfa/passkey/start", post(passkey_start))
-        .route("/auth/mfa/passkey/finish", post(passkey_finish))
-        .route("/auth/mfa/setup/passkey/start", post(setup_passkey_start))
-        .route("/auth/mfa/setup/passkey/finish", post(setup_passkey_finish))
+    let unauthenticated = ApiRouter::new()
+        .route(
+            "/auth/mfa/verify",
+            post(verify, "Finish a sign-in with a code"),
+        )
+        .route(
+            "/auth/mfa/setup/totp/enroll",
+            post(
+                enroll,
+                "Prepare an authenticator app during a first sign-in",
+            ),
+        )
+        .route(
+            "/auth/mfa/setup/totp/confirm",
+            post(
+                confirm,
+                "Confirm an authenticator app and finish a first sign-in",
+            ),
+        )
+        .route(
+            "/auth/mfa/passkey/start",
+            post(passkey_start, "Start the passkey check of a sign-in"),
+        )
+        .route(
+            "/auth/mfa/passkey/finish",
+            post(passkey_finish, "Finish a sign-in with a passkey"),
+        )
+        .route(
+            "/auth/mfa/setup/passkey/start",
+            post(
+                setup_passkey_start,
+                "Start adding a passkey during a first sign-in",
+            ),
+        )
+        .route(
+            "/auth/mfa/setup/passkey/finish",
+            post(
+                setup_passkey_finish,
+                "Add a passkey and finish a first sign-in",
+            ),
+        )
         .layer(DefaultBodyLimit::max(UNAUTHENTICATED_BODY_LIMIT_BYTES));
     unauthenticated.merge(self_service_router())
 }

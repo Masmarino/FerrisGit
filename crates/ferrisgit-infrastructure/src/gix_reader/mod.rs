@@ -10,13 +10,14 @@ mod wiki;
 #[cfg(test)]
 mod tests;
 
+use schemars::JsonSchema;
 use std::fmt::Display;
 use std::path::Path;
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct CommitInfo {
     pub sha: String,
@@ -26,7 +27,7 @@ pub struct CommitInfo {
     pub committed_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct TreeEntryInfo {
     pub name: String,
@@ -34,7 +35,7 @@ pub struct TreeEntryInfo {
     pub last_commit: Option<CommitInfo>,
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, PartialEq, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ContributorInfo {
     pub name: String,
@@ -42,7 +43,7 @@ pub struct ContributorInfo {
     pub commit_count: u32,
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, PartialEq, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct LanguageStat {
     pub name: String,

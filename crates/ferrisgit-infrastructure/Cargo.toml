@@ -22,6 +22,7 @@ uuid.workspace = true
 argon2 = "0.6"
 aes-gcm = "0.11"
 jsonwebtoken = { version = "12", default-features = false, features = ["aws_lc_rs"] }
+schemars.workspace = true
 serde = { workspace = true }
 gix = { version = "0.91", default-features = false, features = ["max-performance", "comfort", "basic", "revision", "sha1"] }
 kube = { workspace = true, features = ["client", "runtime", "derive"] }

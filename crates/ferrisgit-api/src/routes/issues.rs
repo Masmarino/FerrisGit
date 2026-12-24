@@ -1,6 +1,5 @@
+use axum::Json;
 use axum::extract::{Path, Query, State};
-use axum::routing::{get, patch, post};
-use axum::{Json, Router};
 use chrono::{DateTime, Utc};
 use ferrisgit_application::use_cases::add_issue_comment::AddIssueCommentUseCase;
 use ferrisgit_application::use_cases::assign_issue::AssignIssueUseCase;
@@ -13,12 +12,14 @@ use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::issue::{Issue, IssueComment, IssueKind, IssueStatus};
 use ferrisgit_domain::repository::Repository;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::auth_middleware::AuthUser;
 use crate::authz::require_role_by_id;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get, patch, post, put};
 use crate::routes::labels::{LabelFilterQuery, LabelResponse, SetLabelsRequest};
 use crate::routes::user_ref::{UserRef, load_user_refs};
 use crate::state::AppState;
@@ -39,7 +40,7 @@ async fn find_accessible_issue(
     Ok((issue, repo))
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct IssueResponse {
     id: Uuid,
@@ -124,8 +125,9 @@ impl IssueResponse {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[schemars(rename = "IssueCommentResponse")]
 struct CommentResponse {
     id: Uuid,
     author_id: Uuid,
@@ -146,7 +148,7 @@ impl CommentResponse {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct CreateIssueRequest {
     title: String,
@@ -154,32 +156,33 @@ struct CreateIssueRequest {
     kind: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct UpdateIssueRequest {
     title: String,
     description: String,
     kind: String,
-    /// Double `Option` so an absent field (`None`) differs from an explicit `null` (`Some(None)`, which clears it).
-    /// With a plain `Option`, leaving out `milestoneId` would silently clear the milestone.
+    // With a plain `Option`, leaving out `milestoneId` would silently clear the milestone.
+    /// `null` clears it; left out, it stays.
     #[serde(default, deserialize_with = "crate::routes::deserialize_present")]
     milestone_id: Option<Option<Uuid>>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct UpdateStatusRequest {
     status: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct AssignRequest {
     assignee_id: Option<Uuid>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[schemars(rename = "AddIssueCommentRequest")]
 struct AddCommentRequest {
     body: String,
 }
@@ -436,38 +439,40 @@ async fn add_comment(
     Ok(Json(CommentResponse::from_comment(comment, author)))
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new()
+pub fn router() -> ApiRouter {
+    ApiRouter::new()
         .route(
             "/repositories/{repository_id}/issues",
-            get(list_for_repository).post(create),
+            get(list_for_repository, "List the issues of a repository")
+                .post(create, "Create an issue"),
         )
         .route(
             "/repositories/{repository_id}/issues/{number}",
-            get(detail).patch(update),
+            get(detail, "Get an issue").patch(update, "Update an issue"),
         )
         .route(
             "/repositories/{repository_id}/issues/{number}/status",
-            patch(update_status),
+            patch(update_status, "Change the status of an issue"),
         )
         .route(
             "/repositories/{repository_id}/issues/{number}/assign",
-            post(assign),
+            post(assign, "Assign an issue"),
         )
         .route(
             "/repositories/{repository_id}/issues/{number}/labels",
-            axum::routing::put(set_labels),
+            put(set_labels, "Replace the labels of an issue"),
         )
         .route(
             "/repositories/{repository_id}/issues/{number}/close",
-            post(close),
+            post(close, "Close an issue"),
         )
         .route(
             "/repositories/{repository_id}/issues/{number}/reopen",
-            post(reopen),
+            post(reopen, "Reopen an issue"),
         )
         .route(
             "/repositories/{repository_id}/issues/{number}/comments",
-            get(list_comments).post(add_comment),
+            get(list_comments, "List the comments of an issue")
+                .post(add_comment, "Comment on an issue"),
         )
 }

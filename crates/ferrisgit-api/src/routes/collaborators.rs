@@ -1,22 +1,23 @@
+use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
-use axum::routing::get;
-use axum::{Json, Router};
+use axum::response::NoContent;
 use chrono::{DateTime, Utc};
 use ferrisgit_application::use_cases::add_collaborator::AddCollaboratorUseCase;
 use ferrisgit_application::use_cases::remove_collaborator::RemoveCollaboratorUseCase;
 use ferrisgit_application::use_cases::set_collaborator_role::SetCollaboratorRoleUseCase;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::auth_middleware::AuthUser;
 use crate::authz::{require_explicit_role_by_id, require_role_by_id};
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get, patch};
 use crate::state::AppState;
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct CollaboratorResponse {
     user_id: Uuid,
@@ -25,13 +26,13 @@ struct CollaboratorResponse {
     created_at: DateTime<Utc>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct AddCollaboratorRequest {
     username: String,
     role: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct SetCollaboratorRoleRequest {
     role: String,
 }
@@ -67,7 +68,7 @@ async fn add(
     State(state): State<AppState>,
     Path(repository_id): Path<Uuid>,
     Json(req): Json<AddCollaboratorRequest>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     let repo =
         require_role_by_id(&state, user_id, repository_id, CollaboratorRole::Maintainer).await?;
     let role = CollaboratorRole::parse(&req.role)?;
@@ -83,7 +84,7 @@ async fn add(
     use_case
         .execute(repo.id, user_id, &req.username, role)
         .await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
 async fn set_role(
@@ -91,7 +92,7 @@ async fn set_role(
     State(state): State<AppState>,
     Path((repository_id, username)): Path<(Uuid, String)>,
     Json(req): Json<SetCollaboratorRoleRequest>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     let repo =
         require_role_by_id(&state, user_id, repository_id, CollaboratorRole::Maintainer).await?;
     let role = CollaboratorRole::parse(&req.role)?;
@@ -105,14 +106,14 @@ async fn set_role(
         state.group_membership.clone(),
     );
     use_case.execute(repo.id, user_id, &username, role).await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
 async fn remove(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path((repository_id, username)): Path<(Uuid, String)>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     let repo =
         require_role_by_id(&state, user_id, repository_id, CollaboratorRole::Maintainer).await?;
     let target = state
@@ -130,17 +131,19 @@ async fn remove(
         state.group_membership.clone(),
     );
     use_case.execute(repo.id, user_id, target.id).await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new()
+pub fn router() -> ApiRouter {
+    ApiRouter::new()
         .route(
             "/repositories/{repository_id}/collaborators",
-            get(list).post(add),
+            get(list, "List the collaborators of a repository")
+                .post(add, "Add a collaborator to a repository"),
         )
         .route(
             "/repositories/{repository_id}/collaborators/{username}",
-            axum::routing::patch(set_role).delete(remove),
+            patch(set_role, "Change a collaborator's role")
+                .delete(remove, "Remove a collaborator from a repository"),
         )
 }
