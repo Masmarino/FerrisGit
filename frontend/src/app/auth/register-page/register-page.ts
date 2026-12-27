@@ -8,7 +8,7 @@ import { Button } from '@masmarino/gabarit/button';
 import { EmptyState } from '@masmarino/gabarit/empty-state';
 import { GbtInput } from '@masmarino/gabarit/input';
 import { Skeleton } from '@masmarino/gabarit/skeleton';
-import { AuthLogo } from '../auth-logo/auth-logo';
+import { Logo } from '../../shared/logo/logo';
 import { GitField } from '@masmarino/gabarit/git-field';
 import { AuthService } from '../auth.service';
 import { emailError, usernameError, usernameHint, usernameInvalidMessage } from '../account-rules';
@@ -27,7 +27,7 @@ type Registration = 'loading' | 'open' | 'closed' | 'sent';
 @Component({
   selector: 'fg-register-page',
   standalone: true,
-  imports: [TranslocoPipe, FormsModule, RouterLink, AuthPanel, AuthLogo, AuthFooter, AuthFooterLink, Alert, Button, EmptyState, GbtInput, Skeleton, GitField],
+  imports: [TranslocoPipe, FormsModule, RouterLink, AuthPanel, Logo, AuthFooter, AuthFooterLink, Alert, Button, EmptyState, GbtInput, Skeleton, GitField],
   providers: [provideFerrisgitAuth()],
   host: { class: 'fg-auth-page' },
   templateUrl: './register-page.html',

@@ -3,7 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthFooterLink } from '@masmarino/gabarit/auth';
 import { AuthResetPassword } from '@masmarino/gabarit/auth-reset-password';
 import { Button } from '@masmarino/gabarit/button';
-import { AuthLogo } from '../auth-logo/auth-logo';
+import { Logo } from '../../shared/logo/logo';
 import { GitField } from '@masmarino/gabarit/git-field';
 import { consumeLinkToken } from '../link-token';
 import { provideFerrisgitAuth } from '../auth-kit';
@@ -15,13 +15,13 @@ import { provideFerrisgitAuth } from '../auth-kit';
 @Component({
   selector: 'fg-reset-password-page',
   standalone: true,
-  imports: [AuthResetPassword, AuthLogo, AuthFooterLink, Button, RouterLink, GitField],
+  imports: [AuthResetPassword, Logo, AuthFooterLink, Button, RouterLink, GitField],
   providers: [provideFerrisgitAuth()],
   host: { class: 'fg-auth-page' },
   template: `
     <gbt-auth-reset-password [token]="token" (signIn)="toSignIn()">
       <gbt-git-field auth-backdrop />
-      <picture auth-logo fgAuthLogo></picture>
+      <picture auth-logo fgLogo></picture>
       <a gbtButton variant="link" gbtAuthFooterLink routerLink="/login">Se connecter</a>
     </gbt-auth-reset-password>
   `,

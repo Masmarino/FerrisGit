@@ -10,7 +10,7 @@
          stay silent. -->
     <div class="home-page__main home-page__loading">
       <gbt-stat-grid [ariaLabel]="'home.summary' | transloco" [loading]="true" [loadingLabel]="'home.loading' | transloco" />
-      <gbt-card variant="outlined" [flush]="true" aria-hidden="true">
+      <gbt-card [flush]="true" aria-hidden="true">
         <div card-header>
           <gbt-skeleton width="7rem" height="0.875rem" />
         </div>
@@ -31,7 +31,7 @@
       </gbt-stat-grid>
 
       @if (nothingToDo()) {
-        <gbt-card variant="outlined" [flush]="true">
+        <gbt-card [flush]="true">
           <div class="home-page__empty">
             <gbt-empty-state
               illustration="checklist"
@@ -41,7 +41,7 @@
           </div>
         </gbt-card>
       } @else {
-        <gbt-card class="home-page__todo" variant="outlined" icon="check-circle" [heading]="'home.todo' | transloco" [flush]="true">
+        <gbt-card class="home-page__todo" icon="check-circle" [heading]="'home.todo' | transloco" [flush]="true">
           @for (group of todoGroups(); track group.key) {
             <section class="home-page__group" [attr.aria-labelledby]="group.headingId">
               <h3 class="home-page__group-heading" [id]="group.headingId">

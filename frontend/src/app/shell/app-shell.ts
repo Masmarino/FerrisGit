@@ -1,4 +1,5 @@
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Logo } from '../shared/logo/logo';
 import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -36,7 +37,7 @@ interface NavItem {
 @Component({
   selector: 'fg-app-shell',
   standalone: true,
-  imports: [TranslocoPipe, RouterOutlet, RouterLink, RouterLinkActive, Icon, NotificationBell, Toaster, GbtAppShell, AppShellNavGroup, QuickSearch, CommandPaletteTrigger, Breadcrumb, Menu, MenuItem, NgTemplateOutlet, ThemeItems],
+  imports: [TranslocoPipe, RouterOutlet, RouterLink, RouterLinkActive, Icon, NotificationBell, Toaster, GbtAppShell, AppShellNavGroup, QuickSearch, CommandPaletteTrigger, Breadcrumb, Logo, Menu, MenuItem, NgTemplateOutlet, ThemeItems],
   templateUrl: './app-shell.html',
   styleUrl: './app-shell.scss',
 })

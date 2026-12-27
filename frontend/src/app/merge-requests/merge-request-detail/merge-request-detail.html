@@ -86,7 +86,7 @@
             <h2 id="mr-diff-heading" class="mr-diff__summary">{{ diffSummary() }}</h2>
             @for (entry of diffEntries(); track entry.file.path) {
               <article class="mr-diff__file">
-                <gbt-card variant="outlined" [flush]="true">
+                <gbt-card [flush]="true">
                   <div card-header class="mr-diff__file-header">
                     <gbt-icon class="mr-diff__file-icon" name="file" aria-hidden="true" />
                     <h3 class="mr-diff__path" [title]="entry.file.path"><span class="mr-diff__directory">{{ entry.directory }}</span><span class="mr-diff__name">{{ entry.name }}</span></h3>
@@ -245,7 +245,7 @@
       <gbt-skeleton width="min(28rem, 80%)" height="1.75rem" />
       <gbt-skeleton width="18rem" height="0.875rem" />
     </div>
-    <gbt-card variant="outlined" [flush]="true" aria-hidden="true">
+    <gbt-card [flush]="true" aria-hidden="true">
       <div class="mr-detail__loading-card">
         @for (width of skeletonLines; track $index) {
           <gbt-skeleton [width]="width" height="0.875rem" />

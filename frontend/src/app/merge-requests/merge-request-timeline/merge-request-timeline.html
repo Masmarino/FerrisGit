@@ -49,7 +49,7 @@
     @if (canWrite()) {
       <div class="mr-timeline__composer">
         <gbt-icon-marker class="mr-timeline__composer-marker" appearance="outline" icon="pencil" />
-        <gbt-card variant="outlined" [flush]="true">
+        <gbt-card [flush]="true">
           <div class="mr-timeline__composer-card">
             <gbt-textarea [label]="'common.addComment' | transloco" [placeholder]="'common.writeComment' | transloco" [ngModel]="draft()" (ngModelChange)="draft.set($event)" />
             <gbt-button class="comment-button" variant="secondary" size="small" [text]="'common.comment' | transloco" (clicked)="submitComment()" />

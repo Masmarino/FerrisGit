@@ -9,7 +9,7 @@
   [collapsed]="sidebarCollapse.collapsed()"
   (collapsedChange)="sidebarCollapse.set($event)"
 >
-  <img class="app-shell__logo" shell-brand [hidden]="sidebarCollapse.collapsed()" src="Logo_horizontal_dark.png" alt="FerrisGit" />
+  <picture fgLogo class="app-shell__logo" shell-brand [hidden]="sidebarCollapse.collapsed()"></picture>
   <img class="app-shell__mark" shell-brand [hidden]="!sidebarCollapse.collapsed()" src="logo-128.png" width="32" height="32" alt="FerrisGit" />
   <ng-container shell-nav>
     @if (repoContext.current(); as ctx) {

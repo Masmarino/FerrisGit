@@ -44,7 +44,7 @@
         @for (card of cards(); track card.id) {
           <li class="issue-timeline__item">
             <article class="issue-comment" [class.issue-comment--description]="card.description">
-              <gbt-card variant="outlined" [flush]="true">
+              <gbt-card [flush]="true">
                 <div card-header class="issue-comment__header">
                   <p class="issue-comment__byline">
                     <strong class="issue-comment__author">{{ card.authorName }}</strong>&ngsp;
@@ -71,7 +71,7 @@
 
       <div class="issue-detail__composer">
         <gbt-icon-marker class="issue-detail__composer-marker" appearance="outline" icon="pencil" />
-        <gbt-card variant="outlined" [flush]="true">
+        <gbt-card [flush]="true">
           <div class="issue-detail__composer-card">
             <gbt-textarea [label]="'common.addComment' | transloco" [placeholder]="'common.writeComment' | transloco" [rows]="4" [ngModel]="draft()" (ngModelChange)="draft.set($event)" />
             <gbt-button
@@ -164,7 +164,7 @@
       <gbt-skeleton width="min(28rem, 80%)" height="1.75rem" />
       <gbt-skeleton width="14rem" height="0.875rem" />
     </div>
-    <gbt-card variant="outlined" [flush]="true" aria-hidden="true">
+    <gbt-card [flush]="true" aria-hidden="true">
       <div class="issue-detail__loading-card">
         @for (width of skeletonLines; track $index) {
           <gbt-skeleton [width]="width" height="0.875rem" />

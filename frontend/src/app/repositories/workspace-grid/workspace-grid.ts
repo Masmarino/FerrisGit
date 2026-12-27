@@ -7,7 +7,8 @@ import { Button } from '@masmarino/gabarit/button';
 import { ConfirmDangerModal } from '@masmarino/gabarit/confirm-danger-modal';
 import { copyToClipboard } from '@masmarino/gabarit/copy-button';
 import { EmptyState } from '@masmarino/gabarit/empty-state';
-import { formatBytes, GbtDateTimePipe, GbtRelativeTimePipe } from '@masmarino/gabarit/format';
+import { GbtDateTimePipe, GbtRelativeTimePipe } from '@masmarino/gabarit/format';
+import { formatBytes } from '../../shared/format-bytes';
 import { Icon } from '@masmarino/gabarit/icon';
 import { ListCard } from '@masmarino/gabarit/list-card';
 import { ListRow } from '@masmarino/gabarit/list-row';
@@ -115,7 +116,7 @@ function repositoryRow(repository: Repository, basePath: string): WorkspaceRow {
     visibility: isPublic ? { label: t('common.public'), variant: 'info' } : { label: t('common.private'), variant: 'neutral' },
     description: repository.description,
     createdAt: repository.createdAt,
-    size: repository.sizeBytes === undefined ? null : formatBytes(repository.sizeBytes, activeLocale(), { binaryUnits: 'legacy' }),
+    size: repository.sizeBytes === undefined ? null : formatBytes(repository.sizeBytes, activeLocale()),
     stars: repository.starCount ?? null,
     role: t(ROLE_LABELS[repository.role]),
     menuLabel: t('repositories.repositoryActions', { path }),

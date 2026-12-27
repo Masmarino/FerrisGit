@@ -4,7 +4,8 @@ import { Badge, BadgeVariant } from '@masmarino/gabarit/badge';
 import { Button } from '@masmarino/gabarit/button';
 import { Card, CardHeader } from '@masmarino/gabarit/card';
 import { DescriptionList, DescriptionListEntry } from '@masmarino/gabarit/description-list';
-import { formatBytes, formatDateTime, formatDuration, formatPercent } from '@masmarino/gabarit/format';
+import { formatDateTime, formatDuration, formatPercent } from '@masmarino/gabarit/format';
+import { formatBytes } from '../../shared/format-bytes';
 import { GaugeBar } from '@masmarino/gabarit/gauge-bar';
 import { Icon } from '@masmarino/gabarit/icon';
 import { PageHeader } from '@masmarino/gabarit/page-header';
@@ -18,7 +19,7 @@ import { ABSOLUTE_OPTIONS } from '../row-date';
 import { activeLocale, t } from '../../shared/i18n/translator';
 import { TranslocoPipe } from '@jsverse/transloco';
 
-const bytes = (value: number) => formatBytes(value, activeLocale(), { binaryUnits: 'legacy' });
+const bytes = (value: number) => formatBytes(value, activeLocale());
 
 interface StatusBadge {
   label: string;

@@ -66,14 +66,14 @@ describe('MrCommentCard', () => {
     expect(badge?.textContent?.trim()).toBe('Auteur');
   });
 
-  it('draws the comment as an outlined card: byline and date in its header above the box, the text in the body', () => {
+  it('draws the comment as a card: byline and date in its header above the box, the text in the body', () => {
     const fixture = setup({ badge: 'Auteur' });
 
     const host: HTMLElement = fixture.nativeElement.querySelector('gbt-card');
     const header = host.querySelector(':scope > .gbt-card__header')!;
     const card = host.querySelector(':scope > .gbt-card')!;
     expect(Array.from(host.children)).toEqual([header, card]);
-    expect(card.getAttribute('data-variant')).toBe('outlined');
+    expect(card).toBeTruthy();
     expect(header.querySelector('.mr-comment__author')).not.toBeNull();
     expect(header.querySelector('time.mr-comment__date')).not.toBeNull();
     expect(card.querySelector('.gbt-card__body .mr-comment__body')).not.toBeNull();

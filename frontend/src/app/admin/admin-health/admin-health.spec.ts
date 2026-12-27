@@ -76,7 +76,7 @@ describe('AdminHealth', () => {
     const header = database.querySelector(':scope > .gbt-card__header');
     const box = database.querySelector(':scope > .gbt-card');
     expect(Array.from(database.children)).toEqual([header, box]);
-    expect(box?.getAttribute('data-variant')).toBe('outlined');
+    expect(box).toBeTruthy();
     expect(header?.hasAttribute('data-tone')).toBe(false);
     expect(header?.querySelector('.gbt-card__icon gbt-icon')).not.toBeNull();
     expect(facts(database)).toEqual({ Version: 'PostgreSQL 18.0', 'Temps de réponse': '3 ms' });

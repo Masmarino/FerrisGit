@@ -16,11 +16,6 @@
   @include tokens.light-tokens;
 }
 
-// The public pages open on the graphite of the shell's frame.
-.public-layout__header {
-  @include tokens.frame-tokens;
-}
-
 // The breadcrumb stays on one line in the bar, which has a fixed height: the current page is cut short with an ellipsis
 // rather than wrapped below it. A step of the path that is not a page of its own (the Admin group) reads like the
 // others, without a link.
@@ -114,12 +109,8 @@
 
 // Sign-in pages (login, register, activate, reset): Gabarit's auth panel, with the family's commit graph
 // (gbt-git-field) in its [auth-backdrop] slot. The panel keeps the current theme, so it stays a white card in light
-// mode; what the page draws beside it, on the graphite (the login page's docs link), takes the frame's colours.
+// mode.
 .fg-auth-page {
   position: relative;
   display: block;
-
-  > footer {
-    @include tokens.frame-tokens;
-  }
 }

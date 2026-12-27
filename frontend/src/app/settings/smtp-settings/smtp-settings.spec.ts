@@ -172,7 +172,7 @@ describe('SmtpSettings', () => {
         const header = skeleton.querySelector(':scope > .gbt-card__header');
         const box = skeleton.querySelector(':scope > .gbt-card');
         expect(Array.from(skeleton.children)).toEqual([header, box]);
-        expect(box?.getAttribute('data-variant')).toBe('outlined');
+        expect(box).toBeTruthy();
         expect(header?.querySelector('gbt-skeleton')).toBeTruthy();
       }
 

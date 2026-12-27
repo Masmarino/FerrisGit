@@ -1,4 +1,4 @@
-<gbt-card variant="outlined" icon="git-fork" [heading]="'repositories.mirrors.title' | transloco" [description]="'repositories.mirrors.help' | transloco" [count]="list.state() === 'loaded' ? list.items().length : null" [flush]="list.state() !== 'failed'">
+<gbt-card icon="git-fork" [heading]="'repositories.mirrors.title' | transloco" [description]="'repositories.mirrors.help' | transloco" [count]="list.state() === 'loaded' ? list.items().length : null" [flush]="list.state() !== 'failed'">
   <gbt-button card-header-actions iconName="plus" size="small" [text]="'repositories.mirrors.new' | transloco" (clicked)="editing.set('new')" />
   @switch (list.state()) {
     @case ('loading') {

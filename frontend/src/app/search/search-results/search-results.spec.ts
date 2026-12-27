@@ -125,7 +125,7 @@ describe('SearchResults', () => {
     const message = el(fixture).querySelector('gbt-empty-state');
     expect(text(message?.querySelector('h2'))).toBe('Aucun résultat pour « nonexistent »');
     expect(message?.closest('section')?.getAttribute('aria-labelledby')).toBe(message?.querySelector('h2')?.id);
-    expect(message?.closest('gbt-card')?.querySelector('.gbt-card')?.getAttribute('data-variant')).toBe('outlined');
+    expect(message?.closest('gbt-card')?.querySelector('.gbt-card')).toBeTruthy();
     expect(message?.querySelectorAll('.search-results__suggestions li').length).toBeGreaterThanOrEqual(2);
     expect(el(fixture).querySelector('.search-results__tabs')).toBeNull();
     expect(el(fixture).querySelector('.search-results__section')).toBeNull();
@@ -206,7 +206,7 @@ describe('SearchResults', () => {
       const header = host.querySelector(':scope > .gbt-card__header');
       const box = host.querySelector(':scope > .gbt-card');
       expect(Array.from(host.children)).toEqual([header, box]);
-      expect(box?.getAttribute('data-variant')).toBe('outlined');
+      expect(box).toBeTruthy();
       expect(box?.hasAttribute('data-flush')).toBe(true);
       expect(header?.querySelector('h2')).toBe(s.querySelector('h2'));
     }
@@ -311,7 +311,7 @@ describe('SearchResults', () => {
     expect(loading?.getAttribute('aria-busy')).toBe('true');
     expect(loading?.querySelectorAll('gbt-skeleton').length).toBeGreaterThan(0);
     expect(loading?.querySelector('gbt-card[aria-hidden="true"] > .gbt-card__header gbt-skeleton')).toBeTruthy();
-    expect(loading?.querySelector('gbt-card[aria-hidden="true"] > .gbt-card')?.getAttribute('data-variant')).toBe('outlined');
+    expect(loading?.querySelector('gbt-card[aria-hidden="true"] > .gbt-card')).toBeTruthy();
     // Its rows are silent: the page's status region is the only announcement.
     expect(loading?.querySelectorAll('gbt-card gbt-skeleton-list .gbt-skeleton-list__row').length).toBe(4);
     expect(text(loading?.querySelector('gbt-skeleton-list [role="status"]'))).toBe('');

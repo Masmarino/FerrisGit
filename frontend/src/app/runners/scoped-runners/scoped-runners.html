@@ -6,7 +6,7 @@
   <fg-runner-token [heading]="r.heading" [usage]="r.usage" [token]="r.token" (dismissed)="revealed.set(null)" />
 }
 
-<gbt-card variant="outlined" icon="server" [heading]="'nav.runners' | transloco" [description]="help()" [count]="data()?.runners?.length ?? null" [flush]="!failed()">
+<gbt-card icon="server" [heading]="'nav.runners' | transloco" [description]="help()" [count]="data()?.runners?.length ?? null" [flush]="!failed()">
   <gbt-button card-header-actions iconName="plus" size="small" [text]="'runners.register' | transloco" (clicked)="registerOpen.set(true)" />
   @if (data(); as loaded) {
     @if (loaded.runners.length === 0) {
@@ -26,12 +26,12 @@
 
 @if (data(); as loaded) {
   @if (loaded.ownRunnersOnly !== undefined) {
-    <gbt-card variant="outlined" icon="shield-check" [heading]="'runners.ownOnly.title' | transloco">
+    <gbt-card icon="shield-check" [heading]="'runners.ownOnly.title' | transloco">
       <gbt-switch name="ownRunnersOnly" [label]="'runners.ownOnly.label' | transloco" [hint]="'runners.ownOnly.hint' | transloco" [disabled]="savingOwnOnly()" [ngModel]="loaded.ownRunnersOnly" (ngModelChange)="setOwnRunnersOnly($event)" />
     </gbt-card>
   }
 
-  <gbt-card variant="outlined" icon="key" [heading]="'runners.registration.title' | transloco" [description]="'runners.registration.help' | transloco">
+  <gbt-card icon="key" [heading]="'runners.registration.title' | transloco" [description]="'runners.registration.help' | transloco">
     <div class="scoped-runners__token">
       @if (loaded.registrationTokenConfigured) {
         <gbt-badge variant="success" icon="check-circle">{{ 'runners.registration.configured' | transloco }}</gbt-badge>

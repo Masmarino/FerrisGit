@@ -17,7 +17,7 @@
       }
 
       <article class="docs-page__article" [lang]="docsLanguage">
-        <gbt-card variant="outlined" [flush]="true">
+        <gbt-card [flush]="true">
           <div class="docs-page__body">
             <fg-markdown-view class="docs-page__content" [content]="page.content" routedLinkPrefix="/docs" (outline)="onRendered($event)" />
           </div>
@@ -27,13 +27,13 @@
       @if (page.location.previous || page.location.next) {
         <nav class="docs-page__pager" [attr.aria-label]="'docs.neighbours' | transloco">
           @if (page.location.previous; as previous) {
-            <gbt-card class="docs-page__neighbour" variant="outlined" hoverable>
+            <gbt-card class="docs-page__neighbour" hoverable>
               <span class="docs-page__neighbour-label">{{ 'docs.previous' | transloco: { section: previous.sectionTitle } }}</span>
               <a gbtCardLink class="docs-page__neighbour-link" [routerLink]="previous.commands" [lang]="docsLanguage">{{ previous.title }}</a>
             </gbt-card>
           }
           @if (page.location.next; as next) {
-            <gbt-card class="docs-page__neighbour docs-page__neighbour--next" variant="outlined" hoverable>
+            <gbt-card class="docs-page__neighbour docs-page__neighbour--next" hoverable>
               <span class="docs-page__neighbour-label">{{ 'docs.next' | transloco: { section: next.sectionTitle } }}</span>
               <a gbtCardLink class="docs-page__neighbour-link" [routerLink]="next.commands" [lang]="docsLanguage">{{ next.title }}</a>
             </gbt-card>
@@ -41,7 +41,7 @@
         </nav>
       }
     } @else if (notFound(); as notFound) {
-      <gbt-card class="docs-page__not-found" variant="outlined">
+      <gbt-card class="docs-page__not-found">
         <gbt-empty-state illustration="book" [headingLevel]="1" [heading]="'docs.notFoundTitle' | transloco" [message]="'docs.notFoundMessage' | transloco">
           @if (notFound.firstPage; as firstPage) {
             <a gbtButton variant="primary" [routerLink]="firstPage">{{ 'docs.goToStart' | transloco }}</a>
@@ -56,7 +56,7 @@
     } @else {
       <div class="docs-page__loading" aria-busy="true">
         <span class="sr-only" role="status">{{ 'docs.loadingPage' | transloco }}</span>
-        <gbt-card variant="outlined" [flush]="true" aria-hidden="true">
+        <gbt-card [flush]="true" aria-hidden="true">
           <div class="docs-page__loading-card">
             @for (width of skeletonRows; track $index) {
               <gbt-skeleton [width]="width" [height]="$first ? '1.75rem' : '0.875rem'" />
