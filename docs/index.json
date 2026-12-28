@@ -147,6 +147,11 @@
           "description": "Exécuter chaque job dans un Pod."
         },
         {
+          "slug": "publier-vers-artiferris",
+          "title": "Publier vers ArtiFerris",
+          "description": "Publier un paquet npm ou une image de conteneur depuis une pipeline."
+        },
+        {
           "slug": "exemples",
           "title": "Exemples de pipelines",
           "description": "Rust, Node et Angular, image Docker, déploiement."

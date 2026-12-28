@@ -4,8 +4,8 @@ Chaque fichier de cette page est un `.ferrisgit-ci.yml` complet, accepté tel qu
 
 Trois points à garder en tête en les lisant :
 
-- Les exemples qui compilent ou testent du code supposent des **runners Docker** : c'est le seul moteur qui clone le dépôt dans le job. Avec Kubernetes, le Pod ne contient pas le code (voir [Moteur Kubernetes](/docs/ci-cd/kubernetes#limites)).
-- Les jobs ne partagent rien : pas d'artefacts, pas de dossier commun. Chaque job refait ses installations. C'est pour cela que les dépendances sont mises en cache (sur Kubernetes seulement : avec les runners Docker, la clé `cache` est sans effet mais inoffensive).
+- Ils marchent avec les runners Docker comme avec Kubernetes : dans les deux cas, le job démarre dans une copie du dépôt, au commit de la pipeline.
+- Les jobs ne partagent rien : pas de dossier commun, et un job ne reçoit pas les [artefacts](/docs/ci-cd/artefacts) d'un autre. Chaque job refait ses installations. C'est pour cela que les dépendances sont mises en cache (sur Kubernetes seulement : avec les runners Docker, la clé `cache` est sans effet mais inoffensive).
 - Une étape est une barrière : un job attend que tous les jobs des étapes précédentes aient réussi, sauf s'il déclare `needs`, auquel cas il n'attend que les jobs listés. Voir [la référence](/docs/ci-cd/reference-yaml#ordre-de-lancement).
 
 Dans un script YAML, mettez entre guillemets simples toute ligne qui contient un deux-points suivi d'un espace (`'curl -H "Accept: text/html" …'`), sinon YAML la lit comme une table.
@@ -94,9 +94,9 @@ Les scripts `lint`, `test` et `build` sont ceux de votre `package.json`. Les tes
 
 ## Construction d'une image Docker
 
-> **Attention** : le runner ne donne pas au job l'accès au démon Docker de sa machine (pas de socket monté, pas de mode privilégié). Un `docker build` ne peut donc fonctionner qu'avec un démon Docker **distant**, que vous exploitez vous-même, joignable depuis le runner et protégé (TLS ou réseau privé). FerrisGit ne fournit pas de service de construction.
+Un job n'a jamais accès au démon Docker de la machine du runner. Pour construire une image, un·e administrateur·rice active **Donner Docker à chaque job** dans **Admin > Réglages > Exécution** : chaque job reçoit alors un démon à lui (voir [Docker dans les jobs](/docs/ci-cd/runners-docker#docker-dans-les-jobs)).
 
-Dans cet exemple, l'image `docker:29-cli` fournit le client ; le démon est désigné par une variable CI du dépôt `DOCKER_HOST` (par exemple `tcp://builder.example.com:2376`), et la connexion au registre par `REGISTRY_USER` et `REGISTRY_PASSWORD`. Créez ces trois variables dans **Réglages > Variables CI/CD** (voir [Variables et secrets](/docs/ci-cd/variables-et-secrets)). Si le démon est protégé par TLS, ajoutez aussi les variables `DOCKER_TLS_VERIFY` et `DOCKER_CERT_PATH` que le client Docker attend, avec des certificats accessibles dans le job.
+La connexion au registre vient de deux variables CI, `REGISTRY_USER` et `REGISTRY_PASSWORD`, à créer dans **Réglages > Variables CI/CD** (voir [Variables et secrets](/docs/ci-cd/variables-et-secrets)). Pour un registre ArtiFerris, suivez plutôt [Publier vers ArtiFerris](/docs/ci-cd/publier-vers-artiferris).
 
 ```yaml ferrisgit-ci
 stages: [build]
@@ -109,11 +109,11 @@ jobs:
       IMAGE_NAME: registry.example.com/equipe/application
     script:
       - echo "$REGISTRY_PASSWORD" | docker login registry.example.com -u "$REGISTRY_USER" --password-stdin
-      - docker build -t "$IMAGE_NAME:latest" .
-      - docker push "$IMAGE_NAME:latest"
+      - docker build -t "$IMAGE_NAME:$CI_COMMIT_SHORT_SHA" .
+      - docker push "$IMAGE_NAME:$CI_COMMIT_SHORT_SHA"
 ```
 
-FerrisGit n'injecte ni SHA de commit ni nom de branche dans le job : vous ne pouvez pas, aujourd'hui, étiqueter l'image avec le commit. Le dépôt est cloné dans `/workspace`, qui est le dossier courant ; son contexte de construction est donc `.`.
+L'image porte le commit dont elle vient, grâce à une [variable prédéfinie](/docs/ci-cd/variables-et-secrets#variables-prédéfinies). Le dépôt est cloné dans `/workspace`, qui est le dossier courant ; son contexte de construction est donc `.`.
 
 ## Déploiement sur une machine par SSH
 
@@ -160,7 +160,7 @@ jobs:
       - 'rsync -az --mkpath -e "ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p 22" dist/ deploy@vm.example.com:/var/www/app/'
 ```
 
-Rappels : les secrets ne sont transmis qu'aux runners Docker (voir [Variables et secrets](/docs/ci-cd/variables-et-secrets)) ; la machine doit être joignable depuis le runner ; et une pipeline part à chaque push, donc ce job se relance à chaque fois, sur toutes les branches, sauf si des [`rules`](/docs/ci-cd/reference-yaml#rules) le limitent. Le masquage des journaux ne reconnaît pas une clé sur plusieurs lignes : le job ne l'affiche jamais, et votre script ne doit pas le faire non plus.
+Rappels : la machine doit être joignable depuis le runner ; et une pipeline part à chaque push, donc ce job se relance à chaque fois, sur toutes les branches, sauf si des [`rules`](/docs/ci-cd/reference-yaml#rules) le limitent. Le masquage des journaux ne reconnaît pas une clé sur plusieurs lignes : le job ne l'affiche jamais, et votre script ne doit pas le faire non plus.
 
 ## Déploiement sur Kubernetes
 
@@ -236,7 +236,7 @@ Ce qui se passe : `prepare` démarre seul ; quand il réussit, les trois jobs de
 
 ## Un job avec des variables
 
-Variables du fichier de pipeline, script de plusieurs lignes et variables CI du dépôt (avec les runners Docker) :
+Variables du fichier de pipeline, script de plusieurs lignes et variables CI du dépôt :
 
 ```yaml ferrisgit-ci
 stages: [report]
@@ -260,7 +260,7 @@ jobs:
         fi
 ```
 
-`RETRIES: 3` est lu comme la chaîne `"3"`. `API_TOKEN` n'est pas dans le fichier : c'est une variable CI du dépôt, présente avec les runners Docker. Si vous créez une variable CI du même nom que `TARGET`, elle l'emporte sur la valeur du fichier. Le bloc `|` compte pour une seule commande dans l'enchaînement par `&&`.
+`RETRIES: 3` est lu comme la chaîne `"3"`. `API_TOKEN` n'est pas dans le fichier : c'est une variable CI du dépôt. Si vous créez une variable CI du même nom que `TARGET`, elle l'emporte sur la valeur du fichier. Le bloc `|` compte pour une seule commande dans l'enchaînement par `&&`.
 
 ## Déploiement par appel HTTP
 
@@ -291,6 +291,6 @@ jobs:
 
 Rappels importants :
 
-- Une pipeline est créée après **chaque** push, sur le commit poussé : ce `deploy` repart donc à chaque push réussi sur `main`, et après chaque fusion vers `main`. FerrisGit n'a pas de déclenchement manuel. Les [`rules`](/docs/ci-cd/reference-yaml#rules) sont lues dans le fichier du commit poussé : quiconque peut pousser une branche peut les y changer. Ce qui réserve vraiment le déploiement, c'est la variable protégée.
+- Une pipeline est créée après **chaque** push, sur le commit poussé : ce `deploy` repart donc à chaque push réussi sur `main`, et après chaque fusion vers `main`. Pour qu'il attende votre accord, faites-en un [job à lancer à la main](/docs/ci-cd/premiers-pas#jobs-à-lancer-à-la-main). Les [`rules`](/docs/ci-cd/reference-yaml#rules) sont lues dans le fichier du commit poussé : quiconque peut pousser une branche peut les y changer. Ce qui réserve vraiment le déploiement, c'est la variable protégée.
 - `DEPLOY_TOKEN` est une [variable protégée](/docs/ci-cd/variables-et-secrets#variables-protégées) et `main` une branche protégée : le jeton n'arrive pas aux jobs des autres branches, même si leur fichier change les `rules`.
 - Si aucun runner ne porte l'étiquette `deploy`, le job reste **En attente** : voir [Dépannage](/docs/ci-cd/depannage).

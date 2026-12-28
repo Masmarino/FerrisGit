@@ -837,7 +837,8 @@ and can stop a merge. This version builds that, translates the interface and let
 - [ ] Pipeline artifacts and a report upload API, which is what the scans of the next versions use.
 - [ ] Re-running a pipeline from the interface, and scheduled pipelines.
 - [ ] An OpenAPI description of the REST API, worked out from the code and served on `/api/openapi.json`.
-- [ ] A first link with ArtiFerris: publish an artifact built by a pipeline to an ArtiFerris instance.
+- [ ] A first link with ArtiFerris: a documented recipe to publish an npm package or a container image from a pipeline
+  to an ArtiFerris instance.
 - [ ] Internationalisation with [Transloco](https://github.com/jsverse/transloco): the interface in English, French,
   Italian, Spanish and German. The language follows the browser on a first visit, can be changed on the fly and is saved
   on the account; the e-mails FerrisGit sends use the recipient's language, and the public pages follow the reader's

@@ -26,7 +26,8 @@ demande de fusion et qu'il peut en bloquer la fusion. Cette version construit ce
 - les artefacts de pipeline et l'envoi de rapports ;
 - la relance d'une pipeline depuis l'interface et les pipelines planifiées ;
 - une [description OpenAPI](/docs/api/introduction#description-openapi) de l'API REST, calculée depuis le code ;
-- un premier lien avec ArtiFerris : publier depuis une pipeline un artefact vers une instance ArtiFerris ;
+- un premier lien avec ArtiFerris : [publier depuis une pipeline](/docs/ci-cd/publier-vers-artiferris) un paquet npm ou
+  une image vers une instance ArtiFerris ;
 - l'internationalisation avec Transloco : l'interface en anglais, français, italien, espagnol et allemand. La langue suit
   le navigateur à la première visite, se change à tout moment et est enregistrée sur le compte ; les e-mails sont envoyés
   dans la langue du destinataire, et les pages publiques suivent la langue du·de la lecteur·rice. La documentation sera traduite

@@ -14,6 +14,9 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Added
 
+- The documentation shows how a pipeline publishes an npm package or a container image to an ArtiFerris registry when a
+  version tag is pushed, with a token held in a protected CI variable. The page of pipeline examples no longer says that
+  jobs lack the commit, artifacts, a manual start or CI variables on Kubernetes, which they all have.
 - `GET /api/openapi.json` describes the REST API in the OpenAPI 3.1 format, for client generators and tools such as
   Postman. It is worked out from the code, so it always matches the version that answers: the parameters, body and answer
   of every route under `/api`, and the scopes an access token needs. It needs no sign-in. The reference in the

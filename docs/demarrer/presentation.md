@@ -37,7 +37,7 @@ La double authentification est obligatoire pour tous les comptes, sans exception
 ## Limites à connaître
 
 - Git est servi **en HTTP uniquement** : il n'y a pas d'accès SSH. L'authentification se fait par un jeton Git.
-- Ne sont pas encore disponibles : l'analyse de qualité de code, les audits de sécurité intégrés aux demandes de fusion et le lien avec ArtiFerris. Ils figurent sur la [feuille de route](/docs/demarrer/feuille-de-route), pas dans le produit.
+- Ne sont pas encore disponibles : l'analyse de qualité de code, les audits de sécurité intégrés aux demandes de fusion et la traçabilité des artefacts publiés dans [ArtiFerris](/docs/ci-cd/publier-vers-artiferris). Ils figurent sur la [feuille de route](/docs/demarrer/feuille-de-route), pas dans le produit.
 
 ## Par où commencer
 
