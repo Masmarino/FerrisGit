@@ -306,24 +306,88 @@
     "deniedMessage": "El terminal no ha recibido ningún token. Puede cerrar esta página."
   },
   "home": {
-    "summary": "Resumen",
+    "nothing": "Nada le espera",
+    "nothingHint": "Las revisiones, los tickets y los despliegues que dependan de usted aparecerán aquí.",
+    "quickestFirst": "Lo más rápido primero.",
+    "waiting_one": "{{ count }} cosa le espera",
+    "waiting_other": "{{ count }} cosas le esperan",
+    "waitingAtLeast_one": "Al menos {{ count }} cosa le espera",
+    "waitingAtLeast_other": "Al menos {{ count }} cosas le esperan",
+    "linesToReview_one": "{{ count }} línea por revisar.",
+    "linesToReview_other": "{{ count }} líneas por revisar.",
+    "files_one": "{{ count }} archivo",
+    "files_other": "{{ count }} archivos",
+    "showMore_one": "Mostrar {{ count }} más",
+    "showMore_other": "Mostrar {{ count }} más",
+    "later": "Más tarde",
+    "reviewFirst": "Revisar antes",
+    "seePipeline": "Ver el pipeline",
+    "personIn": "{{ name }} en {{ repository }}",
+    "branchOf": "{{ ref }} en {{ repository }}",
+    "issueIn": "Ticket {{ number }} en {{ repository }}",
+    "someone": "Alguien",
+    "launchTitle": "Lanzar {{ job }} en {{ repository }}",
+    "launched": "{{ job }} se ha lanzado",
+    "launchFailed": "No se ha podido lanzar {{ job }}. Inténtelo de nuevo.",
+    "mergeConflict": "Hay conflictos que resolver antes de fusionar.",
+    "actions": {
+      "merge": "Fusionar",
+      "review": "Revisar",
+      "fix": "Corregir",
+      "launch": "Lanzar {{ job }}",
+      "start": "Empezar",
+      "continue": "Continuar"
+    },
+    "reason": {
+      "approved_one": "{{ names }} ha aprobado. Solo falta usted.",
+      "approved_other": "{{ names }} han aprobado. Solo falta usted.",
+      "ready": "No falta nada, puede fusionar.",
+      "review": "{{ name }} espera su revisión.",
+      "reviewUnknown": "Esta solicitud espera su revisión.",
+      "changesRequested_one": "{{ names }} pide cambios.",
+      "changesRequested_other": "{{ names }} piden cambios.",
+      "pipelineFailed": "El pipeline ha fallado.",
+      "launch": "El pipeline ha terminado bien, este job espera su visto bueno.",
+      "assigned": "Este ticket está asignado a usted."
+    },
+    "steps": {
+      "pipeline": "Pipeline",
+      "review": "Revisión",
+      "merge": "Fusión"
+    },
+    "stepState": {
+      "done": "hecho",
+      "here": "le toca",
+      "failed": "fallido",
+      "todo": "por venir"
+    },
+    "awaitedTitle": "Usted espera a otras personas",
+    "awaited": {
+      "pipeline": "El pipeline está en marcha",
+      "review": "Espera una revisión",
+      "maintainer": "Espera a que un Mantenedor fusione",
+      "authorChanges": "{{ name }} hace los cambios pedidos",
+      "authorPipeline": "{{ name }} debe corregir el pipeline",
+      "assignee": "{{ name }} se encarga",
+      "nobody": "Nadie se encarga todavía"
+    },
+    "projects": {
+      "title": "Sus proyectos",
+      "open_one": "{{ count }} solicitud abierta",
+      "open_other": "{{ count }} solicitudes abiertas",
+      "quiet_one": "En calma desde hace {{ count }} día",
+      "quiet_other": "En calma desde hace {{ count }} días",
+      "upToDate": "Al día",
+      "empty": "Vacío",
+      "legend": "Dos semanas, un punto por día de trabajo",
+      "workedDays_one": "{{ count }} día de trabajo en dos semanas",
+      "workedDays_other": "{{ count }} días de trabajo en dos semanas"
+    },
+    "activity": "Acaba de pasar",
+    "todo": "Pendiente",
     "loading": "Cargando el panel…",
     "loadFailedTitle": "No se ha podido cargar el panel",
     "loadFailedHint": "Compruebe su conexión e inténtelo de nuevo.",
-    "emptyTitle": "Nada pendiente por ahora",
-    "emptyMessage": "Ninguna incidencia ni solicitud de fusión le espera. Lo que se le asigne, lo que abra y lo que le pidan revisar aparecerá aquí.",
-    "todo": "Pendiente",
-    "allDone": "Todo al día",
-    "activity": "Actividad reciente",
-    "noActivity": "Sin actividad reciente",
-    "categories": {
-      "assignedIssues": "Incidencias asignadas",
-      "authoredIssues": "Incidencias creadas",
-      "authoredMergeRequests": "Mis solicitudes de fusión",
-      "mergeRequestsToReview": "Por revisar"
-    },
-    "loadFailedToast": "No se ha podido cargar el panel. Inténtelo de nuevo más tarde.",
-    "greeting": "Hola,",
     "unread": "No leída"
   },
   "notifications": {
@@ -406,7 +470,8 @@
     "logout": "Cerrar sesión",
     "groups": "Grupos",
     "explore": "Explorar",
-    "auditLog": "Registro de auditoría"
+    "auditLog": "Registro de auditoría",
+    "favorites": "Favoritos"
   },
   "shell": {
     "skip": "Ir al contenido principal",

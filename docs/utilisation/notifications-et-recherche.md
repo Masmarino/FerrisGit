@@ -55,13 +55,20 @@ Pour chercher dans le catalogue public sans compte, voir [Pages publiques](/docs
 
 ## Tableau de bord
 
-La page **Accueil** (« Bonjour, votre-nom ») rassemble ce qui vous attend. Quatre compteurs en haut, puis la carte **À traiter**, regroupée en :
+La page **Accueil** (« À traiter » dans le menu) montre ce qui dépend de vous, le plus rapide d'abord. Chaque élément a un bouton pour agir :
 
-- **Tickets assignés** : les tickets non terminés qui vous sont assignés ;
-- **Tickets créés** : les tickets non terminés que vous avez ouverts ;
-- **Mes demandes de fusion** : vos demandes de fusion ouvertes ;
-- **À relire** : les demandes ouvertes d'autres auteurs que vous n'avez pas encore relues, dans les dépôts auxquels vous appartenez (propriétaire, collaborateur ou membre d'un groupe). FerrisGit n'a pas de relecteur désigné : toute demande ouverte où vous n'avez pas donné d'avis y figure.
+- **Fusionner** : la demande est approuvée, sa pipeline a réussi, il ne manque rien et votre rôle vous permet de fusionner. La fusion se fait sans quitter la page, avec la méthode du dépôt. En cas de conflit, la demande s'ouvre ;
+- **Lancer** : un job manuel attend, dans la dernière pipeline d'une branche ou d'un tag, réussie depuis moins de 14 jours. Seuls les Mainteneurs le voient ici ;
+- **Relire** : une demande d'une autre personne attend votre avis, la plus courte d'abord. FerrisGit n'a pas de relecteur désigné : toute demande ouverte de vos dépôts où vous n'avez pas donné d'avis y figure ;
+- **Corriger** : votre demande a reçu une demande de changements, ou sa pipeline a échoué ;
+- **Commencer** ou **Continuer** : un ticket vous est assigné. « Commencer » le passe en cours, puis l'ouvre.
 
-Chaque groupe montre ses 20 plus récents éléments (« 20+ » au-delà), du plus récent au plus ancien. Un groupe vide indique « Tout est à jour ». Le panneau **Activité récente**, à droite, reprend vos 20 dernières notifications, avec le nombre de non lues.
+Les points à côté d'une demande montrent où elle en est : sa pipeline, sa relecture, sa fusion. **Plus tard** met le premier élément en fin de liste jusqu'au lendemain, dans ce navigateur.
+
+**Vous attendez les autres** réunit vos demandes et vos tickets qu'une autre personne doit faire avancer, et les demandes que leur auteur doit d'abord corriger.
+
+À droite, **Vos projets** montre quatre dépôts, vos favoris d'abord, avec un point par jour où quelqu'un a fait un commit depuis deux semaines. **Vient de se passer** reprend vos dernières notifications.
+
+Le nombre d'éléments à traiter s'affiche aussi dans le menu de gauche, avec vos dépôts favoris en dessous.
 
 Pour le contenu des éléments, voir [Demandes de fusion](/docs/utilisation/merge-requests) et [Tickets, étiquettes et jalons](/docs/utilisation/tickets). Les routes sont décrites dans [Webhooks et notifications](/docs/api/webhooks-et-notifications).

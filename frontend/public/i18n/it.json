@@ -306,24 +306,88 @@
     "deniedMessage": "Il terminale non ha ricevuto alcun token. Puoi chiudere questa pagina."
   },
   "home": {
-    "summary": "Riepilogo",
+    "nothing": "Niente la aspetta",
+    "nothingHint": "Le revisioni, i ticket e i rilasci che dipendono da lei compariranno qui.",
+    "quickestFirst": "Prima le cose più rapide.",
+    "waiting_one": "{{ count }} cosa la aspetta",
+    "waiting_other": "{{ count }} cose la aspettano",
+    "waitingAtLeast_one": "Almeno {{ count }} cosa la aspetta",
+    "waitingAtLeast_other": "Almeno {{ count }} cose la aspettano",
+    "linesToReview_one": "{{ count }} riga da rivedere.",
+    "linesToReview_other": "{{ count }} righe da rivedere.",
+    "files_one": "{{ count }} file",
+    "files_other": "{{ count }} file",
+    "showMore_one": "Mostra altri {{ count }}",
+    "showMore_other": "Mostra altri {{ count }}",
+    "later": "Più tardi",
+    "reviewFirst": "Prima rivedere",
+    "seePipeline": "Vedi la pipeline",
+    "personIn": "{{ name }} in {{ repository }}",
+    "branchOf": "{{ ref }} in {{ repository }}",
+    "issueIn": "Ticket {{ number }} in {{ repository }}",
+    "someone": "Qualcuno",
+    "launchTitle": "Avviare {{ job }} in {{ repository }}",
+    "launched": "{{ job }} è stato avviato",
+    "launchFailed": "Impossibile avviare {{ job }}. Riprovi.",
+    "mergeConflict": "Ci sono conflitti da risolvere prima di unire.",
+    "actions": {
+      "merge": "Unisci",
+      "review": "Rivedi",
+      "fix": "Correggi",
+      "launch": "Avvia {{ job }}",
+      "start": "Inizia",
+      "continue": "Continua"
+    },
+    "reason": {
+      "approved_one": "{{ names }} ha approvato. Manca solo lei.",
+      "approved_other": "{{ names }} hanno approvato. Manca solo lei.",
+      "ready": "Non manca nulla, può unire.",
+      "review": "{{ name }} aspetta la sua revisione.",
+      "reviewUnknown": "Questa richiesta aspetta la sua revisione.",
+      "changesRequested_one": "{{ names }} chiede modifiche.",
+      "changesRequested_other": "{{ names }} chiedono modifiche.",
+      "pipelineFailed": "La pipeline è fallita.",
+      "launch": "La pipeline è riuscita, questo job aspetta il suo via libera.",
+      "assigned": "Questo ticket è assegnato a lei."
+    },
+    "steps": {
+      "pipeline": "Pipeline",
+      "review": "Revisione",
+      "merge": "Unione"
+    },
+    "stepState": {
+      "done": "fatto",
+      "here": "tocca a lei",
+      "failed": "fallito",
+      "todo": "in arrivo"
+    },
+    "awaitedTitle": "Lei aspetta gli altri",
+    "awaited": {
+      "pipeline": "La pipeline è in corso",
+      "review": "In attesa di una revisione",
+      "maintainer": "In attesa che un Manutentore unisca",
+      "authorChanges": "{{ name }} sta facendo le modifiche richieste",
+      "authorPipeline": "{{ name }} deve correggere la pipeline",
+      "assignee": "Se ne occupa {{ name }}",
+      "nobody": "Nessuno se ne occupa ancora"
+    },
+    "projects": {
+      "title": "I suoi progetti",
+      "open_one": "{{ count }} richiesta aperta",
+      "open_other": "{{ count }} richieste aperte",
+      "quiet_one": "Fermo da {{ count }} giorno",
+      "quiet_other": "Fermo da {{ count }} giorni",
+      "upToDate": "Aggiornato",
+      "empty": "Vuoto",
+      "legend": "Due settimane, un punto per giorno di lavoro",
+      "workedDays_one": "{{ count }} giorno di lavoro in due settimane",
+      "workedDays_other": "{{ count }} giorni di lavoro in due settimane"
+    },
+    "activity": "Appena successo",
+    "todo": "Da fare",
     "loading": "Caricamento del pannello…",
     "loadFailedTitle": "Non è stato possibile caricare il pannello",
     "loadFailedHint": "Controlla la connessione, poi riprova.",
-    "emptyTitle": "Niente da gestire per ora",
-    "emptyMessage": "Nessun ticket né richiesta di merge ti aspetta. Ciò che ti viene assegnato, ciò che apri e ciò che ti chiedono di rivedere apparirà qui.",
-    "todo": "Da gestire",
-    "allDone": "Tutto in ordine",
-    "activity": "Attività recente",
-    "noActivity": "Nessuna attività recente",
-    "categories": {
-      "assignedIssues": "Ticket assegnati",
-      "authoredIssues": "Ticket aperti da me",
-      "authoredMergeRequests": "Le mie richieste di merge",
-      "mergeRequestsToReview": "Da rivedere"
-    },
-    "loadFailedToast": "Impossibile caricare il pannello. Riprova più tardi.",
-    "greeting": "Ciao,",
     "unread": "Non letta"
   },
   "notifications": {
@@ -406,7 +470,8 @@
     "logout": "Esci",
     "groups": "Gruppi",
     "explore": "Esplora",
-    "auditLog": "Registro di audit"
+    "auditLog": "Registro di audit",
+    "favorites": "Preferiti"
   },
   "shell": {
     "skip": "Vai al contenuto principale",

@@ -53,7 +53,7 @@ impl GixRepositoryReader {
             // A shallow repository ends where its history was cut.
             next = first_parent.and_then(|id| commit(&repo, id).ok());
         }
-        let reachable = newest_first_walk(&repo, head_id)?
+        let reachable = newest_first_walk(&repo, [head_id])?
             .take(SEARCH_WINDOW)
             .map(|info| Ok(walked_commit(info)?.id))
             .collect::<Result<HashSet<_>, GitReadError>>()?;

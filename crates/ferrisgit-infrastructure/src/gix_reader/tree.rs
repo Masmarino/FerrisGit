@@ -233,7 +233,7 @@ fn find_last_commit_touching_path(
     path: &str,
     window: usize,
 ) -> Result<Option<CommitInfo>, GitReadError> {
-    for info in newest_first_walk(repo, start_id)?.take(window) {
+    for info in newest_first_walk(repo, [start_id])?.take(window) {
         let commit = walked_commit(info)?;
         let current = id_at_path(&commit.tree().map_err(GitReadError::other)?, path)?;
 

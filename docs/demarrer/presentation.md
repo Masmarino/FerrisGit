@@ -21,7 +21,7 @@ Côté technique, c'est un seul binaire Rust qui sert à la fois l'interface web
 | Ouvrir un projet | Pages publiques lisibles sans compte | [Pages publiques](/docs/utilisation/pages-publiques) |
 | Automatiser | Pipelines décrites dans `.ferrisgit-ci.yml`, exécutées par des runners Docker ou dans des Pods Kubernetes | [Premiers pas CI/CD](/docs/ci-cd/premiers-pas) |
 
-L'écran **Accueil** regroupe ce qui vous attend (« À traiter ») et votre activité récente. Chaque dépôt a ses onglets : Aperçu, Pipelines, Demandes de fusion, Tickets, Releases, Wiki et, pour les propriétaires et Mainteneurs, Réglages.
+L'écran **Accueil** montre ce qui dépend de vous, le plus rapide d'abord, et la vie récente de vos dépôts. Chaque dépôt a ses onglets : Aperçu, Pipelines, Demandes de fusion, Tickets, Releases, Wiki et, pour les propriétaires et Mainteneurs, Réglages.
 
 ## Comment c'est organisé
 

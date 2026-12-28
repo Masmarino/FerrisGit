@@ -5,6 +5,9 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter, Routes } from '@angular/router';
 import { AppShell } from './app-shell';
+import { dashboardIssue, EMPTY_DASHBOARD } from '../home/testing';
+import { FavoritesService } from '../repositories/favorites.service';
+import { Repository } from '../repositories/repositories.service';
 import { RepositoryContextService } from '../repositories/repository-context.service';
 import { PageTitleService } from './page-title.service';
 import { MeService } from './me.service';
@@ -65,14 +68,47 @@ describe('AppShell', () => {
     expect(fixture.nativeElement.querySelector('.gbt-app-shell__version')?.textContent?.trim()).toBe('v0.1.3');
   });
 
+  describe('navigation', () => {
+    const links = (fixture: Fixture) => Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('.app-shell__nav-list a')).map((a) => a.textContent?.replace(/\s+/g, ' ').trim());
+
+    it('counts what awaits the reader beside the home page', () => {
+      const { fixture } = setup();
+      const http = TestBed.inject(HttpTestingController);
+      http.expectOne('/api/dashboard').flush({ ...EMPTY_DASHBOARD, assignedIssues: [dashboardIssue({ number: 1 }), dashboardIssue({ number: 2 })] });
+      fixture.detectChanges();
+
+      expect(links(fixture)[0]).toBe('À traiter2');
+    });
+
+    it('lists the favourites, follows a star, and hides them once collapsed', () => {
+      const { fixture } = setup();
+      const repository = (name: string) => ({ id: name, name, path: ['atelier', name] }) as Repository;
+      TestBed.inject(HttpTestingController)
+        .expectOne((request) => request.url === '/api/repositories' && request.params.get('starred') === 'true')
+        .flush([repository('meteo')]);
+      TestBed.inject(FavoritesService).follow(repository('site'), true);
+      fixture.detectChanges();
+      expect(links(fixture).slice(-2)).toEqual(['atelier/meteo', 'atelier/site']);
+
+      TestBed.inject(FavoritesService).follow(repository('meteo'), false);
+      fixture.detectChanges();
+      expect(links(fixture)).not.toContain('atelier/meteo');
+
+      TestBed.inject(SidebarCollapseService).set(true);
+      fixture.detectChanges();
+      expect(links(fixture)).not.toContain('atelier/site');
+      TestBed.inject(SidebarCollapseService).set(false);
+    });
+  });
+
   describe('user menu', () => {
-    it('shows the username on the trigger and keeps the menu closed until it is used', () => {
+    it('names the trigger after the user and keeps the menu closed until it is used', () => {
       const { fixture } = setup();
       TestBed.inject(MeService).username.set('julien');
       fixture.detectChanges();
 
       const trigger = userMenuTrigger(fixture);
-      expect(trigger.textContent?.trim()).toBe('julien');
+      expect(trigger.getAttribute('aria-label')).toBe('julien');
       expect(trigger.getAttribute('aria-expanded')).toBe('false');
       expect(isMenuOpen(fixture)).toBe(false);
     });
@@ -81,11 +117,11 @@ describe('AppShell', () => {
       const { fixture } = setup();
 
       const trigger = userMenuTrigger(fixture);
-      expect(trigger.textContent?.trim()).toBe('Compte');
+      expect(trigger.getAttribute('aria-label')).toBe('Compte');
 
       TestBed.inject(MeService).username.set('julien');
       fixture.detectChanges();
-      expect(trigger.textContent?.trim()).toBe('julien');
+      expect(trigger.getAttribute('aria-label')).toBe('julien');
     });
 
     it('opens on click with "Mon compte", "Documentation", the themes and "Déconnexion" and closes on a second click', () => {

@@ -21,7 +21,7 @@ use crate::error::ApiError;
 use crate::state::AppState;
 
 /// Runs a git read on a blocking thread, gix does synchronous disk I/O.
-async fn read_git<T: Send + 'static>(
+pub(crate) async fn read_git<T: Send + 'static>(
     state: &AppState,
     disk_path: &str,
     read: impl FnOnce(&GixRepositoryReader, &FsPath) -> Result<T, GitReadError> + Send + 'static,

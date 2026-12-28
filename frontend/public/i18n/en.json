@@ -306,24 +306,88 @@
     "deniedMessage": "The terminal received no token. You can close this page."
   },
   "home": {
-    "summary": "Summary",
+    "nothing": "Nothing is waiting for you",
+    "nothingHint": "Reviews, issues and deployments that depend on you will show up here.",
+    "quickestFirst": "Quickest first.",
+    "waiting_one": "{{ count }} thing is waiting for you",
+    "waiting_other": "{{ count }} things are waiting for you",
+    "waitingAtLeast_one": "At least {{ count }} thing is waiting for you",
+    "waitingAtLeast_other": "At least {{ count }} things are waiting for you",
+    "linesToReview_one": "{{ count }} line to review.",
+    "linesToReview_other": "{{ count }} lines to review.",
+    "files_one": "{{ count }} file",
+    "files_other": "{{ count }} files",
+    "showMore_one": "Show {{ count }} more",
+    "showMore_other": "Show {{ count }} more",
+    "later": "Later",
+    "reviewFirst": "Review first",
+    "seePipeline": "See the pipeline",
+    "personIn": "{{ name }} in {{ repository }}",
+    "branchOf": "{{ ref }} in {{ repository }}",
+    "issueIn": "Issue {{ number }} in {{ repository }}",
+    "someone": "Someone",
+    "launchTitle": "Start {{ job }} in {{ repository }}",
+    "launched": "{{ job }} has started",
+    "launchFailed": "{{ job }} could not be started. Try again.",
+    "mergeConflict": "There are conflicts to resolve before merging.",
+    "actions": {
+      "merge": "Merge",
+      "review": "Review",
+      "fix": "Fix",
+      "launch": "Start {{ job }}",
+      "start": "Start",
+      "continue": "Continue"
+    },
+    "reason": {
+      "approved_one": "{{ names }} approved. Only you are missing.",
+      "approved_other": "{{ names }} approved. Only you are missing.",
+      "ready": "Nothing is missing, you can merge.",
+      "review": "{{ name }} is waiting for your review.",
+      "reviewUnknown": "This request is waiting for your review.",
+      "changesRequested_one": "{{ names }} requests changes.",
+      "changesRequested_other": "{{ names }} request changes.",
+      "pipelineFailed": "The pipeline failed.",
+      "launch": "The pipeline succeeded, this job is waiting for your go-ahead.",
+      "assigned": "This issue is assigned to you."
+    },
+    "steps": {
+      "pipeline": "Pipeline",
+      "review": "Review",
+      "merge": "Merge"
+    },
+    "stepState": {
+      "done": "done",
+      "here": "your turn",
+      "failed": "failed",
+      "todo": "to come"
+    },
+    "awaitedTitle": "You are waiting for others",
+    "awaited": {
+      "pipeline": "The pipeline is running",
+      "review": "Waiting for a review",
+      "maintainer": "Waiting for a Maintainer to merge",
+      "authorChanges": "{{ name }} is making the requested changes",
+      "authorPipeline": "{{ name }} has to fix the pipeline",
+      "assignee": "{{ name }} is on it",
+      "nobody": "Nobody is on it yet"
+    },
+    "projects": {
+      "title": "Your projects",
+      "open_one": "{{ count }} open request",
+      "open_other": "{{ count }} open requests",
+      "quiet_one": "Quiet for {{ count }} day",
+      "quiet_other": "Quiet for {{ count }} days",
+      "upToDate": "Up to date",
+      "empty": "Empty",
+      "legend": "Two weeks, one dot per day of work",
+      "workedDays_one": "{{ count }} day of work in two weeks",
+      "workedDays_other": "{{ count }} days of work in two weeks"
+    },
+    "activity": "Just happened",
+    "todo": "To do",
     "loading": "Loading the dashboard…",
     "loadFailedTitle": "The dashboard could not be loaded",
     "loadFailedHint": "Check your connection, then try again.",
-    "emptyTitle": "Nothing to handle for now",
-    "emptyMessage": "No issue or merge request is waiting for you. What is assigned to you, what you open and what you are asked to review will show up here.",
-    "todo": "To handle",
-    "allDone": "All caught up",
-    "activity": "Recent activity",
-    "noActivity": "No recent activity",
-    "categories": {
-      "assignedIssues": "Assigned issues",
-      "authoredIssues": "Issues I opened",
-      "authoredMergeRequests": "My merge requests",
-      "mergeRequestsToReview": "To review"
-    },
-    "loadFailedToast": "Unable to load the dashboard. Try again later.",
-    "greeting": "Hello,",
     "unread": "Unread"
   },
   "notifications": {
@@ -406,7 +470,8 @@
     "logout": "Sign out",
     "groups": "Groups",
     "explore": "Explore",
-    "auditLog": "Audit log"
+    "auditLog": "Audit log",
+    "favorites": "Favorites"
   },
   "shell": {
     "skip": "Skip to main content",

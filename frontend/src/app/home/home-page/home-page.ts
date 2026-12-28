@@ -1,185 +1,147 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Alert } from '@masmarino/gabarit/alert';
-import { Badge } from '@masmarino/gabarit/badge';
+import { Avatar } from '@masmarino/gabarit/avatar';
 import { Button } from '@masmarino/gabarit/button';
-import { Card, CardHeader } from '@masmarino/gabarit/card';
-import { EmptyState } from '@masmarino/gabarit/empty-state';
 import { GbtDateTimePipe, GbtRelativeTimePipe } from '@masmarino/gabarit/format';
 import { Icon } from '@masmarino/gabarit/icon';
-import { ListRow } from '@masmarino/gabarit/list-row';
-import { PageHeader } from '@masmarino/gabarit/page-header';
-import { PageLayout } from '@masmarino/gabarit/page-layout';
-import { Panel } from '@masmarino/gabarit/panel';
 import { Skeleton } from '@masmarino/gabarit/skeleton';
 import { SkeletonList } from '@masmarino/gabarit/skeleton-list';
-import { StatGrid } from '@masmarino/gabarit/stat-grid';
-import { StatTile } from '@masmarino/gabarit/stat-tile';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
-import { DashboardResponse, DashboardService } from '../dashboard.service';
-import { SearchIssueResult, SearchMergeRequestResult, SearchRepositoryRef } from '../../search/search.service';
-import { MeService } from '../../shell/me.service';
-import { PageTitleService } from '../../shell/page-title.service';
+import { IssuesService } from '../../issues/issues.service';
+import { MergeRequestsService } from '../../merge-requests/merge-requests.service';
 import { notificationLink, notificationQueryParams, notificationSentence } from '../../notifications/notification-display';
-import { Notification } from '../../notifications/notifications.service';
-import { issueKindPresentation } from '../../issues/issue-kind';
-import { StatusBadge, StatusKind } from '../../shared/layout/status-badge/status-badge';
-import { TranslocoPipe } from '@jsverse/transloco';
-import { t } from '../../shared/i18n/translator';
+import { PipelinesService } from '../../pipelines/pipelines.service';
+import { personColor } from '../../repositories/branch-graph/person-color';
+import { TranslocoCountPipe } from '../../shared/i18n/transloco-count.pipe';
+import { t, tn } from '../../shared/i18n/translator';
+import { PageTitleService } from '../../shell/page-title.service';
+import { DashboardProject, DashboardService } from '../dashboard.service';
+import { HomeState } from '../home-state.service';
+import { postponedTodos } from '../postponed';
+import { awaited, changedLines, mayHoldMore, Todo } from '../todo';
 
-const EMPTY: DashboardResponse = { assignedIssues: [], authoredIssues: [], authoredMergeRequests: [], mergeRequestsToReview: [], activity: [] };
+const TODO_LIMIT = 8;
+const AWAITED_LIMIT = 5;
+const ACTIVITY_LIMIT = 6;
 
-/** The API returns at most this many items per category, so a full list reads "20+". */
-const CAP = 20;
+/** Days without a commit after which a repository reads as quiet. */
+const QUIET_DAYS = 4;
+const DAY = 24 * 60 * 60 * 1000;
 
-type CategoryKey = 'assignedIssues' | 'authoredIssues' | 'authoredMergeRequests' | 'mergeRequestsToReview';
-
-interface Category {
-  key: CategoryKey;
-  label: string;
-  icon: string;
-  kind: StatusKind;
-}
-
-const CATEGORIES: readonly Category[] = [
-  { key: 'assignedIssues', get label() { return t('home.categories.assignedIssues'); }, icon: 'circle-dot', kind: 'issue' },
-  { key: 'authoredIssues', get label() { return t('home.categories.authoredIssues'); }, icon: 'pencil', kind: 'issue' },
-  { key: 'authoredMergeRequests', get label() { return t('home.categories.authoredMergeRequests'); }, icon: 'git-pull-request', kind: 'merge-request' },
-  { key: 'mergeRequestsToReview', get label() { return t('home.categories.mergeRequestsToReview'); }, icon: 'eye', kind: 'merge-request' },
-];
-
-interface TodoRow {
+interface ProjectRow {
   id: string;
-  kind: StatusKind;
-  /** Null for a merge request: its API id isn't a number worth showing. */
-  number: string | null;
-  title: string;
+  path: string;
   link: string[];
-  repositoryPath: string;
-  repositoryLink: string[];
-  createdAt: string;
-  icon: string;
-  iconLabel: string;
+  days: boolean[];
+  workedDays: number;
+  busy: boolean;
   status: string;
 }
 
-interface TodoGroup extends Category {
-  headingId: string;
-  count: string;
-  counterValue: number;
-  rows: TodoRow[];
+function projectStatus(project: DashboardProject): string {
+  if (project.openMergeRequests > 0) {
+    return tn('home.projects.open', project.openMergeRequests);
+  }
+  if (!project.lastCommitAt) {
+    return t('home.projects.empty');
+  }
+  const quietFor = Math.floor((Date.now() - Date.parse(project.lastCommitAt)) / DAY);
+  return quietFor >= QUIET_DAYS ? tn('home.projects.quiet', quietFor) : t('home.projects.upToDate');
 }
 
-interface ActivityRow {
-  id: string;
-  sentence: string;
-  link: string[];
-  queryParams: Readonly<Record<string, string>> | null;
-  read: boolean;
-  createdAt: string;
-}
-
-function countLabel(length: number): string {
-  return length >= CAP ? `${CAP}+` : String(length);
-}
-
-/** Gabarit gap: the counter only writes `N+` above its `max`, so a full category is passed as `max + 1`. */
-function counterValue(length: number): number {
-  return length >= CAP ? CAP + 1 : length;
-}
-
-function repositoryFields(repository: SearchRepositoryRef): Pick<TodoRow, 'repositoryPath' | 'repositoryLink'> {
-  return { repositoryPath: repository.path.join('/'), repositoryLink: ['/repositories', ...repository.path] };
-}
-
-function issueRow(item: SearchIssueResult): TodoRow {
-  const kind = issueKindPresentation(item.kind);
-  return {
-    id: item.id,
-    kind: 'issue',
-    number: `#${item.number}`,
-    title: item.title,
-    link: ['/repositories', ...item.repository.path, '-', 'issues', String(item.number)],
-    ...repositoryFields(item.repository),
-    createdAt: item.createdAt,
-    icon: kind.icon,
-    iconLabel: kind.label,
-    status: item.status,
-  };
-}
-
-function mergeRequestRow(item: SearchMergeRequestResult): TodoRow {
-  return {
-    id: item.id,
-    kind: 'merge-request',
-    number: null,
-    title: item.title,
-    link: ['/repositories', ...item.repository.path, '-', 'merge-requests', item.id],
-    ...repositoryFields(item.repository),
-    createdAt: item.createdAt,
-    icon: 'git-pull-request',
-    iconLabel: t('common.mergeRequest'),
-    status: item.status,
-  };
-}
-
-/** No line break inside « guillemets », or a narrow rail column leaves a lone "»". */
+/** No line break inside « guillemets », or a narrow column leaves a lone "»". */
 function keepGuillemetsAttached(sentence: string): string {
-  return sentence.replaceAll('« ', '« ').replaceAll(' »', ' »');
-}
-
-function activityRow(n: Notification): ActivityRow {
-  return {
-    id: n.id,
-    sentence: keepGuillemetsAttached(notificationSentence(n)),
-    link: notificationLink(n),
-    queryParams: notificationQueryParams(n),
-    read: n.read,
-    createdAt: n.createdAt,
-  };
+  return sentence.replaceAll('« ', '«\u00a0').replaceAll(' »', '\u00a0»');
 }
 
 @Component({
   selector: 'fg-home-page',
   standalone: true,
-  imports: [TranslocoPipe, RouterLink, GbtDateTimePipe, GbtRelativeTimePipe, PageLayout, PageHeader, Panel, ListRow, StatusBadge, Alert, Badge, Button, Card, CardHeader, EmptyState, Icon, Skeleton, SkeletonList, StatGrid, StatTile],
+  imports: [NgTemplateOutlet, TranslocoPipe, TranslocoCountPipe, RouterLink, GbtDateTimePipe, GbtRelativeTimePipe, Alert, Avatar, Button, Icon, Skeleton, SkeletonList],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
 })
 export class HomePage implements OnInit {
+  private state = inject(HomeState);
   private dashboard = inject(DashboardService);
-  private pageTitle = inject(PageTitleService);
+  private mergeRequests = inject(MergeRequestsService);
+  private pipelines = inject(PipelinesService);
+  private issues = inject(IssuesService);
   private toast = inject(GbtToastService);
-  private me = inject(MeService);
+  private router = inject(Router);
+  private pageTitle = inject(PageTitleService);
+  private postponed = postponedTodos();
 
-  protected readonly cap = CAP;
-  protected data = signal<DashboardResponse>(EMPTY);
-  protected loading = signal(true);
-  protected loadFailed = signal(false);
+  protected readonly personColor = personColor;
+  protected data = this.state.data;
+  protected failed = this.state.failed;
 
-  protected username = this.me.username;
+  /** The key of the item whose action is on its way to the server. */
+  protected acting = signal<string | null>(null);
+  protected showAllTodos = signal(false);
+  protected showAllAwaited = signal(false);
 
-  protected todoGroups = computed<TodoGroup[]>(() => {
+  protected todos = computed<Todo[]>(() => {
+    const later = this.postponed.keys();
+    const rank = (todo: Todo) => later.indexOf(todo.key);
+    return [...this.state.todos()].sort((a, b) => rank(a) - rank(b));
+  });
+  protected first = computed(() => this.todos()[0] ?? null);
+  protected next = computed(() => this.todos().slice(1, this.showAllTodos() ? undefined : TODO_LIMIT));
+  protected hiddenTodos = computed(() => this.todos().length - 1 - this.next().length);
+
+  protected heading = computed(() => {
     const data = this.data();
-    return CATEGORIES.map((category) => {
-      const rows = category.kind === 'issue' ? (data[category.key] as SearchIssueResult[]).map(issueRow) : (data[category.key] as SearchMergeRequestResult[]).map(mergeRequestRow);
-      return { ...category, headingId: `home-page-group-${category.key}`, count: countLabel(rows.length), counterValue: counterValue(rows.length), rows };
-    });
-  });
-
-  protected nothingToDo = computed(() => this.todoGroups().every((group) => group.rows.length === 0));
-
-  protected activityRows = computed<ActivityRow[]>(() => this.data().activity.map(activityRow));
-
-  protected unreadLabel = computed(() => {
-    const unread = this.activityRows().filter((row) => !row.read).length;
-    if (unread === 0) {
-      return null;
+    const count = this.todos().length;
+    if (count === 0) {
+      return t('home.nothing');
     }
-    return unread === 1 ? '1 non lue' : `${unread} non lues`;
+    return data && mayHoldMore(data) ? tn('home.waitingAtLeast', count) : tn('home.waiting', count);
+  });
+  protected subheading = computed(() => {
+    const todos = this.todos();
+    if (todos.length === 0) {
+      return t('home.nothingHint');
+    }
+    const lines = todos.reduce((sum, todo) => sum + (todo.action === 'review' ? changedLines(todo.changes) : 0), 0);
+    const quickest = todos.length > 1 && this.postponed.keys().length === 0 ? t('home.quickestFirst') : '';
+    return [lines > 0 ? tn('home.linesToReview', lines) : '', quickest].filter(Boolean).join(' ');
   });
 
-  protected readonly activitySkeletons = [0, 1, 2];
+  private allAwaited = computed(() => {
+    const data = this.data();
+    return data ? awaited(data) : [];
+  });
+  protected awaited = computed(() => this.allAwaited().slice(0, this.showAllAwaited() ? undefined : AWAITED_LIMIT));
+  protected hiddenAwaited = computed(() => this.allAwaited().length - this.awaited().length);
+
+  private loadedProjects = signal<DashboardProject[]>([]);
+  protected projects = computed<ProjectRow[]>(() =>
+    this.loadedProjects().map((project) => ({
+      id: project.repository.id,
+      path: project.repository.path.join('/'),
+      link: ['/repositories', ...project.repository.path],
+      days: project.days,
+      workedDays: project.days.filter(Boolean).length,
+      busy: project.openMergeRequests > 0,
+      status: projectStatus(project),
+    })),
+  );
+
+  protected activity = computed(() =>
+    (this.data()?.activity ?? []).slice(0, ACTIVITY_LIMIT).map((n) => ({
+      id: n.id,
+      person: n.actorUsername,
+      sentence: keepGuillemetsAttached(notificationSentence(n)),
+      link: notificationLink(n),
+      queryParams: notificationQueryParams(n),
+      read: n.read,
+      createdAt: n.createdAt,
+    })),
+  );
 
   ngOnInit(): void {
     this.pageTitle.set(t('nav.home'));
@@ -187,18 +149,75 @@ export class HomePage implements OnInit {
   }
 
   protected load(): void {
-    this.loading.set(true);
-    this.loadFailed.set(false);
-    this.dashboard.get().subscribe({
-      next: (d) => {
-        this.data.set(d);
-        this.loading.set(false);
+    this.state.load();
+    // The page stands without them.
+    this.dashboard.projects().subscribe({ next: (projects) => this.loadedProjects.set(projects), error: () => {} });
+  }
+
+  protected actionLabel(todo: Todo): string {
+    return todo.action === 'launch' ? t('home.actions.launch', { job: todo.job.name }) : t(`home.actions.${todo.action}`);
+  }
+
+  /** What an action does here; reviewing, fixing and going on with an issue only open the page. */
+  protected act(todo: Todo): void {
+    switch (todo.action) {
+      case 'merge':
+        this.merge(todo, todo.mergeRequest.id);
+        break;
+      case 'launch':
+        this.launch(todo, todo.job.pipelineId, todo.job.id, todo.job.name);
+        break;
+      case 'start':
+        this.acting.set(todo.key);
+        // Someone who may not change its status still gets to the issue.
+        this.issues.updateStatus(todo.issue.repository.id, todo.issue.number, 'in_progress').subscribe({ next: () => this.open(todo), error: () => this.open(todo) });
+        break;
+      default:
+        this.open(todo);
+    }
+  }
+
+  protected postpone(todo: Todo): void {
+    this.postponed.add(todo.key);
+  }
+
+  private open(todo: Todo): void {
+    this.acting.set(null);
+    void this.router.navigate(todo.link);
+  }
+
+  private merge(todo: Todo, id: string): void {
+    this.acting.set(todo.key);
+    this.mergeRequests.merge(id).subscribe({
+      next: (result) => {
+        if (result.outcome === 'conflicting') {
+          this.toast.show(t('home.mergeConflict'), 'error');
+          this.open(todo);
+          return;
+        }
+        this.done(t('mergeRequests.mergedToast'));
       },
       error: () => {
-        this.toast.show(t('home.loadFailedToast'), 'error');
-        this.loadFailed.set(true);
-        this.loading.set(false);
+        this.toast.show(t('mergeRequests.mergeError'), 'error');
+        this.open(todo);
       },
     });
+  }
+
+  private launch(todo: Todo, pipelineId: string, jobId: string, name: string): void {
+    this.acting.set(todo.key);
+    this.pipelines.play(pipelineId, jobId).subscribe({
+      next: () => this.done(t('home.launched', { job: name })),
+      error: () => {
+        this.toast.show(t('home.launchFailed', { job: name }), 'error');
+        this.acting.set(null);
+      },
+    });
+  }
+
+  private done(message: string): void {
+    this.acting.set(null);
+    this.toast.show(message);
+    this.state.load();
   }
 }

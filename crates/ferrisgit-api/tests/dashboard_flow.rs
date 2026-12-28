@@ -153,6 +153,18 @@ async fn dashboard_lists_an_issue_assigned_to_the_caller(pool: PgPool) {
         "authored merge request",
     );
 
+    let mr = &authored_mrs[0];
+    assert_eq!(mr["author"]["username"], "admin");
+    assert_eq!(mr["pipeline"], json!(null));
+    assert_eq!(mr["approvedBy"], json!([]));
+    assert_eq!(mr["mergeable"], true);
+    assert_eq!(mr["canMerge"], true);
+    assert_eq!(
+        mr["changes"],
+        json!({ "files": 1, "additions": 1, "deletions": 0 })
+    );
+    assert_eq!(authored[0]["assignee"]["username"], "contributor");
+
     let contributor_dashboard: serde_json::Value =
         get_json(&client, addr, &contributor_jwt, "/dashboard").await;
     let to_review = contributor_dashboard["mergeRequestsToReview"]
@@ -169,4 +181,92 @@ async fn dashboard_lists_an_issue_assigned_to_the_caller(pool: PgPool) {
         &created_mr["createdAt"],
         "merge request to review",
     );
+    assert_eq!(
+        to_review[0]["canMerge"], false,
+        "a Contributor does not merge"
+    );
+
+    let mr_id = created_mr["id"].as_str().unwrap();
+    post_ok(
+        &client,
+        addr,
+        &contributor_jwt,
+        &format!("/merge-requests/{mr_id}/reviews"),
+        &json!({ "decision": "approved" }),
+    )
+    .await;
+    let owner_dashboard: serde_json::Value =
+        get_json(&client, addr, &owner_jwt, "/dashboard").await;
+    assert_eq!(
+        owner_dashboard["authoredMergeRequests"][0]["approvedBy"],
+        json!(["contributor"])
+    );
+}
+
+#[sqlx::test]
+async fn projects_give_two_weeks_of_work_starred_repositories_first(pool: PgPool) {
+    let addr = common::spawn_app(pool).await.addr;
+    let client = reqwest::Client::new();
+    let admin = login(&client, addr, "admin", "adminpassword123").await;
+    let mut ids = vec![];
+    for name in ["busy", "quiet"] {
+        let repo: serde_json::Value = post_json(
+            &client,
+            addr,
+            &admin,
+            "/repositories",
+            &json!({ "name": name, "visibility": "private" }),
+        )
+        .await;
+        ids.push(repo["id"].as_str().unwrap().to_string());
+    }
+    let token = common::http::mint_api_token(&client, addr, &admin, "dev").await;
+    let _clone_dir = push_main_and_feature(addr, &token, "busy").await;
+    post_ok(
+        &client,
+        addr,
+        &admin,
+        &format!("/repositories/{}/merge-requests", ids[0]),
+        &json!({ "sourceBranch": "feature", "targetBranch": "main", "title": "Add line two", "description": "" }),
+    )
+    .await;
+
+    let projects = get_json(&client, addr, &admin, "/dashboard/projects").await;
+    let names = |projects: &serde_json::Value| -> Vec<String> {
+        projects
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|project| project["repository"]["name"].as_str().unwrap().to_string())
+            .collect()
+    };
+    assert_eq!(names(&projects), ["busy", "quiet"]);
+    let days = projects[0]["days"].as_array().unwrap();
+    assert_eq!(days.len(), 14);
+    assert!(days[..12].iter().all(|day| day == false));
+    assert!(
+        days[12..].iter().any(|day| day == true),
+        "the commits were just made: {days:?}"
+    );
+    assert_eq!(projects[0]["openMergeRequests"], 1);
+    assert!(projects[0]["lastCommitAt"].is_string());
+    assert_eq!(projects[1]["lastCommitAt"], json!(null));
+    assert_eq!(projects[1]["starred"], false);
+
+    let starred = common::http::post_empty(
+        &client,
+        addr,
+        &admin,
+        &format!("/repositories/by-id/{}/star", ids[1]),
+    )
+    .await;
+    assert!(starred.status().is_success());
+    let projects = get_json(&client, addr, &admin, "/dashboard/projects").await;
+    assert_eq!(names(&projects), ["quiet", "busy"]);
+    assert_eq!(projects[0]["starred"], true);
+
+    common::http::create_user(&client, addr, &admin, "bob").await;
+    let bob = login(&client, addr, "bob", common::USER_PASSWORD).await;
+    let projects = get_json(&client, addr, &bob, "/dashboard/projects").await;
+    assert_eq!(projects, json!([]));
 }
