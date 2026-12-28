@@ -23,6 +23,7 @@ import { GROUP_ROLE_LABELS, GroupMember, GroupMembership, GroupRole, GroupsServi
 import { PageTitleService } from '../../shell/page-title.service';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { t } from '../../shared/i18n/translator';
+import { TranslocoCountPipe } from '../../shared/i18n/transloco-count.pipe';
 
 const roleLegend = (): DescriptionListEntry[] => [
   { term: GROUP_ROLE_LABELS.reader, value: t('groups.members.readerHelp') },
@@ -33,7 +34,7 @@ const roleLegend = (): DescriptionListEntry[] => [
 @Component({
   selector: 'fg-group-members',
   standalone: true,
-  imports: [TranslocoPipe, 
+  imports: [TranslocoCountPipe, TranslocoPipe, 
     FormsModule,
     RouterLink,
     Alert,

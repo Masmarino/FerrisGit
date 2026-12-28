@@ -79,6 +79,16 @@ describe('MrCommentCard', () => {
     expect(card.querySelector('.gbt-card__body .mr-comment__body')).not.toBeNull();
   });
 
+  it('renders the body as markdown, single line breaks kept', () => {
+    const body: HTMLElement = setup({ body: '**Important** :\n`cargo test`\n\n- un\n- deux' }).nativeElement.querySelector('.mr-comment__body');
+
+    expect(body.querySelector('strong')?.textContent).toBe('Important');
+    expect(body.querySelector('code')?.textContent).toBe('cargo test');
+    expect(body.querySelectorAll('br').length).toBe(1);
+    expect(body.querySelectorAll('li').length).toBe(2);
+    expect(body.textContent).not.toContain('**');
+  });
+
   it('renders no badge by default', () => {
     const fixture = setup({});
 

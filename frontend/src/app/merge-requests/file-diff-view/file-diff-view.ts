@@ -7,6 +7,7 @@ import { Badge } from '@masmarino/gabarit/badge';
 import { Button } from '@masmarino/gabarit/button';
 import { Textarea } from '@masmarino/gabarit/textarea';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { MarkdownView } from '../../shared/markdown-view/markdown-view';
 
 interface CommentThread {
   root: Comment;
@@ -37,7 +38,7 @@ function hunkHeader(rows: SplitDiffRow[]): string | null {
 @Component({
   selector: 'fg-file-diff-view',
   standalone: true,
-  imports: [TranslocoPipe, NgTemplateOutlet, FormsModule, NearViewport, Badge, Button, Textarea],
+  imports: [MarkdownView, TranslocoPipe, NgTemplateOutlet, FormsModule, NearViewport, Badge, Button, Textarea],
   templateUrl: './file-diff-view.html',
   styleUrl: './file-diff-view.scss',
 })

@@ -24,13 +24,14 @@ import { WorkspaceGrid, WorkspaceGroupItem } from '../../repositories/workspace-
 import { WorkspaceGridFilters } from '../../repositories/workspace-grid/workspace-grid-filters';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { t, tn } from '../../shared/i18n/translator';
+import { TranslocoCountPipe } from '../../shared/i18n/transloco-count.pipe';
 
 const MEMBER_PREVIEW = 5;
 
 @Component({
   selector: 'fg-group-detail',
   standalone: true,
-  imports: [TranslocoPipe, 
+  imports: [TranslocoCountPipe, TranslocoPipe, 
     FormsModule,
     RouterLink,
     Alert,

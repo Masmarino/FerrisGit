@@ -98,7 +98,7 @@ describe('FileDiffView', () => {
     };
     const fixture = setup(file);
     fixture.componentRef.setInput('comments', [
-      { id: 'root', authorId: 'u1', body: 'why remove this?', createdAt: '2026-01-01', replyToId: null, filePath: 'src/old.rs', lineNumber: 1, side: 'old', outdated: false, resolved: false, endLine: null, suggestedContent: null, appliedAt: null, appliedCommitSha: null },
+      { id: 'root', authorId: 'u1', body: 'why **remove** this?', createdAt: '2026-01-01', replyToId: null, filePath: 'src/old.rs', lineNumber: 1, side: 'old', outdated: false, resolved: false, endLine: null, suggestedContent: null, appliedAt: null, appliedCommitSha: null },
     ]);
     fixture.detectChanges();
 
@@ -106,6 +106,7 @@ describe('FileDiffView', () => {
     expect(Array.from(table.querySelectorAll('thead th')).map((th) => th.textContent?.trim())).toEqual(['Ligne (ancienne version)', 'Ancienne version']);
     expect(table.querySelector('.file-diff-view__row')!.querySelectorAll('td').length).toBe(2);
     expect(table.querySelector('.file-diff-view__thread-row > td')!.getAttribute('colspan')).toBe('2');
+    expect(table.querySelector('.file-diff-view__comment strong')?.textContent).toBe('remove');
   });
 
   it('tints each half on its own: a modified line is a removal on the old side and an addition on the new side', () => {

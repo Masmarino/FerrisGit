@@ -20,7 +20,7 @@ use std::path::Path;
 
 use axum::Router;
 use axum::extract::{Request, State};
-use axum::http::{HeaderName, HeaderValue};
+use axum::http::{HeaderName, HeaderValue, StatusCode};
 use axum::response::IntoResponse;
 use axum::routing::get;
 use ferrisgit_domain::language::Language;
@@ -66,7 +66,8 @@ pub fn build_router(state: AppState, static_dir: &Path) -> Router {
     // index.html in them they have to fall through to the shell.
     let spa_fallback = ServeDir::new(static_dir)
         .redirect_to_trailing_slash(false)
-        .not_found_service(ServeFile::new(static_dir.join("index.html")));
+        .fallback(ServeFile::new(static_dir.join("index.html")));
+    let static_dir = static_dir.to_path_buf();
 
     let mut router = Router::new()
         .route("/health", get(routes::health))
@@ -74,12 +75,14 @@ pub fn build_router(state: AppState, static_dir: &Path) -> Router {
         .nest("/api", routes::api_router(state.clone()))
         .fallback(move |State(state): State<AppState>, req: Request| {
             let spa_fallback = spa_fallback.clone();
+            let static_dir = static_dir.clone();
             async move {
                 if routes::git_http::is_git_request_path(req.uri().path()) {
                     routes::git_http::git_smart_http(state, req).await
                 } else {
                     // The docs files have no content hash either.
                     let is_docs_asset = req.uri().path().starts_with("/docs/");
+                    let names_a_file = names_a_static_file(&static_dir, req.uri().path());
                     let RequestLanguage(language) = RequestLanguage::of(req.headers());
                     match spa_fallback.oneshot(req).await {
                         Ok(mut res) => {
@@ -89,6 +92,9 @@ pub fn build_router(state: AppState, static_dir: &Path) -> Router {
                                 .headers()
                                 .get(axum::http::header::CONTENT_TYPE)
                                 .is_some_and(|v| v.as_bytes().starts_with(b"text/html"));
+                            if is_html && names_a_file {
+                                *res.status_mut() = StatusCode::NOT_FOUND;
+                            }
                             if is_html || is_docs_asset {
                                 res.headers_mut().insert(
                                     axum::http::header::CACHE_CONTROL,
@@ -120,6 +126,22 @@ pub fn build_router(state: AppState, static_dir: &Path) -> Router {
         // fail during a database outage.
         .merge(probe_routes())
         .with_state(state)
+}
+
+/// Whether a path asks for a frontend file rather than a page: a name with an extension, at the root or in one of the
+/// frontend's own folders. A missing one must stay a 404, or a tab left open over a deploy would take the shell for its
+/// script. Elsewhere an extension proves nothing: `/repositories/a/b/-/blob/main/x.rs` is a page.
+fn names_a_static_file(static_dir: &Path, path: &str) -> bool {
+    let path = path.trim_start_matches('/');
+    let name = path.rsplit('/').next().unwrap_or_default();
+    // The shell itself is a page, whatever name it's asked by.
+    if !name.contains('.') || path == "index.html" {
+        return false;
+    }
+    match path.split_once('/') {
+        None => true,
+        Some((folder, _)) => static_dir.join(folder).is_dir(),
+    }
 }
 
 /// Kubernetes probes: `/healthz` says the process runs, `/readyz` that the database answers.

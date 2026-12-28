@@ -10,7 +10,7 @@
         <li class="mr-approvals__review" [class.mr-approvals__review--stale]="review.stale">
           <gbt-avatar class="mr-approvals__avatar" [name]="review.username" size="sm" aria-hidden="true" />
           <span class="mr-approvals__line">
-            <strong>{{ review.username }}</strong> — {{ review.decision === 'approved' ? 'a approuvé' : 'a demandé des changements' }}
+            <strong>{{ review.username }}</strong> — {{ (review.decision === 'approved' ? 'mergeRequests.approvedVerb' : 'mergeRequests.events.changesRequested') | transloco }}
             @if (review.stale) {
               <em>{{ 'mergeRequests.stale' | transloco }}</em>
             }

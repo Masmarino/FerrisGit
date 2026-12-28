@@ -50,7 +50,7 @@
               <gbt-list-row [tone]="row.milestone.state === 'open' ? 'info' : 'success'">
                 <gbt-icon row-leading [name]="row.milestone.state === 'open' ? 'flag' : 'circle-check'" aria-hidden="true" />
                 <span class="repository-milestones-settings__title" [title]="row.milestone.title">{{ row.milestone.title }}</span>
-                <gbt-badge class="repository-milestones-settings__state" [variant]="row.milestone.state === 'open' ? 'info' : 'success'">{{ row.milestone.state === 'open' ? 'Ouvert' : 'Fermé' }}</gbt-badge>
+                <gbt-badge class="repository-milestones-settings__state" [variant]="row.milestone.state === 'open' ? 'info' : 'success'">{{ (row.milestone.state === 'open' ? 'repositories.milestones.stateOpen' : 'repositories.milestones.stateClosed') | transloco }}</gbt-badge>
                 @if (row.late) {
                   <gbt-badge class="repository-milestones-settings__late" variant="warning" icon="clock">{{ 'repositories.milestones.late' | transloco }}</gbt-badge>
                 }

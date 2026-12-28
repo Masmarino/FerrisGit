@@ -71,7 +71,7 @@
                 }
               </ul>
             }
-            <a class="group-detail__all-members" [routerLink]="membersLink()">{{ members().length > 1 ? 'Voir les ' + members().length + ' membres' : (canWrite() ? 'Gérer les membres' : 'Voir les membres') }}</a>
+            <a class="group-detail__all-members" [routerLink]="membersLink()">{{ members().length > 1 ? ('groups.detail.seeMembers' | translocoCount: members().length) : ((canWrite() ? 'groups.detail.manageMembers' : 'groups.detail.viewMembers') | transloco) }}</a>
           }
         }
       </gbt-panel>

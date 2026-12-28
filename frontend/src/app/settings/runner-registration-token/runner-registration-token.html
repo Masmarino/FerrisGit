@@ -9,7 +9,7 @@
   </div>
   <gbt-input
     type="password"
-    label="{{ configured() ? 'Remplacer le jeton' : 'Définir un jeton' }}"
+    [label]="(configured() ? 'runners.registration.replace' : 'settings.token.set') | transloco"
     autocomplete="new-password"
     mono
     [ngModel]="editor.runnerTokenDraft()"

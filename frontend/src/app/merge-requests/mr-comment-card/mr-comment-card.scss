@@ -1,5 +1,6 @@
 @use '../timeline-rail' as rail;
 @use '../../shared/layout/card';
+@use '../../shared/layout/prose';
 
 :host {
   display: block;
@@ -59,11 +60,16 @@ gbt-card {
 }
 
 .mr-comment__body {
-  margin: 0;
+  min-width: 0;
   padding: 0.875rem 1.25rem 1rem;
-  color: var(--text-primary);
-  font-size: 0.875rem;
-  line-height: 1.6;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+
+  // The markdown is injected HTML, which emulated encapsulation only reaches through ::ng-deep.
+  ::ng-deep {
+    @include prose.markdown;
+  }
+
+  ::ng-deep .markdown-view {
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
 }

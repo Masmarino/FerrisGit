@@ -167,7 +167,7 @@
                       <span class="pipeline-editor__needs">{{ 'pipelines.editor.after' | transloco: { jobs: card.job.needs.join(', ') } }}</span>
                     }
                     @if (card.problemCount > 0) {
-                      <gbt-badge variant="error">{{ card.problemCount }} {{ card.problemCount === 1 ? 'problème' : 'problèmes' }}</gbt-badge>
+                      <gbt-badge variant="error">{{ 'pipelines.editor.problems' | translocoCount: card.problemCount }}</gbt-badge>
                     }
                   </div>
                 }
@@ -195,7 +195,7 @@
     }
 
     <section class="pipeline-editor__output" aria-labelledby="pipeline-editor-output">
-      <h2 id="pipeline-editor-output">{{ doc.mode() === 'yaml' ? 'Le fichier' : 'Le fichier produit' }}</h2>
+      <h2 id="pipeline-editor-output">{{ (doc.mode() === 'yaml' ? 'pipelines.editor.file' : 'pipelines.editor.producedFile') | transloco }}</h2>
 
       @if (doc.renderFailed()) {
         <gbt-alert variant="error" appearance="subtle" iconAlign="start">{{ 'pipelines.editor.renderFailed' | transloco }}</gbt-alert>
