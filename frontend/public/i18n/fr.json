@@ -2133,7 +2133,6 @@
     "waitsToBeStarted": "Ce job attend d'être lancé.",
     "dependsOn": "Dépend de : {{ jobs }}",
     "logsOf": "Logs de {{ name }}",
-    "stage": "Stage {{ name }}",
     "newest": "Plus récentes",
     "oldest": "Plus anciennes",
     "tabs": {
@@ -2152,8 +2151,6 @@
       "successSearch": "Aucune pipeline réussie ne correspond à cette recherche",
       "failedSearch": "Aucune pipeline échouée ne correspond à cette recherche"
     },
-    "navigation": "Navigation de la pipeline",
-    "summary": "Résumé",
     "cancel": "Annuler la pipeline",
     "invalidFile": "Fichier de pipeline invalide",
     "invalidHint": "Corrigez le fichier, puis poussez un nouveau commit : une nouvelle pipeline sera lancée.",
@@ -2162,11 +2159,7 @@
     "loadFailedToast": "Impossible de charger cette pipeline. Réessayez plus tard.",
     "canceled": "Pipeline annulée.",
     "cancelFailed": "Impossible d'annuler la pipeline.",
-    "inError": "En erreur",
-    "selected": "Sélectionné",
-    "needs": "Dépend de",
     "jobsOf": "Jobs de la pipeline",
-    "noJob": "Cette pipeline ne contient aucun job.",
     "edit": "Éditer la pipeline",
     "refreshing": "Actualisation en cours",
     "loading": "Chargement des pipelines…",
@@ -2828,7 +2821,6 @@
     "mergeRequest": "Demande de fusion",
     "onBranch": "Branche",
     "onTag": "Tag",
-    "rerun": "Relancer la pipeline",
     "rerunJob": "Relancer ce job",
     "rerunOf": "relance de",
     "rerunStarted": "Pipeline relancée.",
@@ -2843,10 +2835,10 @@
       "starting": "Lancement…",
       "started": "Job lancé.",
       "startedBy": "Lancé par {{ name }}",
-      "waiting": "{{ count }} job(s) attendent d'être lancés",
       "protected": "Cette branche est protégée : seul un Mainteneur peut lancer ses jobs.",
       "alreadyStarted": "Ce job a déjà été lancé.",
-      "failed": "Impossible de lancer ce job."
+      "failed": "Impossible de lancer ce job.",
+      "short": "Lancer"
     },
     "run": {
       "open": "Lancer une pipeline",
@@ -2889,6 +2881,45 @@
       "downloadFor": "Télécharger le rapport {{ format }} {{ name }}",
       "downloading": "Téléchargement…",
       "failed": "Impossible de télécharger le rapport."
+    },
+    "headline": {
+      "success": "Tout est passé",
+      "canceled": "Annulée",
+      "pending": "En attente",
+      "failed": "Échouée",
+      "running_one": "{{ name }} est en cours",
+      "running_other": "{{ count }} jobs en cours",
+      "jobsFailed_one": "{{ name }} a échoué",
+      "jobsFailed_other": "{{ count }} jobs ont échoué",
+      "testsFailed_one": "{{ count }} essai sur {{ total }} a échoué",
+      "testsFailed_other": "{{ count }} essais sur {{ total }} ont échoué"
+    },
+    "views": {
+      "label": "Affichage des jobs",
+      "time": "Durée",
+      "dependencies": "Dépendances"
+    },
+    "kept": "repris, {{ duration }}",
+    "blockedBy": "Bloqué par {{ jobs }}",
+    "remaining": "Reste environ {{ duration }}",
+    "then": "puis",
+    "longestChain_one": "{{ jobs }} fait toute la durée. Raccourcir les autres n'y changerait rien.",
+    "longestChain_other": "{{ jobs }} font toute la durée. Raccourcir les autres n'y changerait rien.",
+    "rerunAll": "Tout relancer",
+    "rerunNamed": "Relancer {{ name }}",
+    "passage": "Lignes {{ from }} à {{ to }} sur {{ total }}",
+    "fullLog": "Journal complet",
+    "emptyLog": "Ce job n'a rien écrit.",
+    "cause": {
+      "tests": "Essais en échec",
+      "moreTests_one": "et {{ count }} autre",
+      "moreTests_other": "et {{ count }} autres",
+      "title": "D'où ça vient",
+      "since": "La branche passait avant ce commit.",
+      "sameCommit": "Ce même commit est déjà passé. L'échec ne vient peut-être pas du code.",
+      "branch": "{{ branch }} passe, mais cette branche échoue depuis ce commit.",
+      "defaultToo": "{{ branch }} échoue aussi. L'échec ne vient peut-être pas de cette branche.",
+      "first": "Voir la première pipeline en échec"
     }
   }
 }

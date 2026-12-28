@@ -1,0 +1,35 @@
+<div class="pipeline-graph" role="region" tabindex="0" [attr.aria-label]="'pipelines.jobsOf' | transloco">
+  <div class="pipeline-graph__board" [style.width.px]="layout().width" [style.height.px]="layout().height">
+    <svg class="pipeline-graph__links" [attr.width]="layout().width" [attr.height]="layout().height" aria-hidden="true">
+      @for (link of links(); track link.from + '>' + link.to) {
+        <path [attr.d]="link.d" [class.pipeline-graph__link--pointed]="link.isPointed" />
+      }
+    </svg>
+    @for (stage of layout().stages; track stage.name) {
+      <span class="pipeline-graph__stage" [style.left.px]="stage.left">{{ stage.name }}</span>
+    }
+    @for (card of layout().cards; track card.id) {
+      <a
+        class="pipeline-graph__job"
+        [attr.data-status]="card.job.status"
+        [attr.aria-current]="card.id === selectedJobId() ? 'true' : null"
+        [routerLink]="jobLink(card.job)"
+        [style.left.px]="card.left"
+        [style.top.px]="card.top"
+        [style.width.px]="card.width"
+        [style.height.px]="card.height"
+        (mouseenter)="pointed.set(card.id)"
+        (mouseleave)="pointed.set(null)"
+        (focus)="pointed.set(card.id)"
+        (blur)="pointed.set(null)"
+      >
+        <gbt-job-status [status]="glyph(card.job.status)" [label]="statusLabels[card.job.status]" />
+        <span class="pipeline-graph__name" [title]="card.job.name">{{ card.job.name }}</span>
+        <span class="pipeline-graph__duration">{{ duration(card.job) }}</span>
+        @if (needsOf(card.job); as needs) {
+          <span class="sr-only">{{ 'pipelines.dependsOn' | transloco: { jobs: needs } }}</span>
+        }
+      </a>
+    }
+  </div>
+</div>

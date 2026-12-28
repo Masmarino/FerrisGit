@@ -1,4 +1,5 @@
 import { Component, DestroyRef, ElementRef, afterNextRender, afterRenderEffect, inject, input, signal } from '@angular/core';
+import { routeLinks, RoutedBox } from '../link-routing';
 
 /** A `needs`: the job `to` waits for the job `from`. */
 export interface PipelineLink {
@@ -8,13 +9,6 @@ export interface PipelineLink {
   highlighted: boolean;
   /** `from` is in a later stage than `to`, which the server refuses. */
   invalid: boolean;
-}
-
-interface Box {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
 }
 
 interface DrawnLink {
@@ -27,22 +21,17 @@ interface DrawnLink {
 const round = (value: number) => Math.round(value * 10) / 10;
 
 /**
- * The same curve as on a pipeline's page (gbt-job-graph): from the right edge of the job waited for to the left edge of
- * the job that waits, so that both pages draw links alike. Two jobs of the same stage (the server allows it) sit one
- * above the other, so their link is a bracket on the right of the column, from one right edge to the other.
+ * The links that don't go forward, which the routing leaves out. Two jobs of one stage (the server allows it) sit one
+ * above the other: their link is a bracket on the right of the column. One that goes back to an earlier stage, which
+ * the server refuses, is a plain curve.
  */
-export function linkPath(from: Box, to: Box): string {
+export function backwardPath(from: RoutedBox, to: RoutedBox): string {
   const x1 = from.left + from.width;
   const y1 = from.top + from.height / 2;
+  const x2 = to.left + to.width;
   const y2 = to.top + to.height / 2;
-  if (to.left < x1) {
-    const x2 = to.left + to.width;
-    const out = Math.max(x1, x2) + 16;
-    return `M ${round(x1)} ${round(y1)} C ${round(out)} ${round(y1)}, ${round(out)} ${round(y2)}, ${round(x2)} ${round(y2)}`;
-  }
-  const x2 = to.left;
-  const dx = Math.max(24, (x2 - x1) / 2);
-  return `M ${round(x1)} ${round(y1)} C ${round(x1 + dx)} ${round(y1)}, ${round(x2 - dx)} ${round(y2)}, ${round(x2)} ${round(y2)}`;
+  const out = Math.max(x1, x2) + 16;
+  return `M ${round(x1)} ${round(y1)} C ${round(out)} ${round(y1)}, ${round(out)} ${round(y2)}, ${round(x2)} ${round(y2)}`;
 }
 
 /**
@@ -131,15 +120,20 @@ export class PipelineLinks {
     const board = this.host.nativeElement.parentElement;
     if (!board) return;
     const origin = board.getBoundingClientRect();
-    const boxes = new Map<string, Box>();
-    board.querySelectorAll<HTMLElement>('[data-job]').forEach((card) => {
-      const rect = card.getBoundingClientRect();
-      boxes.set(card.dataset['job'] ?? '', { left: rect.left - origin.left + board.scrollLeft, top: rect.top - origin.top + board.scrollTop, width: rect.width, height: rect.height });
-    });
+    const boxes = new Map<string, RoutedBox>();
+    board.querySelectorAll<HTMLElement>('.pipeline-editor__lane').forEach((lane, column) =>
+      lane.querySelectorAll<HTMLElement>('[data-job]').forEach((card) => {
+        const rect = card.getBoundingClientRect();
+        const id = card.dataset['job'] ?? '';
+        boxes.set(id, { id, column, left: rect.left - origin.left + board.scrollLeft, top: rect.top - origin.top + board.scrollTop, width: rect.width, height: rect.height });
+      }),
+    );
+    const routes = new Map(routeLinks([...boxes.values()], this.links()).map((link) => [`${link.from}->${link.to}`, link.d]));
     const drawn = this.links().flatMap((link) => {
       const from = boxes.get(link.from);
       const to = boxes.get(link.to);
-      return from && to ? [{ key: `${link.from}->${link.to}`, d: linkPath(from, to), highlighted: link.highlighted, invalid: link.invalid }] : [];
+      const key = `${link.from}->${link.to}`;
+      return from && to ? [{ key, d: routes.get(key) ?? backwardPath(from, to), highlighted: link.highlighted, invalid: link.invalid }] : [];
     });
     // Highlighted links last, so that they are drawn over the others where they cross.
     this.drawn.set([...drawn.filter((link) => !link.highlighted), ...drawn.filter((link) => link.highlighted)]);

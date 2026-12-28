@@ -84,7 +84,7 @@ Le commit de fusion est gardé sous la référence cachée `refs/merge-requests/
 Ouvrez le dépôt, puis l'entrée **Pipelines** du menu.
 
 - La liste affiche chaque pipeline avec son numéro (`#` suivi des 8 premiers caractères de son identifiant), le message du commit, le SHA court, l'auteur du déclenchement et la durée. Les onglets **Toutes**, **En cours**, **Réussies** et **Échouées** filtrent par statut ; le champ **Rechercher une pipeline** cherche par SHA ou message ; le bouton **Actualiser** recharge la liste.
-- Un clic sur une pipeline ouvre **Pipeline #xxxxxxxx**. Le menu de gauche liste le **Résumé**, puis chaque étape avec ses jobs et leur durée.
+- Un clic sur une pipeline ouvre sa page. Le titre dit où elle en est, par exemple « 1 essai sur 12 a échoué ». Dessous, chaque job a sa barre : quand il a tourné et combien de temps. **Dépendances** montre à la place quel job attend lequel. Quand un job échoue, la page donne le passage utile de son journal, les essais en échec (si le job a joint un rapport JUnit) et le commit depuis lequel la branche échoue.
 - Le statut d'une pipeline est l'un de : **En attente**, **En cours**, **Réussie**, **Échouée**, **Annulée**. Celui d'un job peut aussi être **Ignoré** : le job n'a pas démarré parce qu'un job dont il dépend a échoué.
 - Une pipeline dont le fichier est invalide s'affiche **Échouée**, avec le libellé « Fichier de pipeline invalide » dans la liste. Son détail montre le message d'erreur à la place des jobs.
 
@@ -153,7 +153,7 @@ Supprimer une programmation garde les pipelines qu'elle a lancées ; elles indiq
 
 Un job déclaré avec `rules: { manual: true }` ne démarre pas tout seul : il reste **À lancer**. Les étapes suivantes ne l'attendent pas ; seuls les jobs qui le citent dans `needs` attendent qu'il ait réussi. Une fois le reste terminé, la pipeline affiche son résultat, sans attendre ce job.
 
-Sur la page de la pipeline, un encadré liste les jobs qui attendent, chacun avec son bouton **Lancer ce job** ; le même bouton est sur la page du job. La pipeline repart alors jusqu'à la fin de ce job et de ceux qui l'attendaient, et la page du job indique qui l'a lancé.
+Sur la page de la pipeline, chaque job qui attend a son bouton **Lancer**. La page du job a le même, **Lancer ce job**. La pipeline repart alors jusqu'à la fin de ce job et de ceux qui l'attendaient, et la page du job indique qui l'a lancé.
 
 ```yaml
 jobs:
@@ -171,8 +171,8 @@ Ici, `release` n'existe que dans les pipelines de tags `v*`, et y attend qu'on l
 ## Annuler, relancer
 
 - **Annuler** : sur une pipeline en attente, le bouton **Annuler la pipeline** apparaît en haut de la page. Il est réservé aux rôles Contributeur et supérieurs (et au propriétaire). Les jobs en attente, en cours ou à lancer passent à **Annulé**. Une pipeline déjà terminée n'est pas modifiée : ses jobs à lancer le restent.
-- **Relancer la pipeline** : le bouton apparaît en haut d'une pipeline terminée. Il crée une nouvelle pipeline sur le même commit, avec les mêmes jobs ; la première garde son résultat et ses journaux.
-- **Relancer ce job** : sur la page d'un job **Échoué**. La nouvelle pipeline ne relance que ce job et ceux qui l'attendaient. Les autres gardent leur résultat et leur journal.
+- **Tout relancer** : le bouton apparaît en haut d'une pipeline terminée. Il crée une nouvelle pipeline sur le même commit, avec les mêmes jobs ; la première garde son résultat et ses journaux.
+- **Relancer** suivi du nom du job : en haut de la page quand un seul job a échoué. Quand il y en a plusieurs, chacun a **Relancer ce job** sur sa page. La nouvelle pipeline ne relance que ce job et ceux qui l'attendaient. Les autres gardent leur résultat et leur journal.
 
 Dans une pipeline relancée, les jobs à lancer à la main attendent de nouveau qu'on les lance, sauf le job échoué que l'on relance.
 

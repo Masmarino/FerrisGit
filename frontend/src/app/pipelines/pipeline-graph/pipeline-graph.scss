@@ -1,0 +1,94 @@
+@use '../../shared/layout/list-page';
+
+.pipeline-graph {
+  overflow-x: auto;
+  padding: 4px;
+
+  &:focus-visible {
+    border-radius: 4px;
+    outline: 2px solid var(--primary);
+  }
+}
+
+.pipeline-graph__board {
+  position: relative;
+}
+
+.pipeline-graph__links {
+  position: absolute;
+  inset: 0;
+
+  path {
+    fill: none;
+    // Opaque, or links that run together would look darker than the others.
+    stroke: color-mix(in srgb, var(--text-secondary) 55%, var(--fg-surface));
+    stroke-width: 1.5;
+  }
+
+  .pipeline-graph__link--pointed {
+    stroke: var(--text-primary);
+    stroke-width: 2;
+  }
+}
+
+.pipeline-graph__stage {
+  position: absolute;
+  top: 0;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+.pipeline-graph__job {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  padding: 0 0.75rem;
+  border: 1px solid var(--gbt-line-hover);
+  border-radius: 8px;
+  background: var(--fg-surface);
+  color: var(--text-primary);
+  text-decoration: none;
+
+  &:hover,
+  &[aria-current] {
+    border-color: var(--text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  &[data-status='failed'] {
+    border-color: var(--color-error-text);
+  }
+
+  &[data-status='skipped'],
+  &[data-status='manual'],
+  &[data-status='pending'] {
+    border-style: dashed;
+  }
+}
+
+.pipeline-graph__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pipeline-graph__duration {
+  flex: none;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  @include list-page.visually-hidden;
+}

@@ -1,0 +1,38 @@
+@if (tests().length > 0) {
+  <section class="pipeline-cause">
+    <h2 class="pipeline-cause__title">{{ 'pipelines.cause.tests' | transloco }}</h2>
+    <ul class="pipeline-cause__tests">
+      @for (test of shownTests(); track $index) {
+        <li>
+          <span class="pipeline-cause__test">{{ test.name }}</span>
+          @if (test.message) {
+            <span class="pipeline-cause__message">{{ test.message }}</span>
+          }
+        </li>
+      }
+    </ul>
+    @if (hiddenTests() > 0) {
+      <p class="pipeline-cause__more">{{ 'pipelines.cause.moreTests' | translocoCount: hiddenTests() }}</p>
+    }
+  </section>
+}
+@if (origin(); as o) {
+  <section class="pipeline-cause">
+    <h2 class="pipeline-cause__title">{{ 'pipelines.cause.title' | transloco }}</h2>
+    <p class="pipeline-cause__text">{{ explanation() }}</p>
+    @if (o.kind !== 'default-too') {
+      <div class="pipeline-cause__commit">
+        @if (o.first.triggeredBy; as user) {
+          <gbt-avatar class="pipeline-cause__avatar" size="sm" [name]="user.username" [style.--person]="personColor(user.username)" aria-hidden="true" />
+        }
+        <span class="pipeline-cause__commit-text">
+          <strong>{{ o.first.commitMessage ?? o.first.commitSha.slice(0, 8) }}</strong>
+          <span class="pipeline-cause__sha">{{ o.first.commitSha.slice(0, 8) }}</span>
+        </span>
+      </div>
+    }
+    @if (firstLink(); as link) {
+      <a class="pipeline-cause__link" [routerLink]="link">{{ 'pipelines.cause.first' | transloco }}</a>
+    }
+  </section>
+}

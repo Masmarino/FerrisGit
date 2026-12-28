@@ -1,5 +1,5 @@
 import { JobSummary } from './pipelines.service';
-import { STATUS_LABELS, activeStageIndex, durationLabel, formatDuration, groupByStage, isNearBottom, jobDurationLabel, jobGlyphStatus, jobGraphStatus } from './pipeline-helpers';
+import { STATUS_LABELS, durationLabel, formatDuration, groupByStage, isNearBottom, jobDurationLabel, jobGlyphStatus } from './pipeline-helpers';
 
 const job = (id: string, stage: string, status: JobSummary['status']): JobSummary => ({
   id,
@@ -23,17 +23,6 @@ describe('groupByStage', () => {
 
   it('returns no group for no jobs', () => {
     expect(groupByStage([])).toEqual([]);
-  });
-});
-
-describe('activeStageIndex', () => {
-  it('is the first stage that is not fully successful', () => {
-    const groups = groupByStage([job('a', 'p', 'success'), job('b', 'c', 'running'), job('d', 'r', 'pending')]);
-    expect(activeStageIndex(groups)).toBe(1);
-  });
-
-  it('is past the last stage when everything succeeded', () => {
-    expect(activeStageIndex(groupByStage([job('a', 'p', 'success'), job('b', 'c', 'success')]))).toBe(2);
   });
 });
 
@@ -86,19 +75,10 @@ describe('skipped jobs', () => {
     expect(jobGlyphStatus('running')).toBe('running');
   });
 
-  it('keep their own status in the job graph, whose screen-reader label comes from it', () => {
-    expect(jobGraphStatus('skipped')).toBe('skipped');
-  });
-
   it('show "ignoré" instead of a duration, others keep theirs', () => {
     const now = Date.parse('2026-01-01T00:01:00Z');
     expect(jobDurationLabel({ status: 'skipped', startedAt: null, finishedAt: null }, now)).toBe('ignoré');
     expect(jobDurationLabel({ status: 'success', startedAt: '2026-01-01T00:00:00Z', finishedAt: '2026-01-01T00:00:45Z' }, now)).toBe('45s');
     expect(jobDurationLabel({ status: 'pending', startedAt: null, finishedAt: null }, now)).toBe('—');
-  });
-
-  it('do not count as a success when finding the active stage', () => {
-    const groups = groupByStage([job('a', 'p', 'failed'), job('b', 'c', 'skipped')]);
-    expect(activeStageIndex(groups)).toBe(0);
   });
 });

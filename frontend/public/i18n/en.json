@@ -2133,7 +2133,6 @@
     "waitsToBeStarted": "This job waits to be started.",
     "dependsOn": "Depends on: {{ jobs }}",
     "logsOf": "Logs of {{ name }}",
-    "stage": "Stage {{ name }}",
     "newest": "Newest first",
     "oldest": "Oldest first",
     "tabs": {
@@ -2152,8 +2151,6 @@
       "successSearch": "No passed pipeline matches this search",
       "failedSearch": "No failed pipeline matches this search"
     },
-    "navigation": "Pipeline navigation",
-    "summary": "Summary",
     "cancel": "Cancel the pipeline",
     "invalidFile": "Invalid pipeline file",
     "invalidHint": "Fix the file, then push a new commit: a new pipeline will start.",
@@ -2162,11 +2159,7 @@
     "loadFailedToast": "Unable to load this pipeline. Try again later.",
     "canceled": "Pipeline canceled.",
     "cancelFailed": "Unable to cancel the pipeline.",
-    "inError": "Failed",
-    "selected": "Selected",
-    "needs": "Depends on",
     "jobsOf": "Pipeline jobs",
-    "noJob": "This pipeline contains no jobs.",
     "edit": "Edit the pipeline",
     "refreshing": "Refreshing",
     "loading": "Loading pipelines…",
@@ -2828,7 +2821,6 @@
     "mergeRequest": "Merge request",
     "onBranch": "Branch",
     "onTag": "Tag",
-    "rerun": "Run the pipeline again",
     "rerunJob": "Run this job again",
     "rerunOf": "re-run of",
     "rerunStarted": "Pipeline started again.",
@@ -2843,10 +2835,10 @@
       "starting": "Starting…",
       "started": "Job started.",
       "startedBy": "Started by {{ name }}",
-      "waiting": "{{ count }} job(s) waiting to be started",
       "protected": "This branch is protected: only a Maintainer can start its jobs.",
       "alreadyStarted": "This job has already been started.",
-      "failed": "Couldn't start this job."
+      "failed": "Couldn't start this job.",
+      "short": "Start"
     },
     "run": {
       "open": "Run pipeline",
@@ -2889,6 +2881,45 @@
       "downloadFor": "Download the {{ format }} report {{ name }}",
       "downloading": "Downloading…",
       "failed": "Couldn't download the report."
+    },
+    "headline": {
+      "success": "Everything passed",
+      "canceled": "Canceled",
+      "pending": "Waiting",
+      "failed": "Failed",
+      "running_one": "{{ name }} is running",
+      "running_other": "{{ count }} jobs are running",
+      "jobsFailed_one": "{{ name }} failed",
+      "jobsFailed_other": "{{ count }} jobs failed",
+      "testsFailed_one": "{{ count }} test out of {{ total }} failed",
+      "testsFailed_other": "{{ count }} tests out of {{ total }} failed"
+    },
+    "views": {
+      "label": "How jobs are shown",
+      "time": "Duration",
+      "dependencies": "Dependencies"
+    },
+    "kept": "kept, {{ duration }}",
+    "blockedBy": "Blocked by {{ jobs }}",
+    "remaining": "About {{ duration }} left",
+    "then": "then",
+    "longestChain_one": "{{ jobs }} takes up the whole duration. Making the others shorter wouldn't change it.",
+    "longestChain_other": "{{ jobs }} take up the whole duration. Making the others shorter wouldn't change it.",
+    "rerunAll": "Run everything again",
+    "rerunNamed": "Run {{ name }} again",
+    "passage": "Lines {{ from }} to {{ to }} of {{ total }}",
+    "fullLog": "Full log",
+    "emptyLog": "This job wrote nothing.",
+    "cause": {
+      "tests": "Failed tests",
+      "moreTests_one": "and {{ count }} more",
+      "moreTests_other": "and {{ count }} more",
+      "title": "Where it comes from",
+      "since": "The branch passed before this commit.",
+      "sameCommit": "This very commit passed before. The code may not be at fault.",
+      "branch": "{{ branch }} passes, but this branch has failed since this commit.",
+      "defaultToo": "{{ branch }} fails too. This branch may not be at fault.",
+      "first": "See the first failed pipeline"
     }
   }
 }

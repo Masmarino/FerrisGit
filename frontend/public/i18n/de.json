@@ -2133,7 +2133,6 @@
     "waitsToBeStarted": "Dieser Job wartet darauf, gestartet zu werden.",
     "dependsOn": "Hängt ab von: {{ jobs }}",
     "logsOf": "Logs von {{ name }}",
-    "stage": "Stufe {{ name }}",
     "newest": "Neueste zuerst",
     "oldest": "Älteste zuerst",
     "tabs": {
@@ -2152,8 +2151,6 @@
       "successSearch": "Keine erfolgreiche Pipeline passt zu dieser Suche",
       "failedSearch": "Keine fehlgeschlagene Pipeline passt zu dieser Suche"
     },
-    "navigation": "Navigation der Pipeline",
-    "summary": "Zusammenfassung",
     "cancel": "Pipeline abbrechen",
     "invalidFile": "Ungültige Pipeline-Datei",
     "invalidHint": "Korrigieren Sie die Datei und pushen Sie dann einen neuen Commit: Eine neue Pipeline wird gestartet.",
@@ -2162,11 +2159,7 @@
     "loadFailedToast": "Diese Pipeline kann nicht geladen werden. Versuchen Sie es später erneut.",
     "canceled": "Pipeline abgebrochen.",
     "cancelFailed": "Die Pipeline kann nicht abgebrochen werden.",
-    "inError": "Fehlerhaft",
-    "selected": "Ausgewählt",
-    "needs": "Hängt ab von",
     "jobsOf": "Jobs der Pipeline",
-    "noJob": "Diese Pipeline enthält keine Jobs.",
     "edit": "Pipeline bearbeiten",
     "refreshing": "Wird aktualisiert",
     "loading": "Pipelines werden geladen…",
@@ -2828,7 +2821,6 @@
     "mergeRequest": "Merge-Request",
     "onBranch": "Branch",
     "onTag": "Tag",
-    "rerun": "Pipeline erneut ausführen",
     "rerunJob": "Diesen Job erneut ausführen",
     "rerunOf": "Wiederholung von",
     "rerunStarted": "Pipeline erneut gestartet.",
@@ -2843,10 +2835,10 @@
       "starting": "Wird gestartet…",
       "started": "Job gestartet.",
       "startedBy": "Gestartet von {{ name }}",
-      "waiting": "{{ count }} Job(s) warten auf den Start",
       "protected": "Dieser Branch ist geschützt: nur ein Maintainer kann seine Jobs starten.",
       "alreadyStarted": "Dieser Job wurde bereits gestartet.",
-      "failed": "Der Job konnte nicht gestartet werden."
+      "failed": "Der Job konnte nicht gestartet werden.",
+      "short": "Starten"
     },
     "run": {
       "open": "Pipeline starten",
@@ -2889,6 +2881,45 @@
       "downloadFor": "{{ format }}-Bericht {{ name }} herunterladen",
       "downloading": "Wird heruntergeladen…",
       "failed": "Der Bericht konnte nicht heruntergeladen werden."
+    },
+    "headline": {
+      "success": "Alles erfolgreich",
+      "canceled": "Abgebrochen",
+      "pending": "Wartet",
+      "failed": "Fehlgeschlagen",
+      "running_one": "{{ name }} läuft",
+      "running_other": "{{ count }} Jobs laufen",
+      "jobsFailed_one": "{{ name }} ist fehlgeschlagen",
+      "jobsFailed_other": "{{ count }} Jobs sind fehlgeschlagen",
+      "testsFailed_one": "{{ count }} von {{ total }} Tests ist fehlgeschlagen",
+      "testsFailed_other": "{{ count }} von {{ total }} Tests sind fehlgeschlagen"
+    },
+    "views": {
+      "label": "Darstellung der Jobs",
+      "time": "Dauer",
+      "dependencies": "Abhängigkeiten"
+    },
+    "kept": "übernommen, {{ duration }}",
+    "blockedBy": "Blockiert durch {{ jobs }}",
+    "remaining": "Noch etwa {{ duration }}",
+    "then": "dann",
+    "longestChain_one": "{{ jobs }} bestimmt die gesamte Dauer. Die anderen zu verkürzen, würde nichts ändern.",
+    "longestChain_other": "{{ jobs }} bestimmen die gesamte Dauer. Die anderen zu verkürzen, würde nichts ändern.",
+    "rerunAll": "Alles erneut ausführen",
+    "rerunNamed": "{{ name }} erneut ausführen",
+    "passage": "Zeilen {{ from }} bis {{ to }} von {{ total }}",
+    "fullLog": "Vollständiges Protokoll",
+    "emptyLog": "Dieser Job hat nichts ausgegeben.",
+    "cause": {
+      "tests": "Fehlgeschlagene Tests",
+      "moreTests_one": "und {{ count }} weiterer",
+      "moreTests_other": "und {{ count }} weitere",
+      "title": "Woher es kommt",
+      "since": "Vor diesem Commit war der Branch erfolgreich.",
+      "sameCommit": "Genau dieser Commit war schon erfolgreich. Vielleicht liegt es nicht am Code.",
+      "branch": "{{ branch }} ist erfolgreich, aber dieser Branch schlägt seit diesem Commit fehl.",
+      "defaultToo": "{{ branch }} schlägt auch fehl. Vielleicht liegt es nicht an diesem Branch.",
+      "first": "Erste fehlgeschlagene Pipeline ansehen"
     }
   }
 }

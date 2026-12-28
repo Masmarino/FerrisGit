@@ -1,6 +1,4 @@
-import { JobGraphStatus } from '@masmarino/gabarit/job-graph';
 import { JobStatusValue } from '@masmarino/gabarit/job-status';
-import { StepperStep } from '@masmarino/gabarit/stepper';
 import { JobSummary, PipelineSummary } from './pipelines.service';
 import { t } from '../shared/i18n/translator';
 
@@ -44,14 +42,6 @@ export function jobGlyphStatus(status: JobSummary['status']): JobStatusValue {
   return status === 'manual' ? 'pending' : status;
 }
 
-/**
- * The job graph reads its screen-reader label from the status itself, so it gets the real one (the glyph then falls
- * back to Gabarit's neutral ring). "Annulé" would be wrong for a job nobody canceled.
- */
-export function jobGraphStatus(status: JobSummary['status']): JobGraphStatus {
-  return status as JobGraphStatus;
-}
-
 /** Jobs are created and listed in stage order (see CreatePipelineUseCase), so first appearance gives the stage order. */
 export function groupByStage(jobs: JobSummary[]): StageGroup[] {
   const groups = new Map<string, JobSummary[]>();
@@ -66,17 +56,6 @@ export function groupByStage(jobs: JobSummary[]): StageGroup[] {
   return [...groups].map(([name, stageJobs]) => ({ name, jobs: stageJobs }));
 }
 
-/** One stepper step per stage, flagged when one of its jobs failed. */
-export function stageSteps(groups: StageGroup[]): StepperStep[] {
-  return groups.map((group) => ({ label: group.name, hasError: group.jobs.some((job) => job.status === 'failed') }));
-}
-
-/** Position of the stage called `name`, or null when there is none (or no name). */
-export function stageIndexOf(groups: StageGroup[], name: string | null): number | null {
-  const index = groups.findIndex((group) => group.name === name);
-  return index === -1 ? null : index;
-}
-
 export function isTerminal(status: PipelineSummary['status']): boolean {
   return status === 'success' || status === 'failed' || status === 'canceled';
 }
@@ -84,11 +63,6 @@ export function isTerminal(status: PipelineSummary['status']): boolean {
 /** Route of a pipeline's page, or of one of its sub-pages (`'jobs', jobId`). */
 export function pipelineLink(path: string[], pipelineId: string, ...rest: string[]): string[] {
   return ['/repositories', ...path, '-', 'pipelines', pipelineId, ...rest];
-}
-
-export function activeStageIndex(groups: StageGroup[]): number {
-  const index = groups.findIndex((group) => !group.jobs.every((job) => job.status === 'success'));
-  return index === -1 ? groups.length : index;
 }
 
 export function formatDuration(ms: number): string {

@@ -1,0 +1,16 @@
+<section class="pipeline-failure">
+  <header class="pipeline-failure__header">
+    <h2 class="pipeline-failure__title">{{ job().name }}</h2>
+    @if (log().total > log().lines.length) {
+      <span class="pipeline-failure__position">{{ 'pipelines.passage' | transloco: { from: log().first, to: log().last, total: log().total } }}</span>
+    }
+    <a class="pipeline-failure__link" [routerLink]="link()">{{ 'pipelines.fullLog' | transloco }}</a>
+  </header>
+  @if (log().total > 0) {
+    <div class="pipeline-failure__log" role="region" tabindex="0" [attr.aria-label]="'pipelines.logsOf' | transloco: { name: job().name }">
+      <fg-pipeline-log [lines]="log().lines" [firstNumber]="log().first" [marked]="log().marked" />
+    </div>
+  } @else {
+    <p class="pipeline-failure__empty">{{ 'pipelines.emptyLog' | transloco }}</p>
+  }
+</section>

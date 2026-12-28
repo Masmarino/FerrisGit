@@ -2133,7 +2133,6 @@
     "waitsToBeStarted": "Este job espera a que alguien lo inicie.",
     "dependsOn": "Depende de: {{ jobs }}",
     "logsOf": "Registros de {{ name }}",
-    "stage": "Etapa {{ name }}",
     "newest": "Más recientes",
     "oldest": "Más antiguas",
     "tabs": {
@@ -2152,8 +2151,6 @@
       "successSearch": "Ninguna pipeline correcta coincide con esta búsqueda",
       "failedSearch": "Ninguna pipeline fallida coincide con esta búsqueda"
     },
-    "navigation": "Navegación de la pipeline",
-    "summary": "Resumen",
     "cancel": "Cancelar la pipeline",
     "invalidFile": "Archivo de pipeline no válido",
     "invalidHint": "Corrija el archivo y envíe un nuevo commit: se lanzará una nueva pipeline.",
@@ -2162,11 +2159,7 @@
     "loadFailedToast": "No se ha podido cargar esta pipeline. Inténtelo de nuevo más tarde.",
     "canceled": "Pipeline cancelada.",
     "cancelFailed": "No se ha podido cancelar la pipeline.",
-    "inError": "Con error",
-    "selected": "Seleccionado",
-    "needs": "Depende de",
     "jobsOf": "Jobs de la pipeline",
-    "noJob": "Esta pipeline no contiene ningún job.",
     "edit": "Editar la pipeline",
     "refreshing": "Actualizando",
     "loading": "Cargando las pipelines…",
@@ -2828,7 +2821,6 @@
     "mergeRequest": "Solicitud de fusión",
     "onBranch": "Rama",
     "onTag": "Etiqueta",
-    "rerun": "Volver a ejecutar la pipeline",
     "rerunJob": "Volver a ejecutar este job",
     "rerunOf": "nueva ejecución de",
     "rerunStarted": "Pipeline iniciada de nuevo.",
@@ -2843,10 +2835,10 @@
       "starting": "Iniciando…",
       "started": "Job iniciado.",
       "startedBy": "Iniciado por {{ name }}",
-      "waiting": "{{ count }} job(s) esperan a ser iniciados",
       "protected": "Esta rama está protegida: solo un Maintainer puede iniciar sus jobs.",
       "alreadyStarted": "Este job ya se ha iniciado.",
-      "failed": "No se ha podido iniciar este job."
+      "failed": "No se ha podido iniciar este job.",
+      "short": "Iniciar"
     },
     "run": {
       "open": "Iniciar una pipeline",
@@ -2889,6 +2881,45 @@
       "downloadFor": "Descargar el informe {{ format }} {{ name }}",
       "downloading": "Descargando…",
       "failed": "No se pudo descargar el informe."
+    },
+    "headline": {
+      "success": "Todo ha pasado",
+      "canceled": "Cancelado",
+      "pending": "En espera",
+      "failed": "Fallido",
+      "running_one": "{{ name }} está en curso",
+      "running_other": "{{ count }} jobs en curso",
+      "jobsFailed_one": "{{ name }} ha fallado",
+      "jobsFailed_other": "{{ count }} jobs han fallado",
+      "testsFailed_one": "{{ count }} prueba de {{ total }} ha fallado",
+      "testsFailed_other": "{{ count }} pruebas de {{ total }} han fallado"
+    },
+    "views": {
+      "label": "Vista de los jobs",
+      "time": "Duración",
+      "dependencies": "Dependencias"
+    },
+    "kept": "conservado, {{ duration }}",
+    "blockedBy": "Bloqueado por {{ jobs }}",
+    "remaining": "Quedan unos {{ duration }}",
+    "then": "y luego",
+    "longestChain_one": "{{ jobs }} ocupa toda la duración. Acortar los demás no cambiaría nada.",
+    "longestChain_other": "{{ jobs }} ocupan toda la duración. Acortar los demás no cambiaría nada.",
+    "rerunAll": "Volver a ejecutar todo",
+    "rerunNamed": "Volver a ejecutar {{ name }}",
+    "passage": "Líneas {{ from }} a {{ to }} de {{ total }}",
+    "fullLog": "Registro completo",
+    "emptyLog": "Este job no ha escrito nada.",
+    "cause": {
+      "tests": "Pruebas fallidas",
+      "moreTests_one": "y {{ count }} más",
+      "moreTests_other": "y {{ count }} más",
+      "title": "De dónde viene",
+      "since": "La rama pasaba antes de este commit.",
+      "sameCommit": "Este mismo commit ya había pasado. Quizá el fallo no venga del código.",
+      "branch": "{{ branch }} pasa, pero esta rama falla desde este commit.",
+      "defaultToo": "{{ branch }} también falla. Quizá el fallo no venga de esta rama.",
+      "first": "Ver el primer pipeline fallido"
     }
   }
 }
