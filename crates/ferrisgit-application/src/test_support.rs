@@ -2218,6 +2218,14 @@ impl FakeJobs {
 
 #[async_trait]
 impl JobStorePort for FakeJobs {
+    async fn list_waiting_manual(
+        &self,
+        _repository_ids: &[Uuid],
+        _since: chrono::DateTime<chrono::Utc>,
+        _limit: i64,
+    ) -> Result<Vec<ferrisgit_domain::job::WaitingJob>, DomainError> {
+        Ok(Vec::new())
+    }
     async fn create(&self, new_job: NewJob) -> Result<Job, DomainError> {
         let job = Job {
             secrets: new_job.secrets,

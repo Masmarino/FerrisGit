@@ -221,6 +221,7 @@ Réponse 200 :
   "authoredIssues": [],
   "authoredMergeRequests": [],
   "mergeRequestsToReview": [],
+  "waitingJobs": [],
   "activity": []
 }
 ```
@@ -230,9 +231,59 @@ Chaque liste compte 20 éléments au plus.
 - `assignedIssues` : les tickets qui vous sont assignés. `authoredIssues` : les tickets que vous avez ouverts. Dans les deux cas, ils viennent des dépôts que vous pouvez voir, publics compris.
 - `authoredMergeRequests` : vos demandes de fusion.
 - `mergeRequestsToReview` : les demandes de fusion à relire, limitées aux dépôts dont vous êtes membre (propriétaire, collaborateur ou membre d'un groupe).
+- `waitingJobs` : les jobs manuels que vous pouvez lancer, dans les dépôts où vous êtes au moins Mainteneur. Seule compte la dernière pipeline de chaque branche ou tag, si elle a réussi depuis moins de 14 jours.
 - `activity` : vos 20 dernières notifications, au format ci-dessus.
 
-Un ticket est de la forme `{ "id", "number", "title", "status", "kind", "createdAt", "repository": { "id", "name", "path" } }`. Une demande de fusion est de la forme `{ "id", "title", "status", "sourceBranch", "targetBranch", "createdAt", "repository": { "id", "name", "path" } }`. `path` est le chemin du dépôt en segments.
+Un ticket est de la forme `{ "id", "number", "title", "status", "kind", "createdAt", "repository": { "id", "name", "path" }, "assignee": { "id", "username" } }`. `assignee` vaut `null` si personne n'est assigné. `path` est le chemin du dépôt en segments.
+
+Une demande de fusion est de la forme :
+
+```json
+{
+  "id": "5c0e…",
+  "title": "Ajouter la météo",
+  "status": "open",
+  "sourceBranch": "meteo",
+  "targetBranch": "main",
+  "createdAt": "2026-12-28T09:12:00Z",
+  "repository": { "id": "8a1f…", "name": "hello", "path": ["admin", "hello"] },
+  "author": { "id": "77b2…", "username": "noa" },
+  "pipeline": { "id": "0d3c…", "status": "success" },
+  "approvedBy": ["ines"],
+  "changesRequestedBy": [],
+  "mergeable": true,
+  "canMerge": true,
+  "changes": { "files": 2, "additions": 9, "deletions": 4 }
+}
+```
+
+- `pipeline` : la dernière pipeline de la demande, ou `null`.
+- `approvedBy` et `changesRequestedBy` : les noms des personnes qui ont relu le dernier commit.
+- `mergeable` : il ne manque rien de ce que le dépôt exige. Un conflit n'apparaît qu'au moment de fusionner.
+- `canMerge` : votre rôle vous permet de fusionner.
+- `changes` : la taille de la demande, ou `null` si les branches ne peuvent pas être comparées.
+
+Un job en attente est de la forme `{ "id", "name", "pipelineId", "refName", "pipelineFinishedAt", "repository": { "id", "name", "path" } }`.
+
+### `GET /api/dashboard/projects`
+
+Donne les dépôts que vous suivez : d'abord vos favoris, puis ceux dont vous êtes membre, les plus récemment modifiés en premier. Aucun paramètre, 4 dépôts au plus.
+
+Réponse 200 :
+
+```json
+[
+  {
+    "repository": { "id": "8a1f…", "name": "hello", "path": ["admin", "hello"] },
+    "starred": true,
+    "days": [false, true, true, false, false, false, true, true, false, false, false, false, true, true],
+    "lastCommitAt": "2026-12-28T09:12:00Z",
+    "openMergeRequests": 3
+  }
+]
+```
+
+`days` compte 14 jours en UTC, aujourd'hui en dernier : `true` si quelqu'un a fait un commit ce jour-là, sur n'importe quelle branche. `lastCommitAt` vaut `null` si le dépôt est vide.
 
 ## Recherche
 

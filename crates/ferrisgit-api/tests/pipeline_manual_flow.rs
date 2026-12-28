@@ -454,3 +454,35 @@ async fn a_manual_job_waits_again_in_a_pipeline_run_again_unless_it_is_the_faile
     assert_eq!(fixed["status"], "success");
     assert_eq!(job(&fixed, "release")["startedBy"]["username"], "admin");
 }
+
+#[sqlx::test]
+async fn the_dashboard_gives_maintainers_the_manual_jobs_of_the_last_pipeline(pool: PgPool) {
+    let world = World::start(pool).await;
+    let waiting = async |who: &str| {
+        get_json(&world.client, world.addr, who, "/dashboard").await["waitingJobs"].clone()
+    };
+    world.push("HEAD:work").await;
+    assert_eq!(
+        waiting(&world.admin).await,
+        json!([]),
+        "the pipeline has not succeeded yet"
+    );
+    world.run_jobs().await;
+
+    commit_file(&world.work, "README.md", "hello", "readme").await;
+    let last = world.push("HEAD:work").await;
+    world.run_jobs().await;
+
+    let jobs = waiting(&world.admin).await;
+    assert_eq!(jobs.as_array().unwrap().len(), 1, "{jobs}");
+    assert_eq!(jobs[0]["name"], "release");
+    assert_eq!(jobs[0]["pipelineId"], last.as_str());
+    assert_eq!(jobs[0]["refName"], "work");
+    assert_eq!(jobs[0]["repository"]["path"], json!(["admin", "hello"]));
+    assert_eq!(waiting(&world.bob).await, json!([]), "bob is a Contributor");
+
+    let pipeline = world.pipeline(&last).await;
+    let played = world.play(&world.admin, &pipeline, "release").await;
+    assert!(played.status().is_success());
+    assert_eq!(waiting(&world.admin).await, json!([]));
+}

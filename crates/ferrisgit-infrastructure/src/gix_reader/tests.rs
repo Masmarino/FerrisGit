@@ -1311,3 +1311,51 @@ fn branch_graph_of_an_empty_repository_is_none() {
 
     assert_eq!(GixRepositoryReader.branch_graph(dir.path()).unwrap(), None);
 }
+
+#[test]
+fn activity_since_gives_the_days_with_commits_on_any_branch_and_the_last_commit() {
+    let dir = tempfile::tempdir().unwrap();
+    let run = |args: &[&str]| git(dir.path(), args);
+    let commit = |date: &str| {
+        let mut command = git_command(dir.path());
+        command
+            .args(["commit", "--allow-empty", "-q", "-m", "work"])
+            .env("GIT_AUTHOR_DATE", date)
+            .env("GIT_COMMITTER_DATE", date);
+        run_checked(command);
+    };
+    run(&["init", "-q", "-b", "main"]);
+    commit("2024-01-05T10:00:00+00:00");
+    commit("2024-02-02T10:00:00+00:00");
+    run(&["checkout", "-q", "-b", "draft"]);
+    commit("2024-02-03T10:00:00+00:00");
+    let since = |date: &str| {
+        let activity = GixRepositoryReader
+            .activity_since(dir.path(), date.parse().unwrap())
+            .unwrap();
+        let days: Vec<String> = activity.days.iter().map(ToString::to_string).collect();
+        (days, activity.last_commit_at.unwrap().to_rfc3339())
+    };
+
+    let last = "2024-02-03T10:00:00+00:00".to_string();
+    assert_eq!(
+        since("2024-02-01T00:00:00Z"),
+        (
+            vec!["2024-02-02".to_string(), "2024-02-03".to_string()],
+            last.clone()
+        )
+    );
+    assert_eq!(since("2024-03-01T00:00:00Z"), (vec![], last));
+}
+
+#[test]
+fn activity_since_of_an_empty_repository_is_empty() {
+    let dir = tempfile::tempdir().unwrap();
+    git(dir.path(), &["init", "-q", "-b", "main"]);
+
+    let activity = GixRepositoryReader
+        .activity_since(dir.path(), chrono::DateTime::UNIX_EPOCH)
+        .unwrap();
+
+    assert_eq!(activity, super::Activity::default());
+}

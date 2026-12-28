@@ -14,6 +14,11 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Added
 
+- The home page puts first what only you can move: a merge request to merge, a manual job to start, a review, something
+  to fix, an issue. The quickest comes first and each has its button; merging and starting a job don't leave the page.
+  Below is what you wait for from others, and beside it your repositories over two weeks. The navigation counts what
+  awaits you and lists your starred repositories, and the account menu opens from your avatar. `GET /api/dashboard` says
+  more about each merge request and gives the manual jobs that wait (`waitingJobs`); `GET /api/dashboard/projects` is new.
 - The page of a pipeline says in its title what became of it, down to the number of tests that failed, and shows its jobs
   over time: what ran together, what waited, and which jobs made it last. A failed one shows the part of the log that says
   why, the tests that failed, and the commit since which its branch fails. While it runs, it says about how long is left.

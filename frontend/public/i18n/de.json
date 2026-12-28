@@ -306,24 +306,88 @@
     "deniedMessage": "Das Terminal hat kein Token erhalten. Sie können diese Seite schließen."
   },
   "home": {
-    "summary": "Zusammenfassung",
+    "nothing": "Nichts wartet auf Sie",
+    "nothingHint": "Reviews, Tickets und Deployments, die von Ihnen abhängen, erscheinen hier.",
+    "quickestFirst": "Das Schnellste zuerst.",
+    "waiting_one": "{{ count }} Sache wartet auf Sie",
+    "waiting_other": "{{ count }} Sachen warten auf Sie",
+    "waitingAtLeast_one": "Mindestens {{ count }} Sache wartet auf Sie",
+    "waitingAtLeast_other": "Mindestens {{ count }} Sachen warten auf Sie",
+    "linesToReview_one": "{{ count }} Zeile zu prüfen.",
+    "linesToReview_other": "{{ count }} Zeilen zu prüfen.",
+    "files_one": "{{ count }} Datei",
+    "files_other": "{{ count }} Dateien",
+    "showMore_one": "{{ count }} weitere anzeigen",
+    "showMore_other": "{{ count }} weitere anzeigen",
+    "later": "Später",
+    "reviewFirst": "Erst prüfen",
+    "seePipeline": "Pipeline ansehen",
+    "personIn": "{{ name }} in {{ repository }}",
+    "branchOf": "{{ ref }} in {{ repository }}",
+    "issueIn": "Ticket {{ number }} in {{ repository }}",
+    "someone": "Jemand",
+    "launchTitle": "{{ job }} in {{ repository }} starten",
+    "launched": "{{ job }} wurde gestartet",
+    "launchFailed": "{{ job }} konnte nicht gestartet werden. Versuchen Sie es erneut.",
+    "mergeConflict": "Vor dem Zusammenführen müssen Konflikte gelöst werden.",
+    "actions": {
+      "merge": "Zusammenführen",
+      "review": "Prüfen",
+      "fix": "Beheben",
+      "launch": "{{ job }} starten",
+      "start": "Anfangen",
+      "continue": "Weitermachen"
+    },
+    "reason": {
+      "approved_one": "{{ names }} hat zugestimmt. Nur Sie fehlen noch.",
+      "approved_other": "{{ names }} haben zugestimmt. Nur Sie fehlen noch.",
+      "ready": "Nichts fehlt, Sie können zusammenführen.",
+      "review": "{{ name }} wartet auf Ihr Review.",
+      "reviewUnknown": "Diese Anfrage wartet auf Ihr Review.",
+      "changesRequested_one": "{{ names }} bittet um Änderungen.",
+      "changesRequested_other": "{{ names }} bitten um Änderungen.",
+      "pipelineFailed": "Die Pipeline ist fehlgeschlagen.",
+      "launch": "Die Pipeline war erfolgreich, dieser Job wartet auf Ihre Freigabe.",
+      "assigned": "Dieses Ticket ist Ihnen zugewiesen."
+    },
+    "steps": {
+      "pipeline": "Pipeline",
+      "review": "Review",
+      "merge": "Zusammenführung"
+    },
+    "stepState": {
+      "done": "erledigt",
+      "here": "Sie sind dran",
+      "failed": "fehlgeschlagen",
+      "todo": "kommt noch"
+    },
+    "awaitedTitle": "Sie warten auf andere",
+    "awaited": {
+      "pipeline": "Die Pipeline läuft",
+      "review": "Wartet auf ein Review",
+      "maintainer": "Wartet auf die Zusammenführung durch einen Maintainer",
+      "authorChanges": "{{ name }} arbeitet die Änderungen ein",
+      "authorPipeline": "{{ name }} muss die Pipeline reparieren",
+      "assignee": "{{ name }} kümmert sich darum",
+      "nobody": "Noch kümmert sich niemand darum"
+    },
+    "projects": {
+      "title": "Ihre Projekte",
+      "open_one": "{{ count }} offene Anfrage",
+      "open_other": "{{ count }} offene Anfragen",
+      "quiet_one": "Ruhig seit {{ count }} Tag",
+      "quiet_other": "Ruhig seit {{ count }} Tagen",
+      "upToDate": "Aktuell",
+      "empty": "Leer",
+      "legend": "Zwei Wochen, ein Punkt pro Arbeitstag",
+      "workedDays_one": "{{ count }} Arbeitstag in zwei Wochen",
+      "workedDays_other": "{{ count }} Arbeitstage in zwei Wochen"
+    },
+    "activity": "Gerade passiert",
+    "todo": "Zu erledigen",
     "loading": "Übersicht wird geladen…",
     "loadFailedTitle": "Die Übersicht konnte nicht geladen werden",
     "loadFailedHint": "Prüfen Sie Ihre Verbindung und versuchen Sie es dann erneut.",
-    "emptyTitle": "Derzeit nichts zu erledigen",
-    "emptyMessage": "Kein Ticket und kein Merge-Request wartet auf Sie. Was Ihnen zugewiesen wird, was Sie eröffnen und was Sie prüfen sollen, erscheint hier.",
-    "todo": "Zu erledigen",
-    "allDone": "Alles erledigt",
-    "activity": "Letzte Aktivität",
-    "noActivity": "Keine aktuelle Aktivität",
-    "categories": {
-      "assignedIssues": "Zugewiesene Tickets",
-      "authoredIssues": "Eröffnete Tickets",
-      "authoredMergeRequests": "Meine Merge-Requests",
-      "mergeRequestsToReview": "Zu prüfen"
-    },
-    "loadFailedToast": "Die Übersicht kann nicht geladen werden. Versuchen Sie es später erneut.",
-    "greeting": "Hallo,",
     "unread": "Ungelesen"
   },
   "notifications": {
@@ -406,7 +470,8 @@
     "logout": "Abmelden",
     "groups": "Gruppen",
     "explore": "Erkunden",
-    "auditLog": "Audit-Protokoll"
+    "auditLog": "Audit-Protokoll",
+    "favorites": "Favoriten"
   },
   "shell": {
     "skip": "Zum Hauptinhalt springen",

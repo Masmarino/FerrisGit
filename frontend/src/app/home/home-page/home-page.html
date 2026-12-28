@@ -1,134 +1,185 @@
-<gbt-page-header [heading]="'nav.home' | transloco">
-  @if (username()) {
-    <p header-meta class="home-page__greeting">{{ 'home.greeting' | transloco }} <span class="home-page__username">{{ username() }}</span></p>
-  }
-</gbt-page-header>
-
-<gbt-page-layout width="wide">
-  @if (loading()) {
-    <!-- The grid announces the loading once, as a polite status outside any aria-busy region. The cards' placeholder rows
-         stay silent. -->
-    <div class="home-page__main home-page__loading">
-      <gbt-stat-grid [ariaLabel]="'home.summary' | transloco" [loading]="true" [loadingLabel]="'home.loading' | transloco" />
-      <gbt-card [flush]="true" aria-hidden="true">
-        <div card-header>
-          <gbt-skeleton width="7rem" height="0.875rem" />
-        </div>
-        <gbt-skeleton-list [rows]="4" loadingLabel="" />
-      </gbt-card>
-    </div>
-  } @else if (loadFailed()) {
-    <gbt-alert variant="error" appearance="subtle" live="off" [heading]="'home.loadFailedTitle' | transloco">
-      {{ 'home.loadFailedHint' | transloco }}
-      <gbt-button alert-actions variant="secondary" size="small" [text]="'common.retry' | transloco" (clicked)="load()" />
-    </gbt-alert>
-  } @else {
-    <div class="home-page__main">
-      <gbt-stat-grid [ariaLabel]="'home.summary' | transloco">
-        @for (group of todoGroups(); track group.key) {
-          <gbt-stat-tile [attr.data-kind]="group.kind" [label]="group.label" [value]="group.count" [icon]="group.icon" [muted]="group.rows.length === 0" />
-        }
-      </gbt-stat-grid>
-
-      @if (nothingToDo()) {
-        <gbt-card [flush]="true">
-          <div class="home-page__empty">
-            <gbt-empty-state
-              illustration="checklist"
-              [heading]="'home.emptyTitle' | transloco"
-              [message]="'home.emptyMessage' | transloco"
-            />
-          </div>
-        </gbt-card>
-      } @else {
-        <gbt-card class="home-page__todo" icon="check-circle" [heading]="'home.todo' | transloco" [flush]="true">
-          @for (group of todoGroups(); track group.key) {
-            <section class="home-page__group" [attr.aria-labelledby]="group.headingId">
-              <h3 class="home-page__group-heading" [id]="group.headingId">
-                <gbt-icon [name]="group.icon" aria-hidden="true" />
-                <span class="home-page__group-label">{{ group.label }}</span>
-                <gbt-badge class="home-page__group-count" [value]="group.counterValue" [max]="cap" />
-              </h3>
-
-              @if (group.rows.length > 0) {
-                <ul class="home-page__rows">
-                  @for (row of group.rows; track row.id) {
-                    <li>
-                      <gbt-list-row>
-                        <span row-leading class="home-page__row-icon" [title]="row.iconLabel">
-                          <gbt-icon [name]="row.icon" aria-hidden="true" />
-                          <span class="sr-only">{{ row.iconLabel }}</span>
-                        </span>
-
-                        <a [routerLink]="row.link" [title]="row.title">
-                          @if (row.number) {
-                            <span class="home-page__number">{{ row.number }}</span>
-                          }
-                          {{ row.title }}
-                        </a>
-
-                        <span row-meta class="home-page__meta">
-                          <a class="home-page__repo" [routerLink]="row.repositoryLink" [title]="row.repositoryPath"><gbt-badge mono>{{ row.repositoryPath }}</gbt-badge></a>
-                          <!-- No "·" separator: the chip's border already sets it apart, and on a phone it would start the
-                               wrapped line. -->
-                          <span class="home-page__opened">
-                            {{ row.kind === 'issue' ? 'ouvert' : 'ouverte' }}
-                            <time [attr.datetime]="row.createdAt" [title]="row.createdAt | gbtDateTime : { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }">{{ row.createdAt | gbtRelativeTime : { style: 'short', maxUnit: 'day', absoluteAfterDays: 30 } }}</time>
-                          </span>
-                        </span>
-
-                        <fg-status-badge row-trailing [kind]="row.kind" [status]="row.status" />
-                      </gbt-list-row>
-                    </li>
-                  }
-                </ul>
-              } @else {
-                <p class="home-page__group-empty"><gbt-icon name="check" aria-hidden="true" />{{ 'home.allDone' | transloco }}</p>
-              }
-            </section>
+<ng-template #steps let-todo>
+  <ol class="home-page__steps">
+    @for (step of todo.steps; track $index) {
+      <li class="home-page__step" [attr.data-state]="step.state" [title]="step.label">
+        <span class="home-page__mark" aria-hidden="true">
+          @if (step.state === 'done') {
+            <gbt-icon name="check" />
+          } @else if (step.state === 'failed') {
+            <gbt-icon name="x" />
           }
-        </gbt-card>
-      }
-    </div>
+        </span>
+        <span class="sr-only">{{ step.label }} : {{ 'home.stepState.' + step.state | transloco }}</span>
+      </li>
+    }
+  </ol>
+</ng-template>
+
+<ng-template #who let-item>
+  @if (item.person) {
+    <gbt-avatar class="home-page__avatar" [name]="item.person" [style.--person]="personColor(item.person)" aria-hidden="true" />
+  } @else {
+    <span class="home-page__icon" aria-hidden="true"><gbt-icon [name]="item.icon" /></span>
   }
+</ng-template>
 
-  @if (!loadFailed()) {
-    <div page-aside class="home-page__aside">
-      <gbt-panel [heading]="'home.activity' | transloco" [headingLevel]="2">
-        @if (unreadLabel(); as unread) {
-          <gbt-badge panel-actions class="home-page__unread-count" variant="info">{{ unread }}</gbt-badge>
+<ng-template #size let-changes>
+  @if (changes) {
+    <span class="home-page__size">
+      <span class="home-page__added">+{{ changes.additions }}</span>
+      <span class="home-page__removed">−{{ changes.deletions }}</span>
+      <span>{{ 'home.files' | translocoCount: changes.files }}</span>
+    </span>
+  }
+</ng-template>
+
+<div class="home-page">
+  <div class="home-page__main">
+    @if (data()) {
+      <header>
+        <h1 class="home-page__heading">{{ heading() }}</h1>
+        @if (subheading(); as hint) {
+          <p class="home-page__hint">{{ hint }}</p>
         }
+      </header>
 
-        @if (loading()) {
-          <div class="home-page__activity-loading" aria-hidden="true">
-            @for (i of activitySkeletons; track i) {
-              <div class="home-page__skeleton-event">
-                <gbt-skeleton width="90%" height="0.75rem" />
-                <gbt-skeleton width="30%" height="0.625rem" />
-              </div>
+      @if (first(); as todo) {
+        <section class="home-page__first" aria-labelledby="home-page-first">
+          <div class="home-page__first-head">
+            <h2 class="home-page__first-title" id="home-page-first"><a [routerLink]="todo.link">{{ todo.title }}</a></h2>
+            <ng-container *ngTemplateOutlet="steps; context: { $implicit: todo }" />
+          </div>
+          <p class="home-page__where">
+            <ng-container *ngTemplateOutlet="who; context: { $implicit: todo }" />
+            <span>{{ todo.where }}</span>
+            <ng-container *ngTemplateOutlet="size; context: { $implicit: todo.changes }" />
+          </p>
+          <p class="home-page__reason">{{ todo.reason }}</p>
+          <div class="home-page__actions">
+            <gbt-button [text]="actionLabel(todo)" [loading]="acting() === todo.key" [disabled]="acting() !== null" (clicked)="act(todo)" />
+            @if (todo.action === 'merge') {
+              <a gbtButton variant="secondary" [routerLink]="todo.link">{{ 'home.reviewFirst' | transloco }}</a>
+            } @else if (todo.action === 'launch') {
+              <a gbtButton variant="secondary" [routerLink]="todo.link">{{ 'home.seePipeline' | transloco }}</a>
+            }
+            @if (todos().length > 1) {
+              <gbt-button class="home-page__later" variant="ghost" [text]="'home.later' | transloco" (clicked)="postpone(todo)" />
             }
           </div>
-        } @else {
-          @if (activityRows().length > 0) {
-            <ol class="home-page__activity">
-              @for (n of activityRows(); track n.id) {
-                <li class="home-page__event" [class.home-page__event--unread]="!n.read">
-                  <span class="home-page__event-marker" aria-hidden="true"></span>
-                  <a class="home-page__event-link" [routerLink]="n.link" [queryParams]="n.queryParams">
-                    @if (!n.read) {
-                      <span class="sr-only">{{ 'home.unread' | transloco }}</span>
-                    }
-                    {{ n.sentence }}
-                  </a>
-                  <time class="home-page__event-time" [attr.datetime]="n.createdAt" [title]="n.createdAt | gbtDateTime : { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }">{{ n.createdAt | gbtRelativeTime : { style: 'short', maxUnit: 'day', absoluteAfterDays: 30 } }}</time>
-                </li>
-              }
-            </ol>
-          } @else {
-            <p class="home-page__activity-empty">{{ 'home.noActivity' | transloco }}</p>
+        </section>
+      }
+
+      @if (next().length > 0) {
+        <ul class="home-page__next">
+          @for (todo of next(); track todo.key) {
+            <li class="home-page__row" [attr.data-action]="todo.action">
+              <ng-container *ngTemplateOutlet="who; context: { $implicit: todo }" />
+              <div class="home-page__row-text">
+                <a class="home-page__title" [routerLink]="todo.link">{{ todo.title }}</a>
+                <span class="home-page__detail">
+                  <span>{{ todo.where }}</span>
+                  @if (todo.action === 'review') {
+                    <ng-container *ngTemplateOutlet="size; context: { $implicit: todo.changes }" />
+                  } @else {
+                    <span class="home-page__why">{{ todo.reason }}</span>
+                  }
+                </span>
+              </div>
+              <ng-container *ngTemplateOutlet="steps; context: { $implicit: todo }" />
+              <gbt-button
+                class="home-page__act"
+                variant="secondary"
+                [block]="true"
+                [text]="actionLabel(todo)"
+                [ariaLabel]="actionLabel(todo) + ', ' + todo.title"
+                [loading]="acting() === todo.key"
+                [disabled]="acting() !== null"
+                (clicked)="act(todo)"
+              />
+            </li>
           }
+        </ul>
+        @if (hiddenTodos() > 0) {
+          <gbt-button variant="ghost" [text]="'home.showMore' | translocoCount: hiddenTodos()" (clicked)="showAllTodos.set(true)" />
         }
-      </gbt-panel>
-    </div>
-  }
-</gbt-page-layout>
+      }
+
+      @if (awaited().length > 0) {
+        <section aria-labelledby="home-page-awaited">
+          <h2 class="home-page__section" id="home-page-awaited">{{ 'home.awaitedTitle' | transloco }}</h2>
+          <ul class="home-page__awaited">
+            @for (item of awaited(); track item.key) {
+              <li class="home-page__awaited-row">
+                <ng-container *ngTemplateOutlet="who; context: { $implicit: item }" />
+                <a class="home-page__title" [routerLink]="item.link">{{ item.title }}</a>
+                <span class="home-page__detail">{{ item.reason }}</span>
+              </li>
+            }
+          </ul>
+          @if (hiddenAwaited() > 0) {
+            <gbt-button variant="ghost" [text]="'home.showMore' | translocoCount: hiddenAwaited()" (clicked)="showAllAwaited.set(true)" />
+          }
+        </section>
+      }
+    } @else if (failed()) {
+      <gbt-alert variant="error" appearance="subtle" [heading]="'home.loadFailedTitle' | transloco">
+        {{ 'home.loadFailedHint' | transloco }}
+        <gbt-button alert-actions variant="secondary" size="small" [text]="'common.retry' | transloco" (clicked)="load()" />
+      </gbt-alert>
+    } @else {
+      <div class="home-page__loading">
+        <gbt-skeleton width="22rem" height="2.25rem" />
+        <div class="home-page__next"><gbt-skeleton-list [rows]="4" [loadingLabel]="'home.loading' | transloco" /></div>
+      </div>
+    }
+  </div>
+
+  <aside class="home-page__aside">
+    @if (projects().length > 0) {
+      <section aria-labelledby="home-page-projects">
+        <h2 class="home-page__section" id="home-page-projects">{{ 'home.projects.title' | transloco }}</h2>
+        <ul class="home-page__projects">
+          @for (project of projects(); track project.id) {
+            <li class="home-page__project" [class.home-page__project--busy]="project.busy">
+              <a class="home-page__title" [routerLink]="project.link" [title]="project.path">{{ project.path }}</a>
+              <span class="home-page__project-status">{{ project.status }}</span>
+              <span class="home-page__days" aria-hidden="true">
+                @for (worked of project.days; track $index) {
+                  <span [class.home-page__day]="worked"></span>
+                }
+              </span>
+              <span class="sr-only">{{ 'home.projects.workedDays' | translocoCount: project.workedDays }}</span>
+            </li>
+          }
+        </ul>
+        <p class="home-page__legend">{{ 'home.projects.legend' | transloco }}</p>
+      </section>
+    }
+
+    @if (activity().length > 0) {
+      <section aria-labelledby="home-page-activity">
+        <h2 class="home-page__section" id="home-page-activity">{{ 'home.activity' | transloco }}</h2>
+        <ol class="home-page__activity">
+          @for (event of activity(); track event.id) {
+            <li class="home-page__event" [class.home-page__event--unread]="!event.read">
+              @if (event.person) {
+                <gbt-avatar class="home-page__avatar" [name]="event.person" [style.--person]="personColor(event.person)" aria-hidden="true" />
+              } @else {
+                <span class="home-page__icon" aria-hidden="true"><gbt-icon name="bell" /></span>
+              }
+              <a [routerLink]="event.link" [queryParams]="event.queryParams">
+                @if (!event.read) {
+                  <span class="sr-only">{{ 'home.unread' | transloco }}</span>
+                }
+                {{ event.sentence }}
+              </a>
+              <time [attr.datetime]="event.createdAt" [title]="event.createdAt | gbtDateTime: { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }">{{
+                event.createdAt | gbtRelativeTime: { style: 'short', maxUnit: 'day', absoluteAfterDays: 30 }
+              }}</time>
+            </li>
+          }
+        </ol>
+      </section>
+    }
+  </aside>
+</div>

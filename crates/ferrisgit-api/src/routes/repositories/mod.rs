@@ -26,8 +26,8 @@ mod browse;
 
 pub(crate) use browse::{
     BlobResponse, CommitsQuery, LanguagesResponse, ReadmeResponse, TreeQuery, blob_response,
-    commits_response, contributors_response, graph_response, languages_response, readme_response,
-    tree_response,
+    commits_response, contributors_response, graph_response, languages_response, read_git,
+    readme_response, tree_response,
 };
 
 #[derive(Deserialize)]

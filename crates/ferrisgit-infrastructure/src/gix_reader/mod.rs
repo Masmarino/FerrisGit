@@ -11,10 +11,11 @@ mod wiki;
 #[cfg(test)]
 mod tests;
 
+use std::collections::BTreeSet;
 use std::fmt::Display;
 use std::path::Path;
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use serde::Serialize;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -166,6 +167,13 @@ pub struct FileDiffRaw {
     pub hunks: Vec<HunkRaw>,
 }
 
+/// When a repository was last worked on.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Activity {
+    pub days: BTreeSet<NaiveDate>,
+    pub last_commit_at: Option<DateTime<Utc>>,
+}
+
 pub struct GixRepositoryReader;
 
 fn open(disk_path: &Path) -> Result<gix::Repository, GitReadError> {
@@ -181,9 +189,9 @@ fn commit_by_sha<'repo>(repo: &'repo gix::Repository, sha: &str) -> Option<gix::
 
 fn newest_first_walk(
     repo: &gix::Repository,
-    start: gix::ObjectId,
+    starts: impl IntoIterator<Item = gix::ObjectId>,
 ) -> Result<gix::revision::Walk<'_>, GitReadError> {
-    repo.rev_walk([start])
+    repo.rev_walk(starts)
         .sorting(gix::revision::walk::Sorting::ByCommitTime(
             gix::traverse::commit::simple::CommitTimeOrder::NewestFirst,
         ))

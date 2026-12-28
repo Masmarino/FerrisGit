@@ -1,13 +1,18 @@
 use std::collections::HashMap;
 use std::path::Path;
 
+use chrono::{DateTime, Utc};
+
 use super::{
-    CommitInfo, ContributorInfo, GitReadError, GixRepositoryReader, commit_by_sha, commit_info,
-    newest_first_walk, open, walked_commit,
+    Activity, CommitInfo, ContributorInfo, GitReadError, GixRepositoryReader, commit_by_sha,
+    commit_info, newest_first_walk, open, walked_commit,
 };
 
 /// Commits `list_contributors` walks. Older contributors aren't counted, there is no full-history fallback.
 const CONTRIBUTOR_SEARCH_WINDOW: usize = 1000;
+
+/// Commits `activity_since` walks at most.
+const ACTIVITY_WINDOW: usize = 2000;
 
 const MAX_CONTRIBUTORS: usize = 20;
 
@@ -39,10 +44,39 @@ impl GixRepositoryReader {
             )));
         };
 
-        newest_first_walk(&repo, head_id)?
+        newest_first_walk(&repo, [head_id])?
             .take(limit)
             .map(|info| commit_info(&walked_commit(info)?))
             .collect()
+    }
+
+    /// The days, in UTC, someone committed on since `since`, on any branch, with the time of the last commit.
+    pub fn activity_since(
+        &self,
+        disk_path: &Path,
+        since: DateTime<Utc>,
+    ) -> Result<Activity, GitReadError> {
+        let tips = self
+            .list_branches(disk_path)?
+            .iter()
+            .map(|branch| gix::ObjectId::from_hex(branch.tip_sha.as_bytes()))
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(GitReadError::other)?;
+        let mut activity = Activity::default();
+        let repo = open(disk_path)?;
+        for info in newest_first_walk(&repo, tips)?.take(ACTIVITY_WINDOW) {
+            let seconds = walked_commit(info)?
+                .time()
+                .map_err(GitReadError::other)?
+                .seconds;
+            let committed_at = DateTime::from_timestamp(seconds, 0).unwrap_or_default();
+            activity.last_commit_at = activity.last_commit_at.max(Some(committed_at));
+            if committed_at < since {
+                break;
+            }
+            activity.days.insert(committed_at.date_naive());
+        }
+        Ok(activity)
     }
 
     pub fn list_contributors(
@@ -66,7 +100,7 @@ impl GixRepositoryReader {
         };
 
         let mut tallies: HashMap<(String, String), u32> = HashMap::new();
-        for info in newest_first_walk(&repo, start.id)?.take(window) {
+        for info in newest_first_walk(&repo, [start.id])?.take(window) {
             let commit = walked_commit(info)?;
             let decoded = commit.decode().map_err(GitReadError::other)?;
             let author = decoded.author().map_err(GitReadError::other)?;

@@ -4,6 +4,7 @@ import { Badge } from '@masmarino/gabarit/badge';
 import { Button } from '@masmarino/gabarit/button';
 import { PageHeader } from '@masmarino/gabarit/page-header';
 import { Skeleton } from '@masmarino/gabarit/skeleton';
+import { FavoritesService } from '../favorites.service';
 import { RepositoriesService, Repository, StarResponse } from '../repositories.service';
 import { BranchSwitcher } from '../branch-switcher/branch-switcher';
 import { READ_ONLY_REPOSITORY } from '../read-only-repository';
@@ -41,6 +42,7 @@ export class RepositoryHeader {
   starChange = output<StarResponse>();
 
   private repositories = inject(RepositoriesService);
+  private favorites = inject(FavoritesService);
   private router = inject(Router);
   private document = inject(DOCUMENT);
   protected readonly readOnly = inject(READ_ONLY_REPOSITORY);
@@ -61,7 +63,10 @@ export class RepositoryHeader {
 
     const request = wasStarred ? this.repositories.unstar(r.id) : this.repositories.star(r.id);
     request.subscribe({
-      next: (response) => this.setStar({ starCount: response.starCount, isStarred: response.isStarred }),
+      next: (response) => {
+        this.setStar({ starCount: response.starCount, isStarred: response.isStarred });
+        this.favorites.follow(r, response.isStarred);
+      },
       error: () => this.setStar({ starCount: previousCount, isStarred: wasStarred }),
     });
   }

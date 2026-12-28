@@ -306,24 +306,88 @@
     "deniedMessage": "Le terminal n'a reçu aucun jeton. Vous pouvez fermer cette page."
   },
   "home": {
-    "summary": "Résumé",
+    "nothing": "Rien ne vous attend",
+    "nothingHint": "Les relectures, les tickets et les mises en ligne qui dépendent de vous arriveront ici.",
+    "quickestFirst": "Le plus rapide d'abord.",
+    "waiting_one": "{{ count }} chose vous attend",
+    "waiting_other": "{{ count }} choses vous attendent",
+    "waitingAtLeast_one": "Au moins {{ count }} chose vous attend",
+    "waitingAtLeast_other": "Au moins {{ count }} choses vous attendent",
+    "linesToReview_one": "{{ count }} ligne à relire.",
+    "linesToReview_other": "{{ count }} lignes à relire.",
+    "files_one": "{{ count }} fichier",
+    "files_other": "{{ count }} fichiers",
+    "showMore_one": "Afficher {{ count }} de plus",
+    "showMore_other": "Afficher {{ count }} de plus",
+    "later": "Plus tard",
+    "reviewFirst": "Relire d'abord",
+    "seePipeline": "Voir la pipeline",
+    "personIn": "{{ name }} dans {{ repository }}",
+    "branchOf": "{{ ref }} dans {{ repository }}",
+    "issueIn": "Ticket {{ number }} dans {{ repository }}",
+    "someone": "Quelqu'un",
+    "launchTitle": "Lancer {{ job }} dans {{ repository }}",
+    "launched": "{{ job }} est lancé",
+    "launchFailed": "{{ job }} n'a pas pu être lancé. Réessayez.",
+    "mergeConflict": "Il y a des conflits à résoudre avant de fusionner.",
+    "actions": {
+      "merge": "Fusionner",
+      "review": "Relire",
+      "fix": "Corriger",
+      "launch": "Lancer {{ job }}",
+      "start": "Commencer",
+      "continue": "Continuer"
+    },
+    "reason": {
+      "approved_one": "{{ names }} a approuvé. Il ne manque que vous.",
+      "approved_other": "{{ names }} ont approuvé. Il ne manque que vous.",
+      "ready": "Rien ne manque, vous pouvez fusionner.",
+      "review": "{{ name }} attend votre relecture.",
+      "reviewUnknown": "Cette demande attend votre relecture.",
+      "changesRequested_one": "{{ names }} demande des changements.",
+      "changesRequested_other": "{{ names }} demandent des changements.",
+      "pipelineFailed": "La pipeline a échoué.",
+      "launch": "La pipeline a réussi, ce job attend votre feu vert.",
+      "assigned": "Ce ticket vous est assigné."
+    },
+    "steps": {
+      "pipeline": "Pipeline",
+      "review": "Relecture",
+      "merge": "Fusion"
+    },
+    "stepState": {
+      "done": "fait",
+      "here": "à vous",
+      "failed": "échoué",
+      "todo": "à venir"
+    },
+    "awaitedTitle": "Vous attendez les autres",
+    "awaited": {
+      "pipeline": "La pipeline tourne",
+      "review": "Attend une relecture",
+      "maintainer": "Attend qu'un Mainteneur fusionne",
+      "authorChanges": "{{ name }} reprend les changements demandés",
+      "authorPipeline": "{{ name }} doit corriger la pipeline",
+      "assignee": "{{ name }} s'en occupe",
+      "nobody": "Personne ne s'en occupe encore"
+    },
+    "projects": {
+      "title": "Vos projets",
+      "open_one": "{{ count }} demande en cours",
+      "open_other": "{{ count }} demandes en cours",
+      "quiet_one": "Calme depuis {{ count }} jour",
+      "quiet_other": "Calme depuis {{ count }} jours",
+      "upToDate": "À jour",
+      "empty": "Vide",
+      "legend": "Deux semaines, un point par jour de travail",
+      "workedDays_one": "{{ count }} jour de travail en deux semaines",
+      "workedDays_other": "{{ count }} jours de travail en deux semaines"
+    },
+    "activity": "Vient de se passer",
+    "todo": "À traiter",
     "loading": "Chargement du tableau de bord…",
     "loadFailedTitle": "Le tableau de bord n'a pas pu être chargé",
     "loadFailedHint": "Vérifiez votre connexion, puis réessayez.",
-    "emptyTitle": "Rien à traiter pour l'instant",
-    "emptyMessage": "Aucun ticket ni demande de fusion ne vous attend. Ce qui vous est assigné, ce que vous ouvrez et ce qu'on vous demande de relire apparaîtra ici.",
-    "todo": "À traiter",
-    "allDone": "Tout est à jour",
-    "activity": "Activité récente",
-    "noActivity": "Aucune activité récente",
-    "categories": {
-      "assignedIssues": "Tickets assignés",
-      "authoredIssues": "Tickets créés",
-      "authoredMergeRequests": "Mes demandes de fusion",
-      "mergeRequestsToReview": "À relire"
-    },
-    "loadFailedToast": "Impossible de charger le tableau de bord. Réessayez plus tard.",
-    "greeting": "Bonjour,",
     "unread": "Non lue"
   },
   "notifications": {
@@ -406,7 +470,8 @@
     "logout": "Déconnexion",
     "groups": "Groupes",
     "explore": "Explorer",
-    "auditLog": "Journal d'audit"
+    "auditLog": "Journal d'audit",
+    "favorites": "Favoris"
   },
   "shell": {
     "skip": "Aller au contenu principal",

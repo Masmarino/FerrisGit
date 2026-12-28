@@ -87,7 +87,7 @@ impl GixRepositoryReader {
         let file_name = format!("{slug}.md");
 
         let mut revisions = Vec::new();
-        for info in newest_first_walk(&repo, head_id.detach())? {
+        for info in newest_first_walk(&repo, [head_id.detach()])? {
             let commit = walked_commit(info)?;
             let Some(current_blob) =
                 id_at_path(&commit.tree().map_err(GitReadError::other)?, &file_name)?
