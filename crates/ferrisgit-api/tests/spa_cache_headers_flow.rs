@@ -70,4 +70,14 @@ async fn a_page_answers_200_but_a_missing_file_stays_a_404(pool: PgPool) {
     for file in ["/chunk-OLD123.js", "/favicon.svg", "/docs/ci-cd/missing.md"] {
         assert_eq!(status(file).await, 404, "{file} is a missing file");
     }
+    let unknown = client
+        .get(format!("http://{addr}/api/no/such/route"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(unknown.status().as_u16(), 404);
+    assert_eq!(
+        unknown.json::<serde_json::Value>().await.unwrap(),
+        serde_json::json!({ "error": "no such API route" })
+    );
 }

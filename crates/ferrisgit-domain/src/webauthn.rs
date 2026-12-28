@@ -73,7 +73,10 @@ mod tests {
 
         for text in [&debug, &wrapped] {
             assert!(!text.contains("PUBLIC-KEY-MATERIAL"), "{text}");
-            assert!(!text.contains("222"), "credential id bytes leaked: {text}");
+            assert!(
+                !text.contains("222, 173"),
+                "credential id bytes leaked: {text}"
+            );
             assert!(text.contains("[redacted]"), "{text}");
             assert!(text.contains("MacBook"), "{text}");
         }

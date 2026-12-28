@@ -23,6 +23,7 @@ use axum::extract::{Request, State};
 use axum::http::{HeaderName, HeaderValue, StatusCode};
 use axum::response::IntoResponse;
 use axum::routing::get;
+use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::language::Language;
 use tower::ServiceExt;
 use tower_http::services::{ServeDir, ServeFile};
@@ -72,7 +73,10 @@ pub fn build_router(state: AppState, static_dir: &Path) -> Router {
     let mut router = Router::new()
         .route("/health", get(routes::health))
         .route("/robots.txt", get(routes::public::robots_txt))
-        .nest("/api", routes::api_router(state.clone()))
+        .nest(
+            "/api",
+            routes::api_router(state.clone()).fallback(unknown_api_route),
+        )
         .fallback(move |State(state): State<AppState>, req: Request| {
             let spa_fallback = spa_fallback.clone();
             let static_dir = static_dir.clone();
@@ -126,6 +130,11 @@ pub fn build_router(state: AppState, static_dir: &Path) -> Router {
         // fail during a database outage.
         .merge(probe_routes())
         .with_state(state)
+}
+
+/// Without it an unknown API path would fall through to the pages and answer 200 with the shell.
+async fn unknown_api_route() -> error::ApiError {
+    DomainError::NotFound("no such API route".to_string()).into()
 }
 
 /// Whether a path asks for a frontend file rather than a page: a name with an extension, at the root or in one of the

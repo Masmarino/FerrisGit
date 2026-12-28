@@ -145,7 +145,7 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 - Some twenty labels stayed in French in the other languages: the links to a group's members, the state of a webhook or
   of a milestone, the reviews of a merge request, the empty list of tickets, and others.
 - The server answers 200 for the pages of the interface instead of 404, which kept search engines and uptime checks away
-  from them. A missing file still gets a 404.
+  from them. A missing file and an unknown API route still get a 404, the latter as JSON rather than as a page.
 - The Modifications tab of a large merge request opens and responds without delay. The page built every line of every
   changed file before showing anything, even on the overview. It now shows the changes only, builds files as they come
   near the screen, and opens a very long one, or the unchanged lines of a file, when asked.
