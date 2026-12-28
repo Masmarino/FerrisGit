@@ -14,7 +14,6 @@ import { IssuesService } from '../../issues/issues.service';
 import { MergeRequestsService } from '../../merge-requests/merge-requests.service';
 import { notificationLink, notificationQueryParams, notificationSentence } from '../../notifications/notification-display';
 import { PipelinesService } from '../../pipelines/pipelines.service';
-import { personColor } from '../../repositories/branch-graph/person-color';
 import { TranslocoCountPipe } from '../../shared/i18n/transloco-count.pipe';
 import { t, tn } from '../../shared/i18n/translator';
 import { PageTitleService } from '../../shell/page-title.service';
@@ -22,6 +21,7 @@ import { DashboardProject, DashboardService } from '../dashboard.service';
 import { HomeState } from '../home-state.service';
 import { postponedTodos } from '../postponed';
 import { awaited, changedLines, mayHoldMore, Todo } from '../todo';
+import { PersonHue } from '../../shared/person/person-hue';
 
 const TODO_LIMIT = 8;
 const AWAITED_LIMIT = 5;
@@ -60,7 +60,7 @@ function keepGuillemetsAttached(sentence: string): string {
 @Component({
   selector: 'fg-home-page',
   standalone: true,
-  imports: [NgTemplateOutlet, TranslocoPipe, TranslocoCountPipe, RouterLink, GbtDateTimePipe, GbtRelativeTimePipe, Alert, Avatar, Button, Icon, Skeleton, SkeletonList],
+  imports: [PersonHue, NgTemplateOutlet, TranslocoPipe, TranslocoCountPipe, RouterLink, GbtDateTimePipe, GbtRelativeTimePipe, Alert, Avatar, Button, Icon, Skeleton, SkeletonList],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
 })
@@ -75,7 +75,6 @@ export class HomePage implements OnInit {
   private pageTitle = inject(PageTitleService);
   private postponed = postponedTodos();
 
-  protected readonly personColor = personColor;
   protected data = this.state.data;
   protected failed = this.state.failed;
 

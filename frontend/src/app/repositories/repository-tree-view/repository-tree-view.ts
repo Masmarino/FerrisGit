@@ -23,13 +23,13 @@ import { CLONE_PANEL_ID, RepositoryHeader, revealClonePanel } from '../repositor
 import { MarkdownView } from '../../shared/markdown-view/markdown-view';
 import { ContributorAvatars } from '../contributor-avatars/contributor-avatars';
 import { BranchGraph } from '../branch-graph/branch-graph';
-import { personColor } from '../branch-graph/person-color';
 import { BranchSwitcher } from '../branch-switcher/branch-switcher';
 import { LanguageBar } from '../language-bar/language-bar';
 import { commitTitle, shortSha } from '../commit-format';
 import { pathBreadcrumb, repositoryLink, sortEntries } from '../repository-links';
 import { activeLocale, t } from '../../shared/i18n/translator';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { PersonHue } from '../../shared/person/person-hue';
 
 interface TreeRow {
   entry: TreeEntry;
@@ -50,7 +50,7 @@ function without<T>(set: ReadonlySet<T>, value: T): Set<T> {
 @Component({
   selector: 'fg-repository-tree-view',
   standalone: true,
-  imports: [TranslocoPipe, 
+  imports: [PersonHue, TranslocoPipe, 
     RouterLink,
     Alert,
     Badge,
@@ -165,7 +165,6 @@ export class RepositoryTreeView implements OnInit {
     return entries;
   });
 
-  protected personColor = personColor;
 
   protected commitTitle = commitTitle;
 

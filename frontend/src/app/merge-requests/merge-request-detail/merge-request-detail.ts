@@ -43,6 +43,7 @@ import { mergeRequestEnd } from '../merge-request-presentation';
 import { reviewStatus } from '../review-status';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { t, tn } from '../../shared/i18n/translator';
+import { PersonHue } from '../../shared/person/person-hue';
 
 interface FileChangePresentation {
   label: string;
@@ -104,7 +105,7 @@ const OVERVIEW_TAB = 0;
 @Component({
   selector: 'fg-merge-request-detail',
   standalone: true,
-  imports: [TranslocoPipe, 
+  imports: [PersonHue, TranslocoPipe, 
     FormsModule,
     FileDiffView,
     ReviewFileList,

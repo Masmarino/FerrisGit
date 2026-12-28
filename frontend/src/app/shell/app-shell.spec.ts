@@ -80,6 +80,26 @@ describe('AppShell', () => {
       expect(links(fixture)[0]).toBe('À traiter2');
     });
 
+    it('puts the main places in the bar of a phone, those of the repository inside one', () => {
+      const { fixture } = setup();
+      const bar = () => Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('.phone-nav__item')).map((a) => [a.querySelector('.phone-nav__text')?.textContent, a.getAttribute('href')]);
+      expect(bar()).toEqual([
+        ['À traiter', '/home'],
+        ['Dépôts', '/repositories'],
+      ]);
+
+      TestBed.inject(RepositoryContextService).current.set({ repositoryId: 'r1', path: ['atelier', 'meteo'], groupId: null, ancestors: [], role: null });
+      fixture.detectChanges();
+
+      expect(bar().map(([, href]) => href)).toEqual([
+        '/home',
+        '/repositories/atelier/meteo',
+        '/repositories/atelier/meteo/-/merge-requests',
+        '/repositories/atelier/meteo/-/issues',
+        '/repositories/atelier/meteo/-/pipelines',
+      ]);
+    });
+
     it('lists the favourites, follows a star, and hides them once collapsed', () => {
       const { fixture } = setup();
       const repository = (name: string) => ({ id: name, name, path: ['atelier', name] }) as Repository;

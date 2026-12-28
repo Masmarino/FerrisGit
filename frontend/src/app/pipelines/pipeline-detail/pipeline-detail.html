@@ -3,7 +3,7 @@
     <p header-meta class="pipeline-detail__meta">
       <span class="pipeline-detail__commit">
         @if (p.triggeredBy; as user) {
-          <gbt-avatar class="pipeline-detail__avatar" size="sm" [name]="user.username" [style.--person]="personColor(user.username)" aria-hidden="true" />
+          <gbt-avatar class="pipeline-detail__avatar" size="sm" [name]="user.username" aria-hidden="true" />
           <span class="pipeline-detail__author">{{ user.username }}</span>
         }
         @if (p.commitMessage; as message) {

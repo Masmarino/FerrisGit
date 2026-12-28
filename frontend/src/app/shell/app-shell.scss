@@ -101,11 +101,6 @@
   white-space: nowrap;
 }
 
-.app-shell__avatar {
-  background: var(--person);
-  color: var(--fg-surface);
-}
-
 // Sits inside Gabarit's flex <header> and takes the remaining width so the grid works.
 // The search sits in the middle of the window, under the palette it opens, not in the middle of this header, which
 // starts after the rail: the first track is shortened by `--app-shell-search-shift`, half of what lies left of the

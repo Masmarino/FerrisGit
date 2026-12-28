@@ -14,7 +14,6 @@ import { JobSummary, PipelineDetail as PipelineDetailModel, PipelineReport, Pipe
 import { PageTitleService } from '../../shell/page-title.service';
 import { RepositoryContextService } from '../../repositories/repository-context.service';
 import { MergeRequestsService } from '../../merge-requests/merge-requests.service';
-import { personColor } from '../../repositories/branch-graph/person-color';
 import { canWrite } from '../../repositories/repository-role';
 import { mergeResults, readJunit, TestResults } from '../junit';
 import { durationLabel, isTerminal, pipelineLink } from '../pipeline-helpers';
@@ -27,6 +26,7 @@ import { PipelineJob } from '../pipeline-job/pipeline-job';
 import { PipelineReports } from '../pipeline-reports/pipeline-reports';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { t } from '../../shared/i18n/translator';
+import { PersonHue } from '../../shared/person/person-hue';
 
 const POLL_INTERVAL_MS = 3000;
 const TICK_INTERVAL_MS = 1000;
@@ -36,7 +36,7 @@ const MAX_FAILURES = 3;
 @Component({
   selector: 'fg-pipeline-detail',
   standalone: true,
-  imports: [TranslocoPipe, Button, EmptyState, RouterLink, GbtDateTimePipe, GbtRelativeTimePipe, PageHeader, PipelineOverview, PipelineFailure, PipelineCause, PipelineJob, PipelineReports, Avatar, Badge, Alert],
+  imports: [PersonHue, TranslocoPipe, Button, EmptyState, RouterLink, GbtDateTimePipe, GbtRelativeTimePipe, PageHeader, PipelineOverview, PipelineFailure, PipelineCause, PipelineJob, PipelineReports, Avatar, Badge, Alert],
   templateUrl: './pipeline-detail.html',
   styleUrl: './pipeline-detail.scss',
 })
@@ -87,7 +87,6 @@ export class PipelineDetail implements OnInit, OnDestroy {
   protected defaultBranch = signal<string | null>(null);
   private readPastOf: string | null = null;
 
-  protected readonly personColor = personColor;
   protected headline = computed(() => {
     const pipeline = this.pipeline();
     return pipeline ? pipelineHeadline(pipeline, this.testResults()) : '';

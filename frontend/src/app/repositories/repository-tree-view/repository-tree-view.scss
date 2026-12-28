@@ -99,11 +99,6 @@ gbt-card {
 .repository-tree-view__latest-author {
   flex: 0 1 auto;
   max-width: 35%;
-
-  ::ng-deep gbt-avatar {
-    background: var(--person);
-    color: var(--fg-surface);
-  }
 }
 
 .repository-tree-view__latest-message {
@@ -419,4 +414,18 @@ gbt-card {
   flex-direction: column;
   gap: 0.625rem;
   padding-top: 0.25rem;
+}
+
+// Two short columns rather than a screen of single words.
+@media (max-width: 768px) {
+  .repository-tree-view__facts ::ng-deep .gbt-description-list[data-layout='inline'][data-value-align='end']:not(#_) {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0.5rem 1rem;
+
+    .gbt-description-list__value {
+      margin-bottom: 0;
+      text-align: end;
+    }
+  }
 }

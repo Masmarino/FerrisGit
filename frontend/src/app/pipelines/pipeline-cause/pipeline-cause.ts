@@ -2,12 +2,12 @@ import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Avatar } from '@masmarino/gabarit/avatar';
-import { personColor } from '../../repositories/branch-graph/person-color';
 import { t } from '../../shared/i18n/translator';
 import { TranslocoCountPipe } from '../../shared/i18n/transloco-count.pipe';
 import { FailedTest } from '../junit';
 import { FailureOrigin } from '../pipeline-past';
 import { pipelineLink } from '../pipeline-helpers';
+import { PersonHue } from '../../shared/person/person-hue';
 
 const MAX_TESTS = 5;
 
@@ -15,7 +15,7 @@ const MAX_TESTS = 5;
 @Component({
   selector: 'fg-pipeline-cause',
   standalone: true,
-  imports: [RouterLink, TranslocoPipe, TranslocoCountPipe, Avatar],
+  imports: [PersonHue, RouterLink, TranslocoPipe, TranslocoCountPipe, Avatar],
   templateUrl: './pipeline-cause.html',
   styleUrl: './pipeline-cause.scss',
 })
@@ -26,7 +26,6 @@ export class PipelineCause {
   path = input.required<string[]>();
   pipelineId = input.required<string>();
 
-  protected readonly personColor = personColor;
   protected shownTests = computed(() => this.tests().slice(0, MAX_TESTS));
   protected hiddenTests = computed(() => this.tests().length - this.shownTests().length);
   protected explanation = computed(() => {

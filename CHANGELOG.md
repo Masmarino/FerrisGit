@@ -14,6 +14,9 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Added
 
+- On a phone, a bar at the bottom leads to the main places, and to those of the repository inside one. The steps of a
+  merge request come first on its page, the filters of a list fold above it instead of coming after it, and the buttons
+  are taller.
 - The home page puts first what only you can move: a merge request to merge, a manual job to start, a review, something
   to fix, an issue. The quickest comes first and each has its button; merging and starting a job don't leave the page.
   Below is what you wait for from others, and beside it your repositories over two weeks. The navigation counts what

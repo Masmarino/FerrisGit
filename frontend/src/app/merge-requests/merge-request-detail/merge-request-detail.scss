@@ -39,6 +39,40 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+
+  // Closing and the way to merge share a line, the merge itself has the next one.
+  @media (max-width: 768px) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    width: 100%;
+
+    > :last-child:not(:first-child) {
+      grid-column: 1 / -1;
+    }
+
+    gbt-button {
+      display: block;
+      width: 100%;
+    }
+
+    ::ng-deep .gbt-button {
+      width: 100%;
+    }
+  }
+}
+
+// On a phone, where the merge request stands comes first; elsewhere it is beside the page and under the files.
+.mr-detail__steps {
+  display: none;
+
+  @media (max-width: 768px) {
+    display: block;
+    margin-bottom: 1rem;
+    padding: 1rem;
+    border: 1px solid var(--gbt-card-border);
+    border-radius: 12px;
+    background: var(--fg-surface);
+  }
 }
 
 .mr-detail__conflict {
@@ -144,11 +178,12 @@
   @media (max-width: 768px) {
     position: static;
     flex-flow: column;
-    align-items: stretch;
-    padding: 1rem;
+    padding: 0;
+    border: 0;
+    background: none;
 
     fg-review-steps {
-      flex: none;
+      display: none;
     }
   }
 }
@@ -159,6 +194,8 @@
   gap: 0.5rem;
 
   @media (max-width: 768px) {
+    width: 100%;
+
     gbt-button {
       flex: 1 1 auto;
     }

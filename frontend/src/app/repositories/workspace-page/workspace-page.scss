@@ -30,7 +30,7 @@
 }
 
 // The filters and the groups panel should read as one stack.
-.workspace-page__aside > fg-workspace-grid-filters + gbt-panel {
+.workspace-page__aside fg-workspace-grid-filters + gbt-panel {
   margin-top: 1rem;
   padding-top: 1rem;
   border-top: 1px solid var(--gbt-hairline);

@@ -52,6 +52,7 @@ import {
 } from './admin-user-presentation';
 import { activeLocale, t, tn } from '../../shared/i18n/translator';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { PersonHue } from '../../shared/person/person-hue';
 
 type UsersFilter = 'all' | 'pending';
 type SortKey = 'createdAt' | 'username';
@@ -87,7 +88,7 @@ interface UserRow {
 @Component({
   selector: 'fg-admin-users',
   standalone: true,
-  imports: [TranslocoPipe, 
+  imports: [PersonHue, TranslocoPipe, 
     RouterLink,
     PageHeader,
     PageLayout,

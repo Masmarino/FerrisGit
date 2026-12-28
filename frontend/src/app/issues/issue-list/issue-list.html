@@ -105,7 +105,7 @@
   }
 
   @if (!isEmptyRepository()) {
-    <div page-aside class="issue-list__filters">
+    <fg-list-filters page-aside class="issue-list__filters" [active]="hasActiveFilters()">
       <gbt-panel [heading]="'common.searchTitle' | transloco" [headingLevel]="2">
         @if (hasActiveFilters()) {
           <gbt-button panel-actions class="issue-list__reset" variant="secondary" size="small" iconName="x" [text]="'common.reset' | transloco" [ariaLabel]="'common.resetFilters' | transloco" (clicked)="resetFilters()" />
@@ -137,7 +137,7 @@
       <gbt-panel [heading]="'common.milestone' | transloco" [headingLevel]="2">
         <gbt-select [label]="'common.filterByMilestone' | transloco" hideLabel fullWidth [options]="filters.milestoneOptions()" [ngModel]="filters.selectedMilestoneId()" (ngModelChange)="filters.selectMilestone($event)" [placeholder]="'issues.allMilestones' | transloco" />
       </gbt-panel>
-    </div>
+    </fg-list-filters>
   }
 </gbt-page-layout>
 

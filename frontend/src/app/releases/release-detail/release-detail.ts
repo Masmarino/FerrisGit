@@ -28,11 +28,12 @@ import { MarkdownView } from '../../shared/markdown-view/markdown-view';
 import { StatusBadge } from '../../shared/layout/status-badge/status-badge';
 import { activeLocale, t } from '../../shared/i18n/translator';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { PersonHue } from '../../shared/person/person-hue';
 
 @Component({
   selector: 'fg-release-detail',
   standalone: true,
-  imports: [TranslocoPipe, 
+  imports: [PersonHue, TranslocoPipe, 
     FormsModule,
     RouterLink,
     GbtDateTimePipe,

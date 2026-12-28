@@ -23,6 +23,7 @@ import { PageTitleService } from '../../shell/page-title.service';
 import { MarkdownOutlineEntry, MarkdownView } from '../../shared/markdown-view/markdown-view';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { t, tn } from '../../shared/i18n/translator';
+import { PersonHue } from '../../shared/person/person-hue';
 
 
 const RECENT_REVISIONS = 3;
@@ -30,7 +31,7 @@ const RECENT_REVISIONS = 3;
 @Component({
   selector: 'fg-wiki-page-detail',
   standalone: true,
-  imports: [TranslocoPipe, 
+  imports: [PersonHue, TranslocoPipe, 
     RouterLink,
     Avatar,
     Button,

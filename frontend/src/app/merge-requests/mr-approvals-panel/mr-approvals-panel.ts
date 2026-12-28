@@ -6,11 +6,12 @@ import { IconMarker } from '@masmarino/gabarit/icon-marker';
 import { ReviewSummary } from '../merge-requests.service';
 import { reviewStatus } from '../review-status';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { PersonHue } from '../../shared/person/person-hue';
 
 @Component({
   selector: 'fg-mr-approvals-panel',
   standalone: true,
-  imports: [TranslocoPipe, Alert, Avatar, Button, IconMarker],
+  imports: [PersonHue, TranslocoPipe, Alert, Avatar, Button, IconMarker],
   templateUrl: './mr-approvals-panel.html',
   styleUrl: './mr-approvals-panel.scss',
 })

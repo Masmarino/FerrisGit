@@ -31,6 +31,54 @@
   }
 }
 
+// A person keeps one colour on every page (PersonHue).
+:root [style*='--person'] {
+  &.gbt-avatar,
+  .gbt-avatar,
+  &:is(gbt-avatar),
+  gbt-avatar {
+    background: var(--person);
+    color: var(--fg-surface);
+  }
+}
+
+// Gabarit gap: its lists and cards are a grey glass over the ground; here what is read stands on the surface.
+:root .gbt-list-card__box.gbt-list-card__box,
+:root .gbt-stat-tile.gbt-stat-tile,
+:root .gbt-card.gbt-card {
+  background: var(--fg-surface);
+}
+
+// On a phone: larger targets for the thumb, room for the bar at the bottom, and the filters of a list above it.
+@media (max-width: 768px) {
+  :root {
+    --gbt-control-height-md: 2.75rem;
+    --gbt-control-height-sm: 2.25rem;
+    --fg-phone-nav-height: calc(3.75rem + env(safe-area-inset-bottom));
+  }
+
+  body:has(fg-phone-nav) {
+    padding-bottom: var(--fg-phone-nav-height);
+
+    .gbt-toaster {
+      margin-bottom: var(--fg-phone-nav-height);
+    }
+  }
+
+  .gbt-page-layout.gbt-page-layout:has(> .gbt-page-layout__aside > fg-list-filters) {
+    gap: 1rem;
+
+    > .gbt-page-layout__aside {
+      order: -1;
+    }
+  }
+
+  // The actions of a page take the whole line.
+  .gbt-page-header.gbt-page-header .gbt-page-header__actions {
+    flex: 1 1 100%;
+  }
+}
+
 // Gabarit follows the system and has `data-theme='dark'`; this is the light theme chosen on a dark system. The choice is
 // ThemeService's.
 :root[data-theme='light'] {

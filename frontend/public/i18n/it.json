@@ -172,7 +172,8 @@
     "notFoundDot": "Non trovato.",
     "variables": "Variabili",
     "create": "Crea",
-    "back": "Indietro"
+    "back": "Indietro",
+    "sortAndFilter": "Ordina e filtra"
   },
   "theme": {
     "label": "Tema",
@@ -471,7 +472,12 @@
     "groups": "Gruppi",
     "explore": "Esplora",
     "auditLog": "Registro di audit",
-    "favorites": "Preferiti"
+    "favorites": "Preferiti",
+    "short": {
+      "mergeRequests": "Merge",
+      "issues": "Ticket",
+      "administration": "Admin"
+    }
   },
   "shell": {
     "skip": "Vai al contenuto principale",
@@ -530,7 +536,8 @@
       },
       "navigate": "Naviga"
     },
-    "mainNav": "Navigazione principale"
+    "mainNav": "Navigazione principale",
+    "phoneNav": "Accesso rapido"
   },
   "docs": {
     "title": "Documentazione",

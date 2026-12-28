@@ -55,3 +55,21 @@
 .pipeline-reports__download {
   margin-left: auto;
 }
+
+// Named on the first line, where it comes from below, the button beside both.
+@media (max-width: 599px) {
+  .pipeline-reports__item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding-block: 0.75rem;
+  }
+
+  .pipeline-reports__meta {
+    grid-area: 2 / 1 / auto / span 2;
+    font-size: 0.8125rem;
+  }
+
+  .pipeline-reports__download {
+    grid-area: 1 / 3 / span 2 / auto;
+  }
+}

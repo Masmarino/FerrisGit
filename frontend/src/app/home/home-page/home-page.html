@@ -17,7 +17,7 @@
 
 <ng-template #who let-item>
   @if (item.person) {
-    <gbt-avatar class="home-page__avatar" [name]="item.person" [style.--person]="personColor(item.person)" aria-hidden="true" />
+    <gbt-avatar class="home-page__avatar" [name]="item.person" aria-hidden="true" />
   } @else {
     <span class="home-page__icon" aria-hidden="true"><gbt-icon [name]="item.icon" /></span>
   }
@@ -163,7 +163,7 @@
           @for (event of activity(); track event.id) {
             <li class="home-page__event" [class.home-page__event--unread]="!event.read">
               @if (event.person) {
-                <gbt-avatar class="home-page__avatar" [name]="event.person" [style.--person]="personColor(event.person)" aria-hidden="true" />
+                <gbt-avatar class="home-page__avatar" [name]="event.person" aria-hidden="true" />
               } @else {
                 <span class="home-page__icon" aria-hidden="true"><gbt-icon name="bell" /></span>
               }

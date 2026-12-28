@@ -113,13 +113,28 @@
   flex-wrap: wrap;
   gap: 0.625rem;
   margin-top: 1rem;
+
+  // The two ways forward share the line; putting off has the next one.
+  @media (max-width: 768px) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+
+    gbt-button {
+      display: block;
+      width: 100%;
+    }
+
+    ::ng-deep .gbt-button {
+      width: 100%;
+    }
+  }
 }
 
 .home-page__later {
   margin-left: auto;
 
   @media (max-width: 768px) {
-    margin-left: 0;
+    grid-column: 1 / -1;
   }
 }
 
@@ -201,8 +216,6 @@
 
 .home-page__avatar {
   flex: none;
-  background: var(--person);
-  color: var(--fg-surface);
 }
 
 .home-page__icon {

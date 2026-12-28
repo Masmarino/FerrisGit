@@ -40,6 +40,10 @@
       <gbt-alert class="mr-detail__conflict" variant="warning">{{ 'mergeRequests.conflict' | transloco }}</gbt-alert>
     }
 
+    @if (mr.status === 'open' && steps().length > 0) {
+      <fg-review-steps class="mr-detail__steps" [steps]="steps()" />
+    }
+
     <gbt-tabs class="mr-detail__tabs" [(activeIndex)]="activeTab" (keydown)="onReviewKey($event)">
       <gbt-tab [label]="'mergeRequests.overviewTab' | transloco">
         <fg-merge-request-timeline
