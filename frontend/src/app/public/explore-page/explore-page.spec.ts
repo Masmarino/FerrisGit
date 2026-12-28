@@ -199,7 +199,7 @@ describe('ExplorePage', () => {
       const { el, search, answer } = await setup();
       await answer(search(), page([]));
 
-      expect(text(el().querySelector('gbt-empty-state'))).toContain("Aucun dépôt public pour l'instant");
+      expect(text(el().querySelector('gbt-empty-state'))).toContain('Aucun dépôt public');
       expect(text(el().querySelector('.explore-page__count'))).toBe('Aucun dépôt');
     });
 
@@ -230,7 +230,7 @@ describe('ExplorePage', () => {
       await refresh();
 
       const alert = el().querySelector('gbt-alert')!;
-      expect(text(alert)).toContain('Trop de recherches en peu de temps');
+      expect(text(alert)).toContain('Trop de recherches.');
       Array.from(alert.querySelectorAll('button')).find((b) => text(b) === 'Réessayer')!.click();
       await refresh();
 
@@ -244,7 +244,7 @@ describe('ExplorePage', () => {
       search().flush('boom', { status: 500, statusText: 'Server Error' });
       await refresh();
 
-      expect(text(el().querySelector('gbt-alert'))).toContain("Le catalogue n'a pas pu être chargé.");
+      expect(text(el().querySelector('gbt-alert'))).toContain('Impossible de charger le catalogue.');
     });
 
     it('says the public pages are closed when the API answers 404', async () => {

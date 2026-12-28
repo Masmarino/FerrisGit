@@ -1,10 +1,10 @@
 # Moteur Kubernetes
 
-Avec le moteur Kubernetes, FerrisGit exécute chaque job de pipeline dans un Pod de votre cluster, sans runner à installer. Le Pod reçoit le dépôt au commit de la pipeline et les variables CI du dépôt, comme un job de runner Docker, et, si un administrateur l'a activé, son propre démon Docker. Cette page explique comment activer le moteur, les droits à donner, ce que FerrisGit crée dans le cluster, et ce qui le distingue encore des runners Docker (voir [Limites](#limites)).
+Avec le moteur Kubernetes, FerrisGit exécute chaque job de pipeline dans un Pod de votre cluster, sans runner à installer. Le Pod reçoit le dépôt au commit de la pipeline et les variables CI du dépôt, comme un job de runner Docker, et, si un·e administrateur·rice l'a activé, son propre démon Docker. Cette page explique comment activer le moteur, les droits à donner, ce que FerrisGit crée dans le cluster, et ce qui le distingue encore des runners Docker (voir [Limites](#limites)).
 
 ## Activer le moteur
 
-Un administrateur ouvre **Admin > Réglages**, section **Exécution** :
+Un·e administrateur·rice ouvre **Admin > Réglages**, section **Exécution** :
 
 - carte **Moteur d'exécution** : choisissez **Kubernetes**, ou **Kubernetes et runners** pour garder aussi des runners (voir [plus bas](#kubernetes-et-runners-à-la-fois)). L'autre choix est **Docker / runners**. Chaque réglage est enregistré dès que vous le modifiez ;
 - carte **Kubernetes** : **Namespace Kubernetes** et **StorageClass pour le cache (RWX requis)**.
@@ -155,7 +155,7 @@ FerrisGit ne fixe aucune demande ni limite de CPU ou de mémoire, ne définit ni
 
 ## Docker dans les jobs
 
-Quand un administrateur active **Donner Docker à chaque job** (**Admin > Réglages > Exécution**, carte **Docker dans les jobs**), chaque Pod reçoit en plus un conteneur `docker` : un démon Docker (`docker:dind`) lancé comme *sidecar* natif, avant le job, qui attend qu'il réponde. Le démon écoute sur une socket dans un volume partagé avec le job, jamais sur le réseau, et y copie son client avec les extensions buildx et compose. Le job reçoit `DOCKER_HOST` et `DOCKER_CONFIG`, et trouve `docker` en fin de `PATH` : `docker build`, `docker run`, `docker push` et `docker compose` fonctionnent quelle que soit l'image du job. Tout disparaît avec le Pod, images comprises : rien n'est gardé d'un job à l'autre.
+Quand un·e administrateur·rice active **Donner Docker à chaque job** (**Admin > Réglages > Exécution**, carte **Docker dans les jobs**), chaque Pod reçoit en plus un conteneur `docker` : un démon Docker (`docker:dind`) lancé comme *sidecar* natif, avant le job, qui attend qu'il réponde. Le démon écoute sur une socket dans un volume partagé avec le job, jamais sur le réseau, et y copie son client avec les extensions buildx et compose. Le job reçoit `DOCKER_HOST` et `DOCKER_CONFIG`, et trouve `docker` en fin de `PATH` : `docker build`, `docker run`, `docker push` et `docker compose` fonctionnent quelle que soit l'image du job. Tout disparaît avec le Pod, images comprises : rien n'est gardé d'un job à l'autre.
 
 Ce démon a besoin d'un conteneur **privilégié**, qui a la main sur le nœud qui l'exécute. Le namespace des jobs doit l'accepter (Pod Security Admission au niveau `privileged`, ou aucune restriction), et le cluster doit gérer les sidecars natifs (Kubernetes 1.29 ou plus récent). N'activez ce réglage que si vous faites confiance à toutes les personnes qui peuvent modifier un fichier de pipeline.
 
@@ -163,7 +163,7 @@ Les volumes que le job monte dans un `docker run` sont ceux du démon, pas les s
 
 ## Journaux
 
-FerrisGit lit les journaux du Pod une fois, quand il est terminé (`Succeeded` ou `Failed`) : ceux du clonage s'il a échoué, puis ceux du job, puis ceux du conteneur `artifacts` s'il y en a un, et les enregistre dans le job. Pendant l'exécution, la page du job affiche « (pas encore de logs) ». Le journal mélange sortie standard et sortie d'erreur. Les valeurs des variables CI masquées, et le `CI_JOB_TOKEN` du job, y sont remplacés par `***` avant l'enregistrement.
+FerrisGit lit les journaux du Pod une fois, quand il est terminé (`Succeeded` ou `Failed`) : ceux du clonage s'il a échoué, puis ceux du job, puis ceux du conteneur `artifacts` s'il y en a un, et les enregistre dans le job. Pendant l'exécution, la page du job affiche « (aucune sortie pour le moment) ». Le journal mélange sortie standard et sortie d'erreur. Les valeurs des variables CI masquées, et le `CI_JOB_TOKEN` du job, y sont remplacés par `***` avant l'enregistrement.
 
 ## Nettoyage
 

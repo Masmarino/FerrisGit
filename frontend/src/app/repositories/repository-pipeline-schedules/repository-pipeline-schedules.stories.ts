@@ -116,7 +116,7 @@ export const Loading: Story = {
   decorators: [withService({ listPipelineSchedules: () => NEVER })],
   play: async ({ canvasElement }) => {
     await rendered(canvasElement, 'gbt-skeleton-list [role="status"]');
-    await expect(canvasElement.querySelector('gbt-skeleton-list [role="status"]')?.textContent?.trim()).toBe('Chargement des programmations…');
+    await expect(canvasElement.querySelector('gbt-skeleton-list [role="status"]')?.textContent?.trim()).toBe('Chargement des planifications…');
   },
 };
 
@@ -133,6 +133,6 @@ export const CreateDialog: Story = {
       if (!found) throw new Error('dialog not rendered yet');
       return found;
     });
-    await expect(dialog.getAttribute('aria-label')).toBe('Nouvelle programmation');
+    await expect(dialog.getAttribute('aria-label')).toBe('Nouvelle planification');
   },
 };

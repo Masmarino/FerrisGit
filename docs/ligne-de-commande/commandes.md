@@ -94,15 +94,15 @@ fgit pipeline run release --ref main -f version=1.4.0 -f dry_run=false
 
 ## `schedule`
 
-Les [programmations](/docs/ci-cd/premiers-pas#programmer-une-pipeline) du dépôt, qui demandent le rôle Mainteneur. Une programmation se désigne par son identifiant ou un début unique de celui-ci, d'au moins 4 caractères.
+Les [planifications](/docs/ci-cd/premiers-pas#planifier-une-pipeline) du dépôt, qui demandent le rôle Mainteneur·euse. Une planification se désigne par son identifiant ou un début unique de celui-ci, d'au moins 4 caractères.
 
 | Commande | Effet |
 |---|---|
-| `fgit schedule list` | Les programmations : expression et fuseau, branche, prochaine exécution, et l'erreur de la dernière ou le statut de son pipeline. |
-| `fgit schedule create` | Crée une programmation, à votre nom : `--description`, `--cron`, `--timezone` (`UTC` par défaut), `--branch` (la branche courante par défaut), `--workflow` pour lancer un workflow plutôt que le fichier principal, `--var CLÉ=VALEUR` répétable, `--paused`. |
+| `fgit schedule list` | Les planifications : expression et fuseau, branche, prochaine exécution, et l'erreur de la dernière ou le statut de son pipeline. |
+| `fgit schedule create` | Crée une planification, à votre nom : `--description`, `--cron`, `--timezone` (`UTC` par défaut), `--branch` (la branche courante par défaut), `--workflow` pour lancer un workflow plutôt que le fichier principal, `--var CLÉ=VALEUR` répétable, `--paused`. |
 | `fgit schedule edit <id>` | Change ce que vous donnez, avec les mêmes options, et vous en rend propriétaire. `--var` remplace toutes les variables, `--clear-vars` les retire. `--pause` et `--resume` l'arrêtent et la reprennent. `--workflow` change le workflow lancé, `--main-file` revient au fichier principal. |
 | `fgit schedule run <id>` | Lance son pipeline tout de suite, avec vos droits. `--watch` attend la fin. |
-| `fgit schedule delete <id>` | Supprime la programmation ; ses pipelines restent. Demande `--yes` sans terminal. |
+| `fgit schedule delete <id>` | Supprime la planification ; ses pipelines restent. Demande `--yes` sans terminal. |
 
 ```bash
 fgit schedule create --description "Tests de la nuit" --cron "30 2 * * *" --timezone Europe/Paris --branch main
@@ -110,7 +110,7 @@ fgit schedule create --description "Tests de la nuit" --cron "30 2 * * *" --time
 
 ## `mirror`
 
-Les [miroirs](/docs/utilisation/miroirs) du dépôt, qui demandent le rôle Mainteneur. Un miroir se désigne par son identifiant ou un début unique de celui-ci, d'au moins 4 caractères. Le mot de passe se lit sur l'entrée standard (`--password-stdin`), jamais en argument.
+Les [miroirs](/docs/utilisation/miroirs) du dépôt, qui demandent le rôle Mainteneur·euse. Un miroir se désigne par son identifiant ou un début unique de celui-ci, d'au moins 4 caractères. Le mot de passe se lit sur l'entrée standard (`--password-stdin`), jamais en argument.
 
 | Commande | Effet |
 |---|---|
@@ -136,7 +136,7 @@ printf '%s' "$GITHUB_TOKEN" | fgit mirror create https://github.com/team/app.git
 
 ## `variable` et `secret`
 
-Ce sont les [variables de CI](/docs/ci-cd/variables-et-secrets) d'un dépôt, qui demandent le rôle Mainteneur. Un secret est une variable dont la valeur est masquée dans les journaux. Le serveur ne renvoie jamais les valeurs.
+Ce sont les [variables de CI](/docs/ci-cd/variables-et-secrets) d'un dépôt, qui demandent le rôle Mainteneur·euse. Un secret est une variable dont la valeur est masquée dans les journaux. Le serveur ne renvoie jamais les valeurs.
 
 Un nom ne sert qu'une fois dans un dépôt, et chaque commande ne touche que les siens : `secret set` sur une variable simple, ou `variable set` sur un secret, répond le code 5 et ne change rien. Pour passer de l'un à l'autre, supprimez d'abord. `secret delete` ne peut pas non plus supprimer une variable simple par erreur.
 

@@ -54,7 +54,7 @@ Une étiquette appartient soit à un dépôt (`repositoryId` renseigné), soit �
 
 ### `GET /api/repositories/{repository_id}/issues`
 
-Liste les tickets du dépôt, par numéro croissant. Rôle minimal : Lecteur.
+Liste les tickets du dépôt, par numéro croissant. Rôle minimal : Lecteur·rice.
 
 Paramètres de requête :
 
@@ -67,7 +67,7 @@ Réponse 200 : un tableau de tickets. Pour construire un kanban, regroupez-les p
 
 ### `POST /api/repositories/{repository_id}/issues`
 
-Crée un ticket, au statut `todo`. Rôle minimal : Contributeur. Sur un dépôt public, un utilisateur connecté sans rôle est Lecteur : il lit les tickets mais n'en ouvre pas (404).
+Crée un ticket, au statut `todo`. Rôle minimal : Contributeur·rice. Sur un dépôt public, un·e utilisateur·rice connecté·e sans rôle est Lecteur·rice : ce rôle lit les tickets mais n'en ouvre pas (404).
 
 Corps (tous les champs sont obligatoires) :
 
@@ -87,11 +87,11 @@ curl -s -X POST "$BASE/api/repositories/$REPO_ID/issues" \
 
 ### `GET /api/repositories/{repository_id}/issues/{number}`
 
-Renvoie un ticket par son numéro. Rôle minimal : Lecteur. Réponse 200 : le ticket. Erreur : 404 `issue`.
+Renvoie un ticket par son numéro. Rôle minimal : Lecteur·rice. Réponse 200 : le ticket. Erreur : 404 `issue`.
 
 ### `PATCH /api/repositories/{repository_id}/issues/{number}`
 
-Modifie le titre, la description, le type et le jalon. Rôle minimal : Contributeur.
+Modifie le titre, la description, le type et le jalon. Rôle minimal : Contributeur·rice.
 
 Corps :
 
@@ -108,7 +108,7 @@ Erreurs : 400 `unknown issue kind: …`, 400 `milestoneId is required on an issu
 
 ### `PATCH /api/repositories/{repository_id}/issues/{number}/status`
 
-Déplace le ticket dans une colonne du kanban. Rôle minimal : Contributeur.
+Déplace le ticket dans une colonne du kanban. Rôle minimal : Contributeur·rice.
 
 Corps : `{ "status": "in_progress" }`, avec `status` parmi `todo`, `in_progress`, `in_review`, `done`. Passer à `done` renseigne `closedAt` ; tout autre statut l'efface.
 
@@ -116,31 +116,31 @@ Réponse 200 : le ticket. Erreurs : 400 `unknown issue status: …`, 404 `issue`
 
 ### `POST /api/repositories/{repository_id}/issues/{number}/assign`
 
-Assigne le ticket, ou retire l'assignation. Rôle minimal : Contributeur. La personne assignée reçoit une notification (sauf si c'est vous) et le webhook `issue_assigned` part.
+Assigne le ticket, ou retire l'assignation. Rôle minimal : Contributeur·rice. La personne assignée reçoit une notification (sauf si c'est vous) et le webhook `issue_assigned` part.
 
-Corps : `{ "assigneeId": "…" }`, ou `{ "assigneeId": null }` pour désassigner. L'assigné doit avoir au moins le rôle Contributeur sur le dépôt : propriétaire d'un dépôt personnel, collaborateur direct, ou membre d'un groupe qui contient le dépôt (le rôle hérité d'un groupe parent compte). Un Lecteur, ou une personne sans rôle, est refusé.
+Corps : `{ "assigneeId": "…" }`, ou `{ "assigneeId": null }` pour désassigner. L'assigné doit avoir au moins le rôle Contributeur·rice sur le dépôt : propriétaire d'un dépôt personnel, collaborateur·rice direct, ou membre d'un groupe qui contient le dépôt (le rôle hérité d'un groupe parent compte). Un·e Lecteur·rice, ou une personne sans rôle, est refusé.
 
 Réponse 200 : le ticket. Erreurs : 400 `assignee must be at least a contributor on this repository`, 404 `issue`.
 
 ### `PUT /api/repositories/{repository_id}/issues/{number}/labels`
 
-Remplace l'ensemble des étiquettes du ticket. Rôle minimal : Contributeur.
+Remplace l'ensemble des étiquettes du ticket. Rôle minimal : Contributeur·rice.
 
 Corps : `{ "labelIds": ["…"] }` (une liste vide les retire toutes). Réponse 200 : le tableau des étiquettes du ticket. Erreurs : 404 `label`, 404 `issue`, 400 `label … is not usable on this repository` (l'étiquette doit appartenir au dépôt ou à l'un de ses groupes).
 
 ### `POST /api/repositories/{repository_id}/issues/{number}/close`
 
-Ferme le ticket : statut `done`, `closedAt` à l'instant. Rôle minimal : Contributeur. L'auteur est notifié (sauf s'il ferme lui-même) et le webhook `issue_closed` part.
+Ferme le ticket : statut `done`, `closedAt` à l'instant. Rôle minimal : Contributeur·rice. L'auteur·rice est notifié·e (sauf en cas de fermeture par ses soins) et le webhook `issue_closed` part.
 
 Réponse 200 : le ticket. Erreurs : 400 `issue is already closed`, 404 `issue`.
 
 ### `POST /api/repositories/{repository_id}/issues/{number}/reopen`
 
-Rouvre un ticket fermé : statut `todo`, `closedAt` effacé. Rôle minimal : Contributeur. Réponse 200 : le ticket. Erreurs : 400 `issue is not closed`, 404 `issue`.
+Rouvre un ticket fermé : statut `todo`, `closedAt` effacé. Rôle minimal : Contributeur·rice. Réponse 200 : le ticket. Erreurs : 400 `issue is not closed`, 404 `issue`.
 
 ### `GET /api/repositories/{repository_id}/issues/{number}/comments`
 
-Liste les commentaires du ticket, dans l'ordre. Rôle minimal : Lecteur.
+Liste les commentaires du ticket, dans l'ordre. Rôle minimal : Lecteur·rice.
 
 Réponse 200 :
 
@@ -150,7 +150,7 @@ Réponse 200 :
 
 ### `POST /api/repositories/{repository_id}/issues/{number}/comments`
 
-Ajoute un commentaire. Rôle minimal : Contributeur (un Lecteur peut lire les commentaires, pas en ajouter). L'auteur et la personne assignée du ticket sont notifiés (sauf vous-même) et le webhook `issue_commented` part.
+Ajoute un commentaire. Rôle minimal : Contributeur·rice (un·e Lecteur·rice peut lire les commentaires, pas en ajouter). L'auteur·rice et la personne assignée du ticket sont notifiés (sauf vous-même) et le webhook `issue_commented` part.
 
 Corps : `{ "body": "Je regarde." }`. Réponse 200 : le commentaire, même forme que ci-dessus. Erreur : 404 `issue`.
 
@@ -160,23 +160,23 @@ Les étiquettes se créent sur un dépôt ou sur un groupe. Une étiquette de gr
 
 ### `GET /api/repositories/{repository_id}/labels`
 
-Liste les étiquettes propres au dépôt (pas celles de ses groupes), par nom. Rôle minimal : Lecteur. Réponse 200 : un tableau d'étiquettes.
+Liste les étiquettes propres au dépôt (pas celles de ses groupes), par nom. Rôle minimal : Lecteur·rice. Réponse 200 : un tableau d'étiquettes.
 
 ### `POST /api/repositories/{repository_id}/labels`
 
-Crée une étiquette de dépôt. Rôle minimal : Contributeur. Corps : `{ "name": "bug", "color": "#d73a4a" }` (les deux obligatoires). Réponse 200 : l'étiquette.
+Crée une étiquette de dépôt. Rôle minimal : Contributeur·rice. Corps : `{ "name": "bug", "color": "#d73a4a" }` (les deux obligatoires). Réponse 200 : l'étiquette.
 
 ### `GET /api/groups/{group_id}/labels`
 
-Liste les étiquettes d'un groupe. Rôle minimal : Lecteur du groupe. Réponse 200 : un tableau d'étiquettes. Erreur : 404 `group`.
+Liste les étiquettes d'un groupe. Rôle minimal : Lecteur·rice du groupe. Réponse 200 : un tableau d'étiquettes. Erreur : 404 `group`.
 
 ### `POST /api/groups/{group_id}/labels`
 
-Crée une étiquette de groupe. Rôle minimal : Contributeur du groupe. Corps et réponse : comme pour un dépôt. Erreur : 404 `group`.
+Crée une étiquette de groupe. Rôle minimal : Contributeur·rice du groupe. Corps et réponse : comme pour un dépôt. Erreur : 404 `group`.
 
 ### `PATCH /api/labels/{id}`
 
-Modifie le nom et la couleur d'une étiquette. Rôle minimal : Contributeur du dépôt ou du groupe auquel elle appartient. Corps : `{ "name": "…", "color": "…" }` (les deux obligatoires). Réponse 200 : l'étiquette. Erreur : 404 `label`.
+Modifie le nom et la couleur d'une étiquette. Rôle minimal : Contributeur·rice du dépôt ou du groupe auquel elle appartient. Corps : `{ "name": "…", "color": "…" }` (les deux obligatoires). Réponse 200 : l'étiquette. Erreur : 404 `label`.
 
 ### `DELETE /api/labels/{id}`
 
@@ -186,11 +186,11 @@ Supprime l'étiquette, qui disparaît des tickets et demandes de fusion qui la p
 
 ### `GET /api/repositories/{repository_id}/milestones`
 
-Liste les jalons propres au dépôt. Rôle minimal : Lecteur. Réponse 200 : un tableau de jalons.
+Liste les jalons propres au dépôt. Rôle minimal : Lecteur·rice. Réponse 200 : un tableau de jalons.
 
 ### `POST /api/repositories/{repository_id}/milestones`
 
-Crée un jalon de dépôt, à l'état `open`. Rôle minimal : Contributeur.
+Crée un jalon de dépôt, à l'état `open`. Rôle minimal : Contributeur·rice.
 
 Corps :
 
@@ -204,15 +204,15 @@ Réponse 200 : le jalon.
 
 ### `GET /api/groups/{group_id}/milestones`
 
-Liste les jalons d'un groupe. Rôle minimal : Lecteur du groupe. Réponse 200 : un tableau de jalons. Erreur : 404 `group`.
+Liste les jalons d'un groupe. Rôle minimal : Lecteur·rice du groupe. Réponse 200 : un tableau de jalons. Erreur : 404 `group`.
 
 ### `POST /api/groups/{group_id}/milestones`
 
-Crée un jalon de groupe, utilisable sur les dépôts du groupe et de ses sous-groupes. Rôle minimal : Contributeur du groupe. Corps et réponse : comme pour un dépôt. Erreur : 404 `group`.
+Crée un jalon de groupe, utilisable sur les dépôts du groupe et de ses sous-groupes. Rôle minimal : Contributeur·rice du groupe. Corps et réponse : comme pour un dépôt. Erreur : 404 `group`.
 
 ### `PATCH /api/milestones/{id}`
 
-Modifie un jalon, y compris pour le fermer. Rôle minimal : Contributeur du dépôt ou du groupe propriétaire.
+Modifie un jalon, y compris pour le fermer. Rôle minimal : Contributeur·rice du dépôt ou du groupe propriétaire.
 
 Corps :
 

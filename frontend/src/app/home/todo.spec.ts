@@ -28,7 +28,7 @@ describe('todos', () => {
   it('says who approved and what is left', () => {
     const [todo] = todos(of({ mergeRequestsToReview: [mr({ id: 'a', mergeable: true, approvedBy: ['ines', 'sacha'] })] }));
 
-    expect(todo.reason).toBe('ines et sacha ont approuvé. Il ne manque que vous.');
+    expect(todo.reason).toBe('Approuvée par ines et sacha, prête à fusionner.');
     expect(todo.where).toBe('noa dans atelier/meteo');
     expect(todo.steps.map((step) => step.state)).toEqual(['done', 'done', 'here']);
   });
@@ -65,21 +65,21 @@ describe('awaited', () => {
       reasons({
         authoredMergeRequests: [mr({ id: 'a' }), mr({ id: 'b', pipeline: { id: 'p', status: 'running' } }), mr({ id: 'c', ...approved, canMerge: false }), mr({ id: 'd', ...approved })],
       }),
-    ).toEqual(['Attend une relecture', 'La pipeline tourne', "Attend qu'un Mainteneur fusionne"]);
+    ).toEqual(['En attente de revue', 'Pipeline en cours', 'À fusionner par un·e mainteneur·euse']);
   });
 
   it('leaves to its author one that failed or was sent back, and does not ask for its review', () => {
     const mergeRequestsToReview = [mr({ id: 'a', pipeline: { id: 'p', status: 'failed' } }), mr({ id: 'b', changesRequestedBy: ['ines'] })];
 
-    expect(reasons({ mergeRequestsToReview })).toEqual(['noa doit corriger la pipeline', 'noa reprend les changements demandés']);
+    expect(reasons({ mergeRequestsToReview })).toEqual(['Pipeline à corriger par noa', 'noa applique les changements demandés']);
     expect(todos(of({ mergeRequestsToReview }))).toEqual([]);
   });
 
   it('follows the issues the reader opened, except those the reader is on', () => {
     const mine = issue({ number: 1 });
     expect(reasons({ assignedIssues: [mine], authoredIssues: [mine, issue({ number: 2, assignee: { id: 'u', username: 'noa' } }), issue({ number: 3 })] })).toEqual([
-      "noa s'en occupe",
-      "Personne ne s'en occupe encore",
+      'Assigné à noa',
+      'Non assigné',
     ]);
   });
 });

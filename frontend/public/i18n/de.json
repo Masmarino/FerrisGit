@@ -185,19 +185,19 @@
   "apiTokens": {
     "list": {
       "newTitle": "Neues Token",
-      "newDescription": "Ein Token ersetzt Ihr Passwort für Git über HTTPS: klonen, abrufen und pushen. Es gibt keinen Zugriff auf die REST-API. Benennen Sie es nach dem Werkzeug, das es verwendet.",
+      "newDescription": "Ersetzt Ihr Passwort für Git über HTTPS. Gibt keinen Zugriff auf die REST-API. Benennen Sie es nach dem Tool, das es nutzt.",
       "name": "Name des Tokens",
       "namePlaceholder": "z. B. ci-github-actions",
       "generate": "Erzeugen",
       "generating": "Wird erzeugt",
       "generatedTitle": "Token „{{ name }}“ erzeugt",
-      "generatedDescription": "Kopieren Sie es jetzt und bewahren Sie es sicher auf: in einem Secrets-Manager, einer maskierten CI-Variablen.",
+      "generatedDescription": "Kopieren Sie es jetzt und bewahren Sie es in einem Secret-Manager auf.",
       "copy": "Token kopieren",
       "copyFailed": "Kopieren nicht möglich, Token markiert",
-      "shownOnce": "Dieses Token wird nie wieder angezeigt. Geht es verloren, müssen Sie es widerrufen und ein neues erzeugen.",
+      "shownOnce": "Dieses Token wird nicht erneut angezeigt. Bei Verlust widerrufen Sie es und erzeugen ein neues.",
       "copiedIt": "Ich habe das Token kopiert",
       "activeTitle": "Aktive Tokens",
-      "activeDescription": "Jedes gibt Zugriff auf Ihr Konto: Widerrufen Sie die, die Sie nicht mehr verwenden.",
+      "activeDescription": "Jedes Token gibt Zugriff auf Ihr Konto. Widerrufen Sie nicht mehr genutzte.",
       "loading": "Tokens werden geladen…",
       "loadFailed": "Die Tokens konnten nicht geladen werden.",
       "emptyTitle": "Keine Tokens",
@@ -220,7 +220,7 @@
   },
   "accessTokens": {
     "newTitle": "Neues API-Token",
-    "newDescription": "Ein API-Token ersetzt Ihre Sitzung für ein Programm: fgit, ein Skript, einen CI-Job oder einen Agenten. Es kann nur, was seine Berechtigungen erlauben, im Rahmen Ihrer eigenen Rechte, und es läuft immer ab.",
+    "newDescription": "Gibt einem Programm Zugriff auf die API: fgit, ein Skript, ein CI-Job. Begrenzt auf die gewählten Bereiche und Ihre Rechte, mit Ablaufdatum.",
     "nameInvalid": "Der Name hat höchstens {{ max }} Zeichen, ohne Steuerzeichen.",
     "lifetime": "Gültigkeitsdauer",
     "lifetimeCustom": "Andere",
@@ -229,7 +229,7 @@
     "days_one": "{{ count }} Tag",
     "days_other": "{{ count }} Tage",
     "listTitle": "Ihre API-Tokens",
-    "listDescription": "Abgelaufene bleiben aufgeführt. Widerrufen Sie die, die Sie nicht mehr verwenden.",
+    "listDescription": "Abgelaufene Tokens bleiben aufgeführt. Widerrufen Sie nicht mehr genutzte.",
     "emptyMessage": "Erzeugen Sie eines für ein Skript oder einen CI-Job, oder verbinden Sie ein Terminal mit fgit auth login.",
     "expired": "Abgelaufen",
     "expiredOn": "Abgelaufen am {{ date }}",
@@ -249,34 +249,34 @@
       "issues": "Tickets",
       "issuesHint": "Tickets, Kommentare, Labels und Meilensteine.",
       "mergeRequests": "Merge-Requests",
-      "mergeRequestsHint": "Merge-Requests, Reviews, Kommentare, Diffs und das Zusammenführen.",
+      "mergeRequestsHint": "Merge-Requests, Reviews, Kommentare und Diffs.",
       "pipelines": "Pipelines",
       "pipelinesHint": "Pipelines, Job-Protokolle, CI-Variablen und -Secrets.",
       "releases": "Releases",
       "releasesHint": "Releases, ihre Dateien und Tags.",
       "admin": "Administration",
-      "adminHint": "Die Administrationsrouten der Instanz."
+      "adminHint": "Verwaltung der Instanz."
     }
   },
   "deviceLogin": {
     "title": "Terminal verbinden",
-    "intro": "Bestätigen Sie hier die Anmeldung, die fgit oder ein anderes Kommandozeilenprogramm angefordert hat.",
+    "intro": "Bestätigen Sie die Anmeldung, die fgit oder ein anderes Kommandozeilentool anfordert.",
     "enterTitle": "Code eingeben",
     "enterDescription": "Geben Sie den Code ein, den Ihr Terminal anzeigt.",
     "codeLabel": "Vom Terminal angezeigter Code",
-    "codeInvalid": "Dieser Code hat nicht die richtige Form: Er besteht aus 8 Buchstaben oder Ziffern, wie ABCD-EFGH.",
+    "codeInvalid": "Ungültiger Code: 8 Buchstaben oder Ziffern, wie ABCD-EFGH.",
     "continue": "Weiter",
     "loading": "Anfrage wird geladen…",
     "loadFailed": "Die Anfrage konnte nicht geladen werden.",
     "requestTitle": "Anmeldeanfrage",
-    "warning": "Bestätigen Sie nur, wenn Sie diese Anmeldung gerade selbst gestartet haben und der Code unten der ist, den Ihr Terminal anzeigt. Andernfalls lehnen Sie ab: Möglicherweise versucht jemand anderes, auf Ihr Konto zuzugreifen.",
+    "warning": "Bestätigen Sie nur, wenn Sie diese Anmeldung gestartet haben und der Code mit dem in Ihrem Terminal übereinstimmt. Andernfalls lehnen Sie ab: Möglicherweise versucht jemand, auf Ihr Konto zuzugreifen.",
     "codeShown": "Zu prüfender Code",
     "client": "Programm",
-    "clientHint": "Vom Terminal angegebener Name, den FerrisGit nicht prüfen kann.",
+    "clientHint": "Vom Terminal angegebener Name, von FerrisGit nicht geprüft.",
     "scopes": "Angeforderter Zugriff",
     "lifetime": "Gültigkeitsdauer des Tokens",
     "confirmTitle": "Mit Ihrem zweiten Faktor bestätigen",
-    "confirmDescription": "Die Bestätigung übergibt dem Terminal ein langlebiges Token: Der zweite Faktor wird erneut abgefragt, auch wenn Sie bereits angemeldet sind.",
+    "confirmDescription": "Das Terminal erhält ein langlebiges Token. Deshalb ist Ihr zweiter Faktor erforderlich.",
     "usePasskey": "Mit einem Passkey bestätigen",
     "passkeyWaiting": "Wird geprüft",
     "codeTotpLabel": "6-stelliger Code",
@@ -307,13 +307,13 @@
     "deniedMessage": "Das Terminal hat kein Token erhalten. Sie können diese Seite schließen."
   },
   "home": {
-    "nothing": "Nichts wartet auf Sie",
-    "nothingHint": "Reviews, Tickets und Deployments, die von Ihnen abhängen, erscheinen hier.",
-    "quickestFirst": "Das Schnellste zuerst.",
-    "waiting_one": "{{ count }} Sache wartet auf Sie",
-    "waiting_other": "{{ count }} Sachen warten auf Sie",
-    "waitingAtLeast_one": "Mindestens {{ count }} Sache wartet auf Sie",
-    "waitingAtLeast_other": "Mindestens {{ count }} Sachen warten auf Sie",
+    "nothing": "Alles erledigt",
+    "nothingHint": "Reviews, Tickets und Deployments, die Sie brauchen, erscheinen hier.",
+    "quickestFirst": "Schnellste zuerst.",
+    "waiting_one": "{{ count }} offene Aufgabe",
+    "waiting_other": "{{ count }} offene Aufgaben",
+    "waitingAtLeast_one": "Mindestens {{ count }} offene Aufgabe",
+    "waitingAtLeast_other": "Mindestens {{ count }} offene Aufgaben",
     "linesToReview_one": "{{ count }} Zeile zu prüfen.",
     "linesToReview_other": "{{ count }} Zeilen zu prüfen.",
     "files_one": "{{ count }} Datei",
@@ -330,7 +330,7 @@
     "launchTitle": "{{ job }} in {{ repository }} starten",
     "launched": "{{ job }} wurde gestartet",
     "launchFailed": "{{ job }} konnte nicht gestartet werden. Versuchen Sie es erneut.",
-    "mergeConflict": "Vor dem Zusammenführen müssen Konflikte gelöst werden.",
+    "mergeConflict": "Vor dem Zusammenführen Konflikte lösen.",
     "actions": {
       "merge": "Zusammenführen",
       "review": "Prüfen",
@@ -340,15 +340,15 @@
       "continue": "Weitermachen"
     },
     "reason": {
-      "approved_one": "{{ names }} hat zugestimmt. Nur Sie fehlen noch.",
-      "approved_other": "{{ names }} haben zugestimmt. Nur Sie fehlen noch.",
-      "ready": "Nichts fehlt, Sie können zusammenführen.",
-      "review": "{{ name }} wartet auf Ihr Review.",
-      "reviewUnknown": "Diese Anfrage wartet auf Ihr Review.",
-      "changesRequested_one": "{{ names }} bittet um Änderungen.",
-      "changesRequested_other": "{{ names }} bitten um Änderungen.",
+      "approved_one": "Von {{ names }} freigegeben, bereit zum Zusammenführen.",
+      "approved_other": "Von {{ names }} freigegeben, bereit zum Zusammenführen.",
+      "ready": "Bereit zum Zusammenführen.",
+      "review": "{{ name }} bittet um Ihr Review.",
+      "reviewUnknown": "Ihr Review ist angefragt.",
+      "changesRequested_one": "{{ names }} fordert Änderungen an.",
+      "changesRequested_other": "{{ names }} fordern Änderungen an.",
       "pipelineFailed": "Die Pipeline ist fehlgeschlagen.",
-      "launch": "Die Pipeline war erfolgreich, dieser Job wartet auf Ihre Freigabe.",
+      "launch": "Pipeline erfolgreich, manueller Job bereit.",
       "assigned": "Dieses Ticket ist Ihnen zugewiesen."
     },
     "steps": {
@@ -362,29 +362,29 @@
       "failed": "fehlgeschlagen",
       "todo": "kommt noch"
     },
-    "awaitedTitle": "Sie warten auf andere",
+    "awaitedTitle": "Wartet auf das Team",
     "awaited": {
-      "pipeline": "Die Pipeline läuft",
-      "review": "Wartet auf ein Review",
-      "maintainer": "Wartet auf die Zusammenführung durch einen Maintainer",
-      "authorChanges": "{{ name }} arbeitet die Änderungen ein",
-      "authorPipeline": "{{ name }} muss die Pipeline reparieren",
-      "assignee": "{{ name }} kümmert sich darum",
-      "nobody": "Noch kümmert sich niemand darum"
+      "pipeline": "Pipeline läuft",
+      "review": "Review ausstehend",
+      "maintainer": "Durch einen Maintainer zusammenzuführen",
+      "authorChanges": "{{ name }} setzt die Änderungen um",
+      "authorPipeline": "Pipeline durch {{ name }} zu beheben",
+      "assignee": "{{ name }} zugewiesen",
+      "nobody": "Nicht zugewiesen"
     },
     "projects": {
       "title": "Ihre Projekte",
       "open_one": "{{ count }} offene Anfrage",
       "open_other": "{{ count }} offene Anfragen",
-      "quiet_one": "Ruhig seit {{ count }} Tag",
-      "quiet_other": "Ruhig seit {{ count }} Tagen",
+      "quiet_one": "Seit {{ count }} Tag inaktiv",
+      "quiet_other": "Seit {{ count }} Tagen inaktiv",
       "upToDate": "Aktuell",
       "empty": "Leer",
-      "legend": "Zwei Wochen, ein Punkt pro Arbeitstag",
-      "workedDays_one": "{{ count }} Arbeitstag in zwei Wochen",
-      "workedDays_other": "{{ count }} Arbeitstage in zwei Wochen"
+      "legend": "Aktive Tage der letzten zwei Wochen",
+      "workedDays_one": "{{ count }} aktiver Tag in zwei Wochen",
+      "workedDays_other": "{{ count }} aktive Tage in zwei Wochen"
     },
-    "activity": "Gerade passiert",
+    "activity": "Letzte Aktivität",
     "todo": "Zu erledigen",
     "loading": "Übersicht wird geladen…",
     "loadFailedTitle": "Die Übersicht konnte nicht geladen werden",
@@ -413,16 +413,16 @@
       "issue_commented": "{{ actor }} hat ein Ticket in {{ repository }} kommentiert",
       "issue_closed": "{{ actor }} hat ein Ticket in {{ repository }} geschlossen",
       "unknown": "Neue Benachrichtigung",
-      "push_mirror_failed": "Ein Spiegel von {{ repository }} kann nicht mehr pushen"
+      "push_mirror_failed": "Ein Spiegel von {{ repository }} konnte nicht synchronisiert werden"
     }
   },
   "search": {
-    "idleTitle": "Wonach suchen Sie?",
-    "idleMessage": "Geben Sie einen Begriff in die Suchleiste ein, um Repositories, Tickets, Merge-Requests oder Benutzer zu finden.",
+    "idleTitle": "FerrisGit durchsuchen",
+    "idleMessage": "Finden Sie ein Repository, ein Ticket, einen Merge-Request oder eine Person.",
     "failedTitle": "Die Suche ist nicht durchgelaufen",
     "failedMessage": "Prüfen Sie Ihre Verbindung und starten Sie die Suche dann erneut.",
     "noResults": "Keine Ergebnisse für {{ query }}",
-    "tipsIntro": "Einige Möglichkeiten, die Suche zu erweitern:",
+    "tipsIntro": "So erweitern Sie die Suche:",
     "tipSpelling": "Prüfen Sie die Schreibweise der Suchbegriffe",
     "tipShorter": "Versuchen Sie einen kürzeren oder allgemeineren Begriff",
     "tipWhat": "Suchen Sie nach einem Repository-Namen, dem Titel eines Tickets oder eines Merge-Requests oder einem Benutzernamen",
@@ -431,7 +431,7 @@
     "mergeRequestOpened": "eröffnet",
     "branch": "Branch ",
     "into": " nach ",
-    "capped": "Nur die {{ count }} relevantesten Ergebnisse werden angezeigt: Präzisieren Sie die Suche, um sie einzugrenzen.",
+    "capped": "Die ersten {{ count }} Ergebnisse werden angezeigt. Präzisieren Sie die Suche.",
     "categories": {
       "repositories": "Repositories",
       "issues": "Tickets",
@@ -488,7 +488,9 @@
     "notifications": {
       "title": "Benachrichtigungen",
       "markAllRead": "Alle als gelesen markieren",
-      "empty": "Keine Benachrichtigungen."
+      "empty": "Keine Benachrichtigungen.",
+      "unread_one": "Benachrichtigungen ({{ count }} ungelesen)",
+      "unread_other": "Benachrichtigungen ({{ count }} ungelesen)"
     },
     "quickSearch": {
       "label": "Schnellsuche",
@@ -546,14 +548,14 @@
     "previous": "Zurück · {{ section }}",
     "next": "Weiter · {{ section }}",
     "notFoundTitle": "Seite nicht gefunden",
-    "notFoundMessage": "Diese Seite gibt es in der Dokumentation nicht. Prüfen Sie die Adresse oder beginnen Sie von vorn.",
+    "notFoundMessage": "Diese Seite existiert nicht. Prüfen Sie die Adresse oder kehren Sie zum Anfang der Dokumentation zurück.",
     "goToStart": "Zum Anfang der Dokumentation",
     "loadingPage": "Seite wird geladen…",
     "hideToc": "Inhaltsverzeichnis ausblenden",
     "showToc": "Inhaltsverzeichnis anzeigen",
     "searching": "Suche…",
     "noMatch": "Keine Seite passt.",
-    "onlyInFrench": "Die Dokumentation ist derzeit nur auf Französisch verfügbar."
+    "onlyInFrench": "Dokumentation nur auf Französisch verfügbar."
   },
   "runners": {
     "register": "Runner registrieren",
@@ -570,24 +572,24 @@
     "loading": "Runner werden geladen…",
     "loadFailed": "Die Runner können nicht geladen werden.",
     "emptyTitle": "Kein Runner registriert",
-    "emptyMessage": "Registrieren Sie einen Runner: Er übernimmt Pipeline-Jobs, sobald er den Server abfragt.",
+    "emptyMessage": "Registrieren Sie einen Runner, um Ihre Pipeline-Jobs auszuführen.",
     "noTags": "Keine Tags",
     "lastSignal": "Letztes Signal",
     "registeredOn": "registriert",
-    "howTitle": "So funktioniert es",
+    "howTitle": "Inbetriebnahme",
     "howRegister": "Registrieren Sie einen Runner: Sein Token wird nur einmal angezeigt.",
     "howLaunch": "Starten Sie <code>ferrisgit-runner</code> auf der Maschine mit <code>FERRISGIT_SERVER_URL</code> und <code>FERRISGIT_RUNNER_TOKEN</code>.",
-    "howOnline": "Er ist „online“, sobald er den Server abfragt, und „offline“ nach {{ minutes }} Minuten ohne Lebenszeichen.",
-    "howHost": "Um Jobs direkt auf der Maschine auszuführen (macOS, Windows), fügen Sie <code>FERRISGIT_RUNNER_EXECUTOR=host</code> hinzu. Er übernimmt nur Jobs ohne Image, die Tags haben, und nichts isoliert sie von der Maschine.",
+    "howOnline": "Der Runner erscheint nach der ersten Verbindung als online und nach {{ minutes }} Minuten ohne Signal als offline.",
+    "howHost": "Um Jobs ohne Container auszuführen (macOS, Windows), ergänzen Sie <code>FERRISGIT_RUNNER_EXECUTOR=host</code>. Dieser Runner übernimmt nur Jobs mit Tags und ohne Image und isoliert sie nicht von der Maschine.",
     "tagsTitle": "Tags",
-    "tagsHelp": "Ein Job, der <code>tags:</code> angibt, läuft nur auf einem Runner, der alle davon hat. Ein Job ohne Tags kann auf jedem Runner laufen, der sein Repository bedient.",
-    "tagsHelpWithKubernetes": "Ein Job, der <code>tags:</code> angibt, läuft nur auf einem Runner, der alle davon hat. Ein Job ohne Tags läuft auf Kubernetes: Ein Runner ohne Tags erhält daher keinen.",
-    "onlyWithTags": "Auf dieser Instanz übernehmen Runner nur Jobs mit Tags: Die übrigen laufen auf Kubernetes. Geben Sie dem Runner beim Registrieren ein Tag.",
+    "tagsHelp": "Ein Job mit <code>tags:</code> wartet auf einen Runner, der alle hat. Ohne Tags läuft er auf jedem Runner des Repositorys.",
+    "tagsHelpWithKubernetes": "Ein Job mit <code>tags:</code> wartet auf einen Runner, der alle hat. Ohne Tags läuft er auf Kubernetes: Ein Runner ohne Tags erhält also keine Jobs.",
+    "onlyWithTags": "Auf dieser Instanz laufen Jobs ohne Tags auf Kubernetes. Geben Sie dem Runner mindestens ein Tag.",
     "name": "Name des Runners",
     "namePlaceholder": "z. B. vps-1",
     "tags": "Tags",
     "tagsPlaceholder": "z. B. docker, linux",
-    "tagsHint": "Eingabetaste oder Komma fügt ein Tag hinzu. Der Runner übernimmt nur Jobs, deren Tags er alle hat.",
+    "tagsHint": "Bestätigen Sie jedes Tag mit Enter oder Komma.",
     "registerFailed": "Der Runner konnte nicht registriert werden. Versuchen Sie es erneut.",
     "online": "Online",
     "offline": "Offline",
@@ -607,7 +609,7 @@
     "revoke": "Widerrufen",
     "revokeNamed": "Runner {{ name }} widerrufen",
     "revokeTitle": "{{ name }} widerrufen?",
-    "revokeMessage": "Sein Token funktioniert sofort nicht mehr, und seine laufenden Jobs gehen an einen anderen Runner. Das lässt sich nicht rückgängig machen.",
+    "revokeMessage": "Sein Token wird sofort deaktiviert und laufende Jobs gehen an einen anderen Runner. Dies kann nicht rückgängig gemacht werden.",
     "revoked": "Runner widerrufen.",
     "revokeFailed": "Der Runner konnte nicht widerrufen werden.",
     "tooMany": "Hier gibt es bereits 50 Runner, das Maximum. Widerrufen Sie einen, um einen weiteren zu registrieren.",
@@ -619,23 +621,23 @@
     },
     "scoped": {
       "help": {
-        "repository": "Diese Maschinen führen nur Jobs dieses Repositorys aus und kommen vor den anderen Runnern. Sie lesen seinen Code und erhalten die CI-Variablen ihrer Jobs.",
-        "group": "Diese Maschinen führen nur Jobs der Repositorys der Gruppe und ihrer Untergruppen aus, vor den Runnern der Instanz. Sie lesen deren Code und erhalten die CI-Variablen ihrer Jobs.",
-        "user": "Ihre Maschinen, nur für Ihre persönlichen Repositorys, nicht für die Ihrer Gruppen. Sie kommen vor den Runnern der Instanz."
+        "repository": "Für die Jobs dieses Repositorys reserviert und vor anderen Runnern an der Reihe. Sie haben Zugriff auf den Code und die CI-Variablen der Jobs.",
+        "group": "Für die Repositories der Gruppe und ihrer Untergruppen reserviert, vor den Runnern der Instanz. Sie haben Zugriff auf den Code und die CI-Variablen der Jobs.",
+        "user": "Für Ihre persönlichen Repositories reserviert, vor den Runnern der Instanz. Repositories Ihrer Gruppen sind nicht eingeschlossen."
       },
-      "emptyMessage": "Die Jobs gehen an die anderen Runner, die diese Repositorys bedienen.",
+      "emptyMessage": "Jobs nutzen die anderen verfügbaren Runner.",
       "kubernetes": "Diese Instanz führt ihre Jobs auf Kubernetes aus: Hier registrierte Runner erhalten keine."
     },
     "ownOnly": {
       "title": "Runner der Instanz",
       "label": "Runner der Instanz ablehnen",
-      "hint": "Jobs gehen nur an die Runner des Repositorys, seiner Gruppen oder seines Besitzers. Ohne solche Runner bleiben sie wartend.",
+      "hint": "Nur Runner des Repositorys, seiner Gruppen oder des Eigentümers führen Jobs aus. Ohne solche bleiben Jobs ausstehend.",
       "saved": "Einstellung gespeichert.",
       "failed": "Die Einstellung konnte nicht gespeichert werden."
     },
     "registration": {
       "title": "Registrierungstoken",
-      "help": "Damit registrieren sich Maschinen hier selbst, ohne diese Seite. Optional.",
+      "help": "Ermöglicht Maschinen die automatische Registrierung. Optional.",
       "configured": "Konfiguriert",
       "notConfigured": "Nicht konfiguriert",
       "generate": "Token erzeugen",
@@ -654,7 +656,7 @@
   "account": {
     "intro": "Profil, Passwort, Zwei-Faktor-Authentifizierung und Zugriffstokens",
     "settings": "Kontoeinstellungen",
-    "passwordDescription": "Wählen Sie eines mit mindestens 8 Zeichen, das Sie nirgendwo sonst verwenden. Eine Änderung beendet Ihre anderen Sitzungen.",
+    "passwordDescription": "Mindestens 8 Zeichen, anders als Ihre übrigen Passwörter. Ihre anderen Sitzungen werden beendet.",
     "currentPassword": "Aktuelles Passwort",
     "newPassword": "Neues Passwort",
     "minLength": "Mindestens {{ count }} Zeichen",
@@ -662,12 +664,12 @@
     "changePassword": "Passwort ändern",
     "changing": "Wird geändert",
     "profile": "Profil",
-    "profileDescription": "Ihre Identität bei FerrisGit. Die E-Mail-Adresse wird gespeichert, sobald Sie das Feld verlassen.",
+    "profileDescription": "Ihre Identität auf FerrisGit. Die E-Mail-Adresse wird automatisch gespeichert.",
     "superAdmin": "Super-Administrator",
     "usernameFixed": "Benutzername, nicht änderbar",
     "memberSince": "Mitglied seit {{ date }}",
     "loadingProfile": "Profil wird geladen…",
-    "emailHint": "Die Adresse, unter der FerrisGit Sie erreichen kann.",
+    "emailHint": "Für Benachrichtigungen und die Kontowiederherstellung.",
     "sessionHere": "Sitzung in diesem Browser geöffnet.",
     "tabs": {
       "profile": "Profil",
@@ -679,11 +681,11 @@
     "emailUpdated": "E-Mail-Adresse aktualisiert.",
     "emailUpdateFailed": "Die E-Mail-Adresse kann nicht aktualisiert werden.",
     "language": "Sprache der Oberfläche",
-    "languageHint": "In Ihrem Konto gespeichert: Sie finden sie auf jedem Gerät, auf dem Sie sich anmelden.",
+    "languageHint": "Gilt für alle Ihre Geräte.",
     "languageBrowser": "Sprache des Browsers ({{ language }})",
     "languageUpdateFailed": "Die Sprache kann nicht gespeichert werden.",
     "theme": "Design der Oberfläche",
-    "themeHint": "„System“ folgt der Einstellung des Geräts. In Ihrem Konto gespeichert: Sie finden es auf jedem Gerät, auf dem Sie sich anmelden.",
+    "themeHint": "Gilt für alle Ihre Geräte. „System“ folgt der Einstellung des jeweiligen Geräts.",
     "passwordTooShort": "Das Passwort muss mindestens {{ count }} Zeichen lang sein.",
     "passwordChanged": "Passwort geändert.",
     "wrongPassword": "Aktuelles Passwort falsch.",
@@ -691,7 +693,7 @@
     "passwordChangeFailedToast": "Das Passwort kann nicht geändert werden.",
     "sessions": {
       "title": "Sitzungen",
-      "description": "Beendet alle Ihre offenen Sitzungen, auch diese. Nützlich, wenn ein Gerät verloren oder kompromittiert ist. Ihre Git- und API-Tokens bleiben gültig: Widerrufen Sie sie in ihren Registerkarten.",
+      "description": "Beendet alle Ihre Sitzungen, auch diese. Nutzen Sie dies bei Verlust oder Kompromittierung eines Geräts. Ihre Git- und API-Tokens bleiben gültig.",
       "everywhere": "Überall abmelden",
       "confirmMessage": "Alle Ihre Sitzungen werden beendet, auch diese. Sie müssen sich erneut anmelden.",
       "busy": "Wird abgemeldet",
@@ -721,14 +723,14 @@
       "mailFailed": "Die Bestätigungsnachricht konnte nicht gesendet werden. Versuchen Sie es später erneut.",
       "failed": "Die Registrierung ist fehlgeschlagen, versuchen Sie es erneut.",
       "intro": "Werden Sie Teil von FerrisGit, um Ihre Repositories, Tickets und Merge-Requests zu hosten.",
-      "sentMessage": "Ein Bestätigungslink wurde an {{ email }} gesendet. Er ist 24 Stunden gültig: Folgen Sie ihm, um Ihr Passwort zu wählen. Ohne Aktivierung wird das Konto nach 7 Tagen gelöscht.",
+      "sentMessage": "Öffnen Sie den an {{ email }} gesendeten Link, um Ihr Passwort zu wählen. Er ist 24 Stunden gültig. Nicht aktivierte Konten werden nach 7 Tagen gelöscht.",
       "closedTitle": "Die Registrierung ist geschlossen",
-      "closedMessage": "Diese Instanz nimmt keine freien Registrierungen an. Bitten Sie einen Administrator um eine Einladung: Sie erhalten einen Link per E-Mail, um Ihr Konto zu aktivieren.",
+      "closedMessage": "Diese Instanz ist nur auf Einladung zugänglich. Bitten Sie eine Administratorin oder einen Administrator darum.",
       "sentTitle": "Sehen Sie in Ihr Postfach",
-      "resendHint": "Nach einigen Minuten nichts erhalten? Registrieren Sie sich erneut mit denselben Angaben, um einen neuen Link zu erhalten.",
+      "resendHint": "Nichts erhalten? Registrieren Sie sich erneut mit denselben Angaben, um einen neuen Link zu erhalten.",
       "username": "Benutzername",
       "email": "E-Mail-Adresse",
-      "emailHint": "Wir senden Ihnen dorthin einen Link, um die Adresse zu bestätigen und Ihr Passwort zu wählen.",
+      "emailHint": "Sie erhalten dort einen Link, um Ihr Passwort zu wählen.",
       "submit": "Mein Konto erstellen",
       "submitting": "Konto wird erstellt",
       "haveAccount": "Sie haben bereits ein Konto?"
@@ -743,17 +745,17 @@
       "loading": "Benutzer werden geladen…",
       "loadFailed": "Die Benutzer können nicht geladen werden.",
       "emptyTitle": "Keine Benutzer",
-      "emptyMessage": "Laden Sie die erste Person ein: Sie erhält per E-Mail einen Link, um ihr Konto zu aktivieren.",
+      "emptyMessage": "Laden Sie eine erste Person ein. Sie erhält einen Aktivierungslink per E-Mail.",
       "filter": "Konten filtern",
       "resendInvitation": "Einladung erneut senden",
       "resetPassword": "Passwort zurücksetzen",
       "resetMfa": "Zwei-Faktor-Authentifizierung zurücksetzen",
       "invitationsTitle": "Einladungen",
-      "invitationsHelp": "Ein eingeladenes Konto wird ohne Passwort angelegt. Eine E-Mail enthält einen 24 Stunden gültigen Aktivierungslink; „Einladung erneut senden“ erzeugt einen neuen und macht den alten ungültig.",
+      "invitationsHelp": "Der per E-Mail gesendete Aktivierungslink ist 24 Stunden gültig. „Einladung erneut senden“ erzeugt einen neuen und deaktiviert den alten.",
       "passwordTitle": "Passwort",
-      "passwordHelp": "Hat jemand sein Passwort verloren, setzen Sie es zurück: Das alte funktioniert sofort nicht mehr, und eine E-Mail enthält einen 1 Stunde gültigen Link, um ein neues zu wählen.",
+      "passwordHelp": "Bei Verlust setzen Sie das Passwort zurück: Das alte wird deaktiviert und ein 1 Stunde gültiger Link per E-Mail gesendet.",
       "mfaTitle": "Zwei-Faktor-Authentifizierung",
-      "mfaHelp": "Sie ist für alle Konten Pflicht. Hat jemand sein Gerät und seine Backup-Codes verloren, setzen Sie sie zurück: Die Person wird überall abgemeldet und richtet sie bei der nächsten Anmeldung neu ein.",
+      "mfaHelp": "Für alle Konten Pflicht. Bei Verlust von Gerät und Backup-Codes setzen Sie sie zurück: Die Person richtet sie bei der nächsten Anmeldung neu ein.",
       "removeRights": "Rechte entziehen",
       "removing": "Wird entzogen",
       "all": "Alle ({{ count }})",
@@ -779,10 +781,10 @@
       "expires": "läuft am {{ date }} ab",
       "demote": "Super-Administrator-Rechte entziehen",
       "promote": "Zum Super-Administrator ernennen",
-      "mfaResetSelf": "Das ist Ihr eigenes Konto: Sie werden sofort auf allen Ihren Geräten abgemeldet und müssen die Zwei-Faktor-Authentifizierung bei Ihrer nächsten Anmeldung neu einrichten. Ihre aktuelle Authenticator-App und Ihre Backup-Codes funktionieren dann nicht mehr.",
-      "mfaReset": "{{ name }} wird auf allen Geräten abgemeldet und muss die Zwei-Faktor-Authentifizierung bei der nächsten Anmeldung neu einrichten. Die aktuelle Authenticator-App und die Backup-Codes funktionieren dann nicht mehr.",
-      "passwordReset": "Das aktuelle Passwort von {{ name }} funktioniert sofort nicht mehr, und {{ name }} wird auf allen Geräten abgemeldet. Per E-Mail kommt ein 1 Stunde gültiger Link, um ein neues zu wählen: Eine Anmeldung ist erst möglich, nachdem er verwendet wurde.",
-      "demoteSelf": "Sie entfernen sich selbst aus den Super-Administratoren: Sie verlieren sofort den Zugriff auf die Administration (Benutzer, Instanz-Einstellungen, Runner). Nur ein anderer Super-Administrator kann Ihnen diese Rechte zurückgeben.",
+      "mfaResetSelf": "Dies ist Ihr eigenes Konto. Sie werden auf allen Geräten abgemeldet und müssen die Zwei-Faktor-Authentifizierung bei der nächsten Anmeldung neu einrichten. Ihre aktuelle App und Backup-Codes funktionieren dann nicht mehr.",
+      "mfaReset": "{{ name }} wird auf allen Geräten abgemeldet und muss die Zwei-Faktor-Authentifizierung bei der nächsten Anmeldung neu einrichten. Aktuelle App und Backup-Codes funktionieren dann nicht mehr.",
+      "passwordReset": "Das Passwort von {{ name }} wird deaktiviert und alle Sitzungen werden beendet. {{ name }} erhält per E-Mail einen 1 Stunde gültigen Link, um ein neues zu wählen.",
+      "demoteSelf": "Sie verlieren sofort den Zugriff auf die Verwaltung. Nur ein anderer Super-Administrator kann ihn wiederherstellen.",
       "demoteOther": "{{ name }} kann dann weder Benutzer noch Instanz-Einstellungen noch Runner verwalten. Sie können diese Rechte später zurückgeben.",
       "promoted": "{{ name }} ist jetzt Super-Administrator.",
       "demoted": "{{ name }} ist nicht mehr Super-Administrator.",
@@ -813,8 +815,8 @@
         "contributionsKept": "Merge-Requests, Kommentare zu Merge-Requests und Releases bleiben erhalten und werden als „Gelöschter Benutzer“ angezeigt.",
         "contributionsDeleted": "Verfasste Tickets und Ticket-Kommentare, Reviews und ausgelöste Pipelines werden gelöscht.",
         "irreversible": "Diese Aktion kann nicht rückgängig gemacht werden.",
-        "lastAdmin": "{{ name }} ist der letzte aktive Super-Administrator der Instanz: Das Konto kann nicht gelöscht werden. Ernennen Sie zuerst einen anderen Super-Administrator und versuchen Sie es dann erneut.",
-        "lastMaintainer": "{{ name }} ist der letzte Maintainer der Gruppe {{ group }}: Ohne diese Person könnte niemand mehr die Gruppe verwalten. Ernennen Sie zuerst ein anderes Mitglied dieser Gruppe zum Maintainer und versuchen Sie es dann erneut.",
+        "lastAdmin": "{{ name }} ist der letzte aktive Super-Administrator. Ernennen Sie einen anderen, bevor Sie dieses Konto löschen.",
+        "lastMaintainer": "{{ name }} ist der letzte Maintainer der Gruppe {{ group }}. Ernennen Sie einen anderen, bevor Sie dieses Konto löschen.",
         "title": "Benutzer",
         "notFound": "Benutzer nicht gefunden",
         "deleted": "Das Konto von {{ name }} wurde gelöscht.",
@@ -829,19 +831,19 @@
         "noPersonalMessage": "{{ name }} besitzt kein Repository unter eigenem Namen. Gruppen-Repositories werden hier nicht aufgeführt.",
         "sizeUnknownHelp": "Die Größe dieses Repositorys auf der Festplatte konnte nicht berechnet werden.",
         "deletionTitle": "Konto löschen",
-        "deletionHelp": "Das Löschen eines Kontos löscht auch seine persönlichen Repositories, einschließlich der Dateien auf der Festplatte. Die in einer Gruppe angelegten Repositories werden Ihnen zugewiesen. Merge-Requests, Kommentare zu Merge-Requests und Releases bleiben unter dem Namen „Gelöschter Benutzer“ erhalten; Tickets, Ticket-Kommentare, Reviews und Pipelines werden gelöscht.",
+        "deletionHelp": "Löscht das Konto mit persönlichen Repositories, Tickets, Reviews und Pipelines. Gruppen-Repositories werden Ihnen zugewiesen. Merge-Requests und Releases bleiben unter „Gelöschter Benutzer“ erhalten.",
         "typeUsername": "Geben Sie zur Bestätigung den Benutzernamen ein",
         "notFoundMessage": "Dieses Konto gibt es nicht, oder es wurde gelöscht.",
         "backToUsers": "Zurück zu den Benutzern",
         "selfTitle": "Das ist Ihr eigenes Konto",
-        "selfMessage": "Es wird nicht über die Administration verwaltet und kann hier nicht gelöscht werden: Seine Einstellungen finden Sie unter „Mein Konto“.",
+        "selfMessage": "Verwalten Sie Ihr Konto unter „Mein Konto“.",
         "loadFailed": "Dieser Benutzer kann nicht geladen werden.",
         "checkConnection": "Prüfen Sie Ihre Verbindung und versuchen Sie es dann erneut.",
         "loading": "Benutzer wird geladen…"
       },
       "mailFailed": {
         "title": "Die E-Mail konnte nicht gesendet werden",
-        "help": "Geben Sie diesen Link an {{ name }} weiter: Er ist {{ lifetime }} gültig. Danach wird er nicht mehr angezeigt — „{{ reissue }}“ erzeugt einen neuen.",
+        "help": "Geben Sie diesen Link an {{ name }} weiter. Er ist {{ lifetime }} gültig und wird nicht erneut angezeigt. „{{ reissue }}“ erzeugt einen neuen.",
         "copyFailed": "Kopieren nicht möglich, Link markiert",
         "invitationLifetime": "24 Stunden",
         "invitationCopy": "Aktivierungslink kopieren",
@@ -852,8 +854,8 @@
       },
       "inviteModal": {
         "sentTo": "Einladung an {{ email }} gesendet",
-        "sentHelp": "Die Person findet dort einen 24 Stunden gültigen Aktivierungslink: Sie wählt ihren Benutzernamen und ihr Passwort und richtet dann die Zwei-Faktor-Authentifizierung ein.",
-        "intro": "An diese Adresse wird eine E-Mail mit einem 24 Stunden gültigen Aktivierungslink gesendet. Die Person wählt ihren Benutzernamen und ihr Passwort und richtet dann die Zwei-Faktor-Authentifizierung ein.",
+        "sentHelp": "Der Aktivierungslink ist 24 Stunden gültig.",
+        "intro": "Die Person erhält einen 24 Stunden gültigen Link, um ihr Konto zu erstellen und die Zwei-Faktor-Authentifizierung einzurichten.",
         "adminHint": "Ein Super-Administrator verwaltet Benutzer, Instanz-Einstellungen und Runner.",
         "send": "Einladung senden",
         "emailRequired": "Geben Sie die E-Mail-Adresse ein",
@@ -894,7 +896,7 @@
       "uptime": "Laufzeit",
       "startedOn": "Gestartet am {{ date }}",
       "checks": "Prüfungen",
-      "checksHelp": "Diese Seite aktualisiert sich nicht von selbst: „Aktualisieren“ fragt die Datenbank und den Speicher erneut ab."
+      "checksHelp": "Klicken Sie auf „Aktualisieren“, um die Prüfungen erneut auszuführen."
     },
     "dashboard": {
       "title": "Übersicht",
@@ -916,9 +918,9 @@
       "loadingHistory": "Verlauf wird geladen…",
       "unit": "in {{ unit }}",
       "usersAndRepositories": "Benutzer und Repositories",
-      "notEnoughTitle": "Noch nicht genug Messungen",
-      "notEnoughMessage": "Jede Stunde wird eine Messung vorgenommen: Die Kurve erscheint ab der zweiten.",
-      "notEnough": "Noch nicht genug Messungen.",
+      "notEnoughTitle": "Nicht genügend Daten",
+      "notEnoughMessage": "Jede Stunde wird ein Messwert erfasst. Das Diagramm erscheint ab dem zweiten.",
+      "notEnough": "Nicht genügend Daten.",
       "storageChart": "Entwicklung des Speichers",
       "storageCaption": "Gesamtspeicher pro Messung",
       "countsChart": "Entwicklung von Benutzern und Repositories",
@@ -1010,12 +1012,12 @@
       "sortName": "Name",
       "sortCreated": "Neueste",
       "noRepository": "Keine Repositories",
-      "intro": "Die Projekte, die ihre Autoren auf dieser Instanz öffentlich gemacht haben. Zum Lesen oder Klonen ist kein Konto nötig.",
+      "intro": "Die öffentlichen Projekte dieser Instanz, ohne Konto lesbar und klonbar.",
       "disabledTitle": "Die öffentlichen Seiten sind deaktiviert",
       "disabledMessage": "Diese Instanz öffnet ihre Repositories nicht für Besucher ohne Konto.",
       "searchCatalog": "Im Katalog suchen",
       "searchPlaceholder": "Name, Pfad oder Beschreibung",
-      "rateLimited": "Zu viele Suchanfragen in kurzer Zeit. Warten Sie eine Minute, bevor Sie es erneut versuchen.",
+      "rateLimited": "Zu viele Suchanfragen. Versuchen Sie es in einer Minute erneut.",
       "failed": "Der Katalog konnte nicht geladen werden.",
       "emptyTitle": "Noch keine öffentlichen Repositories",
       "emptyMessage": "Die auf dieser Instanz öffentlich gemachten Repositories erscheinen hier.",
@@ -1043,7 +1045,7 @@
     },
     "repository": {
       "sections": "Bereiche des Repositorys",
-      "rateLimited": "Zu viele Anfragen in kurzer Zeit. Warten Sie eine Minute, bevor Sie es erneut versuchen.",
+      "rateLimited": "Zu viele Anfragen. Versuchen Sie es in einer Minute erneut.",
       "failed": "Dieses Repository konnte nicht geladen werden."
     }
   },
@@ -1099,11 +1101,11 @@
       "roleCheckFailed": "Ihre Rolle in dieser Gruppe kann nicht geprüft werden. Die Aktionen bleiben verfügbar; der Server prüft Ihre Rechte.",
       "loadFailed": "Die Mitglieder können nicht geladen werden. Versuchen Sie es später erneut.",
       "added": "Mitglied hinzugefügt.",
-      "addFailed": "Dieses Mitglied kann nicht hinzugefügt werden (unbekannter Benutzername, oder Sie sind kein Maintainer dieser Gruppe).",
+      "addFailed": "Dieses Mitglied konnte nicht hinzugefügt werden. Prüfen Sie den Benutzernamen und Ihre Rechte an der Gruppe.",
       "removed": "Mitglied entfernt.",
-      "removeFailed": "Dieses Mitglied kann nicht entfernt werden (möglicherweise sind Sie kein Maintainer dieser Gruppe).",
+      "removeFailed": "Dieses Mitglied konnte nicht entfernt werden. Prüfen Sie Ihre Rechte an der Gruppe.",
       "roleUpdated": "Rolle aktualisiert.",
-      "roleFailed": "Die Rolle dieses Mitglieds kann nicht geändert werden (möglicherweise sind Sie kein Maintainer dieser Gruppe).",
+      "roleFailed": "Diese Rolle konnte nicht geändert werden. Prüfen Sie Ihre Rechte an der Gruppe.",
       "count_one": "{{ count }} Mitglied",
       "count_other": "{{ count }} Mitglieder",
       "backTo": "Zurück zu {{ path }}",
@@ -1136,7 +1138,7 @@
     "commitPlaceholder": "Update {{ slug }}",
     "slugPlaceholder": "Seitenname",
     "conflict": "Jemand anderes hat diese Seite geändert, seit Sie sie geöffnet haben. Laden Sie neu und übernehmen Sie Ihre Änderungen erneut.",
-    "exists": "Eine Seite namens „{{ slug }}“ gibt es bereits — bearbeiten Sie sie, statt eine neue anzulegen.",
+    "exists": "Die Seite „{{ slug }}“ existiert bereits. Bearbeiten Sie sie oder wählen Sie einen anderen Namen.",
     "noMatch": "Keine Seite passt zu „{{ query }}“.",
     "sourcePlaceholder": "# Titel\n\nSchreiben Sie die Seite in Markdown…",
     "hidePages": "Seiten ausblenden",
@@ -1184,7 +1186,7 @@
     "allPages": "Alle Seiten",
     "loadingWiki": "Wiki wird geladen…",
     "emptyTitle": "Noch keine Seiten",
-    "emptyMessage": "Das Wiki sammelt die Dokumentation des Repositorys: Anleitungen, Entscheidungen, Abläufe. Jede Seite wird in Markdown geschrieben und behält ihren Verlauf.",
+    "emptyMessage": "Bündeln Sie die Dokumentation des Repositorys: Anleitungen, Entscheidungen, Abläufe. In Markdown, mit Verlauf.",
     "alphabetical": "In alphabetischer Reihenfolge",
     "createFirst": "Erste Seite erstellen"
   },
@@ -1197,7 +1199,7 @@
     "tagExists": "Das Tag „{{ tag }}“ gibt es bereits auf einem anderen Commit.",
     "deleteTagFailed": "Das Tag „{{ tag }}“ kann nicht gelöscht werden: Möglicherweise wird es noch von einem Release verwendet.",
     "deleteTagRetry": "Tag „{{ tag }}“ löschen und erneut versuchen",
-    "emptyManager": "Veröffentlichen Sie eine Version Ihres Projekts: ein Tag, Versionshinweise und die herunterladbaren Dateien.",
+    "emptyManager": "Veröffentlichen Sie eine Version: Tag, Notizen und Dateien zum Herunterladen.",
     "emptyReader": "Die veröffentlichten Versionen dieses Repositorys erscheinen hier.",
     "deleteMessage": "Das Release und seine angehängten Dateien werden gelöscht. Das Git-Tag „{{ tag }}“ bleibt erhalten. Diese Aktion kann nicht rückgängig gemacht werden.",
     "deleteAssetMessage": "Die Datei „{{ name }}“ kann dann nicht mehr aus diesem Release heruntergeladen werden.",
@@ -1211,7 +1213,7 @@
     "notes": "Versionshinweise",
     "notesPlaceholder": "Neuerungen, Korrekturen, Hinweise (Markdown)",
     "draftHint": "Bis zur Veröffentlichung nur für Maintainer sichtbar",
-    "prereleaseHint": "Eine Testversion, noch nicht stabil",
+    "prereleaseHint": "Testversion, nicht stabil",
     "create": "Release erstellen",
     "required": "Ein Tag-Name, ein Ziel und ein Titel sind erforderlich",
     "created": "Release erstellt.",
@@ -1270,7 +1272,7 @@
     "openTab": "Offen ({{ count }})",
     "closedTab": "Geschlossen ({{ count }})",
     "actionsFor": "Aktionen für Ticket #{{ number }}",
-    "emptyWriter": "Melden Sie einen Bug, schlagen Sie eine Funktion vor oder notieren Sie eine Aufgabe: Jedes Ticket wird hier verfolgt.",
+    "emptyWriter": "Melden Sie einen Fehler, schlagen Sie eine Funktion vor oder planen Sie eine Aufgabe.",
     "emptyReader": "Die Tickets dieses Repositorys erscheinen hier.",
     "titleRequired": "Der Titel ist erforderlich",
     "reopened": "Ticket wieder geöffnet.",
@@ -1363,7 +1365,7 @@
       "fromName": "Absendername",
       "notConfigured": "Kein Server konfiguriert: FerrisGit versendet keine E-Mails.",
       "test": "Versand testen",
-      "testHelp": "Prüfen Sie, ob der Server Ihre E-Mails annimmt, bevor eine Einladung davon abhängt.",
+      "testHelp": "Senden Sie eine Testnachricht, um die Konfiguration zu prüfen.",
       "testRecipient": "Empfänger des Tests",
       "sendTest": "Test-E-Mail senden",
       "portError": "Zwischen 1 und 65535",
@@ -1384,11 +1386,11 @@
       "runnersHint": "Die Jobs werden den registrierten Runnern übergeben, die sie in Docker-Containern starten.",
       "bothHint": "Ein Job mit Tags wartet auf einen Runner, der alle davon hat. Die übrigen werden in einem Pod des Clusters gestartet.",
       "detected": "Automatisch aus dem Cluster erkannt: {{ value }}.",
-      "detectedStorageClass": "Automatisch aus dem Cluster erkannt: {{ value }} — prüfen Sie vor der Verwendung, ob sie ReadWriteMany unterstützt.",
-      "cacheHint": "Ein Job, der <code>cache:</code>-Schlüssel angibt, schlägt ausdrücklich fehl, wenn hier keine StorageClass konfiguriert ist.",
-      "retentionHint": "Das Log eines Jobs, der vor längerer Zeit beendet wurde, wird gelöscht (Prüfung beim Serverstart, danach alle 24 h). Pipelines, Jobs und ihr Status bleiben erhalten. Leer: Logs werden unbegrenzt aufbewahrt.",
+      "detectedStorageClass": "Aus dem Cluster erkannt: {{ value }}. Prüfen Sie, ob ReadWriteMany unterstützt wird.",
+      "cacheHint": "Erforderlich für Jobs mit <code>cache:</code>. Ohne sie schlagen diese fehl.",
+      "retentionHint": "Danach wird das Log gelöscht; Pipelines und ihre Status bleiben erhalten. Leer lassen, um alles zu behalten.",
       "engine": "Ausführungs-Engine",
-      "engineHelp": "Wo die Jobs der Pipelines laufen. Nur die Einstellungen der gewählten Engine werden angezeigt.",
+      "engineHelp": "Die Umgebung, in der Pipeline-Jobs laufen.",
       "engineChange": "Die Engine wechselt, sobald die Einstellungen gespeichert sind.",
       "kubernetes": "Kubernetes",
       "kubernetesHelp": "Wo die Pods der Jobs angelegt werden, und das Volume für ihren Cache.",
@@ -1403,7 +1405,7 @@
       "docker": "Docker in Jobs",
       "dockerHelp": "Ein Docker-Daemon für jeden Job, mit beiden Engines.",
       "dockerSwitch": "Jedem Job Docker geben",
-      "dockerHint": "Jeder Job erhält seinen eigenen Docker-Daemon, der am Ende des Jobs entfernt wird: Er kann mit <code>docker</code> Images bauen, starten und veröffentlichen, unabhängig von seinem Image. Dieser Daemon läuft in einem privilegierten Container, der Kontrolle über die Maschine oder den Knoten hat, auf dem er läuft: Aktivieren Sie diese Einstellung nur, wenn Sie allen Personen vertrauen, die eine Pipeline-Datei ändern können. Mit Kubernetes muss der Namespace der Jobs privilegierte Pods zulassen.",
+      "dockerHint": "Jeder Job erhält einen eigenen Docker-Daemon, um Images zu bauen und zu veröffentlichen. Dieser Daemon ist privilegiert und kontrolliert die Host-Maschine oder den Knoten: Aktivieren Sie dies nur, wenn Sie allen vertrauen, die eine Pipeline-Datei ändern können. Auf Kubernetes muss der Namespace privilegierte Pods zulassen.",
       "logs": "Job-Logs",
       "logsHelp": "Wie lange der Text der Logs nach Ende des Jobs aufbewahrt wird.",
       "retention": "Aufbewahrung der Logs (Tage)",
@@ -1412,14 +1414,14 @@
       "artifacts": "Job-Artefakte",
       "artifactsHelp": "Die Dateien, die Jobs mit artifacts aufbewahren, herunterladbar auf der Seite der Pipeline.",
       "artifactSize": "Maximale Größe eines Archivs (MiB)",
-      "artifactSizeHint": "Ein Job, dessen Archiv größer ist, schlägt fehl, und nichts wird aufbewahrt. Artefakte werden gelöscht, wenn sie ablaufen (standardmäßig nach 30 Tagen).",
+      "artifactSizeHint": "Darüber schlägt der Job fehl und nichts wird aufbewahrt. Artefakte laufen standardmäßig nach 30 Tagen ab.",
       "artifactSizeError": "Geben Sie eine ganze Zahl von MiB zwischen 1 und {{ max }} ein"
     },
     "security": {
       "jwtError": "Geben Sie eine ganze Zahl von Stunden ab 1 ein",
       "mebibytes": "{{ value }} MiB",
-      "registrationHint": "Ist sie aktiv, kann jede Person, die diese Instanz erreicht, ein Konto beantragen: Sie erhält per E-Mail einen Link, um ihre Adresse zu bestätigen und ihr Passwort zu wählen, und richtet dann die Zwei-Faktor-Authentifizierung ein. Setzt einen konfigurierten E-Mail-Versand voraus, sonst wird die Registrierungsseite nicht angeboten.",
-      "publicPagesHint": "Jede Person kann die öffentlichen Repositories ohne Konto durchsuchen: Katalog, Dateien, Commits und Releases. Das schließt anonymes Klonen per Git ein, Wiki inklusive. Deaktiviert sind diese Repositories nur nach der Anmeldung lesbar.",
+      "registrationHint": "Alle mit Zugang zur Instanz können ein Konto erstellen, per E-Mail bestätigt und durch Zwei-Faktor-Authentifizierung geschützt. Erfordert E-Mail-Versand.",
+      "publicPagesHint": "Öffentliche Repositories sind ohne Konto einsehbar und klonbar, einschließlich Wiki. Wenn deaktiviert, ist zum Lesen eine Anmeldung nötig.",
       "sessions": "Sitzungen",
       "sessionsHelp": "Wie lange eine Anmeldung gültig bleibt, bevor eine erneute Anmeldung nötig ist.",
       "jwt": "Gültigkeitsdauer des JWT (Stunden)",
@@ -1438,7 +1440,7 @@
       "saved": "Sicherheitseinstellungen gespeichert"
     },
     "token": {
-      "usage": "Ein Runner, der es an <code>POST /api/runner/register</code> übergibt, erhält sein eigenes Token. Ohne Registrierungstoken ist diese Route deaktiviert. Das Token wird gehasht gespeichert: Es wird nie wieder angezeigt. Bereits registrierte Runner sind nicht betroffen.",
+      "usage": "Ein Runner sendet es an <code>POST /api/runner/register</code>, um sein eigenes Token zu erhalten. Ohne es ist die automatische Registrierung deaktiviert.",
       "removeTitle": "Registrierungstoken löschen",
       "replaceTitle": "Registrierungstoken ersetzen",
       "removeMessage": "Runner können sich dann nicht mehr selbst bei dieser Instanz registrieren. Bereits registrierte Runner funktionieren weiter.",
@@ -1509,7 +1511,7 @@
       "binary": "Binär"
     },
     "loadFailedToast": "Dieser Merge-Request kann nicht geladen werden.",
-    "commentFailed": "Ihr Kommentar kann nicht gesendet werden — diese Zeile ist möglicherweise nicht mehr Teil des Diffs. Laden Sie neu und versuchen Sie es erneut.",
+    "commentFailed": "Der Kommentar konnte nicht gesendet werden. Das Diff hat sich eventuell geändert: Laden Sie die Seite neu.",
     "mergeOf": "{{ source }} in {{ target }} zusammenführen",
     "changedFiles_one": "{{ count }} Datei geändert",
     "changedFiles_other": "{{ count }} Dateien geändert",
@@ -1529,7 +1531,7 @@
       "closedFiltered": "Kein geschlossener Merge-Request passt zu diesen Filtern"
     },
     "actionsFor": "Aktionen für den Merge-Request „{{ title }}“",
-    "emptyWriter": "Schlagen Sie die Änderungen eines Branches vor: Review, Kommentare und Zusammenführung werden hier verfolgt.",
+    "emptyWriter": "Schlagen Sie Änderungen vor, um sie prüfen, besprechen und zusammenführen zu lassen.",
     "emptyReader": "Die Merge-Requests dieses Repositorys erscheinen hier.",
     "openThreads_one": "{{ count }} offen",
     "openThreads_other": "{{ count }} offen",
@@ -1549,7 +1551,7 @@
     "proposeReplacement": "Ersetzung vorschlagen",
     "applied": "Übernommen ✓ ({{ sha }})",
     "merge": "Zusammenführen",
-    "conflict": "Automatisches Zusammenführen nicht möglich — aktualisieren Sie den Branch und versuchen Sie es erneut.",
+    "conflict": "Konflikte erkannt. Aktualisieren Sie den Branch und versuchen Sie es erneut.",
     "overviewTab": "Übersicht",
     "changesTab": "Änderungen",
     "approve": "Genehmigen",
@@ -1569,7 +1571,7 @@
     "closedToast": "Merge-Request geschlossen.",
     "closeFailed": "Der Merge-Request kann nicht geschlossen werden.",
     "reviews": "Reviews",
-    "stale": "(veraltet — neuer Commit gepusht)",
+    "stale": "(veraltet, neue Commits)",
     "new": "Neuer Merge-Request",
     "loading": "Merge-Requests werden geladen…",
     "loadFailed": "Die Merge-Requests konnten nicht geladen werden.",
@@ -1589,9 +1591,9 @@
     "branchesFailed": "Die Branches können nicht geladen werden.",
     "loadFailedListToast": "Die Merge-Requests können nicht geladen werden. Versuchen Sie es später erneut.",
     "created": "Merge-Request erstellt.",
-    "createFailed": "Der Merge-Request kann nicht erstellt werden (identische oder nicht vorhandene Branches?).",
+    "createFailed": "Der Merge-Request konnte nicht erstellt werden. Prüfen Sie, ob beide Branches existieren und sich unterscheiden.",
     "closeFailedLater": "Der Merge-Request kann nicht geschlossen werden. Versuchen Sie es später erneut.",
-    "mergeConflict": "Zusammenführen nicht möglich: Ein Konflikt wurde erkannt.",
+    "mergeConflict": "Zusammenführen nicht möglich: Der Branch hat Konflikte.",
     "mergeFailed": "Zusammenführen nicht möglich: Prüfen Sie die erforderlichen Genehmigungen. Versuchen Sie es später erneut.",
     "resolvedDiscussion": "Diskussion erledigt",
     "threadResolved": "Erledigt",
@@ -1609,7 +1611,7 @@
     "newVersion": "Neue Version",
     "leaveComment": "Kommentar hinterlassen",
     "replacement": "Ersetzender Inhalt",
-    "resolvedShow": "Erledigt — anzeigen",
+    "resolvedShow": "Gelöst, anzeigen",
     "outdatedMasculine": "Veraltet",
     "resolvedMasculine": "Erledigt",
     "pipeline": {
@@ -1637,7 +1639,7 @@
       "missing": "Fehlt:"
     },
     "diffFailed": "Die Änderungen konnten nicht geladen werden. Laden Sie die Seite neu, um es erneut zu versuchen.",
-    "diffTooLong": "Dieser Diff ist lang ({{ count }} Zeilen) und wird nicht sofort angezeigt.",
+    "diffTooLong": "Großes Diff ({{ count }} Zeilen), standardmäßig ausgeblendet.",
     "showDiff": "Diff anzeigen",
     "showDiffOf": "Diff anzeigen von {{ path }}",
     "showWholeFile": "Ganze Datei anzeigen ({{ count }} ausgeblendete Zeilen)",
@@ -1646,7 +1648,7 @@
     "approvedVerb": "hat genehmigt",
     "reading": {
       "order": "Lesereihenfolge",
-      "orderHint": "Der Kern der Änderung zuerst",
+      "orderHint": "Erst Code, dann Tests und Dokumentation",
       "read": "Gelesen",
       "progress": "Gelesene Dateien: {{ read }} von {{ total }}",
       "openDiscussions": "Offene Diskussionen: {{ count }}",
@@ -1674,9 +1676,9 @@
       "approvalsOf_other": "{{ count }} von {{ required }} Freigaben",
       "changesRequested": "Änderungen angefordert",
       "byWhom": "von {{ names }}",
-      "awaitingReview": "Wartet auf Review",
-      "stillOpen_one": "{{ count }} Diskussion noch offen",
-      "stillOpen_other": "{{ count }} Diskussionen noch offen"
+      "awaitingReview": "Review ausstehend",
+      "stillOpen_one": "{{ count }} offene Diskussion",
+      "stillOpen_other": "{{ count }} offene Diskussionen"
     },
     "fileDiscussions": "Diskussionen zur Datei",
     "backToSummary": "Zurück zum Merge-Request",
@@ -1732,7 +1734,7 @@
       "mineEmpty": "Sie besitzen noch kein Repository",
       "starred": "Favoriten",
       "starredEmpty": "Noch keine Favoriten",
-      "starredEmptyMessage": "Markieren Sie ein Repository mit einem Stern, um es hier wiederzufinden.",
+      "starredEmptyMessage": "Markieren Sie ein Repository als Favorit, um es hier zu öffnen.",
       "groups": "Gruppen",
       "groupSearch": "Gruppe suchen",
       "groupsEmpty": "Sie gehören noch keiner Gruppe an",
@@ -1771,13 +1773,13 @@
       "roleChangedFull": "Rolle eines Mitarbeiters geändert",
       "collaboratorRemoved": "Entfernt",
       "collaboratorRemovedFull": "Mitarbeiter entfernt",
-      "historyOf": "Verlauf — {{ url }}",
+      "historyOf": "Verlauf: {{ url }}",
       "noneSelected": "Kein Ereignis ausgewählt",
       "selected_one": "{{ count }} Ereignis ausgewählt",
       "selected_other": "{{ count }} Ereignisse ausgewählt",
       "historyFor": "Zustellverlauf von {{ url }}",
       "deleteNamed": "Webhook {{ url }} löschen",
-      "deleteMessage": "FerrisGit benachrichtigt „{{ url }}“ dann nicht mehr, und der Zustellverlauf geht verloren.",
+      "deleteMessage": "„{{ url }}“ erhält keine Ereignisse mehr und der Zustellverlauf wird gelöscht.",
       "added": "Webhook hinzugefügt.",
       "addFailed": "Dieser Webhook kann nicht hinzugefügt werden (ungültige URL oder Ziel ist eine verbotene Adresse).",
       "deleted": "Webhook gelöscht.",
@@ -1789,11 +1791,11 @@
       "events": "Ereignisse",
       "loadFailed": "Die Webhooks konnten nicht geladen werden.",
       "emptyTitle": "Keine Webhooks konfiguriert",
-      "emptyMessage": "Benachrichtigen Sie einen Chat, eine externe CI oder ein Audit-Werkzeug, wenn ein Merge-Request zusammengeführt wird, eine Pipeline fehlschlägt…",
+      "emptyMessage": "Benachrichtigen Sie einen Chat, eine externe CI oder ein Audit-Tool über jedes Repository-Ereignis.",
       "history": "Zustellverlauf",
       "deleteTitle": "Webhook löschen",
       "add": "Webhook hinzufügen",
-      "addHelp": "FerrisGit sendet eine mit dem Secret signierte POST-Anfrage an diese URL, wenn eines der gewählten Ereignisse eintritt.",
+      "addHelp": "FerrisGit sendet bei jedem gewählten Ereignis eine mit dem Secret signierte POST-Anfrage an diese URL.",
       "url": "URL",
       "urlPlaceholder": "https://beispiel.de/hooks/ferrisgit",
       "submit": "Webhook hinzufügen",
@@ -1818,7 +1820,7 @@
       "dueLabel": "Fälligkeitsdatum (optional)",
       "loadFailed": "Die Meilensteine konnten nicht geladen werden.",
       "emptyTitle": "Noch keine Meilensteine",
-      "emptyMessage": "Planen Sie eine Version oder einen Sprint: Seine Tickets und Merge-Requests lassen sich dann auf einen Blick verfolgen.",
+      "emptyMessage": "Bündeln Sie Tickets und Merge-Requests einer Version oder eines Sprints und verfolgen Sie den Fortschritt.",
       "deleteTitle": "Diesen Meilenstein löschen",
       "deleteMessage": "Dieser Meilenstein wird aus allen Tickets und Merge-Requests entfernt, die ihn verwenden. Diese Aktion kann nicht rückgängig gemacht werden.",
       "typeTitle": "Geben Sie zur Bestätigung den Titel des Meilensteins ein",
@@ -1840,7 +1842,7 @@
       "deleteFailed": "Dieses Label kann nicht gelöscht werden.",
       "loadFailed": "Die Labels konnten nicht geladen werden.",
       "emptyTitle": "Noch keine Labels",
-      "emptyMessage": "Erstellen Sie „bug“, „documentation“ oder „urgent“, um Tickets und Merge-Requests auf einen Blick zu sortieren.",
+      "emptyMessage": "Ordnen Sie Tickets und Merge-Requests mit Labels wie „bug“, „documentation“ oder „urgent“.",
       "deleteTitle": "Dieses Label löschen",
       "deleteMessage": "Dieses Label wird aus allen Tickets und Merge-Requests entfernt, die es verwenden. Diese Aktion kann nicht rückgängig gemacht werden.",
       "typeName": "Geben Sie zur Bestätigung den Namen des Labels ein",
@@ -1855,7 +1857,7 @@
     },
     "variables": {
       "deleteNamed": "Variable {{ name }} löschen",
-      "deleteMessage": "Die nächsten Jobs der Pipeline erhalten „{{ name }}“ nicht mehr, und ihr Wert geht verloren.",
+      "deleteMessage": "Künftige Jobs erhalten „{{ name }}“ nicht mehr. Der Wert wird endgültig gelöscht.",
       "added": "Variable hinzugefügt.",
       "addFailed": "Die Variable kann nicht hinzugefügt werden.",
       "deleted": "Variable gelöscht.",
@@ -1868,16 +1870,16 @@
       "listHelp": "Die für dieses Repository definierten Variablen, in der Reihenfolge ihrer Erstellung.",
       "loadFailed": "Die Variablen konnten nicht geladen werden.",
       "emptyTitle": "Keine Variablen definiert",
-      "emptyMessage": "Fügen Sie Tokens, Dienst-URLs oder Build-Optionen hinzu: Die Jobs der Pipeline erhalten sie als Umgebungsvariablen.",
+      "emptyMessage": "Übergeben Sie Tokens, URLs oder Build-Optionen als Umgebungsvariablen an Jobs.",
       "deleteTitle": "Variable löschen",
       "add": "Variable hinzufügen",
-      "addHelp": "Wird den Jobs gegeben, die ihre Einstellung zulässt. Der Wert wird nach dem Speichern nie wieder angezeigt.",
+      "addHelp": "Der Wert wird nach dem Speichern nicht mehr angezeigt.",
       "submit": "Variable hinzufügen",
       "loading": "Variablen werden geladen…",
       "masked": "Maskiert",
       "visibleInLogs": "In den Logs sichtbar",
       "protect": "Schützen",
-      "protectHint": "Nur Jobs geschützter Branches erhalten sie, sowie Jobs von Tags, die ein Maintainer erstellt hat. Andernfalls kann sie jeder lesen, der einen Branch pushen darf.",
+      "protectHint": "Nur für geschützte Branches und von Maintainern erstellte Tags. Andernfalls können alle mit Push-Recht sie lesen.",
       "protectedBranches": "Geschützte Branches",
       "everyBranch": "Alle Branches",
       "unprotect": "Allen Branches geben",
@@ -1887,15 +1889,15 @@
       "nowProtected": "„{{ name }}“ ist geschützten Branches vorbehalten.",
       "nowUnprotected": "„{{ name }}“ wird allen Branches gegeben.",
       "protectionFailed": "Der Schutz der Variable konnte nicht geändert werden.",
-      "noProtectedBranch": "Dieses Repository schützt keinen Branch: Nur Jobs von Tags, die ein Maintainer erstellt hat, erhalten die geschützten Variablen. Schützen Sie Ihren Hauptbranch oder geben Sie nicht sensible Variablen allen Branches."
+      "noProtectedBranch": "Kein Branch ist geschützt: Nur von Maintainern erstellte Tags erhalten geschützte Variablen. Schützen Sie Ihren Haupt-Branch oder geben Sie unkritische Variablen für alle Branches frei."
     },
     "collaborators": {
       "removeMessage": "{{ name }} hat dann keinen Zugriff mehr auf dieses Repository, außer es ist öffentlich. Sie können die Person später erneut hinzufügen.",
       "added": "Mitarbeiter hinzugefügt.",
-      "addFailed": "Dieser Mitarbeiter kann nicht hinzugefügt werden (unbekannter Benutzername, oder Sie sind nicht der Eigentümer dieses Repositorys).",
+      "addFailed": "Diese Person konnte nicht hinzugefügt werden. Prüfen Sie den Benutzernamen und Ihre Rechte am Repository.",
       "removed": "Mitarbeiter entfernt.",
-      "removeFailed": "Dieser Mitarbeiter kann nicht entfernt werden (möglicherweise sind Sie nicht der Eigentümer dieses Repositorys).",
-      "roleFailed": "Die Rolle dieses Mitarbeiters kann nicht geändert werden (möglicherweise sind Sie kein Maintainer dieses Repositorys).",
+      "removeFailed": "Diese Person konnte nicht entfernt werden. Prüfen Sie Ihre Rechte am Repository.",
+      "roleFailed": "Diese Rolle konnte nicht geändert werden. Prüfen Sie Ihre Rechte am Repository.",
       "loadFailed": "Die Mitarbeitenden konnten nicht geladen werden.",
       "emptyTitle": "Noch keine Mitarbeitenden",
       "emptyMessage": "Nur der Eigentümer hat Zugriff auf dieses Repository. Fügen Sie Personen hinzu, um gemeinsam zu prüfen, beizutragen oder zu pflegen.",
@@ -1910,30 +1912,30 @@
     "general": {
       "makePublicTitle": "Dieses Repository öffentlich machen",
       "makePrivateTitle": "Dieses Repository privat machen",
-      "makePublicMessage": "Es erscheint im öffentlichen Katalog, und jede Person kann seinen Code, seine Commits und seine Releases ohne Konto lesen (solange die öffentlichen Seiten der Instanz aktiviert sind). Personen, die bereits Zugriff haben, behalten ihn.",
-      "makePrivateMessage": "Es verschwindet aus dem öffentlichen Katalog und der öffentlichen API, und Besucher ohne Konto können es nicht mehr lesen: Ihre Links funktionieren dann nicht mehr. Nur Personen mit direktem Zugriff oder Zugriff über eine Gruppe sehen es weiterhin.",
-      "publicHint": "Öffentlich: ohne Konto im öffentlichen Katalog sichtbar, solange die öffentlichen Seiten der Instanz aktiviert sind.",
-      "privateHint": "Privat: nur für Personen sichtbar, die Zugriff haben, direkt oder über eine Gruppe.",
+      "makePublicMessage": "Alle können Code, Commits und Releases ohne Konto über den öffentlichen Katalog lesen. Bestehende Zugriffe bleiben erhalten.",
+      "makePrivateMessage": "Das Repository verlässt den öffentlichen Katalog und Links von Besuchern funktionieren nicht mehr. Nur Personen mit direktem oder Gruppenzugriff sehen es.",
+      "publicHint": "Öffentlich: ohne Konto sichtbar, wenn die öffentlichen Seiten der Instanz aktiviert sind.",
+      "privateHint": "Privat: nur mit direktem oder Gruppenzugriff sichtbar.",
       "makePublic": "Öffentlich machen",
       "makePrivate": "Privat machen",
       "loadFailed": "Die Informationen des Repositorys können nicht geladen werden. Versuchen Sie es später erneut.",
       "descriptionFailed": "Die Beschreibung kann nicht aktualisiert werden.",
       "visibilityFailed": "Die Sichtbarkeit des Repositorys kann nicht geändert werden.",
       "failed": "Die Informationen des Repositorys konnten nicht geladen werden.",
-      "help": "Was Besucher über das Repository lesen und wer es sehen kann. Jede Einstellung wird gespeichert, sobald Sie sie ändern.",
+      "help": "Beschreibung und Sichtbarkeit des Repositorys. Einstellungen werden automatisch gespeichert.",
       "loading": "Informationen des Repositorys werden geladen…",
       "descriptionPlaceholder": "Wofür ist dieses Repository da?",
       "descriptionHint": "Wird unter dem Namen des Repositorys und in Listen angezeigt.",
       "visibilityLabel": "Sichtbarkeit des Repositorys",
       "move": {
         "title": "Name und Ort",
-        "help": "Umbenennen oder Übertragen ändert die Adresse des Repositorys. Die alte funktioniert weiter, für Git und die Oberfläche, solange kein anderes Repository sie übernimmt.",
+        "help": "Die Adresse des Repositorys ändert sich. Die alte leitet weiter, solange kein anderes Repository sie nutzt.",
         "namespace": "Namensraum",
         "namespaceHint": "Ihr Benutzername oder der Pfad einer Gruppe, deren Maintainer Sie sind (acme/backend).",
         "nameProblem": "Nur Buchstaben, Ziffern, - und _.",
         "submit": "Umbenennen oder übertragen",
         "confirmTitle": "Adresse des Repositorys ändern",
-        "confirmMessage": "„{{ from }}“ wird zu „{{ to }}“. Alte Links und Klon-URLs leiten auf die neue Adresse weiter; aktualisieren Sie trotzdem Ihre Git-Remotes.",
+        "confirmMessage": "„{{ from }}“ wird zu „{{ to }}“. Alte Links werden weitergeleitet. Aktualisieren Sie Ihre Git-Remotes.",
         "moving": "Wird verschoben…",
         "done": "Das Repository hat eine neue Adresse.",
         "taken": "Dort gibt es bereits ein Repository mit diesem Namen.",
@@ -1999,17 +2001,17 @@
       "pathHint": "Relativ zum Stamm des Repositorys. Wird nach jedem Push auf dem Standard-Branch gelesen.",
       "loading": "Einstellungen der Pipeline werden geladen…",
       "ci": "Continuous Integration",
-      "ciHelp": "Startet bei jedem Push eine Pipeline. Jede Einstellung wird gespeichert, sobald Sie sie ändern.",
+      "ciHelp": "Startet bei jedem Push eine Pipeline. Einstellungen werden automatisch gespeichert.",
       "ciEnabled": "CI für dieses Repository aktiviert",
       "mergeHelp": "Die Bedingungen, die erfüllt sein müssen, bevor ein Merge-Request zusammengeführt werden kann.",
       "zeroApprovals": "0, um ohne Genehmigung zusammenzuführen.",
       "mustSucceed": "Erfolgreiche Pipeline vor dem Merge verlangen",
-      "mustSucceedHint": "Jeder Merge-Request startet eine Pipeline auf seinem Quell-Branch, zusammengeführt mit dem Ziel-Branch. Wenn aktiviert, wartet der Merge, bis die des letzten Commits des Quell-Branches erfolgreich war.",
+      "mustSucceedHint": "Blockiert das Zusammenführen, bis die Pipeline des letzten Commits erfolgreich war.",
       "mustSucceedFailed": "Die Pipeline-Anforderung konnte nicht geändert werden.",
       "mergeMethod": "Standard-Merge-Methode",
-      "mergeMethodHint": "Wird bei jedem Merge-Request zuerst angeboten. Merge-Commit: Die Commits behalten ihre IDs. Squash: ein einziger Commit im Namen des Autors des Requests. Rebase: Jeder Commit wird auf dem Ziel-Branch neu angewendet, ohne Merge-Commit.",
+      "mergeMethodHint": "Merge-Commit: behält alle Commits. Squash: fasst sie zu einem zusammen. Rebase: spielt sie ohne Merge-Commit auf dem Ziel-Branch neu ein.",
       "mergeMethodFailed": "Die Merge-Methode konnte nicht geändert werden.",
-      "enabledHint": "Bei jedem Push läuft eine Pipeline, wenn die Datei unten im Standard-Branch vorhanden ist.",
+      "enabledHint": "Bei jedem Push startet eine Pipeline, wenn die Datei unten existiert.",
       "disabledHint": "Solange CI deaktiviert ist, läuft keine Pipeline."
     },
     "search": "Name oder Pfad",
@@ -2061,17 +2063,17 @@
     "noLanguage": "Keine Sprache erkannt",
     "protectedBranches": {
       "add": "Branch schützen",
-      "addHelp": "Niemand pusht auf einen geschützten Branch, auch keine Maintainer: Änderungen kommen über einen Merge-Request.",
+      "addHelp": "Ein geschützter Branch nimmt keinen direkten Push an, auch nicht von Maintainern. Änderungen laufen über einen Merge-Request.",
       "pattern": "Branch oder Muster",
       "patternHint": "Zum Beispiel main oder release/*: * steht für eine beliebige Zeichenfolge.",
       "patternProblem": "Ein Branch-Name, ohne refs/heads/ und ohne Leerzeichen; * steht für eine beliebige Zeichenfolge.",
       "submit": "Schützen",
       "title": "Geschützte Branches",
-      "listHelp": "Ein Push, der einen dieser Branches aktualisieren, erzwingen oder löschen würde, wird abgelehnt. Nur ein Maintainer kann einen noch nicht existierenden anlegen.",
+      "listHelp": "Jeder Push, der diese Branches ändert oder löscht, wird abgelehnt. Nur Maintainer können einen noch nicht vorhandenen anlegen.",
       "loading": "Geschützte Branches werden geladen…",
       "loadFailed": "Die geschützten Branches konnten nicht geladen werden.",
       "emptyTitle": "Kein geschützter Branch",
-      "emptyMessage": "Jeder Mitwirkende kann auf jeden Branch pushen. Schützen Sie den Hauptbranch, damit seine Änderungen über einen Merge-Request laufen.",
+      "emptyMessage": "Mitwirkende können auf alle Branches pushen. Schützen Sie den Haupt-Branch, um einen Merge-Request zu verlangen.",
       "unprotect": "Schutz aufheben",
       "unprotectNamed": "Schutz von {{ pattern }} aufheben",
       "deleteTitle": "Schutz des Branches aufheben",
@@ -2085,7 +2087,7 @@
       "editNamed": "Regel {{ pattern }} bearbeiten",
       "save": "Speichern",
       "approvals": "Erforderliche Freigaben",
-      "approvalsHint": "Zusätzlich zu denen des Repositorys: Der höhere Wert gilt.",
+      "approvalsHint": "Es gilt der höhere Wert aus diesem und dem des Repositorys.",
       "approvalsProblem": "Eine Zahl zwischen 0 und 100.",
       "checks": "Erforderliche Prüfungen",
       "checksHint": "Kommagetrennt: pipeline für die Pipeline des Merge-Requests, pipeline/<job> für einen ihrer Jobs.",
@@ -2096,7 +2098,7 @@
     },
     "schedules": {
       "title": "Zeitpläne",
-      "help": "Jeder Zeitplan startet eine Pipeline auf einem Branch zu den Zeiten eines Cron-Ausdrucks. Seine Jobs sehen CI_PIPELINE_SOURCE=schedule.",
+      "help": "Startet nach einem Cron-Ausdruck eine Pipeline auf einem Branch. Jobs erhalten CI_PIPELINE_SOURCE=schedule.",
       "new": "Neuer Zeitplan",
       "loading": "Zeitpläne werden geladen…",
       "loadFailed": "Die Zeitpläne konnten nicht geladen werden.",
@@ -2111,9 +2113,9 @@
       "runNowNamed": "„{{ description }}“ jetzt starten",
       "editNamed": "„{{ description }}“ bearbeiten",
       "deleteNamed": "„{{ description }}“ löschen",
-      "lastError": "Der letzte Lauf hat keine Pipeline gestartet: {{ reason }}",
+      "lastError": "Letzte Ausführung ohne Pipeline: {{ reason }}",
       "deleteTitle": "Zeitplan löschen",
-      "deleteMessage": "„{{ description }}“ startet keine Pipelines mehr. Die bereits gestarteten bleiben.",
+      "deleteMessage": "„{{ description }}“ startet keine Pipelines mehr. Der Verlauf bleibt erhalten.",
       "created": "Zeitplan „{{ description }}“ erstellt",
       "saved": "Zeitplan „{{ description }}“ gespeichert",
       "started": "Pipeline gestartet",
@@ -2131,24 +2133,24 @@
       "timezoneHint": "IANA-Name, etwa Europe/Paris. Sommer- und Winterzeit werden berücksichtigt.",
       "branch": "Branch",
       "active": "Aktiv",
-      "activeHint": "Pausiert startet er nichts und behält seine Einstellungen.",
-      "runsAsYou": "Seine Pipelines laufen mit Ihren Rechten: auf einem geschützten Branch erhalten sie die geschützten Variablen.",
-      "takesOver": "Er läuft mit den Rechten von {{ owner }}. Durch das Speichern werden Sie sein Besitzer: seine Pipelines laufen dann mit Ihren Rechten.",
+      "activeHint": "Pausiert behält der Zeitplan seine Einstellungen und startet nichts.",
+      "runsAsYou": "Pipelines laufen mit Ihren Rechten, auf geschützten Branches einschließlich geschützter Variablen.",
+      "takesOver": "Dieser Zeitplan nutzt die Rechte von {{ owner }}. Mit dem Speichern werden Sie Eigentümer und er nutzt Ihre.",
       "branchesFailed": "Die Branches konnten nicht geladen werden.",
       "protected": "Dieser Branch ist geschützt: nur ein Maintainer kann dort Pipelines starten.",
       "saveFailed": "Der Zeitplan konnte nicht gespeichert werden.",
       "workflow": "Gestartete Pipeline",
-      "workflowHint": "Die Hauptdatei oder ein Workflow des Branches, dessen on schedule nennt. Seine Eingaben werden als Variablen übergeben.",
+      "workflowHint": "Die Hauptdatei oder ein durch schedule ausgelöster Workflow des Branches. Eingaben werden als Variablen übergeben.",
       "mainFile": "Hauptdatei"
     },
     "mirrors": {
       "title": "Spiegel",
-      "help": "Jeder Spiegel pusht bestimmte Branches und Tags per HTTPS auf einen anderen Git-Server, nach jedem Push, Merge oder Release, der sie betrifft. Sonst wird nichts gesendet.",
+      "help": "Kopiert die gewählten Branches und Tags nach jedem Push, Merge oder Release per HTTPS auf einen anderen Git-Server.",
       "new": "Neuer Spiegel",
       "loading": "Spiegel werden geladen",
       "loadFailed": "Die Spiegel konnten nicht geladen werden.",
       "emptyTitle": "Keine Spiegel",
-      "emptyMessage": "Veröffentlichen Sie main und Ihre Release-Tags auf einem anderen Server, ohne Job und ohne Token in einer CI-Variable.",
+      "emptyMessage": "Veröffentlichen Sie Branches und Tags auf einem anderen Server, ohne einen Job zu schreiben.",
       "createTitle": "Neuer Spiegel",
       "editTitle": "Spiegel bearbeiten",
       "create": "Spiegel erstellen",
@@ -2159,7 +2161,7 @@
       "passwordHint": "Auf dem Server verschlüsselt und nie wieder angezeigt.",
       "passwordKept": "Leer lassen, um das gespeicherte zu behalten.",
       "clearPassword": "Gespeichertes Passwort entfernen",
-      "passwordAgain": "Um die Adresse zu ändern, geben Sie das Passwort erneut ein: Das gespeicherte geht nur an die Adresse, für die es angegeben wurde.",
+      "passwordAgain": "Um die Adresse zu ändern, geben Sie das Passwort erneut ein: Es ist an die ursprüngliche Adresse gebunden.",
       "branches": "Branches",
       "tags": "Tags",
       "patternsHint": "Durch Kommas getrennt; * steht für beliebige Zeichen.",
@@ -2167,7 +2169,7 @@
       "releasesOnly": "Nur Releases",
       "releasesOnlyHint": "Pusht nur, wenn ein Release veröffentlicht wird: seinen Tag und die Branches auf seinem Commit.",
       "forcePush": "Entferntes überschreiben",
-      "forcePushHint": "Ohne diese Option schlägt der Push fehl, wenn das entfernte Repository abweicht, und meldet es.",
+      "forcePushHint": "Ohne diese Option schlägt der Push fehl, wenn das Remote abweicht.",
       "active": "Aktiv",
       "onPush": "bei jedem Push",
       "onRelease": "bei Releases",
@@ -2189,7 +2191,7 @@
       "deleted": "Spiegel gelöscht",
       "deleteFailed": "Der Spiegel konnte nicht gelöscht werden.",
       "deleteTitle": "Spiegel löschen?",
-      "deleteMessage": "Der Spiegel nach {{ url }} wird mit seinem Passwort gelöscht. Was er bereits gepusht hat, bleibt im entfernten Repository."
+      "deleteMessage": "Der Spiegel nach {{ url }} und sein Passwort werden gelöscht. Bereits gesendete Daten bleiben auf dem Remote."
     },
     "seeGroups_one": "Gruppe ansehen",
     "seeGroups_other": "Die {{ count }} Gruppen ansehen",
@@ -2221,18 +2223,18 @@
     "titleNumber": "Pipeline #{{ id }}",
     "logsPurged": "Log am {{ date }} gelöscht (Log-Aufbewahrung der Instanz).",
     "notStarted": "Dieser Job ist nicht gestartet: Ein Job, von dem er abhängt, war nicht erfolgreich.",
-    "noLogsYet": "(noch keine Logs)",
+    "noLogsYet": "(noch keine Ausgabe)",
     "noRunner": {
-      "heading": "Kein Runner kann diese Jobs übernehmen",
-      "hint": "Sie bleiben ausstehend, bis ein Runner registriert ist, der dieses Repository bedient und alle ihre Tags hat.",
-      "hintWithoutImage": "Ein Job ohne Image braucht einen Runner, der Jobs direkt auf seiner Maschine ausführt.",
-      "withTags": "Kein Runner, der dieses Repository bedient, hat alle Tags dieses Jobs: {{ tags }}. Er bleibt ausstehend, bis einer registriert ist.",
-      "withoutImage": "Dieser Job hat kein Image: Er braucht einen Runner, der Jobs auf seiner Maschine ausführt und alle seine Tags hat: {{ tags }}. Er bleibt ausstehend, bis einer registriert ist.",
-      "atAll": "Kein Runner bedient dieses Repository. Dieser Job bleibt ausstehend, bis einer registriert ist."
+      "heading": "Kein Runner für diese Jobs verfügbar",
+      "hint": "Registrieren Sie für dieses Repository einen Runner mit allen Tags, um sie zu starten.",
+      "hintWithoutImage": "Ein Job ohne Image braucht einen Runner, der direkt auf seiner Maschine ausführt.",
+      "withTags": "Wartet auf einen Runner mit den Tags: {{ tags }}. Kein Runner dieses Repositorys hat sie alle.",
+      "withoutImage": "Wartet auf einen Runner ohne Container mit den Tags: {{ tags }}. Dieser Job hat kein Image und läuft direkt auf einer Maschine.",
+      "atAll": "Wartet auf einen Runner: Für dieses Repository ist keiner registriert."
     },
-    "waitsToBeStarted": "Dieser Job wartet darauf, gestartet zu werden.",
+    "waitsToBeStarted": "Dieser Job wird manuell gestartet.",
     "dependsOn": "Hängt ab von: {{ jobs }}",
-    "logsOf": "Logs von {{ name }}",
+    "logsOf": "Log von {{ name }}",
     "newest": "Neueste zuerst",
     "oldest": "Älteste zuerst",
     "tabs": {
@@ -2253,7 +2255,7 @@
     },
     "cancel": "Pipeline abbrechen",
     "invalidFile": "Ungültige Pipeline-Datei",
-    "invalidHint": "Korrigieren Sie die Datei und pushen Sie dann einen neuen Commit: Eine neue Pipeline wird gestartet.",
+    "invalidHint": "Korrigieren Sie die Datei und pushen Sie einen Commit, um eine neue Pipeline zu starten.",
     "jobNotFound": "Dieser Job ist in dieser Pipeline nicht zu finden.",
     "backToSummary": "Zurück zur Zusammenfassung",
     "loadFailedToast": "Diese Pipeline kann nicht geladen werden. Versuchen Sie es später erneut.",
@@ -2264,7 +2266,7 @@
     "refreshing": "Wird aktualisiert",
     "loading": "Pipelines werden geladen…",
     "loadFailed": "Die Pipelines konnten nicht geladen werden.",
-    "emptyMessage": "Fügen Sie im Stamm des Repositorys eine Datei .ferrisgit-ci.yml hinzu: Jeder Push löst eine Pipeline aus, die hier verfolgt wird.",
+    "emptyMessage": "Fügen Sie im Stammverzeichnis eine Datei .ferrisgit-ci.yml hinzu, um bei jedem Push eine Pipeline zu starten.",
     "statusTabs": "Status der Pipelines",
     "search": "Pipeline suchen",
     "searchPlaceholder": "SHA oder Nachricht",
@@ -2307,7 +2309,7 @@
       "node-build": {
         "title": "Node- oder Angular-Projekt bauen",
         "summary": "npm ci, dann npm run build.",
-        "help": "Führt das Skript „build“ Ihrer package.json aus. Jeder Job führt sein eigenes npm ci aus: Nichts wird von einem Job an den nächsten weitergegeben."
+        "help": "Führt das Skript „build“ Ihrer package.json aus. Jeder Job führt sein eigenes npm ci aus."
       },
       "go-build": {
         "title": "Go-Projekt bauen",
@@ -2317,12 +2319,12 @@
       "rust-test": {
         "title": "Rust-Projekt testen",
         "summary": "Cargo test für das ganze Projekt.",
-        "help": "Führt die Unit-Tests und die Tests im Ordner tests aus. Setzen Sie ihn hinter die Code-Prüfungen, damit kein schlecht formatierter Code getestet wird."
+        "help": "Führt die Unit-Tests und die Tests im Ordner tests aus."
       },
       "node-test": {
         "title": "Node- oder Angular-Projekt testen",
         "summary": "npm ci, dann npm test.",
-        "help": "Führt das Skript „test“ Ihrer package.json aus. Es muss ohne grafische Oberfläche laufen: Braucht es einen Browser, wählen Sie ein Image, das einen enthält."
+        "help": "Führt das Skript „test“ Ihrer package.json aus. Brauchen Ihre Tests einen Browser, wählen Sie ein Image, das einen enthält."
       },
       "go-test": {
         "title": "Go-Projekt testen",
@@ -2337,12 +2339,12 @@
       "rust-format": {
         "title": "Rust-Formatierung prüfen",
         "summary": "Cargo fmt im Prüfmodus.",
-        "help": "Schlägt fehl, wenn der Code nicht so formatiert ist, wie rustfmt es tun würde, ohne etwas zu ändern. Das rust-Image enthält rustfmt nicht: Der Job fügt es hinzu."
+        "help": "Schlägt fehl, wenn der Code nicht rustfmt entspricht, ohne ihn zu ändern. Der Job installiert rustfmt."
       },
       "rust-clippy": {
         "title": "Rust-Code analysieren (Clippy)",
         "summary": "Clippy, Warnungen werden als Fehler behandelt.",
-        "help": "Findet häufige Fehler und ungeschickte Konstrukte. Das rust-Image enthält Clippy nicht: Der Job fügt es hinzu."
+        "help": "Erkennt häufige Fehler und verbesserungsfähigen Code. Der Job installiert Clippy."
       },
       "node-lint": {
         "title": "Node- oder Angular-Code analysieren",
@@ -2352,22 +2354,22 @@
       "http-deploy": {
         "title": "Per HTTP-Aufruf bereitstellen",
         "summary": "Ruft die Bereitstellungsadresse Ihrer Plattform auf.",
-        "help": "Durch das Tag „deploy“ einem eigenen Runner vorbehalten: Ohne Runner mit diesem Tag bleibt der Job wartend. Legen Sie die Secrets DEPLOY_URL und DEPLOY_TOKEN an. Bei jedem Push startet eine Pipeline: Dieser Job stellt also jedes Mal neu bereit."
+        "help": "Läuft bei jedem Push auf einem Runner mit dem Tag „deploy“. Erfordert die Secrets DEPLOY_URL und DEPLOY_TOKEN."
       },
       "http-notify": {
         "title": "Dienst benachrichtigen (Webhook)",
         "summary": "Sendet eine POST-Anfrage an eine Adresse.",
-        "help": "Praktisch, um einen Chat oder ein Tracking-Werkzeug zu benachrichtigen. Legen Sie das Secret NOTIFY_URL mit der vollständigen Adresse an (sie enthält oft ein Token)."
+        "help": "Benachrichtigt einen Chat oder ein Tracking-Tool. Erfordert das Secret NOTIFY_URL mit der vollständigen Adresse."
       },
       "custom": {
         "title": "Leerer Job",
         "summary": "Ein schlankes Image und ein zu ersetzender Befehl.",
-        "help": "Alpine ist ein kleines Linux-Image mit den Grundbefehlen. Ändern Sie Image und Befehle im Seitenbereich des Jobs."
+        "help": "Basiert auf Alpine, einem minimalen Linux-Image. Ändern Sie Image und Befehle in den Einstellungen des Jobs."
       },
       "shared": {
         "pathMessage": "Nur Buchstaben, Ziffern und . _ / ~ -, ohne Leerzeichen und ohne Bindestrich am Anfang.",
         "k8sMessage": "Kleinbuchstaben, Ziffern, - und .; beginnt und endet mit einem Buchstaben oder einer Ziffer.",
-        "kubeHelp": "Der Job installiert kubectl, schreibt den Inhalt des Secrets KUBE_CONFIG (eine kubeconfig-Datei) dorthin, wo das Werkzeug sie sucht, und arbeitet dann auf dem Cluster. Legen Sie dafür ein Dienstkonto mit auf das Nötigste beschränkten Rechten an (ein Namespace, einige Objekttypen), keinen Administratorzugang.",
+        "kubeHelp": "Verbindet sich über das Secret KUBE_CONFIG (eine kubeconfig-Datei) mit dem Cluster. Nutzen Sie ein Dienstkonto mit begrenzten Rechten, nie einen Administratorzugang.",
         "params": {
           "namespace": {
             "label": "Namespace",
@@ -2378,11 +2380,11 @@
       "docker-build": {
         "title": "Docker-Image bauen und veröffentlichen",
         "summary": "docker build, dann docker push in Ihre Registry.",
-        "help": "Wenn ein Administrator Docker in Jobs aktiviert hat, hat jeder Job seinen eigenen Docker-Daemon, der am Ende des Jobs entfernt wird: Von einer Pipeline zur nächsten wird nichts behalten. Andernfalls wählen Sie einen entfernten Daemon, den Sie betreiben, angegeben durch das Secret DOCKER_HOST (tcp://host:2376); ist er durch TLS geschützt, fügen Sie die Secrets DOCKER_TLS_VERIFY und DOCKER_CERT_PATH hinzu. Die Anmeldung an der Registry verwendet die Secrets REGISTRY_USER und REGISTRY_PASSWORD.",
+        "help": "Nutzt das Docker des Jobs, wenn es aktiviert ist, sonst einen entfernten Daemon aus dem Secret DOCKER_HOST (tcp://host:2376), bei TLS mit DOCKER_TLS_VERIFY und DOCKER_CERT_PATH. Die Anmeldung an der Registry nutzt die Secrets REGISTRY_USER und REGISTRY_PASSWORD.",
         "params": {
           "daemon": {
             "label": "Docker-Daemon",
-            "hint": "Der des Jobs setzt voraus, dass ein Administrator Docker in Jobs aktiviert hat.",
+            "hint": "Das Docker des Jobs muss administrativ aktiviert sein.",
             "options": {
               "job": "Der des Jobs",
               "remote": "Ein entfernter Daemon (DOCKER_HOST)"
@@ -2400,7 +2402,7 @@
           },
           "tag": {
             "label": "Version (Tag)",
-            "hint": "FerrisGit liefert weder eine Commit-Nummer noch einen Branch-Namen, um die Version zu benennen: Nehmen Sie einen festen Namen, „latest“ oder eine Nummer, die Sie von Hand ändern.",
+            "hint": "Ein fester Name wie „latest“ oder eine Nummer, die Sie selbst anpassen.",
             "patternMessage": "Nur Buchstaben, Ziffern und . _ -."
           },
           "dockerfile": {
@@ -2441,14 +2443,14 @@
               "known-hosts": "Ja (empfohlen)",
               "skip": "Nein"
             },
-            "hint": "Empfohlen: Das Secret SSH_KNOWN_HOSTS enthält den Fingerabdruck des Servers, einmal ermittelt mit ssh-keyscan -t ed25519 vm.example.com. Ohne ihn erhielte jeder, der sich als der Server ausgibt, Ihre Dateien."
+            "hint": "Gleicht den Server mit dem Secret SSH_KNOWN_HOSTS ab, erzeugt mit ssh-keyscan -t ed25519 vm.example.com. Ohne diese Prüfung könnte ein gefälschter Server Ihre Dateien erhalten."
           }
         }
       },
       "ssh-run": {
         "title": "Auf einer VM bereitstellen (SSH)",
         "summary": "Verbindet sich per SSH und führt Ihre Befehle auf der Maschine aus.",
-        "help": "Der Job installiert den SSH-Client, legt den Schlüssel aus dem Secret SSH_PRIVATE_KEY ab und führt dann Ihre Befehle auf der Maschine aus: einen Dienst neu starten, ein neues Image mit docker compose ziehen… Legen Sie ein eigenes Schlüsselpaar an, den öffentlichen Schlüssel auf die Maschine und den privaten in das Secret. Bei jedem Push startet eine Pipeline: Dieser Job läuft also jedes Mal erneut.",
+        "help": "Führt Ihre Befehle bei jedem Push auf der Maschine aus: einen Dienst neu starten, ein Image aktualisieren. Erstellen Sie ein eigenes Schlüsselpaar: den öffentlichen Schlüssel auf der Maschine, den privaten im Secret SSH_PRIVATE_KEY.",
         "params": {
           "directory": {
             "label": "Ordner auf dem Server",
@@ -2463,7 +2465,7 @@
       "ssh-copy": {
         "title": "Dateien auf eine VM kopieren (SSH)",
         "summary": "Sendet einen Ordner des Repositorys mit rsync auf die Maschine.",
-        "help": "Praktisch für eine statische Website oder ein bereits gebautes Programm: Der Ordner wird mit rsync gesendet, nur geänderte Dateien werden übertragen. Die Dateien müssen im Repository vorhanden sein: Ein Job erhält nichts von einem vorherigen Job, bauen Sie sie bei Bedarf in demselben Job. Dieselben Secrets wie bei der SSH-Bereitstellung.",
+        "help": "Sendet einen Ordner mit rsync und überträgt nur geänderte Dateien. Erzeugen Sie die Dateien in diesem Job: Er erhält nichts aus vorherigen. Gleiche Secrets wie beim SSH-Deployment.",
         "params": {
           "source": {
             "label": "Zu sendender Ordner",
@@ -2499,7 +2501,7 @@
             "hint": "Optional: der Name eines Deployments. Der Job ist erst erfolgreich, wenn seine Pods bereit sind, und schlägt sonst fehl."
           }
         },
-        "help": "{{ kubeHelp }} Die Manifeste sind die des Repositorys, mit den bereits gewählten Images: kubectl apply legt an, was fehlt, und aktualisiert den Rest."
+        "help": "{{ kubeHelp }} Wendet die Manifeste des Repositorys an: erstellt Fehlendes und aktualisiert den Rest."
       },
       "k8s-image": {
         "title": "Kubernetes-Deployment aktualisieren",
@@ -2529,7 +2531,7 @@
             "hint": "Der Job schlägt fehl, wenn die neuen Pods nicht innerhalb von drei Minuten bereit sind."
           }
         },
-        "help": "{{ kubeHelp }} Um die Version bereitzustellen, die eine vorherige Stufe gerade veröffentlicht hat, wählen Sie „Image ändern“ mit derselben Referenz. Mit der Version „latest“ startet eine unveränderte Referenz nichts neu: Wählen Sie dann „Neu starten“."
+        "help": "{{ kubeHelp }} „Image ändern“ stellt eine neue Version bereit. Bleibt die Version gleich, etwa „latest“, wählen Sie „Neu starten“."
       },
       "helm-upgrade": {
         "title": "Mit Helm bereitstellen",
@@ -2554,7 +2556,7 @@
             "hint": "Der Job schlägt fehl, wenn das Release nicht innerhalb von fünf Minuten bereit ist."
           }
         },
-        "help": "{{ kubeHelp }} Das Chart kann ein Ordner des Repositorys sein (./chart). Für ein anderswo veröffentlichtes Chart fügen Sie zuerst seinen Befehl „helm repo add“ im Seitenbereich des Jobs hinzu."
+        "help": "{{ kubeHelp }} Für ein anderswo veröffentlichtes Chart fügen Sie dem Job zuerst den Befehl „helm repo add“ hinzu."
       }
     },
     "templates": {
@@ -2586,71 +2588,71 @@
     "help": {
       "pipeline": {
         "title": "So funktioniert es",
-        "body": "Eine Pipeline ist eine Folge von Stufen. Jede Stufe enthält Jobs, die kleinen Aufgaben, die FerrisGit bei jedem Push ausführt: bauen, testen, veröffentlichen. Die Jobs einer Stufe starten gleichzeitig; eine Stufe beginnt erst, wenn die vorherige erfolgreich war."
+        "body": "Eine Pipeline besteht aus aufeinanderfolgenden Stufen. Jede Stufe enthält Jobs: bauen, testen, veröffentlichen. Jobs einer Stufe laufen parallel; die nächste startet, wenn alle erfolgreich waren."
       },
       "stage": {
         "title": "Eine Stufe",
-        "body": "Ein Abschnitt der Pipeline. Die enthaltenen Jobs laufen parallel, und die nächste Stufe wartet, bis alle erfolgreich waren. Schlägt ein Job fehl, starten die späteren Stufen nicht. Ziehen Sie die Karten von einer Spalte in eine andere, um die Reihenfolge zu ändern."
+        "body": "Jobs einer Stufe laufen parallel. Schlägt einer fehl, starten die folgenden Stufen nicht. Ziehen Sie die Karten, um die Reihenfolge zu ändern."
       },
       "newStage": {
         "title": "Stufe hinzufügen",
-        "body": "Geben Sie einen kurzen Namen an (test, build, deploy). Sie wird hinter den anderen eingefügt; über das ⋮-Menü einer Stufe lässt sie sich verschieben. Eine leere Stufe kann gelöscht werden."
+        "body": "Wählen Sie einen kurzen Namen (test, build, deploy). Die Stufe wird am Ende angefügt; verschieben Sie sie über ihr ⋮-Menü."
       },
       "job": {
         "title": "Ein Job",
-        "body": "Eine Aufgabe, ausgeführt in einem Container: ein Image, dann Befehle. Klicken Sie auf die Karte, um ihn einzurichten. Ein fehlgeschlagener Job hält die Pipeline an."
+        "body": "Ein Job führt Befehle in einem Container aus. Schlägt er fehl, stoppt die Pipeline. Klicken Sie auf seine Karte, um ihn zu konfigurieren."
       },
       "tiles": {
-        "title": "Die Bausteine",
-        "body": "Fertige Jobs für häufige Bedürfnisse. Wählen Sie einen aus: Er landet mit einem Image und sinnvollen Befehlen in der Stufe, die Sie danach ändern können."
+        "title": "Fertige Jobs",
+        "body": "Vorkonfigurierte Jobs für gängige Aufgaben, mit anpassbarem Image und Befehlen."
       },
       "name": {
         "title": "Name des Jobs",
-        "body": "Er erscheint in der Liste der Pipelines und dient anderen Jobs, um auf ihn zu warten. Er muss eindeutig sein."
+        "body": "Ein eindeutiger Name, der in der Pipeline-Liste erscheint und für Abhängigkeiten dient."
       },
       "image": {
         "title": "Image",
-        "body": "Der Container, in dem die Befehle laufen: Er bringt die Werkzeuge mit (rust:1 für Cargo, node:24 für npm, alpine für einfache Befehle). Ein Image von Docker Hub schreibt sich name:version. Ohne Image läuft ein Job mit Tags direkt auf der Maschine eines dafür eingerichteten Runners, zum Beispiel eines Macs."
+        "body": "Der Container mit den Werkzeugen: rust:1 für Cargo, node:24 für npm, alpine für einfache Befehle. Ohne Image läuft ein Job mit Tags direkt auf der Maschine des Runners, etwa einem Mac."
       },
       "script": {
         "title": "Befehle",
-        "body": "Was der Job der Reihe nach ausführt, als würden Sie es im Stamm des Repositorys in ein Terminal eingeben. Schlägt ein Befehl fehl, hält der Job an und wird als fehlgeschlagen markiert."
+        "body": "Befehle laufen der Reihe nach im Stammverzeichnis des Repositorys. Der Job stoppt beim ersten Fehler."
       },
       "insert": {
         "title": "Variable einfügen",
-        "body": "Setzt den Namen einer Variablen oder eines Secrets in der Form $NAME in den Befehl: Er wird bei der Ausführung durch seinen Wert ersetzt."
+        "body": "Fügt $NAME in den Befehl ein. Der Wert wird bei der Ausführung eingesetzt."
       },
       "variables": {
         "title": "Variablen des Jobs",
-        "body": "Werte, die die Befehle über ihren Namen lesen ($NAME). Sie stehen in der Datei des Repositorys: Jeder kann sie lesen. Für ein Passwort oder ein Token verwenden Sie ein Secret."
+        "body": "Werte, die Befehle mit $NAME lesen. Sie sind in der Datei des Repositorys sichtbar: Nutzen Sie für Passwörter und Tokens ein Secret."
       },
       "secrets": {
         "title": "Secrets",
-        "body": "Vertrauliche Werte (Token, Passwort), verschlüsselt für das Repository gespeichert, außerhalb der Datei. Alle Jobs erhalten sie als Variablen, und ihr Wert wird in den Logs maskiert. Nennen Sie sie einfach in einem Befehl: $NAME."
+        "body": "Vertrauliche Werte, verschlüsselt und in Logs maskiert. Lesen Sie sie mit $NAME in einem Befehl."
       },
       "needs": {
         "title": "Wartet auf",
-        "body": "Standardmäßig wartet ein Job auf die gesamte vorherige Stufe. Markieren Sie Jobs, damit er startet, sobald nur diese erfolgreich waren, oder um zwei Jobs derselben Stufe zu ordnen."
+        "body": "Standardmäßig wartet ein Job auf die gesamte vorherige Stufe. Wählen Sie Jobs aus, um nur auf diese zu warten."
       },
       "tags": {
         "title": "Runner-Tags",
-        "body": "Ein Runner ist die Maschine, die den Job ausführt. Geben Sie ein Tag an, übernimmt nur ein Runner mit diesem Tag den Job: praktisch, um eine Bereitstellung einer bestimmten Maschine vorzubehalten. Leer lassen für jeden Runner oder für Kubernetes, wenn die Instanz beides nutzt."
+        "body": "Reserviert den Job für Runner mit allen diesen Tags, etwa um von einer bestimmten Maschine zu deployen. Leer lassen für jeden Runner oder Kubernetes."
       },
       "cache": {
         "title": "Caches",
-        "body": "Ordner, die von einer Pipeline zur nächsten erhalten bleiben, um Zeit zu sparen (zum Beispiel heruntergeladene Pakete). Geben Sie einen Schlüssel an: Gleicher Name, gleicher Cache. Nur die Kubernetes-Engine wendet sie an; mit Docker-Runnern haben sie keine Wirkung."
+        "body": "Ordner, die zwischen Pipelines erhalten bleiben, um Zeit zu sparen, etwa heruntergeladene Pakete. Gleicher Schlüssel, gleicher Cache. Nur mit Kubernetes verfügbar."
       },
       "rules": {
         "title": "Wann der Job läuft",
-        "body": "Standardmäßig läuft ein Job in jeder Pipeline. Nennen Sie die Branches, Tags oder Merge Requests, zu denen er gehört, dann läuft er nur dort. Geben Sie Dateien an, um zusätzlich zu verlangen, dass sich eine davon geändert hat: src/** ist alles unter src. Ein ausgelassener Job nimmt die Jobs mit, die auf ihn warten. Mit „Von Hand starten“ wartet er, bis jemand ihn auf der Seite der Pipeline startet: spätere Stages warten nicht auf ihn, nur die Jobs, die ihn brauchen."
+        "body": "Beschränken Sie den Job auf Branches, Tags oder Merge-Requests und auf Änderungen an bestimmten Dateien (src/** umfasst den ganzen Ordner src). Abhängige Jobs folgen derselben Regel. Ein manueller Job wartet auf den Start, ohne spätere Stufen zu blockieren."
       },
       "yaml": {
         "title": "Das YAML",
-        "body": "Die Datei, die FerrisGit tatsächlich liest. Karten und YAML beschreiben dasselbe: Ändern Sie das eine, folgt das andere. In der YAML-Ansicht bleiben Ihre Kommentare erhalten."
+        "body": "Die Datei, die FerrisGit liest. Karten und YAML bleiben synchron. Ihre Kommentare bleiben in der YAML-Ansicht erhalten."
       },
       "propose": {
         "title": "Änderung vorschlagen",
-        "body": "Auf den Hauptbranch wird nichts geschrieben: Die Datei landet auf einem neuen Branch mit einem Merge-Request, den jemand prüft und dann zusammenführt."
+        "body": "Erstellt einen Branch und einen Merge-Request mit der geänderten Datei. Der Haupt-Branch bleibt bis zum Merge unverändert."
       }
     },
     "editor": {
@@ -2728,19 +2730,19 @@
       "changedBefore": "Die Datei hat sich auf",
       "changedAfter": "geändert, seit der Editor geöffnet wurde. Öffnen Sie ihn erneut, um von der neuesten Version auszugehen, und nehmen Sie die Änderung dann erneut vor.",
       "refused": "Der Server lehnt diese Änderung ab: {{ detail }}",
-      "description": "Verbinden Sie Jobs miteinander oder schreiben Sie das YAML: Es ist dieselbe Datei.",
+      "description": "Verbinden Sie Jobs oder schreiben Sie YAML: Beides bleibt synchron.",
       "backToList": "Zurück zu den Pipelines",
       "loading": "Pipeline wird geladen",
       "loadFailed": "Die Datei konnte nicht geladen werden",
       "loadFailedMessage": "Die Datei .ferrisgit-ci.yml des Repositorys konnte nicht gelesen werden. Versuchen Sie es gleich noch einmal.",
       "contributorsOnly": "Nur für Mitwirkende",
-      "contributorsOnlyMessage": "Der Editor bereitet eine Änderung der CI-Datei vor: Dafür benötigen Sie in diesem Repository mindestens die Rolle Mitwirkender.",
-      "noCommit": "Dieses Repository hat noch keinen Commit: Es muss erst einer gepusht werden, bevor eine Änderung vorgeschlagen werden kann. Bis dahin können Sie die Datei zusammenstellen und kopieren.",
+      "contributorsOnlyMessage": "Zum Bearbeiten der Pipeline dieses Repositorys ist die Rolle Mitwirkender erforderlich.",
+      "noCommit": "Dieses Repository hat keine Commits. Pushen Sie einen ersten, um eine Änderung vorzuschlagen, oder kopieren Sie die Datei.",
       "switchRewrote": "Der Wechsel zu den Karten hat die Datei neu geschrieben.",
       "commentsGone": "Ihre Kommentare sind nicht mehr enthalten.",
       "fieldsGone": "Diese Felder, die der Server nicht liest, sind ebenfalls nicht mehr enthalten:",
       "notRestored": "Die Rückkehr zum YAML stellt sie nicht wieder her.",
-      "hasComments": "Die Datei des Repositorys enthält Kommentare. Die hier erzeugte Datei hat keine: Sie gingen verloren, wenn Sie sie unverändert ersetzen würden.",
+      "hasComments": "Die Kommentare der Originaldatei werden nicht in diese Datei übernommen.",
       "ignoredFields": "Der Server liest diese Felder der Datei des Repositorys nicht, daher fehlen sie in der hier erzeugten Datei:",
       "modeLabel": "Art der Bearbeitung der Pipeline",
       "history": "Änderungsverlauf",
@@ -2768,7 +2770,7 @@
       "resetConfirm": "Zurück zur Datei",
       "keepChanges": "Meine Änderungen behalten",
       "leaveTitle": "Editor verlassen?",
-      "leaveMessage": "Ihre Änderungen wurden nicht vorgeschlagen: Sie gehen verloren. Um sie zu behalten, bleiben Sie hier und verwenden Sie „Änderung vorschlagen“.",
+      "leaveMessage": "Nicht vorgeschlagene Änderungen gehen verloren.",
       "leaveConfirm": "Verlassen ohne vorzuschlagen",
       "stay": "Im Editor bleiben",
       "propose": "Änderung vorschlagen",
@@ -2845,8 +2847,8 @@
         "tools": " {{ tools }} übernommen.",
         "noTools": " Weder pytest noch Ruff erwähnt: nichts dafür auszuführen."
       },
-      "dockerfile": "Ein Dockerfile {{ where }}: Der Baustein „{{ tile }}“ in der Stufe package kann es veröffentlichen. Er braucht einen entfernten Docker-Daemon und Zugriff auf die Registry.",
-      "helm": "Ein Helm-Chart {{ where }}: Der Baustein „{{ tile }}“ kann es mit dem Secret KUBE_CONFIG auf einem Cluster installieren."
+      "dockerfile": "Ein Dockerfile {{ where }}: Der Job „{{ tile }}“ in der Stufe package kann es veröffentlichen. Er braucht einen entfernten Docker-Daemon und Zugriff auf die Registry.",
+      "helm": "Ein Helm-Chart {{ where }}: Der Job „{{ tile }}“ kann es mit dem Secret KUBE_CONFIG auf einem Cluster installieren."
     },
     "jobForm": {
       "commandNumber": "Befehl {{ number }}",
@@ -2861,12 +2863,12 @@
       "removeVariable": "Variable {{ number }} entfernen",
       "looksSecret": "„{{ name }}“ sieht wie ein Secret aus: Hier geschrieben, kann es jeder im Repository lesen.",
       "name": "Name des Jobs",
-      "nameHint": "Eindeutig in der Pipeline. Die Jobs, die auf ihn warten, übernehmen seinen neuen Namen.",
-      "imageHint": "Das Image des Containers, in dem die Befehle laufen. Optional, wenn der Job Tags hat: Er läuft dann direkt auf der Maschine eines Runners.",
+      "nameHint": "In der Pipeline eindeutig. Abhängigkeiten folgen dem neuen Namen.",
+      "imageHint": "Der Container des Jobs. Mit Tags optional: Der Job läuft dann auf der Maschine des Runners.",
       "commonImages": "Gängige Images",
-      "noCommand": "Keine Befehle: Der Job würde nichts tun.",
+      "noCommand": "Fügen Sie mindestens einen Befehl hinzu.",
       "addCommand": "Befehl hinzufügen",
-      "variablesLede": "Für alle sichtbar, die das Repository lesen. Keine Passwörter hier: siehe Secrets.",
+      "variablesLede": "Im Repository sichtbar. Nutzen Sie für Passwörter ein Secret.",
       "makeSecret": "Zum Secret machen",
       "askMaintainer": "Bitten Sie einen Maintainer, es als Secret des Repositorys anzulegen.",
       "addVariable": "Variable hinzufügen",
@@ -2875,9 +2877,9 @@
       "noOtherJob": "Kein anderer Job in dieser oder einer früheren Stufe.",
       "cacheHint": "Ein Cache-Schlüssel: Kleinbuchstaben, Ziffern und Bindestriche.",
       "commonCaches": "Gängige Caches",
-      "cachesIgnored": "Ihre Instanz verwendet Docker-Runner: Dort haben Caches keine Wirkung. Sie greifen mit der Kubernetes-Engine.",
-      "cachesIgnoredWithTags": "Dieser Job hat Tags: Er läuft auf einem Runner, wo Caches keine Wirkung haben.",
-      "rulesLede": "Lassen Sie alles leer, damit der Job in jeder Pipeline läuft.",
+      "cachesIgnored": "Ohne Wirkung auf den Docker-Runnern dieser Instanz. Caching erfordert Kubernetes.",
+      "cachesIgnoredWithTags": "Ohne Wirkung: Dieser Job hat Tags und läuft auf einem Runner. Caching erfordert Kubernetes.",
+      "rulesLede": "Leer lassen, um ihn in jeder Pipeline auszuführen.",
       "rulesBranches": "Branches",
       "rulesTags": "Git-Tags",
       "rulesMergeRequests": "In Merge-Request-Pipelines",
@@ -2887,15 +2889,15 @@
       "remove": "Job löschen",
       "valuePlaceholder": "Wert",
       "namePlaceholder": "NAME",
-      "waitsForStage": "Nichts ausgewählt: Er wartet auf das Ende der vorherigen Stufen.",
+      "waitsForStage": "Keine Auswahl: wartet auf die vorherigen Stufen.",
       "always": "in jeder Pipeline",
       "anyRunner": "beliebig",
       "noneSet": "keine"
     },
     "secrets": {
-      "intro": "Ein Secret ist ein vertraulicher Wert (ein Token, ein Passwort), der verschlüsselt für das Repository gespeichert wird, außerhalb der Pipeline-Datei. Jobs lesen es wie eine Variable: Schreiben Sie einfach <code>$NAME</code> in einen Befehl.",
+      "intro": "Vertrauliche Werte, verschlüsselt und außerhalb der Pipeline-Datei gespeichert. Lesen Sie sie mit <code>$NAME</code> in einem Befehl.",
       "readBy": "gelesen von {{ jobs }}",
-      "maintainerOnly": "Nur ein Maintainer des Repositorys kann Secrets sehen und anlegen. Sie können sie trotzdem mit <code>$NAME</code> in Ihren Befehlen verwenden: Fragen Sie nach den verfügbaren Namen.",
+      "maintainerOnly": "Nur Maintainer können Secrets sehen und erstellen. Erfragen Sie die Namen, die Sie mit <code>$NAME</code> nutzen können.",
       "toCreate": "Anzulegen",
       "missingHint": "Ihre Jobs lesen diese Secrets, die es noch nicht gibt.",
       "whereUsed": "Wo sie verwendet werden",
@@ -2903,25 +2905,25 @@
     },
     "starters": {
       "forRepository": "Für dieses Repository: {{ title }}",
-      "fromBranch": "Nach den Dateien des Branches {{ branch }}. Jeder Job übernimmt die Versionen, Werkzeuge und Skripte des Projekts; Sie können danach alles ändern.",
+      "fromBranch": "Vorschlag anhand des Branches {{ branch }}: Versionen, Werkzeuge und Skripte Ihres Projekts. Alles bleibt änderbar.",
       "defaultBranch": "Standard",
       "orTemplate": "Oder mit einer Vorlage beginnen",
       "template": "Mit einer Vorlage beginnen",
       "reading": "Repository wird gelesen",
       "proposedStages": "Vorgeschlagene Stufen, in Reihenfolge",
       "use": "Diese Pipeline verwenden",
-      "summary": "Eine vollständige Pipeline für Ihre Art von Projekt. Sie können danach alles ändern oder eigene Jobs hinzufügen."
+      "summary": "Eine vollständige, frei anpassbare Pipeline für Ihren Projekttyp."
     },
     "tileForm": {
       "leadBefore": "Beantworten Sie einige Fragen: Der Job landet in der Stufe",
       "leadAfter": "mit den Befehlen, die sich daraus ergeben.",
       "imageBefore": "In einem Image",
       "imageAfter": ". Sie können danach alles ändern.",
-      "allTiles": "Alle Bausteine",
+      "allTiles": "Alle Jobs",
       "preview": "Was der Job ausführen wird",
       "commands": "Befehle des Jobs",
       "secrets": "Benötigte Secrets",
-      "secretsHint": "Vertrauliche Werte, die der Job liest: Sie werden einmal unter „Variablen und Secrets“ eingegeben, nie in der Datei.",
+      "secretsHint": "Unter „Variablen und Secrets“ eintragen, nie in der Datei.",
       "created": "Bereits angelegt",
       "add": "Job hinzufügen"
     },
@@ -2929,9 +2931,9 @@
       "leadBefore": "Wählen Sie, was der Job tun soll: Er landet in der Stufe",
       "leadAfter": "mit einem fertigen Image und Befehlen, die Sie danach anpassen.",
       "forRepository": "Für dieses Repository",
-      "forRepositoryHint": "Die Jobs, die seine Projekte brauchen und die die Pipeline noch nicht hat, mit ihren Versionen und Skripten.",
+      "forRepositoryHint": "In Ihren Projekten erkannte Jobs, die in der Pipeline fehlen.",
       "noDocker": "Docker deaktiviert",
-      "noDockerReason": "Jobs haben auf dieser Instanz kein Docker: Fragen Sie einen Administrator danach oder wählen Sie einen entfernten Daemon.",
+      "noDockerReason": "Docker ist auf dieser Instanz deaktiviert. Wenden Sie sich an die Administration oder nutzen Sie einen entfernten Daemon.",
       "secretsToCreate": "Anzulegende Secrets:"
     },
     "mergeRequest": "Merge-Request",
@@ -2943,7 +2945,7 @@
     "rerunFailed": "Die Pipeline kann nicht erneut ausgeführt werden.",
     "rerunProtected": "Auf einem geschützten Branch kann nur ein Maintainer eine Pipeline erneut ausführen.",
     "rerunAlreadyRunning": "Für diesen Merge Request läuft bereits eine Pipeline.",
-    "rerunOutdated": "Dieser Merge Request ist geschlossen, oder sein Quellbranch hat sich seit dieser Pipeline geändert.",
+    "rerunOutdated": "Neustart nicht möglich: Der Merge-Request ist geschlossen oder sein Branch hat sich geändert.",
     "startedByHand": "von Hand gestartet",
     "play": {
       "button": "Job starten",
@@ -2964,7 +2966,7 @@
       "tag": "Tag",
       "noTag": "Dieses Repository hat keinen Tag.",
       "variables": "Variablen",
-      "variablesHint": "Die Jobs erhalten sie zusätzlich zu den Variablen des Repositorys. Wer die Pipeline lesen kann, sieht sie: keine Geheimnisse eintragen.",
+      "variablesHint": "Ergänzen die Variablen des Repositorys und sind in der Pipeline sichtbar: Tragen Sie hier keine Secrets ein.",
       "badName": "Ungültiger Name: {{ names }}. Ein Name besteht aus Buchstaben, Ziffern und _ und beginnt nicht mit einer Ziffer.",
       "submit": "Starten",
       "starting": "Wird gestartet…",
@@ -2974,9 +2976,9 @@
       "failed": "Die Pipeline konnte nicht gestartet werden.",
       "workflow": "Zu startende Pipeline",
       "mainFile": "Hauptdatei ({{ path }})",
-      "nothingByHand": "Auf dieser Referenz lässt sich nichts von Hand starten: keine Pipeline-Datei nennt manual in ihrem on.",
+      "nothingByHand": "Hier ist kein manueller Start möglich: Keine Pipeline-Datei deklariert manual unter on.",
       "inputs": "Eingaben",
-      "inputsHint": "Der Workflow erhält sie als Variablen. Wer die Pipeline liest, sieht sie: keine Geheimnisse eintragen."
+      "inputsHint": "Werden dem Workflow als Variablen übergeben und sind in der Pipeline sichtbar: Tragen Sie hier keine Secrets ein."
     },
     "scheduled": "Geplant",
     "scheduledFrom": "gestartet vom Zeitplan „{{ description }}“",
@@ -2986,7 +2988,7 @@
       "download": "Artefakte herunterladen ({{ size }})",
       "downloading": "Wird heruntergeladen…",
       "expires": "Aufbewahrt bis {{ date }}",
-      "none": "Keine Artefakte: keine Datei passte, der Job hat sie nicht aufbewahrt, oder sie sind abgelaufen.",
+      "none": "Keine Artefakte aufbewahrt.",
       "expired": "Diese Artefakte sind abgelaufen.",
       "failed": "Die Artefakte konnten nicht heruntergeladen werden."
     },
@@ -2999,7 +3001,7 @@
       "failed": "Der Bericht konnte nicht heruntergeladen werden."
     },
     "headline": {
-      "success": "Alles erfolgreich",
+      "success": "Pipeline erfolgreich",
       "canceled": "Abgebrochen",
       "pending": "Wartet",
       "failed": "Fehlgeschlagen",
@@ -3007,34 +3009,34 @@
       "running_other": "{{ count }} Jobs laufen",
       "jobsFailed_one": "{{ name }} ist fehlgeschlagen",
       "jobsFailed_other": "{{ count }} Jobs sind fehlgeschlagen",
-      "testsFailed_one": "{{ count }} von {{ total }} Tests ist fehlgeschlagen",
-      "testsFailed_other": "{{ count }} von {{ total }} Tests sind fehlgeschlagen"
+      "testsFailed_one": "{{ count }} von {{ total }} Tests fehlgeschlagen",
+      "testsFailed_other": "{{ count }} von {{ total }} Tests fehlgeschlagen"
     },
     "views": {
       "label": "Darstellung der Jobs",
       "time": "Dauer",
       "dependencies": "Abhängigkeiten"
     },
-    "kept": "übernommen, {{ duration }}",
+    "kept": "wiederverwendet, {{ duration }}",
     "blockedBy": "Blockiert durch {{ jobs }}",
     "remaining": "Noch etwa {{ duration }}",
     "then": "dann",
-    "longestChain_one": "{{ jobs }} bestimmt die gesamte Dauer. Die anderen zu verkürzen, würde nichts ändern.",
-    "longestChain_other": "{{ jobs }} bestimmen die gesamte Dauer. Die anderen zu verkürzen, würde nichts ändern.",
+    "longestChain_one": "{{ jobs }} bestimmt die Gesamtdauer. Optimieren Sie diesen Job zuerst.",
+    "longestChain_other": "{{ jobs }} bestimmen die Gesamtdauer. Optimieren Sie diese Jobs zuerst.",
     "rerunAll": "Alles erneut ausführen",
     "rerunNamed": "{{ name }} erneut ausführen",
     "passage": "Zeilen {{ from }} bis {{ to }} von {{ total }}",
     "fullLog": "Vollständiges Protokoll",
-    "emptyLog": "Dieser Job hat nichts ausgegeben.",
+    "emptyLog": "Keine Ausgabe.",
     "cause": {
       "tests": "Fehlgeschlagene Tests",
       "moreTests_one": "und {{ count }} weiterer",
       "moreTests_other": "und {{ count }} weitere",
-      "title": "Woher es kommt",
+      "title": "Ursache des Fehlers",
       "since": "Vor diesem Commit war der Branch erfolgreich.",
-      "sameCommit": "Genau dieser Commit war schon erfolgreich. Vielleicht liegt es nicht am Code.",
-      "branch": "{{ branch }} ist erfolgreich, aber dieser Branch schlägt seit diesem Commit fehl.",
-      "defaultToo": "{{ branch }} schlägt auch fehl. Vielleicht liegt es nicht an diesem Branch.",
+      "sameCommit": "Dieser Commit war bereits erfolgreich: Der Fehler kann an der Umgebung liegen.",
+      "branch": "{{ branch }} ist erfolgreich, dieser Branch schlägt seit diesem Commit fehl.",
+      "defaultToo": "{{ branch }} schlägt ebenfalls fehl: Das Problem kann älter als dieser Branch sein.",
       "first": "Erste fehlgeschlagene Pipeline ansehen"
     }
   }

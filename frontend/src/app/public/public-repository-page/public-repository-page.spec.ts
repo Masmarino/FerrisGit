@@ -191,7 +191,7 @@ describe('PublicRepositoryPage', () => {
     await refresh();
 
     const alert = el().querySelector('gbt-alert')!;
-    expect(text(alert)).toContain('Trop de requêtes en peu de temps');
+    expect(text(alert)).toContain('Trop de requêtes.');
     Array.from(alert.querySelectorAll('button')).find((b) => text(b) === 'Réessayer')!.click();
     await refresh();
 
@@ -204,7 +204,7 @@ describe('PublicRepositoryPage', () => {
     http.expectOne('/api/public/resolve/alice/hello').flush('', { status: 500, statusText: 'Server Error' });
     await refresh();
 
-    expect(text(el().querySelector('gbt-alert'))).toContain("Ce dépôt n'a pas pu être chargé.");
+    expect(text(el().querySelector('gbt-alert'))).toContain('Impossible de charger ce dépôt.');
   });
 
   it('resolves again when the visitor moves to another sub-page', async () => {

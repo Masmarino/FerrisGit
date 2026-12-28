@@ -142,13 +142,13 @@ describe('NotificationBell', () => {
     it('renders the collaborator_added sentence', () => {
       const n = makeNotification({ kind: 'collaborator_added', actorUsername: 'bob', role: 'contributor' });
       const { fixture } = renderWithNotification(n);
-      expect(itemText(fixture)).toBe('bob vous a ajouté comme contributeur sur alice/hello');
+      expect(itemText(fixture)).toBe('bob vous a ajouté comme contributeur·rice sur alice/hello');
     });
 
     it('renders the collaborator_role_changed sentence', () => {
       const n = makeNotification({ kind: 'collaborator_role_changed', actorUsername: 'bob', role: 'maintainer' });
       const { fixture } = renderWithNotification(n);
-      expect(itemText(fixture)).toBe('bob a changé votre rôle en mainteneur sur alice/hello');
+      expect(itemText(fixture)).toBe('bob a changé votre rôle en mainteneur·euse sur alice/hello');
     });
 
     it('renders the collaborator_removed sentence', () => {

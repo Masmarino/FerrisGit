@@ -9,7 +9,7 @@ Un runner est le programme `ferrisgit-runner`. Il interroge le serveur FerrisGit
 1. Toutes les `FERRISGIT_POLL_INTERVAL_SECS` secondes (5 par défaut), il demande un job au serveur. S'il n'y en a pas, il attend et recommence.
 2. Il clone le dépôt dans `<FERRISGIT_WORKDIR_ROOT>/<identifiant du job>` avec `git clone`, puis `git checkout` sur le commit de la pipeline. Le clonage utilise son propre jeton, en lecture seule.
 3. Il supprime le dossier `.git` du clone, pour que le jeton qui s'y trouve ne soit pas lisible par le script.
-4. Si un administrateur a activé Docker dans les jobs, il démarre le démon Docker du job (voir [Docker dans les jobs](#docker-dans-les-jobs)) et attend qu'il réponde, deux minutes au plus.
+4. Si un·e administrateur·rice a activé Docker dans les jobs, il démarre le démon Docker du job (voir [Docker dans les jobs](#docker-dans-les-jobs)) et attend qu'il réponde, deux minutes au plus.
 5. Il lance `docker run --rm -v <dossier>:/workspace -w /workspace` avec une option `-e` par variable, l'image du job, puis `sh -c "<script>"`.
 6. Il envoie chaque ligne de sortie (standard et erreur) au serveur dès qu'elle est produite. Il supprime le démon du job, s'il en a un, puis envoie le résultat : réussi si le conteneur sort avec le code 0, échoué sinon.
 7. Il supprime le dossier de travail et passe au job suivant.
@@ -20,7 +20,7 @@ Le script se lance donc dans `/workspace`, où se trouve le dépôt au commit vo
 
 ## Docker dans les jobs
 
-Quand un administrateur active **Donner Docker à chaque job** (**Admin > Réglages > Exécution**, carte **Docker dans les jobs**), le runner donne à chaque job un démon Docker à lui : un conteneur `docker:dind` **privilégié**, nommé `ferrisgit-job-<identifiant du job>-docker`, et un volume du même nom partagé avec le job. Le démon écoute sur une socket dans ce volume, jamais sur le réseau, et y copie son client avec les extensions buildx et compose. Le job reçoit `DOCKER_HOST` et `DOCKER_CONFIG`, et trouve `docker` en fin de `PATH` : `docker build`, `docker run`, `docker push` et `docker compose` fonctionnent quelle que soit l'image du job. À la fin du job, le runner supprime le conteneur, ses images et le volume : rien n'est gardé d'un job à l'autre.
+Quand un·e administrateur·rice active **Donner Docker à chaque job** (**Admin > Réglages > Exécution**, carte **Docker dans les jobs**), le runner donne à chaque job un démon Docker à lui : un conteneur `docker:dind` **privilégié**, nommé `ferrisgit-job-<identifiant du job>-docker`, et un volume du même nom partagé avec le job. Le démon écoute sur une socket dans ce volume, jamais sur le réseau, et y copie son client avec les extensions buildx et compose. Le job reçoit `DOCKER_HOST` et `DOCKER_CONFIG`, et trouve `docker` en fin de `PATH` : `docker build`, `docker run`, `docker push` et `docker compose` fonctionnent quelle que soit l'image du job. À la fin du job, le runner supprime le conteneur, ses images et le volume : rien n'est gardé d'un job à l'autre.
 
 Le démon de la machine du runner doit accepter les conteneurs privilégiés. Un conteneur privilégié a la main sur cette machine : n'activez ce réglage que si vous faites confiance à toutes les personnes qui peuvent modifier un fichier de pipeline. Un runner antérieur à ce réglage l'ignore, et ses jobs tournent sans Docker.
 
@@ -30,7 +30,7 @@ Les volumes que le job monte dans un `docker run` sont ceux du démon du job, pa
 
 Sur la machine du runner :
 
-- `git` et la commande `docker`, avec un démon Docker auquel l'utilisateur qui lance le runner a accès ;
+- `git` et la commande `docker`, avec un démon Docker auquel l'utilisateur·rice qui lance le runner a accès ;
 - un accès réseau au serveur FerrisGit et aux registres d'images utilisés par vos jobs ;
 - un compilateur Rust pour construire le binaire (voir plus bas).
 
@@ -58,10 +58,10 @@ Chaque runner a une portée, choisie quand on l'enregistre et qui ne change plus
 
 | Portée | Dépôts servis | Qui le gère | Où |
 |---|---|---|---|
-| **Instance** | tous, sauf ceux qui refusent les runners de l'instance | un administrateur | **Runners** dans le menu principal |
-| **Groupe** | ceux du groupe et de ses sous-groupes | un Mainteneur du groupe | page du groupe, bouton **Runners** |
-| **Dépôt** | ce dépôt seulement | un Mainteneur du dépôt | **Réglages** du dépôt, section **Runners** |
-| **Utilisateur** | ses dépôts personnels, pas ceux de ses groupes | la personne elle-même | **Mon compte**, section **Runners** |
+| **Instance** | tous, sauf ceux qui refusent les runners de l'instance | un·e administrateur·rice | **Runners** dans le menu principal |
+| **Groupe** | ceux du groupe et de ses sous-groupes | un·e Mainteneur·euse du groupe | page du groupe, bouton **Runners** |
+| **Dépôt** | ce dépôt seulement | un·e Mainteneur·euse du dépôt | **Réglages** du dépôt, section **Runners** |
+| **Compte sur la machine** | ses dépôts personnels, pas ceux de ses groupes | la personne elle-même | **Mon compte**, section **Runners** |
 
 Un runner ne reçoit que les jobs des dépôts qu'il sert, avec leurs variables CI, et son jeton ne clone que ces dépôts. Une portée autre que l'instance a 50 runners au plus.
 
@@ -91,7 +91,7 @@ Ouvrez la page de la portée voulue (voir le tableau ci-dessus). Pour l'instance
 
 Un jeton d'enregistrement laisse des machines s'enregistrer elles-mêmes. Chaque portée a le sien, et un runner ainsi enregistré prend la portée du jeton.
 
-Celui d'un dépôt, d'un groupe ou d'un utilisateur se génère sur la même page que ses runners, carte **Jeton d'enregistrement** : il commence par `fgrt_` et n'est affiché qu'une fois. Celui de l'instance se règle dans **Admin > Réglages > Exécution**, carte **Runners Docker** : saisissez un jeton, ou cliquez sur **Générer un jeton** pour en obtenir un aléatoire, affiché une seule fois (voir [Réglages de l'instance](/docs/administration/reglages)). Le même réglage existe dans l'API (champ `runnerRegistrationToken` de `PUT /api/admin/settings`, voir [API d'administration](/docs/api/administration)). Le serveur ne stocke que l'empreinte du jeton. Ensuite :
+Celui d'un dépôt, d'un groupe ou d'un·e utilisateur·rice se génère sur la même page que ses runners, carte **Jeton d'enregistrement** : il commence par `fgrt_` et n'est affiché qu'une fois. Celui de l'instance se règle dans **Admin > Réglages > Exécution**, carte **Runners Docker** : saisissez un jeton, ou cliquez sur **Générer un jeton** pour en obtenir un aléatoire, affiché une seule fois (voir [Réglages de l'instance](/docs/administration/reglages)). Le même réglage existe dans l'API (champ `runnerRegistrationToken` de `PUT /api/admin/settings`, voir [API d'administration](/docs/api/administration)). Le serveur ne stocke que l'empreinte du jeton. Ensuite :
 
 ```bash
 curl -X POST https://ferrisgit.example.com/api/runner/register \
@@ -135,7 +135,7 @@ Un job qui déclare `tags:` n'est donné qu'à un runner qui porte toutes ces é
 
 ## L'installer comme service
 
-Le runner est un processus qui tourne en continu. FerrisGit ne fournit pas de fichier de service : voici un exemple `systemd` à adapter (utilisateur membre du groupe `docker`, jeton dans un fichier lisible par lui seul).
+Le runner est un processus qui tourne en continu. FerrisGit ne fournit pas de fichier de service : voici un exemple `systemd` à adapter (utilisateur·rice membre du groupe `docker`, jeton dans un fichier lisible par lui seul).
 
 ```ini
 [Unit]
@@ -168,7 +168,7 @@ Le fichier `/etc/ferrisgit-runner.env` contient les lignes `FERRISGIT_SERVER_URL
 
 ## Supervision
 
-La page **Runners** (menu principal, pour les administrateurs) liste les runners de toutes les portées, avec la leur (« Instance », « Dépôt alice/blog »…), leurs étiquettes (ou « Aucun tag ») et un résumé du type « 2 runners · 1 en ligne ». Un administrateur peut y renommer ou révoquer n'importe lequel. Un dépôt, un groupe et un compte ont la même liste, limitée à leurs propres runners. Chaque ligne indique un état :
+La page **Runners** (menu principal, pour les administrateur·rices) liste les runners de toutes les portées, avec la leur (« Instance », « Dépôt alice/blog »…), leurs étiquettes (ou « Aucun tag ») et un résumé du type « 2 runners · 1 en ligne ». Un·e administrateur·rice peut y renommer ou révoquer n'importe lequel. Un dépôt, un groupe et un compte ont la même liste, limitée à leurs propres runners. Chaque ligne indique un état :
 
 | État | Signification |
 |---|---|
@@ -178,7 +178,7 @@ La page **Runners** (menu principal, pour les administrateurs) liste les runners
 
 Le « signal » est mis à jour à chaque requête authentifiée du runner : sa demande de job (toutes les 5 secondes par défaut), l'envoi de journaux et les clonages de dépôt.
 
-> **Note** : l'entrée **Runners** du menu n'apparaît pas si le moteur est **Kubernetes** seul. Les routes de cette page sont réservées aux administrateurs ; un compte non administrateur qui ouvre la page voit « Impossible de charger les runners. »
+> **Note** : l'entrée **Runners** du menu n'apparaît pas si le moteur est **Kubernetes** seul. Les routes de cette page sont réservées aux administrateur·rices ; un compte non administrateur·rice qui ouvre la page voit « Impossible de charger les runners. »
 
 ## Cas particuliers
 

@@ -25,7 +25,7 @@ const expectLayout = expectPanelLayout();
 
 async function fillAndSubmit(canvasElement: HTMLElement, username = 'alice') {
   const canvas = within(canvasElement);
-  await userEvent.type(await canvas.findByLabelText("Nom d'utilisateur"), username);
+  await userEvent.type(await canvas.findByLabelText("Nom d'utilisateur·rice"), username);
   await userEvent.type(canvas.getByLabelText('Adresse e-mail'), 'alice@example.com');
   await userEvent.click(canvas.getByRole('button', { name: 'Créer mon compte' }));
   return canvas;
@@ -46,9 +46,9 @@ export const Default: Story = {
   decorators: [withServer(NEVER)],
   play: async (context) => {
     const canvas = within(context.canvasElement);
-    await waitFor(() => expect(canvas.getByLabelText("Nom d'utilisateur")).toHaveFocus());
+    await waitFor(() => expect(canvas.getByLabelText("Nom d'utilisateur·rice")).toHaveFocus());
     await expect(canvas.getByText('3 à 32 caractères, lettres, chiffres, - et _. Enregistré en minuscules.')).toBeVisible();
-    await expect(canvas.getByText("Nous vous y envoyons un lien pour confirmer l'adresse et choisir votre mot de passe.")).toBeVisible();
+    await expect(canvas.getByText('Vous y recevrez un lien pour choisir votre mot de passe.')).toBeVisible();
     await expect(canvas.queryByLabelText('Mot de passe')).toBeNull();
     await expect(canvas.getByRole('link', { name: 'Se connecter' }).getAttribute('href')).toMatch(/\/login$/);
     await expectLayout(context);
@@ -71,12 +71,12 @@ export const FieldErrors: Story = {
   decorators: [withServer(NEVER)],
   play: async (context) => {
     const canvas = within(context.canvasElement);
-    await userEvent.type(await canvas.findByLabelText("Nom d'utilisateur"), '1a');
+    await userEvent.type(await canvas.findByLabelText("Nom d'utilisateur·rice"), '1a');
     await userEvent.type(canvas.getByLabelText('Adresse e-mail'), 'nope');
     await userEvent.click(canvas.getByRole('button', { name: 'Créer mon compte' }));
     await expect(await canvas.findByText('Commencez par une lettre ; 3 à 32 caractères : lettres, chiffres, - et _')).toBeVisible();
     await expect(canvas.getByText('Saisissez une adresse e-mail valide, par exemple nom@exemple.fr')).toBeVisible();
-    await waitFor(() => expect(canvas.getByLabelText("Nom d'utilisateur")).toHaveFocus());
+    await waitFor(() => expect(canvas.getByLabelText("Nom d'utilisateur·rice")).toHaveFocus());
     await expectLayout(context);
   },
 };
@@ -85,8 +85,8 @@ export const Taken: Story = {
   decorators: [withServer(failure(409, 'username already taken'))],
   play: async (context) => {
     const canvas = await fillAndSubmit(context.canvasElement);
-    await expect(await canvas.findByRole('alert')).toHaveTextContent("Ce nom d'utilisateur ou cette adresse e-mail est déjà utilisé");
-    await waitFor(() => expect(canvas.getByLabelText("Nom d'utilisateur")).toHaveFocus());
+    await expect(await canvas.findByRole('alert')).toHaveTextContent("Ce nom d'utilisateur·rice ou cette adresse e-mail est déjà utilisé");
+    await waitFor(() => expect(canvas.getByLabelText("Nom d'utilisateur·rice")).toHaveFocus());
     await expectLayout(context);
   },
 };
@@ -95,7 +95,7 @@ export const RateLimited: Story = {
   decorators: [withServer(failure(429, 'too many registration attempts, try again later'))],
   play: async (context) => {
     const canvas = await fillAndSubmit(context.canvasElement);
-    await expect(await canvas.findByRole('alert')).toHaveTextContent('Trop de tentatives, réessayez dans quelques minutes');
+    await expect(await canvas.findByRole('alert')).toHaveTextContent('Trop de tentatives. Réessayez dans quelques minutes');
     await expectLayout(context);
   },
 };
@@ -104,8 +104,8 @@ export const MailFailed: Story = {
   decorators: [withServer(failure(503, 'the confirmation e-mail could not be sent, try again later'))],
   play: async (context) => {
     const canvas = await fillAndSubmit(context.canvasElement);
-    await expect(await canvas.findByRole('alert')).toHaveTextContent("Le message de confirmation n'a pas pu être envoyé");
-    await expect(canvas.getByLabelText("Nom d'utilisateur")).toHaveValue('alice');
+    await expect(await canvas.findByRole('alert')).toHaveTextContent("Impossible d'envoyer le message de confirmation");
+    await expect(canvas.getByLabelText("Nom d'utilisateur·rice")).toHaveValue('alice');
     await expectLayout(context);
   },
 };
@@ -114,8 +114,8 @@ export const ServerError: Story = {
   decorators: [withServer(failure(500, 'internal error'))],
   play: async (context) => {
     const canvas = await fillAndSubmit(context.canvasElement);
-    await expect(await canvas.findByRole('alert')).toHaveTextContent("L'inscription a échoué, réessayez.");
-    await expect(canvas.getByLabelText("Nom d'utilisateur")).toHaveValue('alice');
+    await expect(await canvas.findByRole('alert')).toHaveTextContent("L'inscription a échoué. Réessayez.");
+    await expect(canvas.getByLabelText("Nom d'utilisateur·rice")).toHaveValue('alice');
     await expectLayout(context);
   },
 };
@@ -135,7 +135,7 @@ export const Closed: Story = {
     const canvas = within(context.canvasElement);
     await expect(await canvas.findByRole('heading', { name: 'Les inscriptions sont fermées' })).toBeVisible();
     await waitFor(() => expect(canvas.getByRole('heading', { name: 'Les inscriptions sont fermées' })).toHaveFocus());
-    await expect(canvas.queryByLabelText("Nom d'utilisateur")).toBeNull();
+    await expect(canvas.queryByLabelText("Nom d'utilisateur·rice")).toBeNull();
     await expectLayout(context);
   },
 };
@@ -144,13 +144,13 @@ export const Sent: Story = {
   decorators: [withServer(of(undefined))],
   play: async (context) => {
     const canvas = await fillAndSubmit(context.canvasElement, 'Alice');
-    const heading = await canvas.findByRole('heading', { name: 'Consultez votre boîte mail' });
+    const heading = await canvas.findByRole('heading', { name: 'Consultez votre boîte de réception' });
     await expect(heading).toBeVisible();
     await waitFor(() => expect(heading).toHaveFocus());
     await expect(canvas.getByText(/alice@example\.com/)).toBeVisible();
     await expect(canvas.getByText(/Inscrivez-vous de nouveau/)).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Se connecter' })).toBeVisible();
-    await expect(canvas.queryByLabelText("Nom d'utilisateur")).toBeNull();
+    await expect(canvas.queryByLabelText("Nom d'utilisateur·rice")).toBeNull();
     await expectLayout(context);
   },
 };

@@ -127,11 +127,11 @@ Décide dans quelles pipelines le job existe. Un job que ses règles écartent n
 | `branches` | liste de motifs | Le job tourne dans les pipelines d'une branche dont le nom correspond. |
 | `tags` | liste de motifs | Le job tourne dans les pipelines d'un tag dont le nom correspond. Il s'agit de tags Git, à ne pas confondre avec la clé [`tags`](#tags) du job, qui désigne des runners. |
 | `merge_requests` | `true` | Le job tourne dans les pipelines de demande de fusion. |
-| `schedules` | `true` | Le job tourne dans les [pipelines programmées](/docs/ci-cd/premiers-pas#programmer-une-pipeline), quelle que soit leur branche. |
+| `schedules` | `true` | Le job tourne dans les [pipelines planifiées](/docs/ci-cd/premiers-pas#planifier-une-pipeline), quelle que soit leur branche. |
 | `changes` | liste de motifs de chemins | Le job ne tourne que si l'un des fichiers modifiés correspond. |
 | `manual` | `true` | Dans les pipelines où il existe, le job attend qu'on le lance : voir [Jobs à lancer à la main](#jobs-à-lancer-à-la-main). |
 
-`branches`, `tags`, `merge_requests` et `schedules` nomment les pipelines du job et s'additionnent : il suffit d'une correspondance. Sans aucune de ces quatre clés, le job appartient à toutes les pipelines. Une pipeline programmée est aussi une pipeline de sa branche : `branches: [main]` y retient le job quand la programmation tourne sur `main`. `changes` s'ajoute à ces conditions : le job doit appartenir à la pipeline **et** un fichier modifié doit correspondre. Dans une pipeline [lancée à la main](/docs/ci-cd/premiers-pas#lancer-une-pipeline-à-la-main) ou [programmée](/docs/ci-cd/premiers-pas#programmer-une-pipeline), rien n'a été poussé : `changes` est toujours rempli.
+`branches`, `tags`, `merge_requests` et `schedules` nomment les pipelines du job et s'additionnent : il suffit d'une correspondance. Sans aucune de ces quatre clés, le job appartient à toutes les pipelines. Une pipeline planifiée est aussi une pipeline de sa branche : `branches: [main]` y retient le job quand la planification tourne sur `main`. `changes` s'ajoute à ces conditions : le job doit appartenir à la pipeline **et** un fichier modifié doit correspondre. Dans une pipeline [lancée à la main](/docs/ci-cd/premiers-pas#lancer-une-pipeline-à-la-main) ou [planifiée](/docs/ci-cd/premiers-pas#planifier-une-pipeline), rien n'a été poussé : `changes` est toujours rempli.
 
 ```yaml ferrisgit-ci
 stages: [check, test, deploy]
@@ -233,14 +233,14 @@ Ici, un push sur `main` qui ne touche pas `src/` ne déploie rien : `unit-tests`
 Les règles peuvent ne laisser aucun job :
 
 - pour un **push** ou une **fusion**, aucune pipeline n'est créée, comme quand le fichier de pipeline est absent ;
-- pour une **programmation**, aucune pipeline n'est créée, et la programmation affiche pourquoi dans les réglages ;
+- pour une **planification**, aucune pipeline n'est créée, et la planification affiche pourquoi dans les réglages ;
 - pour une **demande de fusion**, FerrisGit enregistre une pipeline **Réussie** dès sa création, sans job. Elle apparaît dans la demande et dans sa chronologie, et satisfait la vérification `pipeline` : une demande qui ne touche que la documentation n'attend pas indéfiniment une pipeline exigée.
 
 Une vérification requise qui nomme un job, comme `pipeline/unit-tests`, reste bloquante quand ce job a été écarté : elle exige que ce job ait tourné et réussi. Voir [Demandes de fusion](/docs/utilisation/merge-requests).
 
 #### Règles refusées
 
-Le fichier est refusé si `rules` contient une clé inconnue, n'est pas une table, ou est vide (`rules: {}`) ; si une liste est vide (`branches: []` ne pourrait jamais correspondre) ; si `merge_requests`, `schedules` ou `manual` vaut `false` (pour écarter les demandes de fusion ou les pipelines programmées, listez `branches` ou `tags` ; un job tourne seul sans `manual`) ; si un motif de `branches` ou de `tags` ne peut pas être un nom (`refs/heads/main`, espaces…) ; ou si un motif de `changes` commence par `/`, `./` ou `!`, ou se termine par `/`. `rules: ~` revient à ne pas écrire `rules`.
+Le fichier est refusé si `rules` contient une clé inconnue, n'est pas une table, ou est vide (`rules: {}`) ; si une liste est vide (`branches: []` ne pourrait jamais correspondre) ; si `merge_requests`, `schedules` ou `manual` vaut `false` (pour écarter les demandes de fusion ou les pipelines planifiées, listez `branches` ou `tags` ; un job tourne seul sans `manual`) ; si un motif de `branches` ou de `tags` ne peut pas être un nom (`refs/heads/main`, espaces…) ; ou si un motif de `changes` commence par `/`, `./` ou `!`, ou se termine par `/`. `rules: ~` revient à ne pas écrire `rules`.
 
 ## Erreurs de validation
 
@@ -315,7 +315,7 @@ jobs:
       - echo "fini"
 ```
 
-Sur un tag `v1.2.0`, `compile` puis `summary` tournent ; `release` attend, et `announce` avec lui. La pipeline est alors **Réussie**. Quand un Mainteneur lance `release`, elle repasse **En cours** jusqu'à la fin de `release` et d'`announce`, puis prend leur résultat en compte. Sur une branche, `release` n'existe pas, et `announce`, qui en a besoin, non plus.
+Sur un tag `v1.2.0`, `compile` puis `summary` tournent ; `release` attend, et `announce` avec lui. La pipeline est alors **Réussie**. Quand un·e Mainteneur·euse lance `release`, elle repasse **En cours** jusqu'à la fin de `release` et d'`announce`, puis prend leur résultat en compte. Sur une branche, `release` n'existe pas, et `announce`, qui en a besoin, non plus.
 
 ## Ordre de lancement
 
@@ -394,5 +394,5 @@ Une pipeline a l'un de ces statuts : **En attente**, **En cours**, **Réussie**,
 - Aucune limite de nombre de jobs, de lignes de script ou de variables n'est appliquée, ni de taille de journal.
 - Un même push crée au plus 20 pipelines : les branches et les tags au-delà, dans l'ordre où le push les envoie, n'en reçoivent pas.
 - Un job en attente d'un runner (étiquettes qu'aucun runner ne porte, aucun runner en ligne) reste en attente sans limite de temps.
-- Le nombre de jobs simultanés des runners Docker peut être plafonné, pour les runners de l'instance, par un administrateur (réglage **Jobs simultanés (runners Docker)** dans **Admin > Réglages > Exécution**). Il ne s'applique pas au moteur Kubernetes.
+- Le nombre de jobs simultanés des runners Docker peut être plafonné, pour les runners de l'instance, par un·e administrateur·rice (réglage **Jobs simultanés (runners Docker)** dans **Admin > Réglages > Exécution**). Il ne s'applique pas au moteur Kubernetes.
 - La taille d'un push est limitée par le réglage de l'instance (voir [Réglages de l'instance](/docs/administration/reglages)), pas par le fichier de pipeline.

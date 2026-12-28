@@ -106,7 +106,7 @@ describe('pipeline prediction', () => {
         text: "Un workspace Rust à la racine. La version 1.98.1, épinglée par le dépôt, donne l'image rust:1.98.1. Le dossier .sqlx permet de compiler sans base de données : SQLX_OFFLINE=true. Ses tests sqlx demandent PostgreSQL : le job de tests en démarre un.",
       });
       expect(prediction.reasons[1].text).toBe("Une application Angular dans frontend, avec npm. Node 26 d'après package.json. Scripts repris : test et build.");
-      expect(prediction.notes).toEqual([expect.stringMatching(/^Un Dockerfile à la racine : la tuile « Construire et publier une image Docker »/), expect.stringMatching(/^Un chart Helm dans helm\/ferrisgit/)]);
+      expect(prediction.notes).toEqual([expect.stringMatching(/^Un Dockerfile à la racine : le job « Construire et publier une image Docker »/), expect.stringMatching(/^Un chart Helm dans helm\/ferrisgit/)]);
     });
   });
 

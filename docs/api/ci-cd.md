@@ -12,7 +12,7 @@ Les statuts d'une pipeline sont `pending`, `running`, `success`, `failed` et `ca
 
 ### `GET /api/repositories/{repository_id}/pipelines`
 
-Liste les pipelines du dépôt, de la plus récente à la plus ancienne. Rôle minimal : Lecteur.
+Liste les pipelines du dépôt, de la plus récente à la plus ancienne. Rôle minimal : Lecteur·rice.
 
 Réponse 200 :
 
@@ -45,9 +45,9 @@ Réponse 200 :
 
 `rerunOf` est l'identifiant de la pipeline que celle-ci relance, sinon `null`.
 
-`source` dit d'où vient la pipeline : `push` (un push, une fusion, le tag d'une release), `merge_request_event` (une demande de fusion), `web` (lancée à la main) ou `schedule` (une [programmation](#programmations)). C'est la valeur de `CI_PIPELINE_SOURCE` pour ses jobs ; une pipeline relancée garde celle de l'originale.
+`source` dit d'où vient la pipeline : `push` (un push, une fusion, le tag d'une release), `merge_request_event` (une demande de fusion), `web` (lancée à la main) ou `schedule` (une [planification](#planifications)). C'est la valeur de `CI_PIPELINE_SOURCE` pour ses jobs ; une pipeline relancée garde celle de l'originale.
 
-`schedule` vaut `{ "id", "description" }` pour une pipeline lancée par une programmation, tant que celle-ci existe ; sinon `null`.
+`schedule` vaut `{ "id", "description" }` pour une pipeline lancée par une planification, tant que celle-ci existe ; sinon `null`.
 
 `workflow` vaut `{ "key", "name" }` pour la pipeline d'un [workflow](/docs/ci-cd/workflows), `name` étant `null` si son fichier n'en donne pas ; `null` pour le fichier principal.
 
@@ -72,7 +72,7 @@ Les messages possibles sont ceux de [Erreurs de validation](/docs/ci-cd/referenc
 
 ### `GET /api/pipelines/{id}`
 
-Renvoie une pipeline avec ses jobs et leurs journaux. Rôle minimal : Lecteur sur le dépôt de la pipeline.
+Renvoie une pipeline avec ses jobs et leurs journaux. Rôle minimal : Lecteur·rice sur le dépôt de la pipeline.
 
 Réponse 200 : les mêmes champs que dans la liste (`commitMessage` est résolu tant que le commit existe, `error` est renseigné pour un fichier de pipeline invalide), plus `variables`, les variables saisies au lancement (`{}` s'il n'y en a pas), et un tableau `jobs` (vide dans ce dernier cas) :
 
@@ -118,7 +118,7 @@ Les journaux de chaque job sont dans le champ `logs`, en un seul texte. Il n'y a
 
 ### `POST /api/repositories/{repository_id}/pipelines`
 
-Lance une pipeline à la main, sur la dernière version d'une branche ou sur un tag, du fichier principal ou d'un [workflow](/docs/ci-cd/workflows). Rôle minimal : Contributeur, ou Mainteneur sur une branche protégée.
+Lance une pipeline à la main, sur la dernière version d'une branche ou sur un tag, du fichier principal ou d'un [workflow](/docs/ci-cd/workflows). Rôle minimal : Contributeur·rice, ou Mainteneur·euse sur une branche protégée.
 
 ```json
 { "branch": "main", "variables": { "DEPLOY_ENV": "staging" } }
@@ -146,7 +146,7 @@ Un fichier de pipeline invalide ne renvoie pas d'erreur : la pipeline est créé
 
 ### `GET /api/repositories/{repository_id}/workflows`
 
-Les fichiers de pipeline d'une branche ou d'un tag : le fichier principal, puis les [workflows](/docs/ci-cd/workflows) par clé. Rôle minimal : Lecteur. Le paramètre `ref` nomme la branche, ou le tag si aucune branche ne porte ce nom ; sans lui, c'est la branche par défaut.
+Les fichiers de pipeline d'une branche ou d'un tag : le fichier principal, puis les [workflows](/docs/ci-cd/workflows) par clé. Rôle minimal : Lecteur·rice. Le paramètre `ref` nomme la branche, ou le tag si aucune branche ne porte ce nom ; sans lui, c'est la branche par défaut.
 
 Réponse 200 :
 
@@ -176,7 +176,7 @@ Erreurs : 404 `repository`, 404 `branch or tag '…'`, 404 `default branch`.
 
 ### `POST /api/pipelines/{id}/jobs/{job_id}/play`
 
-Lance un job `manual`. La pipeline repasse `running` si elle était terminée, et ses jobs qui attendaient celui-ci partent après lui. Rôle minimal : Contributeur, ou Mainteneur sur une branche protégée.
+Lance un job `manual`. La pipeline repasse `running` si elle était terminée, et ses jobs qui attendaient celui-ci partent après lui. Rôle minimal : Contributeur·rice, ou Mainteneur·euse sur une branche protégée.
 
 Réponse 200 : le job, avec les champs de `jobs` ci-dessus ; `status` vaut `pending` et `startedBy` est la personne qui l'a lancé.
 
@@ -184,7 +184,7 @@ Erreurs : 400 `only a manual job can be started by hand`, 403 `branch '…' is p
 
 ### `GET /api/pipelines/{id}/jobs/{job_id}/artifacts`
 
-Télécharge l'archive `.tar.gz` des artefacts d'un job, jusqu'à son expiration. Rôle minimal : Lecteur.
+Télécharge l'archive `.tar.gz` des artefacts d'un job, jusqu'à son expiration. Rôle minimal : Lecteur·rice.
 
 Réponse 200, `Content-Type: application/gzip`, avec `Content-Disposition: attachment; filename="<dépôt>-<job>-<8 premiers caractères de la pipeline>-artifacts.tar.gz"`.
 
@@ -192,13 +192,13 @@ Erreurs : 404 `pipeline`, 404 `job`, 404 `artifacts` (le job n'en a pas gardé, 
 
 ### `POST /api/pipelines/{id}/cancel`
 
-Annule une pipeline en cours : les jobs `pending`, `running` et `manual` passent à `canceled`. Rôle minimal : Contributeur.
+Annule une pipeline en cours : les jobs `pending`, `running` et `manual` passent à `canceled`. Rôle minimal : Contributeur·rice.
 
 Réponse 204. Sur une pipeline déjà terminée, la route répond 204 sans rien changer : le résultat réel n'est pas écrasé. Un runner qui exécutait un job continue jusqu'au bout et son résultat est ignoré. Erreur : 404 `pipeline`.
 
 ### `POST /api/pipelines/{id}/rerun`
 
-Relance une pipeline terminée : une nouvelle pipeline est créée sur le même commit, avec les mêmes jobs, les mêmes variables saisies au lancement et le moteur d'exécution actuel de l'instance. Ses jobs à lancer à la main attendent de nouveau. L'ancienne ne change pas. Rôle minimal : Contributeur, ou Mainteneur si la pipeline est celle d'une branche protégée.
+Relance une pipeline terminée : une nouvelle pipeline est créée sur le même commit, avec les mêmes jobs, les mêmes variables saisies au lancement et le moteur d'exécution actuel de l'instance. Ses jobs à lancer à la main attendent de nouveau. L'ancienne ne change pas. Rôle minimal : Contributeur·rice, ou Mainteneur·euse si la pipeline est celle d'une branche protégée.
 
 Réponse 201 : la nouvelle pipeline, avec les champs de la liste. `rerunOf` y vaut `{id}`, et `triggeredBy` est la personne qui relance.
 
@@ -239,19 +239,19 @@ Erreurs : 400 `unknown report format '<format>': use sarif, lcov, cobertura, cyc
 
 ### `GET /api/pipelines/{id}/reports`
 
-Les rapports de la pipeline, du plus ancien au plus récent, sous la forme de la réponse ci-dessus. `jobName` est `null` si le job n'existe plus. Rôle minimal : Lecteur. Erreur : 404 `pipeline`.
+Les rapports de la pipeline, du plus ancien au plus récent, sous la forme de la réponse ci-dessus. `jobName` est `null` si le job n'existe plus. Rôle minimal : Lecteur·rice. Erreur : 404 `pipeline`.
 
 ### `GET /api/pipelines/{id}/reports/{report_id}`
 
-Télécharge un rapport. Rôle minimal : Lecteur. Réponse 200 avec `Content-Type` `application/json`, `application/xml` ou `text/plain; charset=utf-8` selon le contenu, `Content-Disposition: attachment; filename="<fileName>"` et `X-Content-Type-Options: nosniff`.
+Télécharge un rapport. Rôle minimal : Lecteur·rice. Réponse 200 avec `Content-Type` `application/json`, `application/xml` ou `text/plain; charset=utf-8` selon le contenu, `Content-Disposition: attachment; filename="<fileName>"` et `X-Content-Type-Options: nosniff`.
 
 Erreurs : 404 `pipeline`, 404 `report` (inconnu, ou d'une autre pipeline).
 
-## Programmations
+## Planifications
 
-Une programmation lance une pipeline sur une branche aux heures d'une expression cron. Toutes ces routes demandent le rôle Mainteneur. Voir [Programmer une pipeline](/docs/ci-cd/premiers-pas#programmer-une-pipeline).
+Une planification lance une pipeline sur une branche aux heures d'une expression cron. Toutes ces routes demandent le rôle Mainteneur·euse. Voir [Planifier une pipeline](/docs/ci-cd/premiers-pas#planifier-une-pipeline).
 
-Une programmation se présente ainsi :
+Une planification se présente ainsi :
 
 ```json
 {
@@ -279,11 +279,11 @@ Une programmation se présente ainsi :
 
 ### `GET /api/repositories/{repository_id}/pipeline-schedules`
 
-Liste les programmations du dépôt, de la plus ancienne à la plus récente. Réponse 200 : un tableau de programmations.
+Liste les planifications du dépôt, de la plus ancienne à la plus récente. Réponse 200 : un tableau de planifications.
 
 ### `POST /api/repositories/{repository_id}/pipeline-schedules`
 
-Crée une programmation, au nom de l'appelant. Au plus 20 par dépôt.
+Crée une planification, au nom de l'appelant. Au plus 20 par dépôt.
 
 | Champ | Type | Obligatoire | Description |
 |---|---|---|---|
@@ -295,7 +295,7 @@ Crée une programmation, au nom de l'appelant. Au plus 20 par dépôt.
 | `variables` | objet | non | Comme pour [lancer une pipeline](#post-apirepositoriesrepository_idpipelines). |
 | `active` | booléen | non | Défaut : `true`. |
 
-Réponse 201 : la programmation.
+Réponse 201 : la planification.
 
 Erreurs :
 
@@ -309,17 +309,17 @@ Erreurs :
 
 ### `PUT /api/repositories/{repository_id}/pipeline-schedules/{id}`
 
-Remplace une programmation : corps et erreurs comme pour la création, plus 404 `schedule`. L'appelant en devient le propriétaire. L'heure suivante est recalculée.
+Remplace une planification : corps et erreurs comme pour la création, plus 404 `schedule`. L'appelant en devient le propriétaire. L'heure suivante est recalculée.
 
-Réponse 200 : la programmation.
+Réponse 200 : la planification.
 
 ### `DELETE /api/repositories/{repository_id}/pipeline-schedules/{id}`
 
-Supprime une programmation. Ses pipelines restent, avec `schedule` à `null`. Réponse 204. Erreur : 404 `schedule`.
+Supprime une planification. Ses pipelines restent, avec `schedule` à `null`. Réponse 204. Erreur : 404 `schedule`.
 
 ### `POST /api/repositories/{repository_id}/pipeline-schedules/{id}/run`
 
-Lance la pipeline de la programmation tout de suite, avec les droits de l'appelant, même en pause. `nextRunAt` ne change pas ; `lastRunAt`, `lastError` et `lastPipeline` sont mis à jour.
+Lance la pipeline de la planification tout de suite, avec les droits de l'appelant, même en pause. `nextRunAt` ne change pas ; `lastRunAt`, `lastError` et `lastPipeline` sont mis à jour.
 
 Réponse 201 : la nouvelle pipeline, avec les champs de la liste et `source` à `schedule`.
 
@@ -327,7 +327,7 @@ Erreurs : 400 `CI is turned off for this repository`, 400 `there is no pipeline 
 
 ## Lire et écrire un fichier de pipeline
 
-Ces deux routes sont celles de l'[éditeur visuel](/docs/ci-cd/editeur-visuel) : elles font passer un fichier `.ferrisgit-ci.yml` à une description JSON et inversement, avec l'analyseur du serveur. Elles ne touchent à aucun dépôt et n'enregistrent rien ; tout utilisateur connecté peut les appeler. Le corps est limité à 256 Kio.
+Ces deux routes sont celles de l'[éditeur visuel](/docs/ci-cd/editeur-visuel) : elles font passer un fichier `.ferrisgit-ci.yml` à une description JSON et inversement, avec l'analyseur du serveur. Elles ne touchent à aucun dépôt et n'enregistrent rien ; tout·e utilisateur·rice connecté·e peut les appeler. Le corps est limité à 256 Kio.
 
 Une description a la forme `{ "stages": ["build", "test"], "jobs": { "compile": { "stage": "build", "image": "rust:1", "script": ["cargo build"], "variables": {}, "needs": [], "tags": [], "cache": [] } } }`. Les champs vides d'un job peuvent être omis. `image` vaut `""` pour un job qui n'en a pas : avec des `tags`, il tourne sur la machine d'un runner. Un job limité par des [`rules`](/docs/ci-cd/reference-yaml#rules) a aussi un champ `"rules": { "branches": [], "tags": [], "mergeRequests": true, "changes": [] }`, où seules figurent les clés du fichier ; il est absent sans `rules`. Une clé inconnue dans `rules` est refusée en 422.
 
@@ -355,13 +355,13 @@ Réponse 200 : `{ "yaml": "…", "problems": [], "warnings": [] }`. Le YAML est 
 
 ### `GET /api/repositories/{repository_id}/pipeline-definition`
 
-Renvoie le fichier de pipeline tel que la branche par défaut l'a, depuis l'endroit où le dépôt le range (le chemin des [réglages du dépôt](/docs/api/depots), `.ferrisgit-ci.yml` par défaut). C'est le point de départ de l'éditeur. Rôle minimal : Contributeur.
+Renvoie le fichier de pipeline tel que la branche par défaut l'a, depuis l'endroit où le dépôt le range (le chemin des [réglages du dépôt](/docs/api/depots), `.ferrisgit-ci.yml` par défaut). C'est le point de départ de l'éditeur. Rôle minimal : Contributeur·rice.
 
 Réponse 200 : `{ "path": ".ferrisgit-ci.yml", "branch": "main", "baseSha": "…", "yaml": "…" }`. `yaml` vaut `null` quand la branche n'a pas ce fichier ; `branch`, `baseSha` et `yaml` valent `null` pour un dépôt sans commit. `baseSha` est la pointe de la branche au moment de la lecture : elle sert à `proposal`. Erreur : 400 si le fichier n'est pas du texte UTF-8.
 
 ### `GET /api/repositories/{repository_id}/pipeline-definition/profile`
 
-Dit de quoi la branche par défaut est faite, pour que l'éditeur propose une pipeline qui lui ressemble. Rôle minimal : Contributeur. Le serveur parcourt l'arborescence sur trois niveaux de dossiers au plus (5 000 entrées au plus), sans entrer dans les dossiers de dépendances ou de sortie (`node_modules`, `target`, `vendor`, `dist`, `build`, `.venv`…), et lit les seuls fichiers qui disent quelque chose : `Cargo.toml`, `rust-toolchain(.toml)`, `package.json`, `.nvmrc`, `.node-version`, `go.mod`, `pyproject.toml`, `.python-version`. Les autres ne comptent que par leur présence (fichiers de verrouillage, `angular.json`, `Dockerfile`, `Chart.yaml`, `.sqlx`). Au plus 200 de ces fichiers sont lus, les moins profonds d'abord, et chacun s'il ne dépasse pas 256 Kio. Le résultat est gardé en mémoire pour ce commit (les 256 derniers commits lus) : tant que la branche par défaut ne bouge pas, la réponse ne relit rien.
+Dit de quoi la branche par défaut est faite, pour que l'éditeur propose une pipeline qui lui ressemble. Rôle minimal : Contributeur·rice. Le serveur parcourt l'arborescence sur trois niveaux de dossiers au plus (5 000 entrées au plus), sans entrer dans les dossiers de dépendances ou de sortie (`node_modules`, `target`, `vendor`, `dist`, `build`, `.venv`…), et lit les seuls fichiers qui disent quelque chose : `Cargo.toml`, `rust-toolchain(.toml)`, `package.json`, `.nvmrc`, `.node-version`, `go.mod`, `pyproject.toml`, `.python-version`. Les autres ne comptent que par leur présence (fichiers de verrouillage, `angular.json`, `Dockerfile`, `Chart.yaml`, `.sqlx`). Au plus 200 de ces fichiers sont lus, les moins profonds d'abord, et chacun s'il ne dépasse pas 256 Kio. Le résultat est gardé en mémoire pour ce commit (les 256 derniers commits lus) : tant que la branche par défaut ne bouge pas, la réponse ne relit rien.
 
 Réponse 200 :
 
@@ -382,7 +382,7 @@ Un dépôt sans commit répond `{ "projects": [], "dockerfiles": [], "helmCharts
 
 ### `POST /api/repositories/{repository_id}/pipeline-definition/proposal`
 
-Enregistre un fichier de pipeline comme n'importe quelle modification : sur une **nouvelle branche** `pipeline-editor/<8 caractères>`, avec une merge request vers la branche par défaut. La branche par défaut elle-même n'est jamais écrite. Rôle minimal : Contributeur. Le commit est signé du nom et de l'adresse de l'appelant et bâti sur la pointe actuelle de la branche par défaut.
+Enregistre un fichier de pipeline comme n'importe quelle modification : sur une **nouvelle branche** `pipeline-editor/<8 caractères>`, avec une merge request vers la branche par défaut. La branche par défaut elle-même n'est jamais écrite. Rôle minimal : Contributeur·rice. Le commit est signé du nom et de l'adresse de l'appelant et bâti sur la pointe actuelle de la branche par défaut.
 
 Corps :
 
@@ -403,17 +403,17 @@ Erreurs :
 
 ## Variables CI du dépôt
 
-Ces variables sont injectées dans l'environnement des jobs du dépôt, avec l'un ou l'autre moteur. Une variable protégée ne l'est que dans les jobs [des branches protégées et des tags d'un Mainteneur](/docs/ci-cd/variables-et-secrets#variables-protégées). Leur valeur n'est jamais renvoyée par l'API. Voir [Variables et secrets](/docs/ci-cd/variables-et-secrets).
+Ces variables sont injectées dans l'environnement des jobs du dépôt, avec l'un ou l'autre moteur. Une variable protégée ne l'est que dans les jobs [des branches protégées et des tags d'un·e Mainteneur·euse](/docs/ci-cd/variables-et-secrets#variables-protégées). Leur valeur n'est jamais renvoyée par l'API. Voir [Variables et secrets](/docs/ci-cd/variables-et-secrets).
 
 ### `GET /api/repositories/{repository_id}/ci-variables`
 
-Liste les variables, par clé. Rôle minimal : Mainteneur.
+Liste les variables, par clé. Rôle minimal : Mainteneur·euse.
 
 Réponse 200 : `[ { "id": "…", "key": "REGISTRY_TOKEN", "masked": true, "protected": true } ]`. Les valeurs ne sont pas incluses.
 
 ### `POST /api/repositories/{repository_id}/ci-variables`
 
-Crée une variable, ou remplace la valeur d'une variable qui a déjà cette clé. Rôle minimal : Mainteneur.
+Crée une variable, ou remplace la valeur d'une variable qui a déjà cette clé. Rôle minimal : Mainteneur·euse.
 
 Corps :
 
@@ -422,7 +422,7 @@ Corps :
 | `key` | texte | oui | Nom de la variable : lettres ASCII, chiffres et `_`, sans commencer par un chiffre (un nom qu'un shell peut exporter). |
 | `value` | texte | oui | Valeur, stockée chiffrée. |
 | `masked` | booléen | non | Si `true` (défaut), la valeur est masquée dans les journaux des jobs. |
-| `protected` | booléen | non | Si `true`, seuls les jobs des branches protégées et des tags d'un Mainteneur la reçoivent. Absent : `true` pour une nouvelle variable, inchangé pour une existante. |
+| `protected` | booléen | non | Si `true`, seuls les jobs des branches protégées et des tags d'un·e Mainteneur·euse la reçoivent. Absent : `true` pour une nouvelle variable, inchangé pour une existante. |
 
 Réponse 200 : `{ "id", "key", "masked", "protected" }`. L'appel est un « créer ou remplacer » : la clé est unique par dépôt. Un nom invalide est refusé avec 400. `"masked": false` sur la clé d'un secret répond 409 et ne change rien : un secret ne redevient pas une variable simple par un simple remplacement.
 
@@ -434,13 +434,13 @@ curl -s -X POST "$BASE/api/repositories/$REPO_ID/ci-variables" \
 
 ### `PATCH /api/repositories/{repository_id}/ci-variables/{id}`
 
-Change la protection d'une variable, secret ou non, sans sa valeur. Rôle minimal : Mainteneur. Corps : `{ "protected": false }`.
+Change la protection d'une variable, secret ou non, sans sa valeur. Rôle minimal : Mainteneur·euse. Corps : `{ "protected": false }`.
 
 Réponse 200 : `{ "id", "key", "masked", "protected" }`. Erreur : 404 (variable inconnue pour ce dépôt).
 
 ### `DELETE /api/repositories/{repository_id}/ci-variables/{id}`
 
-Supprime une variable. Rôle minimal : Mainteneur. Réponse 204. Erreur : 404 (variable inconnue pour ce dépôt).
+Supprime une variable. Rôle minimal : Mainteneur·euse. Réponse 204. Erreur : 404 (variable inconnue pour ce dépôt).
 
 ## Secrets CI du dépôt
 
@@ -448,13 +448,13 @@ Un secret est une variable CI masquée dans les journaux, dans la même liste et
 
 ### `GET /api/repositories/{repository_id}/ci-secrets`
 
-Liste les secrets. Rôle minimal : Mainteneur.
+Liste les secrets. Rôle minimal : Mainteneur·euse.
 
 Réponse 200 : `[ { "id": "…", "key": "REGISTRY_TOKEN", "protected": true } ]`. Les valeurs ne sont jamais renvoyées.
 
 ### `PUT /api/repositories/{repository_id}/ci-secrets/{key}`
 
-Crée un secret, ou remplace sa valeur. Rôle minimal : Mainteneur.
+Crée un secret, ou remplace sa valeur. Rôle minimal : Mainteneur·euse.
 
 Chemin : `key`, le nom du secret : lettres ASCII, chiffres et `_`, sans commencer par un chiffre. Corps : `{ "value": "s3cret" }`, et `protected`, facultatif, comme pour une variable.
 
@@ -470,19 +470,19 @@ curl -s -X PUT "$BASE/api/repositories/$REPO_ID/ci-secrets/REGISTRY_TOKEN" \
 
 ### `DELETE /api/repositories/{repository_id}/ci-secrets/{key}`
 
-Supprime un secret. Rôle minimal : Mainteneur. Réponse 204. Erreur : 404 (pas de secret de ce nom, y compris si c'est une variable simple qui le porte : elle reste).
+Supprime un secret. Rôle minimal : Mainteneur·euse. Réponse 204. Erreur : 404 (pas de secret de ce nom, y compris si c'est une variable simple qui le porte : elle reste).
 
 ## Réglage lisible par tous
 
 ### `GET /api/settings/public`
 
-Renvoie le moteur d'exécution de l'instance, et si les jobs ont Docker. Tout utilisateur connecté peut l'appeler.
+Renvoie le moteur d'exécution de l'instance, et si les jobs ont Docker. Tout·e utilisateur·rice connecté·e peut l'appeler.
 
 Réponse 200 : `{ "executionEngine": "docker-runners", "dockerInJobs": false }`. `executionEngine` vaut `docker-runners`, `kubernetes` ou `kubernetes-and-runners`. Le réglage complet est dans [`GET /api/admin/settings`](/docs/api/administration).
 
 ## Runners (administration)
 
-Un runner est un processus `ferrisgit-runner` qui interroge le serveur pour obtenir des jobs. Ces routes sont réservées aux administrateurs : sinon 401 `admin access required`.
+Un runner est un processus `ferrisgit-runner` qui interroge le serveur pour obtenir des jobs. Ces routes sont réservées aux administrateur·rices : sinon 401 `admin access required`.
 
 ### `POST /api/admin/runners`
 
@@ -505,7 +505,7 @@ Le jeton (`fgr_` suivi de 64 caractères hexadécimaux) n'est visible qu'ici. Il
 
 ### `GET /api/admin/runners`
 
-Liste les runners de toutes les portées. Réponse 200 : `[ { "id", "name", "tags", "executor", "lastHeartbeatAt", "createdAt", "scope" } ]`. `executor` vaut `docker` ou `host` (un [runner sur la machine](/docs/ci-cd/runners-machine)), et `null` tant que le runner n'a pas demandé de job. `scope` vaut `{ "kind", "path" }` : `kind` est `instance`, `group`, `repository` ou `user`, et `path` le chemin du groupe, celui du dépôt (`alice/blog`) ou le nom de l'utilisateur, `null` pour l'instance. `lastHeartbeatAt` est mis à jour à chaque requête authentifiée du runner, et vaut `null` s'il n'a jamais appelé le serveur.
+Liste les runners de toutes les portées. Réponse 200 : `[ { "id", "name", "tags", "executor", "lastHeartbeatAt", "createdAt", "scope" } ]`. `executor` vaut `docker` ou `host` (un [runner sur la machine](/docs/ci-cd/runners-machine)), et `null` tant que le runner n'a pas demandé de job. `scope` vaut `{ "kind", "path" }` : `kind` est `instance`, `group`, `repository` ou `user`, et `path` le chemin du groupe, celui du dépôt (`alice/blog`) ou le nom de l'utilisateur·rice, `null` pour l'instance. `lastHeartbeatAt` est mis à jour à chaque requête authentifiée du runner, et vaut `null` s'il n'a jamais appelé le serveur.
 
 ### `PATCH /api/admin/runners/{id}`
 
@@ -515,9 +515,9 @@ Renomme un runner, quelle que soit sa portée. Corps : `{ "name": "vps-1" }`, 10
 
 Révoque un runner : son jeton cesse d'authentifier tout de suite. Les jobs qu'il avait pris et qui ne sont pas terminés repassent à `pending`, pour qu'un autre runner les reprenne. Réponse 204, même si l'identifiant n'existe pas.
 
-## Runners d'un dépôt, d'un groupe ou d'un utilisateur
+## Runners d'un dépôt, d'un groupe ou d'un·e utilisateur·rice
 
-Ces runners ne servent que [leur portée](/docs/ci-cd/runners-docker#à-qui-sert-un-runner). Les routes d'un dépôt demandent le rôle Mainteneur sur le dépôt, celles d'un groupe le rôle Mainteneur sur le groupe ; sans lui, la réponse est 404. Celles de `/api/me` portent sur les dépôts personnels de l'utilisateur connecté et n'acceptent qu'une session.
+Ces runners ne servent que [leur portée](/docs/ci-cd/runners-docker#à-qui-sert-un-runner). Les routes d'un dépôt demandent le rôle Mainteneur·euse sur le dépôt, celles d'un groupe le rôle Mainteneur·euse sur le groupe ; sans lui, la réponse est 404. Celles de `/api/me` portent sur les dépôts personnels de l'utilisateur·rice connecté·e et n'acceptent qu'une session.
 
 Un runner d'une autre portée répond 404 `runner`, même à quelqu'un qui gère les deux.
 
@@ -559,19 +559,19 @@ Crée ou remplace le jeton d'enregistrement du groupe. `DELETE` sur la même rou
 
 ### `GET /api/me/runners`
 
-Comme pour un dépôt, sans `ownRunnersOnly`. `POST` sur la même route enregistre un runner de l'utilisateur.
+Comme pour un dépôt, sans `ownRunnersOnly`. `POST` sur la même route enregistre un runner de l'utilisateur·rice.
 
 ### `PATCH /api/me/runners/{id}`
 
-Renomme un runner de l'utilisateur. `DELETE` sur la même route le révoque.
+Renomme un runner de l'utilisateur·rice. `DELETE` sur la même route le révoque.
 
 ### `POST /api/me/runner-registration-token`
 
-Crée ou remplace le jeton d'enregistrement de l'utilisateur. `DELETE` sur la même route le supprime.
+Crée ou remplace le jeton d'enregistrement de l'utilisateur·rice. `DELETE` sur la même route le supprime.
 
 ### `PUT /api/repositories/{repository_id}/runner-settings`
 
-Corps : `{ "ownRunnersOnly": true }` refuse les runners de l'instance pour ce dépôt ; `false`, la valeur de départ, les accepte. Rôle Mainteneur. Réponse 204.
+Corps : `{ "ownRunnersOnly": true }` refuse les runners de l'instance pour ce dépôt ; `false`, la valeur de départ, les accepte. Rôle Mainteneur·euse. Réponse 204.
 
 ## API des runners
 
@@ -583,13 +583,13 @@ L'authentification se fait avec le jeton du runner :
 Authorization: Bearer fgr_…
 ```
 
-Un jeton inconnu répond 401 `invalid runner token`, un en-tête absent 401 `missing Authorization header`. Chaque requête authentifiée met à jour la date de dernier signe de vie du runner. Le même jeton permet aussi de cloner en lecture, par Git en HTTP, les dépôts que le runner sert (le nom d'utilisateur n'est pas contrôlé), mais pas de pousser.
+Un jeton inconnu répond 401 `invalid runner token`, un en-tête absent 401 `missing Authorization header`. Chaque requête authentifiée met à jour la date de dernier signe de vie du runner. Le même jeton permet aussi de cloner en lecture, par Git en HTTP, les dépôts que le runner sert (le nom d'utilisateur·rice n'est pas contrôlé), mais pas de pousser.
 
 Le déroulement est une boucle d'interrogation : toutes les 5 secondes par défaut (`FERRISGIT_POLL_INTERVAL_SECS`), le runner demande un job. S'il en reçoit un, il clone le dépôt, exécute les commandes, envoie les journaux par morceaux, puis rapporte le résultat.
 
 ### `POST /api/runner/register`
 
-Enregistre un runner sans passer par un administrateur, avec le jeton d'enregistrement de l'instance (réglage `runnerRegistrationToken`) ou celui d'un dépôt, d'un groupe ou d'un utilisateur. Le runner prend la portée du jeton. Route anonyme.
+Enregistre un runner sans passer par un·e administrateur·rice, avec le jeton d'enregistrement de l'instance (réglage `runnerRegistrationToken`) ou celui d'un dépôt, d'un groupe ou d'un·e utilisateur·rice. Le runner prend la portée du jeton. Route anonyme.
 
 Corps :
 

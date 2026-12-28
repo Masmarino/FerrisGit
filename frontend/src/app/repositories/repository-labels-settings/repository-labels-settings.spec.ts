@@ -172,7 +172,7 @@ describe('RepositoryLabelsSettings', () => {
       pending.next([]);
       fixture.detectChanges();
       expect(el.querySelector('[aria-busy="true"]')).toBeNull();
-      expect(text(el.querySelector('gbt-empty-state'))).toContain("Aucun label pour l'instant");
+      expect(text(el.querySelector('gbt-empty-state'))).toContain('Aucun label');
     });
 
     it('shows a failed state with a retry button when the list cannot be loaded', () => {
@@ -181,7 +181,7 @@ describe('RepositoryLabelsSettings', () => {
       fixture.detectChanges();
       const el = fixture.nativeElement as HTMLElement;
       const failed = el.querySelector('gbt-alert .gbt-alert');
-      expect(text(failed)).toContain("Les labels n'ont pas pu être chargés");
+      expect(text(failed)).toContain("Impossible de charger les labels");
       expect(failed?.getAttribute('data-variant')).toBe('error');
       // The toast announces the failure, so the inline block stays silent.
       expect(failed?.getAttribute('role')).toBeNull();

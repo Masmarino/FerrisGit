@@ -280,7 +280,7 @@ describe('GroupDetail', () => {
       const { el } = loaded('maintainer');
       const about = panel(el, 'À propos')!;
       expect(text(about)).toContain('acme/backend');
-      expect(text(about)).toContain('Mainteneur');
+      expect(text(about)).toContain('Mainteneur·euse');
     });
 
     it('lays the facts out as an inline description list, values on the end edge: the path in a code chip, the role in a badge', () => {
@@ -292,7 +292,7 @@ describe('GroupDetail', () => {
       const values = facts.querySelectorAll('dd');
       expect(text(values[0].querySelector('code.group-detail__path'))).toBe('acme/backend');
       expect(values[0].querySelector('code')?.getAttribute('title')).toBe('acme/backend');
-      expect(text(values[1].querySelector('gbt-badge'))).toBe('Mainteneur');
+      expect(text(values[1].querySelector('gbt-badge'))).toBe('Mainteneur·euse');
     });
 
     it('lists only the path for someone without a role', () => {
@@ -330,7 +330,7 @@ describe('GroupDetail', () => {
       ctx.http.expectOne('/api/groups/group-1/members').flush({}, { status: 500, statusText: 'Internal Server Error' });
       ctx.fixture.detectChanges();
 
-      expect(text(panel(ctx.el, 'Membres'))).toContain("n'ont pas pu être chargés");
+      expect(text(panel(ctx.el, 'Membres'))).toContain("Impossible de charger");
       const failed = panel(ctx.el, 'Membres')!.querySelector('gbt-alert .gbt-alert');
       expect(failed?.getAttribute('data-variant')).toBe('error');
       expect(failed?.getAttribute('role')).toBe('alert');

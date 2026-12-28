@@ -59,7 +59,7 @@ describe('RegisterPage', () => {
   const button = (el: HTMLElement, label: string) => Array.from(el.querySelectorAll<HTMLButtonElement>('button')).find((b) => text(b) === label);
 
   async function fill(ctx: Ctx, username = 'Alice', email = 'alice@example.com') {
-    type(field(ctx.el(), "Nom d'utilisateur")!, username);
+    type(field(ctx.el(), "Nom d'utilisateur·rice")!, username);
     type(field(ctx.el(), 'Adresse e-mail')!, email);
     await ctx.refresh();
   }
@@ -78,10 +78,10 @@ describe('RegisterPage', () => {
     const ctx = await setup();
 
     expect(text(ctx.el().querySelector('h1'))).toBe('Créer un compte');
-    expect(field(ctx.el(), "Nom d'utilisateur")).not.toBeNull();
+    expect(field(ctx.el(), "Nom d'utilisateur·rice")).not.toBeNull();
     expect(field(ctx.el(), 'Adresse e-mail')).not.toBeNull();
     expect(ctx.el().querySelector('input[type="password"]')).toBeNull();
-    expect(text(ctx.el())).toContain("Nous vous y envoyons un lien pour confirmer l'adresse et choisir votre mot de passe.");
+    expect(text(ctx.el())).toContain('Vous y recevrez un lien pour choisir votre mot de passe.');
     expect(button(ctx.el(), 'Créer mon compte')).toBeTruthy();
   });
 
@@ -131,7 +131,7 @@ describe('RegisterPage', () => {
     request.flush(null, { status: 204, statusText: 'No Content' });
     await ctx.refresh();
 
-    expect(text(ctx.el().querySelector('h1'))).toBe('Consultez votre boîte mail');
+    expect(text(ctx.el().querySelector('h1'))).toBe('Consultez votre boîte de réception');
     expect(text(ctx.el())).toContain('alice@example.com');
     expect(text(ctx.el())).toContain('24 heures');
     expect(ctx.el().querySelector('form')).toBeNull();
@@ -165,8 +165,8 @@ describe('RegisterPage', () => {
     (await register(ctx)).flush({ error: 'username already taken' }, { status: 409, statusText: 'Conflict' });
     await ctx.refresh();
 
-    expect(text(ctx.el())).toContain("Ce nom d'utilisateur ou cette adresse e-mail est déjà utilisé");
-    expect(field(ctx.el(), "Nom d'utilisateur")?.value).toBe('Alice');
+    expect(text(ctx.el())).toContain("Ce nom d'utilisateur·rice ou cette adresse e-mail est déjà utilisé");
+    expect(field(ctx.el(), "Nom d'utilisateur·rice")?.value).toBe('Alice');
     expect(field(ctx.el(), 'Adresse e-mail')?.value).toBe('alice@example.com');
   });
 
@@ -175,7 +175,7 @@ describe('RegisterPage', () => {
     (await register(ctx)).flush({ error: 'username is reserved' }, { status: 400, statusText: 'Bad Request' });
     await ctx.refresh();
 
-    expect(text(ctx.el())).toContain("Ce nom d'utilisateur n'est pas disponible");
+    expect(text(ctx.el())).toContain("Ce nom d'utilisateur·rice n'est pas disponible");
   });
 
   it('asks to try again later when too many attempts were made', async () => {
@@ -192,7 +192,7 @@ describe('RegisterPage', () => {
     (await register(ctx)).flush({ error: 'the confirmation e-mail could not be sent, try again later' }, { status: 503, statusText: 'Service Unavailable' });
     await ctx.refresh();
 
-    expect(text(ctx.el())).toContain("Le message de confirmation n'a pas pu être envoyé");
+    expect(text(ctx.el())).toContain("Impossible d'envoyer le message de confirmation");
     expect(ctx.el().querySelector('form')).not.toBeNull();
   });
 
@@ -209,6 +209,6 @@ describe('RegisterPage', () => {
     (await register(ctx)).flush(null, { status: 500, statusText: 'Server Error' });
     await ctx.refresh();
 
-    expect(text(ctx.el())).toContain("L'inscription a échoué, réessayez.");
+    expect(text(ctx.el())).toContain("L'inscription a échoué. Réessayez.");
   });
 });

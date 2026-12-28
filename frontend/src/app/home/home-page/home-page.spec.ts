@@ -46,15 +46,15 @@ describe('HomePage', () => {
   it('counts what awaits the reader and says how much there is to read', () => {
     const { el } = loaded({ mergeRequestsToReview: [toReview, ready], assignedIssues: [dashboardIssue({ number: 5, title: 'Lieu favori' })] });
 
-    expect(text(el.querySelector('h1'))).toBe('3 choses vous attendent');
-    expect(text(el.querySelector('.home-page__hint'))).toBe("13 lignes à relire. Le plus rapide d'abord.");
+    expect(text(el.querySelector('h1'))).toBe('3 actions à traiter');
+    expect(text(el.querySelector('.home-page__hint'))).toBe('13 lignes à relire. Les plus rapides en premier.');
     expect(titles(el)).toEqual(['Afficher le vent', 'Cache sur disque', 'Lieu favori']);
   });
 
   it('says so when nothing awaits the reader', () => {
     const { el } = loaded();
 
-    expect(text(el.querySelector('h1'))).toBe('Rien ne vous attend');
+    expect(text(el.querySelector('h1'))).toBe('Vous êtes à jour');
     expect(el.querySelector('.home-page__first')).toBeNull();
   });
 
@@ -133,9 +133,9 @@ describe('HomePage', () => {
     const quiet = new Date(Date.now() - 12.5 * 24 * 60 * 60 * 1000).toISOString();
     const { el } = loaded({}, [project('meteo', { openMergeRequests: 3 }), project('site', {}), project('notes', { lastCommitAt: quiet }), project('neuf', { lastCommitAt: null })]);
 
-    expect(Array.from(el.querySelectorAll('.home-page__project-status')).map(text)).toEqual(['3 demandes en cours', 'À jour', 'Calme depuis 12 jours', 'Vide']);
+    expect(Array.from(el.querySelectorAll('.home-page__project-status')).map(text)).toEqual(['3 demandes ouvertes', 'À jour', 'Inactif depuis 12 jours', 'Vide']);
     expect(el.querySelectorAll('.home-page__project')[0].querySelectorAll('.home-page__day')).toHaveLength(2);
-    expect(text(el.querySelector('.home-page__project .sr-only'))).toBe('2 jours de travail en deux semaines');
+    expect(text(el.querySelector('.home-page__project .sr-only'))).toBe('2 jours actifs sur deux semaines');
   });
 
   it('offers to try again when it could not load', () => {
@@ -144,12 +144,12 @@ describe('HomePage', () => {
     http.expectOne('/api/dashboard/projects').flush(null, { status: 500, statusText: 'error' });
     fixture.detectChanges();
 
-    expect(text(el.querySelector('gbt-alert'))).toContain("Le tableau de bord n'a pas pu être chargé");
+    expect(text(el.querySelector('gbt-alert'))).toContain('Impossible de charger le tableau de bord');
     el.querySelector<HTMLButtonElement>('gbt-alert button')!.click();
     http.expectOne('/api/dashboard').flush(EMPTY_DASHBOARD);
     http.expectOne('/api/dashboard/projects').flush([]);
     fixture.detectChanges();
 
-    expect(text(el.querySelector('h1'))).toBe('Rien ne vous attend');
+    expect(text(el.querySelector('h1'))).toBe('Vous êtes à jour');
   });
 });

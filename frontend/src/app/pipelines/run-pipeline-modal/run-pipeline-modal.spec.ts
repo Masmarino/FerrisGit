@@ -100,7 +100,7 @@ describe('RunPipelineModal', () => {
     component.submit();
     http.expectOne('/api/repositories/repo-1/pipelines').flush({ error: 'no' }, { status: 403, statusText: 'Forbidden' });
     fixture.detectChanges();
-    expect(el.querySelector('gbt-alert')!.textContent).toContain('seul un Mainteneur peut y lancer une pipeline');
+    expect(el.querySelector('gbt-alert')!.textContent).toContain('seul·e un·e mainteneur·euse peut y lancer une pipeline');
     expect(started).toEqual([]);
   });
 
@@ -148,7 +148,7 @@ describe('RunPipelineModal', () => {
   it('says when nothing starts by hand on the ref, and starts nothing', () => {
     const { component, http, el } = setup({ workflows: [{ ...MAIN, on: ['push'] }, TESTS] });
 
-    expect(el.textContent).toContain('Rien ne se lance à la main');
+    expect(el.textContent).toContain('Aucun lancement manuel possible ici');
     component.submit();
     http.expectNone('/api/repositories/repo-1/pipelines');
   });

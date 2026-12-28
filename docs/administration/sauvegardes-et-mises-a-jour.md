@@ -58,7 +58,7 @@ Testez vos sauvegardes : restaurez-les de temps en temps sur une instance de tes
    docker compose exec -T postgres pg_restore -U ferrisgit -d ferrisgit --clean --if-exists < ferrisgit-2026-10-01.dump
    ```
 
-4. Restaurez le répertoire de stockage dans le volume, en conservant les propriétaires : les fichiers doivent appartenir à l'utilisateur `ferrisgit` de l'image (uid 100, gid 101).
+4. Restaurez le répertoire de stockage dans le volume, en conservant les propriétaires : les fichiers doivent appartenir au compte `ferrisgit` de l'image (uid 100, gid 101).
 
    ```bash
    docker run --rm -v <nom-du-volume>:/data -v "$PWD":/backup alpine \
@@ -101,11 +101,11 @@ Chaque compte doit avoir un second facteur. Si une personne perd tous ses facteu
 
 ### Depuis l'interface (cas normal)
 
-Un autre super-administrateur ouvre **Admin**, **Utilisateurs**, le menu de la ligne du compte, puis **Réinitialiser la double authentification**. Cela supprime l'application d'authentification, les clés d'accès et les codes de secours, déconnecte la personne de partout et l'en informe par e-mail. Voir [Utilisateurs et invitations](/docs/administration/utilisateurs).
+Un·e autre super-administrateur·rice ouvre **Admin**, **Utilisateur·rices**, le menu de la ligne du compte, puis **Réinitialiser la double authentification**. Cela supprime l'application d'authentification, les clés d'accès et les codes de secours, déconnecte la personne de partout et l'en informe par e-mail. Voir [Utilisateur·rices et invitations](/docs/administration/utilisateurs).
 
-### Directement dans la base (si plus aucun administrateur ne peut se connecter)
+### Directement dans la base (si plus aucun·e administrateur·rice ne peut se connecter)
 
-Si le seul administrateur a perdu tous ses facteurs, faites la même chose en SQL. Remplacez `<USER>` par son nom d'utilisateur :
+Si le·la seul·e administrateur·rice a perdu tous ses facteurs, faites la même chose en SQL. Remplacez `<USER>` par son nom d'utilisateur·rice :
 
 ```sql
 BEGIN;
@@ -134,4 +134,4 @@ Les quatre opérations sont celles que fait l'interface (le numéro de session `
 
 ### Quand le secret TOTP n'est plus lisible
 
-Si le secret TOTP d'un utilisateur ne peut plus être déchiffré (mauvaise `SETTINGS_ENCRYPTION_KEY`, par exemple après une restauration sur une autre instance), sa connexion répond par une erreur serveur (HTTP 500) : c'est voulu, ce n'est jamais un contournement. La même réinitialisation de la double authentification règle le problème.
+Si le secret TOTP d'un·e utilisateur·rice ne peut plus être déchiffré (mauvaise `SETTINGS_ENCRYPTION_KEY`, par exemple après une restauration sur une autre instance), sa connexion répond par une erreur serveur (HTTP 500) : c'est voulu, ce n'est jamais un contournement. La même réinitialisation de la double authentification règle le problème.

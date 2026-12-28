@@ -286,11 +286,11 @@ describe('AccountPage', () => {
       expect(profile.querySelector('.gbt-card__description')).not.toBeNull();
       expect(profile.querySelector('gbt-avatar')).not.toBeNull();
       expect(text(profile.querySelector('.account-page__username'))).toBe('alice');
-      expect(field("Nom d'utilisateur")).toBeNull();
+      expect(field("Nom d'utilisateur·rice")).toBeNull();
       const meta = Array.from(profile.querySelectorAll('.account-page__identity-meta')).map((p) => text(p));
-      expect(meta).toEqual(["Nom d'utilisateur, non modifiable", 'Membre depuis le 1 janv. 2026']);
-      expect(field('Email')?.type).toBe('email');
-      expect(field('Email')?.value).toBe('alice@example.com');
+      expect(meta).toEqual(["Nom d'utilisateur·rice, non modifiable", 'Membre depuis le 1 janv. 2026']);
+      expect(field('E-mail')?.type).toBe('email');
+      expect(field('E-mail')?.value).toBe('alice@example.com');
       expect(el().querySelector('.account-page__email [role="status"]')).not.toBeNull();
 
       meStub.username.set('');
@@ -311,10 +311,10 @@ describe('AccountPage', () => {
     it('says when the user is an administrator', async () => {
       const { card, meStub, settle } = await setup();
 
-      expect(text(card('Profil'))).not.toContain('Super-administrateur');
+      expect(text(card('Profil'))).not.toContain('Super-administrateur·rice');
       meStub.isAdmin.set(true);
       await settle();
-      expect(text(card('Profil'))).toContain('Super-administrateur');
+      expect(text(card('Profil'))).toContain('Super-administrateur·rice');
     });
 
     it('saves the email when the field is left, and says so under it (and in a toast)', async () => {
@@ -322,19 +322,19 @@ describe('AccountPage', () => {
       const state = () => el().querySelector('.account-page__email [role="status"]');
 
       expect(text(state())).toBe('');
-      commit('Email', 'alice@exemple.fr');
+      commit('E-mail', 'alice@exemple.fr');
       await settle();
 
       expect(meStub.updateEmail).toHaveBeenCalledExactlyOnceWith('alice@exemple.fr');
       expect(text(state())).toBe('Enregistré');
       expect(state()?.getAttribute('data-state')).toBe('saved');
-      expect(toastStub.show).toHaveBeenCalledWith('Email mis à jour.');
+      expect(toastStub.show).toHaveBeenCalledWith('E-mail mis à jour.');
     });
 
     it('does not save an unchanged email', async () => {
       const { commit, settle, meStub } = await setup();
 
-      commit('Email', 'alice@example.com');
+      commit('E-mail', 'alice@example.com');
       await settle();
 
       expect(meStub.updateEmail).not.toHaveBeenCalled();
@@ -344,16 +344,16 @@ describe('AccountPage', () => {
       const { el, commit, settle, meStub } = await setup();
       const error = () => text(el().querySelector('.account-page__email .gbt-input__error'));
 
-      commit('Email', '   ');
+      commit('E-mail', '   ');
       await settle();
-      expect(error()).toBe('Indiquez votre adresse email');
+      expect(error()).toBe('Indiquez votre adresse e-mail');
 
-      commit('Email', 'alice.example.com');
+      commit('E-mail', 'alice.example.com');
       await settle();
-      expect(error()).toBe('Entrez une adresse email valide');
+      expect(error()).toBe('Entrez une adresse e-mail valide');
       expect(meStub.updateEmail).not.toHaveBeenCalled();
 
-      commit('Email', 'alice@example.com');
+      commit('E-mail', 'alice@example.com');
       await settle();
       expect(error()).toBeUndefined();
     });
@@ -364,21 +364,21 @@ describe('AccountPage', () => {
       meStub.updateEmail.mockReturnValue(refused);
       const state = () => el().querySelector('.account-page__email [role="status"]');
 
-      commit('Email', 'alice@exemple.fr');
+      commit('E-mail', 'alice@exemple.fr');
       await settle();
       expect(text(state())).toBe('Enregistrement…');
-      expect(field('Email')?.value).toBe('alice@exemple.fr');
+      expect(field('E-mail')?.value).toBe('alice@exemple.fr');
 
       refused.error({ status: 500 });
       await settle();
 
-      expect(field('Email')?.value).toBe('alice@example.com');
+      expect(field('E-mail')?.value).toBe('alice@example.com');
       expect(text(state())).toBe('Non enregistré');
       expect(state()?.getAttribute('data-state')).toBe('error');
-      expect(toastStub.show).toHaveBeenCalledWith("Impossible de mettre à jour l'email.", 'error');
+      expect(toastStub.show).toHaveBeenCalledWith("Impossible de mettre à jour l'e-mail.", 'error');
 
       meStub.updateEmail.mockReturnValue(of({ ...ME, email: 'alice@exemple.fr' }));
-      commit('Email', 'alice@exemple.fr');
+      commit('E-mail', 'alice@exemple.fr');
       await settle();
       expect(meStub.updateEmail).toHaveBeenCalledTimes(2);
       expect(text(state())).toBe('Enregistré');
@@ -523,7 +523,7 @@ describe('AccountPage', () => {
         expect(field(label)?.required, label).toBe(true);
       }
       expect(text(password.querySelector('.gbt-card__description'))).toBe(
-        "Choisissez-en un d'au moins 8 caractères, que vous n'utilisez nulle part ailleurs. Le changer ferme vos autres sessions.",
+        'Au moins 8 caractères, différent de vos autres mots de passe. Vos autres sessions seront fermées.',
       );
     });
 
@@ -705,7 +705,7 @@ describe('AccountPage', () => {
       refused.error({ status: 500 });
       await settle();
 
-      expect(text(el().querySelector('.account-page__password-status'))).toBe("Le mot de passe n'a pas pu être modifié. Réessayez plus tard.");
+      expect(text(el().querySelector('.account-page__password-status'))).toBe('Impossible de modifier le mot de passe. Réessayez plus tard.');
     });
 
     it('submits with Enter from any field', async () => {

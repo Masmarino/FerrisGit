@@ -69,7 +69,7 @@ describe('RepositoryCollaboratorsSettings', () => {
 
     expect(component['newCollaboratorUsername']()).toBe('bob');
     expect(toastStub.show).toHaveBeenCalledWith(
-      "Impossible d'ajouter ce collaborateur (nom d'utilisateur inconnu, ou vous n'êtes pas le propriétaire de ce dépôt).",
+      "Impossible d'ajouter cette personne. Vérifiez le nom d'utilisateur·rice et vos droits sur le dépôt.",
       'error',
     );
   });
@@ -93,9 +93,9 @@ describe('RepositoryCollaboratorsSettings', () => {
     it('has a creation card and a list card with the number of collaborators', () => {
       const { el } = loaded();
 
-      expect(Array.from(el.querySelectorAll('gbt-card h2')).map(text)).toEqual(['Ajouter un collaborateur', 'Collaborateurs 2']);
+      expect(Array.from(el.querySelectorAll('gbt-card h2')).map(text)).toEqual(['Ajouter un·e collaborateur·rice', 'Collaborateur·rices 2']);
       const form = el.querySelector('form')!;
-      expect(text(form.querySelector('gbt-input label'))).toBe("Nom d'utilisateur");
+      expect(text(form.querySelector('gbt-input label'))).toBe("Nom d'utilisateur·rice");
       expect(text(form.querySelector('gbt-select .gbt-select__label'))).toBe('Rôle');
     });
 
@@ -119,7 +119,7 @@ describe('RepositoryCollaboratorsSettings', () => {
       expect(text(rows[0].querySelector('gbt-select .gbt-select__label'))).toBe('Rôle de alice');
       // The row already says who, so the label is for screen readers only.
       expect(rows[0].querySelector('gbt-select .gbt-select__label')!.classList).toContain('gbt-select__label--hidden');
-      expect(text(rows[0].querySelector('gbt-select .gbt-select__trigger'))).toContain('Mainteneur');
+      expect(text(rows[0].querySelector('gbt-select .gbt-select__trigger'))).toContain('Mainteneur·euse');
       expect(button(rows[1], 'Retirer bob')).toBeDefined();
     });
 
@@ -144,7 +144,7 @@ describe('RepositoryCollaboratorsSettings', () => {
       fixture.detectChanges();
 
       const modal = dialog(el)!;
-      expect(modal.getAttribute('aria-label')).toBe('Retirer le collaborateur');
+      expect(modal.getAttribute('aria-label')).toBe('Retirer le·la collaborateur·rice');
       expect(text(modal)).toContain('bob');
       expect(modal.querySelector('input')).toBeNull();
       expect(button(modal, 'Retirer')!.disabled).toBe(false);
@@ -157,7 +157,7 @@ describe('RepositoryCollaboratorsSettings', () => {
       expect(repositorySettingsStub.removeCollaborator).toHaveBeenCalledExactlyOnceWith('repo-1', 'bob');
       expect(dialog(el)).toBeNull();
       expect(Array.from(el.querySelectorAll('gbt-list-row .gbt-user-chip__name')).map(text)).toEqual(['alice']);
-      expect(toastStub.show).toHaveBeenCalledWith('Collaborateur retiré.');
+      expect(toastStub.show).toHaveBeenCalledWith('Collaborateur·rice retiré·e.');
     });
 
     it('keeps the confirmation open and busy while the removal runs: a second click sends nothing', () => {
@@ -196,7 +196,7 @@ describe('RepositoryCollaboratorsSettings', () => {
 
       expect(repositorySettingsStub.removeCollaborator).toHaveBeenCalledWith('repo-1', 'alice');
       expect(dialog(el)).toBeNull();
-      expect(toastStub.show).toHaveBeenCalledWith("Impossible de retirer ce collaborateur (vous n'êtes peut-être pas le propriétaire de ce dépôt).", 'error');
+      expect(toastStub.show).toHaveBeenCalledWith('Impossible de retirer cette personne. Vérifiez vos droits sur le dépôt.', 'error');
       expect(el.querySelectorAll('gbt-list-row')).toHaveLength(2);
     });
 
@@ -221,10 +221,10 @@ describe('RepositoryCollaboratorsSettings', () => {
         await settle(fixture);
         const bob = el.querySelectorAll('gbt-list-row')[1];
 
-        await pick(fixture, bob, 'Mainteneur');
+        await pick(fixture, bob, 'Mainteneur·euse');
 
         expect(repositorySettingsStub.setCollaboratorRole).toHaveBeenCalledExactlyOnceWith('repo-1', 'bob', 'maintainer');
-        expect(text(trigger(bob))).toContain('Mainteneur');
+        expect(text(trigger(bob))).toContain('Mainteneur·euse');
         expect(toastStub.show).toHaveBeenCalledWith('Rôle mis à jour.');
         expect(repositorySettingsStub.listCollaborators).toHaveBeenCalledTimes(1);
       });
@@ -236,19 +236,19 @@ describe('RepositoryCollaboratorsSettings', () => {
         const refused = new Subject<void>();
         repositorySettingsStub.setCollaboratorRole.mockReturnValue(refused);
 
-        await pick(fixture, bob, 'Mainteneur');
-        expect(text(trigger(bob))).toContain('Mainteneur');
+        await pick(fixture, bob, 'Mainteneur·euse');
+        expect(text(trigger(bob))).toContain('Mainteneur·euse');
 
         refused.error({ status: 403 });
         await settle(fixture);
 
-        expect(toastStub.show).toHaveBeenCalledWith("Impossible de modifier le rôle de ce collaborateur (vous n'êtes peut-être pas mainteneur de ce dépôt).", 'error');
-        expect(text(trigger(bob))).toContain('Lecteur');
+        expect(toastStub.show).toHaveBeenCalledWith('Impossible de modifier ce rôle. Vérifiez vos droits sur le dépôt.', 'error');
+        expect(text(trigger(bob))).toContain('Lecteur·rice');
 
         repositorySettingsStub.setCollaboratorRole.mockReturnValue(of(undefined));
-        await pick(fixture, bob, 'Contributeur');
+        await pick(fixture, bob, 'Contributeur·rice');
         expect(repositorySettingsStub.setCollaboratorRole).toHaveBeenLastCalledWith('repo-1', 'bob', 'contributor');
-        expect(text(trigger(bob))).toContain('Contributeur');
+        expect(text(trigger(bob))).toContain('Contributeur·rice');
       });
     });
 
@@ -260,13 +260,13 @@ describe('RepositoryCollaboratorsSettings', () => {
       const el = fixture.nativeElement as HTMLElement;
       expect(el.querySelectorAll('gbt-skeleton-list .gbt-skeleton-list__row')).toHaveLength(3);
       // One polite status, outside any aria-busy region (those can hold back the announcement).
-      expect(text(el.querySelector('gbt-skeleton-list [role="status"]'))).toBe('Chargement des collaborateurs…');
+      expect(text(el.querySelector('gbt-skeleton-list [role="status"]'))).toBe('Chargement des collaborateur·rices…');
       expect(el.querySelector('[aria-busy="true"]')).toBeNull();
 
       pending.next([]);
       fixture.detectChanges();
       expect(el.querySelector('gbt-skeleton-list')).toBeNull();
-      expect(text(el.querySelector('gbt-empty-state'))).toContain("Aucun collaborateur pour l'instant");
+      expect(text(el.querySelector('gbt-empty-state'))).toContain('Aucun·e collaborateur·rice');
     });
 
     it('shows a failed state with a retry button when the list cannot be loaded', () => {
@@ -275,7 +275,7 @@ describe('RepositoryCollaboratorsSettings', () => {
       fixture.detectChanges();
       const el = fixture.nativeElement as HTMLElement;
       const failed = el.querySelector('gbt-alert .gbt-alert');
-      expect(text(failed)).toContain("Les collaborateurs n'ont pas pu être chargés");
+      expect(text(failed)).toContain("Impossible de charger les collaborateur·rices");
       expect(failed?.getAttribute('data-variant')).toBe('error');
       // The toast announces the failure, so the inline block stays silent.
       expect(failed?.getAttribute('role')).toBeNull();

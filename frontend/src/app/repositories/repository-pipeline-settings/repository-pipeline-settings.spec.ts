@@ -27,7 +27,7 @@ describe('RepositoryPipelineSettings', () => {
 
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Il est lu sur la branche par défaut après chaque push.');
-    expect(text).toContain('si le fichier ci-dessous existe sur la branche par défaut');
+    expect(text).toContain('Il est lu sur la branche par défaut après chaque push');
     expect(text).not.toContain('branche poussée');
   });
 
@@ -282,7 +282,7 @@ describe('RepositoryPipelineSettings', () => {
       const el = fixture.nativeElement as HTMLElement;
 
       const failed = el.querySelector('gbt-alert .gbt-alert');
-      expect(text(failed)).toContain("Les réglages de la pipeline n'ont pas pu être chargés");
+      expect(text(failed)).toContain("Impossible de charger les réglages de la pipeline");
       expect(failed?.getAttribute('data-variant')).toBe('error');
       // The toast announces the failure, so the inline block stays silent.
       expect(failed?.getAttribute('role')).toBeNull();

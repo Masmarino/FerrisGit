@@ -28,7 +28,7 @@ describe('phoneSteps', () => {
       ['done', '3 commits', 'à jour avec main'],
       ['done', 'Vérifications réussies', '5 jobs en 4 min'],
       ['done', 'Relue par ines', '1 approbation sur 1'],
-      ['waiting', 'Prête à fusionner', '2 discussions encore ouvertes'],
+      ['waiting', 'Prête à fusionner', '2 discussions ouvertes'],
     ]);
   });
 
@@ -37,7 +37,7 @@ describe('phoneSteps', () => {
     expect(steps({ review, comparison: { commits: [{}] as never, behind: 2 }, mergeability: { mergeable: false, conditions: [] }, openDiscussions: 0 })).toEqual([
       ['done', '1 commit', '2 commits de retard sur main'],
       ['done', 'Vérifications réussies', '5 jobs en 4 min'],
-      ['failed', 'Modifications demandées', 'par sacha'],
+      ['failed', 'Changements demandés', 'par sacha'],
     ]);
   });
 

@@ -151,7 +151,7 @@ describe('AdminUserDetail', () => {
     deleteButton(context.el).click();
     await context.settle();
     await typeConfirmation(context, 'bob');
-    button(dialog(context.el)!, "Supprimer l'utilisateur")!.click();
+    button(dialog(context.el)!, "Supprimer l'utilisateur·rice")!.click();
     await context.settle();
     return context;
   }
@@ -174,10 +174,10 @@ describe('AdminUserDetail', () => {
     it('says the user was not found when the id is not in the list, with the way back', async () => {
       const { el } = await loaded({ id: 'nope' });
 
-      expect(text(el.querySelector('gbt-empty-state'))).toContain('Utilisateur introuvable');
+      expect(text(el.querySelector('gbt-empty-state'))).toContain('Utilisateur·rice introuvable');
       expect(el.querySelector('gbt-page-header')).toBeNull();
       expect(el.querySelector('gbt-empty-state a')?.getAttribute('href')).toBe('/admin/users');
-      expect(pageTitleStub.set).toHaveBeenLastCalledWith('Utilisateur introuvable');
+      expect(pageTitleStub.set).toHaveBeenLastCalledWith('Utilisateur·rice introuvable');
     });
 
     it('says the list could not be loaded, and retries', async () => {
@@ -187,7 +187,7 @@ describe('AdminUserDetail', () => {
       repositoryRequests[0].next(REPOSITORIES);
       await context.settle();
 
-      expect(text(context.el.querySelector('[role="alert"]'))).toContain('Impossible de charger cet utilisateur.');
+      expect(text(context.el.querySelector('[role="alert"]'))).toContain('Impossible de charger ce compte.');
       button(context.el, 'Réessayer')!.click();
       await context.settle();
       expect(usersStub.list).toHaveBeenCalledTimes(2);
@@ -228,7 +228,7 @@ describe('AdminUserDetail', () => {
 
     it('marks a super-administrator, and an account without its second factor', async () => {
       const { el } = await loaded({ id: 'u3' });
-      expect(badges(el)).toEqual(['Super-administrateur', 'Actif', 'Non configurée']);
+      expect(badges(el)).toEqual(['Super-administrateur·rice', 'Actif', 'Non configurée']);
     });
 
     it('shows a pending invitation and its expiry', async () => {
@@ -243,20 +243,20 @@ describe('AdminUserDetail', () => {
       const context = await loaded();
       menuTrigger(context.el)!.click();
       await context.settle();
-      expect(menuItems(context.el)).toEqual(['Réinitialiser le mot de passe', 'Réinitialiser la double authentification', 'Nommer super-administrateur']);
+      expect(menuItems(context.el)).toEqual(['Réinitialiser le mot de passe', 'Réinitialiser la double authentification', 'Nommer super-administrateur·rice']);
     });
 
     it('offers the resend to an invited account, and the removal of the flag to a super-administrator', async () => {
       const invited = await loaded({ id: 'u4' });
       menuTrigger(invited.el)!.click();
       await invited.settle();
-      expect(menuItems(invited.el)).toEqual(["Renvoyer l'invitation", 'Nommer super-administrateur']);
+      expect(menuItems(invited.el)).toEqual(["Renvoyer l'invitation", 'Nommer super-administrateur·rice']);
       TestBed.resetTestingModule();
 
       const admin = await loaded({ id: 'u3' });
       menuTrigger(admin.el)!.click();
       await admin.settle();
-      expect(menuItems(admin.el)).toEqual(['Réinitialiser le mot de passe', 'Retirer les droits de super-administrateur']);
+      expect(menuItems(admin.el)).toEqual(['Réinitialiser le mot de passe', 'Retirer les droits de super-administrateur·rice']);
     });
 
     it('resends an invitation and says so', async () => {
@@ -285,7 +285,7 @@ describe('AdminUserDetail', () => {
       const context = await loaded();
       await pick(context, 'Réinitialiser le mot de passe');
 
-      expect(message(context.el)).toContain('Le mot de passe actuel de bob cessera de fonctionner immédiatement');
+      expect(message(context.el)).toContain('Le mot de passe de bob sera désactivé');
       button(dialog(context.el)!, 'Réinitialiser')!.click();
       await context.settle();
       expect(usersStub.resetPassword).toHaveBeenCalledExactlyOnceWith('u2');
@@ -300,7 +300,7 @@ describe('AdminUserDetail', () => {
       const context = await loaded();
       await pick(context, 'Réinitialiser la double authentification');
 
-      expect(message(context.el)).toContain('bob sera déconnecté de tous ses appareils');
+      expect(message(context.el)).toContain('Tous les appareils de bob seront déconnectés');
       button(dialog(context.el)!, 'Réinitialiser')!.click();
       await context.settle();
       resetRequests[0].next();
@@ -312,34 +312,34 @@ describe('AdminUserDetail', () => {
 
     it('grants the super-administrator flag at once', async () => {
       const context = await loaded();
-      await pick(context, 'Nommer super-administrateur');
+      await pick(context, 'Nommer super-administrateur·rice');
 
       expect(dialog(context.el)).toBeNull();
       expect(usersStub.setAdmin).toHaveBeenCalledExactlyOnceWith('u2', true);
       setAdminRequests[0].next();
       await context.settle();
 
-      expect(badges(context.el)).toContain('Super-administrateur');
-      expect(toastStub.show).toHaveBeenCalledWith('bob est maintenant super-administrateur.');
+      expect(badges(context.el)).toContain('Super-administrateur·rice');
+      expect(toastStub.show).toHaveBeenCalledWith('bob est maintenant super-administrateur·rice.');
     });
 
     it('removes the flag after confirming, and says why when it is the last active super-administrator (409)', async () => {
       const context = await loaded({ id: 'u3' });
-      await pick(context, 'Retirer les droits de super-administrateur');
+      await pick(context, 'Retirer les droits de super-administrateur·rice');
 
-      expect(text(dialog(context.el)!.querySelector('h2'))).toBe('Retirer les droits de super-administrateur');
+      expect(text(dialog(context.el)!.querySelector('h2'))).toBe('Retirer les droits de super-administrateur·rice');
       button(dialog(context.el)!, 'Retirer les droits')!.click();
       await context.settle();
       setAdminRequests[0].error(failure(409, 'cannot remove the last administrator'));
       await context.settle();
 
-      expect(toastStub.show).toHaveBeenCalledWith("Impossible de retirer les droits de super-administrateur : l'instance n'aurait plus aucun super-administrateur actif.", 'error');
-      expect(badges(context.el)).toContain('Super-administrateur');
+      expect(toastStub.show).toHaveBeenCalledWith("Impossible de retirer les droits de super-administrateur·rice : l'instance n'en aurait plus en activité.", 'error');
+      expect(badges(context.el)).toContain('Super-administrateur·rice');
     });
 
     it('goes back to the list when an action finds the account gone (404)', async () => {
       const context = await loaded();
-      await pick(context, 'Nommer super-administrateur');
+      await pick(context, 'Nommer super-administrateur·rice');
       setAdminRequests[0].error(failure(404, 'user'));
       await context.settle();
 
@@ -411,12 +411,12 @@ describe('AdminUserDetail', () => {
       deleteButton(context.el).click();
       await context.settle();
 
-      expect(text(dialog(context.el)!.querySelector('h2'))).toBe("Supprimer l'utilisateur");
+      expect(text(dialog(context.el)!.querySelector('h2'))).toBe("Supprimer l'utilisateur·rice");
       expect(message(context.el).split('\n')).toEqual([
         'Le compte de bob sera définitivement supprimé.',
         `Ses 2 dépôts personnels (${size(3 * 1024 * 1024 + 512 * 1024)} au total) seront définitivement supprimés, fichiers sur le disque compris.`,
         "Les dépôts qu'il a créés dans un groupe seront conservés et vous seront réattribués.",
-        'Ses demandes de fusion, ses commentaires sur les demandes de fusion et ses releases seront conservés et affichés comme « Utilisateur supprimé ».',
+        'Ses demandes de fusion, ses commentaires sur les demandes de fusion et ses releases seront conservés et affichés comme « Compte supprimé ».',
         "Les tickets et les commentaires de tickets qu'il a rédigés, ses revues et les pipelines qu'il a déclenchées seront supprimés.",
         'Cette action est irréversible.',
       ]);
@@ -427,9 +427,9 @@ describe('AdminUserDetail', () => {
       const context = await loaded();
       deleteButton(context.el).click();
       await context.settle();
-      const confirm = () => button(dialog(context.el)!, "Supprimer l'utilisateur")!;
+      const confirm = () => button(dialog(context.el)!, "Supprimer l'utilisateur·rice")!;
 
-      expect(text(dialog(context.el)!.querySelector('label'))).toContain("Tapez le nom d'utilisateur pour confirmer");
+      expect(text(dialog(context.el)!.querySelector('label'))).toContain("Tapez le nom d'utilisateur·rice pour confirmer");
       expect(confirm().disabled).toBe(true);
       await typeConfirmation(context, 'bo');
       expect(confirm().disabled).toBe(true);
@@ -470,9 +470,9 @@ describe('AdminUserDetail', () => {
       expect(dialog(context.el)).toBeNull();
       const alert = context.el.querySelector('.admin-user-detail__refusal-alert')!;
       expect(text(alert)).toContain(
-        "bob est le dernier super-administrateur actif de l'instance : son compte ne peut pas être supprimé. Nommez d'abord un autre super-administrateur, puis réessayez.",
+        'bob est la seule personne en activité avec les droits de super-administrateur·rice. Nommez-en une autre avant de supprimer ce compte.',
       );
-      expect(text(alert)).not.toContain('mainteneur');
+      expect(text(alert)).not.toContain('mainteneur·euse');
       expect(document.activeElement).toBe(alert.querySelector('.admin-user-detail__refusal'));
       expect(toastStub.show).not.toHaveBeenCalled();
       expect(context.navigate).not.toHaveBeenCalled();
@@ -489,7 +489,7 @@ describe('AdminUserDetail', () => {
 
       const alert = text(context.el.querySelector('.admin-user-detail__refusal-alert'));
       expect(alert).toContain(
-        "bob est le dernier mainteneur du groupe acme/backend : sans lui, plus personne ne pourrait gérer ce groupe. Nommez d'abord un autre membre mainteneur de ce groupe, puis réessayez.",
+        'bob est la seule personne à maintenir le groupe acme/backend. Nommez-en une autre avant de supprimer ce compte.',
       );
       expect(alert).not.toContain('super-administrateur');
       expect(toastStub.show).not.toHaveBeenCalled();
@@ -509,7 +509,7 @@ describe('AdminUserDetail', () => {
       deleteRequests[0].error(failure(500));
       await context.settle();
 
-      expect(toastStub.show).toHaveBeenCalledWith("Le compte n'a pas pu être supprimé. Réessayez plus tard.", 'error');
+      expect(toastStub.show).toHaveBeenCalledWith('Impossible de supprimer le compte. Réessayez plus tard.', 'error');
       expect(context.el.querySelector('.admin-user-detail__refusal-alert')).toBeNull();
       expect(context.navigate).not.toHaveBeenCalled();
     });
@@ -526,9 +526,9 @@ describe('AdminUserDetail', () => {
     });
 
     it('recognises the two refusals exactly, and nothing else', () => {
-      expect(deletionRefusal('bob', 'cannot remove the last administrator')).toContain('dernier super-administrateur actif');
+      expect(deletionRefusal('bob', 'cannot remove the last administrator')).toContain('seule personne en activité avec les droits de super-administrateur·rice');
       expect(deletionRefusal('bob', 'cannot remove the last administrator!')).toBeNull();
-      expect(deletionRefusal('bob', 'the user is the last maintainer of the group a/b/c; promote another member first')).toContain('du groupe a/b/c :');
+      expect(deletionRefusal('bob', 'the user is the last maintainer of the group a/b/c; promote another member first')).toContain('le groupe a/b/c.');
       expect(deletionRefusal('bob', 'something else')).toBeNull();
       expect(deletionRefusal('bob', undefined)).toBeNull();
     });

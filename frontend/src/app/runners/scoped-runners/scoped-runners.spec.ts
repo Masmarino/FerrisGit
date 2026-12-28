@@ -136,7 +136,7 @@ describe('ScopedRunnersSection', () => {
     request.flush(null, { status: 500, statusText: 'Server Error' });
     fixture.detectChanges();
     expect(fixture.componentInstance['data']()?.ownRunnersOnly).toBe(false);
-    expect(toast.show).toHaveBeenCalledWith("Le réglage n'a pas pu être enregistré.", 'error');
+    expect(toast.show).toHaveBeenCalledWith("Impossible d'enregistrer le réglage.", 'error');
   });
 
   it('has no such switch outside a repository, and warns when jobs run on Kubernetes', () => {
@@ -147,6 +147,6 @@ describe('ScopedRunnersSection', () => {
 
   it('says that only jobs with tags come here when both engines work', () => {
     const { el } = setup({}, REPOSITORY, LIST, 'kubernetes-and-runners');
-    expect(text(el.querySelector('gbt-alert'))).toContain('les runners ne prennent que les jobs avec des tags');
+    expect(text(el.querySelector('gbt-alert'))).toContain('les jobs sans tag s\'exécutent sur Kubernetes');
   });
 });

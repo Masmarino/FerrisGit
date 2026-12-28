@@ -10,21 +10,21 @@ Les notifications sont internes à FerrisGit : FerrisGit n'envoie pas d'e-mail p
 
 | Vous êtes… | Notification quand… |
 |---|---|
-| Auteur d'une demande de fusion | quelqu'un la commente, l'approuve, demande des changements, la fusionne ou la ferme |
+| Auteur·rice d'une demande de fusion | quelqu'un la commente, l'approuve, demande des changements, la fusionne ou la ferme |
 | Assigné à un ticket | on vous l'assigne |
-| Auteur ou assigné d'un ticket | quelqu'un d'autre le commente |
-| Auteur d'un ticket | quelqu'un d'autre le ferme |
-| Collaborateur d'un dépôt | on vous ajoute, on change votre rôle ou on vous retire |
+| Auteur·rice ou assigné d'un ticket | quelqu'un d'autre le commente |
+| Auteur·rice d'un ticket | quelqu'un d'autre le ferme |
+| Collaborateur·rice d'un dépôt | on vous ajoute, on change votre rôle ou on vous retire |
 | Personne dont l'action a lancé une pipeline (poussée, fusion) | cette pipeline échoue |
-| Mainteneur d'un dépôt | un de ses [miroirs](/docs/utilisation/miroirs), qui marchait, n'arrive plus à pousser |
+| Mainteneur·euse d'un dépôt | un de ses [miroirs](/docs/utilisation/miroirs), qui marchait, n'arrive plus à pousser |
 
 Une revue répétée à l'identique (même avis, même commit) ne génère pas de nouvelle notification. Il n'y a pas de notification pour l'ouverture d'un ticket ou d'une demande de fusion, ni pour les mentions : FerrisGit ne gère pas les `@nom`. Il n'existe pas de réglage pour désactiver certaines notifications.
 
 ### La cloche
 
-La cloche en haut à droite affiche le nombre de notifications non lues, mis à jour toutes les 20 secondes. En l'ouvrant, vous voyez vos 50 dernières notifications, les non lues en évidence. Cliquer sur l'une la marque comme lue et vous amène à la page concernée (demande de fusion, ticket, pipeline, réglages des collaborateurs, ou liste de vos dépôts si vous avez été retiré). **Tout marquer comme lu** vide le compteur.
+La cloche en haut à droite affiche le nombre de notifications non lues, mis à jour toutes les 20 secondes. En l'ouvrant, vous voyez vos 50 dernières notifications, les non lues en évidence. Cliquer sur l'une la marque comme lue et vous amène à la page concernée (demande de fusion, ticket, pipeline, réglages des collaborateur·rices, ou liste de vos dépôts si vous avez été retiré·e). **Tout marquer comme lu** vidu compteur.
 
-> **Note** : le lien d'une notification est construit à partir du nom du propriétaire du dépôt et du nom du dépôt. Pour un dépôt de groupe, il peut mener à un dépôt personnel de même nom du créateur, ou à une page introuvable.
+> **Note** : le lien d'une notification est construit à partir du nom du propriétaire du dépôt et du nom du dépôt. Pour un dépôt de groupe, il peut mener à un dépôt personnel de même nom du·de la créateur·rice, ou à une page introuvable.
 
 ## Recherche globale
 
@@ -35,9 +35,9 @@ La barre **Rechercher…** en haut de chaque page cherche pendant la frappe, apr
 | **Dépôts** | le nom et la description | les dépôts visibles par vous |
 | **Tickets** | le titre et la description | les dépôts visibles par vous |
 | **Demandes de fusion** | le titre et la description | les dépôts visibles par vous |
-| **Utilisateurs** | le nom d'utilisateur | tous les comptes |
+| **Utilisateur·rices** | le nom d'utilisateur·rice | tous les comptes |
 
-Les dépôts visibles sont ceux que vous possédez, ceux où vous êtes collaborateur ou membre d'un groupe, et tous les dépôts publics. Un résultat est un lien vers le dépôt, le ticket ou la demande ; les utilisateurs ne sont pas cliquables.
+Les dépôts visibles sont ceux que vous possédez, ceux où vous êtes collaborateur·rice ou membre d'un groupe, et tous les dépôts publics. Un résultat est un lien vers le dépôt, le ticket ou la demande ; les utilisateur·rices ne sont pas cliquables.
 
 La recherche ne porte pas sur le contenu des fichiers, les messages de commit, les commentaires, les pages de wiki ni les releases.
 
@@ -58,16 +58,16 @@ Pour chercher dans le catalogue public sans compte, voir [Pages publiques](/docs
 La page **Accueil** (« À traiter » dans le menu) montre ce qui dépend de vous, le plus rapide d'abord. Chaque élément a un bouton pour agir :
 
 - **Fusionner** : la demande est approuvée, sa pipeline a réussi, il ne manque rien et votre rôle vous permet de fusionner. La fusion se fait sans quitter la page, avec la méthode du dépôt. En cas de conflit, la demande s'ouvre ;
-- **Lancer** : un job manuel attend, dans la dernière pipeline d'une branche ou d'un tag, réussie depuis moins de 14 jours. Seuls les Mainteneurs le voient ici ;
-- **Relire** : une demande d'une autre personne attend votre avis, la plus courte d'abord. FerrisGit n'a pas de relecteur désigné : toute demande ouverte de vos dépôts où vous n'avez pas donné d'avis y figure ;
+- **Lancer** : un job manuel attend, dans la dernière pipeline d'une branche ou d'un tag, réussie depuis moins de 14 jours. Seul·es les Mainteneur·euses le voient ici ;
+- **Relire** : une demande d'une autre personne attend votre avis, la plus courte d'abord. FerrisGit n'a pas de relecteur·rice désigné : toute demande ouverte de vos dépôts où vous n'avez pas donné d'avis y figure ;
 - **Corriger** : votre demande a reçu une demande de changements, ou sa pipeline a échoué ;
 - **Commencer** ou **Continuer** : un ticket vous est assigné. « Commencer » le passe en cours, puis l'ouvre.
 
 Les points à côté d'une demande montrent où elle en est : sa pipeline, sa relecture, sa fusion. **Plus tard** met le premier élément en fin de liste jusqu'au lendemain, dans ce navigateur.
 
-**Vous attendez les autres** réunit vos demandes et vos tickets qu'une autre personne doit faire avancer, et les demandes que leur auteur doit d'abord corriger.
+**En attente de l'équipe** réunit vos demandes et vos tickets qu'une autre personne doit faire avancer, et les demandes que leur auteur·rice doit d'abord corriger.
 
-À droite, **Vos projets** montre quatre dépôts, vos favoris d'abord, avec un point par jour où quelqu'un a fait un commit depuis deux semaines. **Vient de se passer** reprend vos dernières notifications.
+À droite, **Vos projets** montre quatre dépôts, vos favoris d'abord, avec un point par jour où quelqu'un a fait un commit depuis deux semaines. **Activité récente** reprend vos dernières notifications.
 
 Le nombre d'éléments à traiter s'affiche aussi dans le menu de gauche, avec vos dépôts favoris en dessous.
 

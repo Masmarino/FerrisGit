@@ -301,7 +301,7 @@ describe('FileDiffView', () => {
     expect(fixture.nativeElement.textContent).not.toContain('settled now');
     const summaryButton: HTMLButtonElement = fixture.nativeElement.querySelector('.file-diff-view__thread-summary button');
     expect(summaryButton).not.toBeNull();
-    expect(summaryButton.textContent?.trim()).toBe('Résolu — afficher');
+    expect(summaryButton.textContent?.trim()).toBe('Résolu, afficher');
 
     summaryButton.click();
     fixture.detectChanges();

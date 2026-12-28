@@ -57,7 +57,7 @@ describe('PipelineJob', () => {
 
   it('keeps the usual placeholder for a job that has no logs yet', () => {
     const el = setup(job('app-health', 'check', 'pending')).nativeElement as HTMLElement;
-    expect(el.querySelector('.pipeline-job__logs')?.textContent).toContain('(pas encore de logs)');
+    expect(el.querySelector('.pipeline-job__logs')?.textContent).toContain('(aucune sortie pour le moment)');
   });
 
   it('says that the log was deleted by the retention, with the date, instead of "no logs yet"', () => {
@@ -66,7 +66,7 @@ describe('PipelineJob', () => {
     const text = el.querySelector('.pipeline-job__logs')?.textContent ?? '';
     expect(text).toContain('Journal supprimé le 12 mars 2026');
     expect(text).toContain('rétention');
-    expect(text).not.toContain('(pas encore de logs)');
+    expect(text).not.toContain('(aucune sortie pour le moment)');
   });
 
   it('keeps showing the log when there is one, even if a purge date is set', () => {
@@ -120,21 +120,21 @@ describe('PipelineJob', () => {
 
   it('renders the logs, or a placeholder when empty', () => {
     expect(setup(job('a', 'check', 'success', { logs: 'hello\nworld' })).nativeElement.querySelector('.pipeline-job__logs').textContent).toContain('hello');
-    expect(setup(job('b', 'check', 'pending')).nativeElement.querySelector('.pipeline-job__logs').textContent).toContain('(pas encore de logs)');
+    expect(setup(job('b', 'check', 'pending')).nativeElement.querySelector('.pipeline-job__logs').textContent).toContain('(aucune sortie pour le moment)');
   });
 
   it('says why the job stays pending when no runner can take it', () => {
     const logs = (tags: string[]) => setup(job('b', 'check', 'pending', { tags, noMatchingRunner: true })).nativeElement.querySelector('.pipeline-job__logs').textContent;
-    expect(logs(['macos', 'arm'])).toContain('ne porte toutes les étiquettes de ce job : macos, arm.');
-    expect(logs([])).toContain('Aucun runner ne sert ce dépôt.');
+    expect(logs(['macos', 'arm'])).toContain('avec les tags : macos, arm.');
+    expect(logs([])).toContain('aucun n\'est enregistré pour ce dépôt.');
     const withoutImage = setup(job('c', 'check', 'pending', { tags: ['macos'], image: null, noMatchingRunner: true }));
-    expect(withoutImage.nativeElement.querySelector('.pipeline-job__logs').textContent).toContain('un runner qui exécute les jobs sur sa machine et porte toutes ses étiquettes : macos.');
+    expect(withoutImage.nativeElement.querySelector('.pipeline-job__logs').textContent).toContain('un runner sans conteneur avec les tags : macos.');
   });
 
   it('exposes the logs as a named, focusable region', () => {
     const logs = setup(job('app-health', 'check', 'running', { logs: 'x' })).nativeElement.querySelector('.pipeline-job__logs') as HTMLElement;
     expect(logs.getAttribute('role')).toBe('region');
-    expect(logs.getAttribute('aria-label')).toBe('Logs de app-health');
+    expect(logs.getAttribute('aria-label')).toBe('Journal de app-health');
     expect(logs.getAttribute('tabindex')).toBe('0');
   });
 

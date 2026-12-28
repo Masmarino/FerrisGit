@@ -113,8 +113,8 @@ describe('AdminAuditLog', () => {
     const users = Array.from(el().querySelectorAll('.admin-audit-log__user'));
     expect(users.map((user) => [text(user), user.getAttribute('href')])).toEqual([
       ['alice', '/admin/users/u2'],
-      ['Utilisateur supprimé', null],
-      ["Invité sans nom d'utilisateur", '/admin/users/u4'],
+      ['Compte supprimé', null],
+      ["Personne invitée, sans nom d'utilisateur·rice", '/admin/users/u4'],
     ]);
     // Someone who acts on their own account is not named twice.
     expect(rowTexts(el())[0]).not.toContain('par ');

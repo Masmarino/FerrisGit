@@ -23,7 +23,7 @@ Un workflow s'écrit comme le [fichier principal](/docs/ci-cd/reference-yaml), a
 | `push` | à chaque push d'une branche, et après la fusion d'une demande. |
 | `tag` | à chaque push d'un tag, et au tag d'une release. |
 | `merge_request` | pour chaque nouveau commit d'une demande de fusion ouverte. |
-| `schedule` | quand une [programmation](/docs/ci-cd/premiers-pas#programmer-une-pipeline) le choisit. |
+| `schedule` | quand une [planification](/docs/ci-cd/premiers-pas#planifier-une-pipeline) le choisit. |
 | `manual` | quand quelqu'un le lance à la main, depuis l'interface, l'API ou `fgit`. |
 
 Un même push lance une pipeline par fichier dont `on` le liste. Dans chacune, les [`rules`](/docs/ci-cd/reference-yaml#rules) des jobs s'appliquent comme d'habitude.
@@ -70,11 +70,11 @@ Le nom d'une entrée suit la règle des [variables](/docs/ci-cd/variables-et-sec
 
 Les jobs reçoivent chaque entrée comme une variable du même nom, toujours en texte : un booléen vaut `true` ou `false`. Comme les [variables saisies au lancement](/docs/ci-cd/variables-et-secrets#variables-saisies-au-lancement), elles s'affichent sur la page de la pipeline : n'y mettez pas de secret.
 
-Un fichier qui déclare des entrées n'accepte qu'elles : un nom inconnu est refusé, une entrée obligatoire absente aussi, et une valeur doit convenir à son type. Un fichier sans `inputs` accepte toujours des variables libres. Lancé par autre chose qu'une personne (un push, une programmation sans valeur), un workflow reçoit les valeurs par défaut de ses entrées ; celles qui n'en ont pas sont absentes.
+Un fichier qui déclare des entrées n'accepte qu'elles : un nom inconnu est refusé, une entrée obligatoire absente aussi, et une valeur doit convenir à son type. Un fichier sans `inputs` accepte toujours des variables libres. Lancé par autre chose qu'une personne (un push, une planification sans valeur), un workflow reçoit les valeurs par défaut de ses entrées ; celles qui n'en ont pas sont absentes.
 
 ## Lancer un workflow à la main
 
-Dans la liste des pipelines, **Lancer une pipeline** propose, pour la branche ou le tag choisi, le fichier principal et les workflows dont `on` liste `manual`. Choisissez-en un, puis remplissez ses entrées. Il faut être Contributeur, et Mainteneur sur une branche protégée, comme pour une [pipeline lancée à la main](/docs/ci-cd/premiers-pas#lancer-une-pipeline-à-la-main).
+Dans la liste des pipelines, **Lancer une pipeline** propose, pour la branche ou le tag choisi, le fichier principal et les workflows dont `on` liste `manual`. Choisissez-en un, puis remplissez ses entrées. Il faut être Contributeur·rice, et Mainteneur·euse sur une branche protégée, comme pour une [pipeline lancée à la main](/docs/ci-cd/premiers-pas#lancer-une-pipeline-à-la-main).
 
 Avec `fgit` :
 
@@ -85,7 +85,7 @@ fgit pipeline run release --ref main -f version=1.4.0 -f dry_run=false
 
 Par l'API : [`POST /api/repositories/{id}/pipelines`](/docs/api/ci-cd#post-apirepositoriesrepository_idpipelines) avec `workflow`.
 
-Une [programmation](/docs/ci-cd/premiers-pas#programmer-une-pipeline) peut aussi lancer un workflow dont `on` liste `schedule`. Ses variables tiennent alors lieu d'entrées.
+Une [planification](/docs/ci-cd/premiers-pas#planifier-une-pipeline) peut aussi lancer un workflow dont `on` liste `schedule`. Ses variables tiennent alors lieu d'entrées.
 
 ## Appeler un workflow depuis un autre
 

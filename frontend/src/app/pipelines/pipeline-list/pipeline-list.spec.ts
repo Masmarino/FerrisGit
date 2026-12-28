@@ -76,7 +76,7 @@ describe('PipelineList', () => {
     const alerts = el.querySelectorAll('[role="alert"]');
     expect(alerts).toHaveLength(1);
     expect(card.contains(alerts[0])).toBe(true);
-    expect(text(alerts[0])).toBe("Les pipelines n'ont pas pu être chargées.");
+    expect(text(alerts[0])).toBe('Impossible de charger les pipelines.');
     expect(alerts[0].querySelector('.gbt-empty-state')!.getAttribute('data-tone')).toBe('error');
     expect(card.querySelector('[aria-live]')).toBeNull();
     expect(TestBed.inject(GbtToastService).toasts()).toEqual([]);
@@ -238,7 +238,7 @@ describe('PipelineList', () => {
       const { el } = loaded([pipeline({ id: 'a', source: 'schedule', schedule: { id: 's1', description: 'Tests de la nuit' } }), pipeline({ id: 'b', source: 'push' })]);
 
       const badges = rows(el).map((row) => row.querySelector('.pipeline-list__scheduled'));
-      expect(text(badges[0])).toBe('Programmée');
+      expect(text(badges[0])).toBe('Planifiée');
       expect(badges[1]).toBeNull();
     });
 

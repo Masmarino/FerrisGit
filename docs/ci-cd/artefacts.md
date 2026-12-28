@@ -60,7 +60,7 @@ Si l'envoi de l'archive échoue, le job échoue, avec la raison dans son journal
 
 ## Taille maximale
 
-Une archive ne peut pas dépasser la **taille maximale d'une archive** que l'administrateur règle (100 Mio par défaut, voir [Réglages](/docs/administration/reglages#artefacts-des-jobs)). Au-delà, l'envoi est refusé, le job échoue et rien n'est gardé.
+Une archive ne peut pas dépasser la **taille maximale d'une archive** que l'administrateur·rice règle (100 Mio par défaut, voir [Réglages](/docs/administration/reglages#artefacts-des-jobs)). Au-delà, l'envoi est refusé, le job échoue et rien n'est gardé.
 
 ## Télécharger les artefacts
 
@@ -68,7 +68,7 @@ Une archive ne peut pas dépasser la **taille maximale d'une archive** que l'adm
 - **Ligne de commande** : `fgit pipeline artifacts --job build` enregistre `build-artifacts.tar.gz` dans le dossier courant. `-o fichier` choisit le nom, `-o -` écrit sur la sortie standard : `fgit pipeline artifacts --job build -o - | tar -xz`.
 - **API** : `GET /api/pipelines/{id}/jobs/{job_id}/artifacts`, voir [Pipelines et runners](/docs/api/ci-cd#get-apipipelinesidjobsjob_idartifacts).
 
-Il suffit de pouvoir lire la pipeline : le rôle Lecteur suffit.
+Il suffit de pouvoir lire la pipeline : le rôle Lecteur·rice suffit.
 
 ## Relancer une pipeline
 

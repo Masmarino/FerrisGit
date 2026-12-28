@@ -227,7 +227,7 @@ describe('AccessTokensList', () => {
       const revealed = el.querySelector('.access-tokens-list__revealed')!;
       expect(text(revealed.querySelector('h2'))).toBe('Jeton « ci » généré');
       expect(text(revealed.querySelector('gbt-copy-field code'))).toBe('fga_plain-token');
-      expect(text(revealed.querySelector('.access-tokens-list__warning'))).toContain('ne sera plus jamais affiché');
+      expect(text(revealed.querySelector('.access-tokens-list__warning'))).toContain('ne sera plus affiché');
       expect(toastStub.show).toHaveBeenCalledWith('Jeton généré.');
       expect(tokensStub.list).toHaveBeenCalledTimes(2);
       expect(component['newTokenName']()).toBe('');

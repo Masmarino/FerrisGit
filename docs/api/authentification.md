@@ -49,12 +49,12 @@ curl -s "$BASE/api/repositories" -H "Authorization: Bearer $JWT"
 
 ## Durée de vie, déconnexion et révocation
 
-- Le JWT est valable 12 heures par défaut. L'administrateur règle cette durée entre 1 et 720 heures (`jwtTtlHours`, voir [`PUT /api/admin/settings`](/docs/api/administration)). Le nouveau réglage s'applique aux jetons émis ensuite.
+- Le JWT est valable 12 heures par défaut. L'administrateur·rice règle cette durée entre 1 et 720 heures (`jwtTtlHours`, voir [`PUT /api/admin/settings`](/docs/api/administration)). Le nouveau réglage s'applique aux jetons émis ensuite.
 - Il n'y a pas de route de déconnexion : se déconnecter, c'est oublier le JWT côté client.
 - Chaque compte porte un compteur de révocation. Un JWT émis avant un changement de ce compteur répond `401 token has been revoked`. Le compteur change quand :
   - vous changez votre mot de passe (la route vous rend un nouveau JWT) ;
   - vous supprimez votre TOTP ou une passkey ;
-  - un administrateur réinitialise votre mot de passe ou votre double authentification ;
+  - un·e administrateur·rice réinitialise votre mot de passe ou votre double authentification ;
   - le mot de passe est défini par un lien de réinitialisation.
 - Un compte supprimé répond `401 user no longer exists`.
 
@@ -78,12 +78,12 @@ Une portée s'écrit `domaine:niveau`. Le niveau est `read` ou `write`, et `writ
 
 | Domaine | Ce qu'il couvre |
 |---|---|
-| `repositories` | Dépôts, branches, contenu, collaborateurs, branches protégées, réglages, wikis, groupes, `GET /api/resolve/{*path}`. Ouvre aussi Git en HTTP. |
+| `repositories` | Dépôts, branches, contenu, collaborateur·rices, branches protégées, réglages, wikis, groupes, `GET /api/resolve/{*path}`. Ouvre aussi Git en HTTP. |
 | `issues` | Tickets, leurs commentaires, étiquettes et jalons. |
 | `merge-requests` | Demandes de fusion, relectures, commentaires, diff, fusion. |
 | `pipelines` | Pipelines, journaux des jobs, définition de pipeline, variables et secrets de CI. |
 | `releases` | Releases, leurs fichiers, tags. |
-| `admin` | Les routes `/api/admin/…`. Seul un administrateur peut créer un jeton avec cette portée. |
+| `admin` | Les routes `/api/admin/…`. Seul·e un·e administrateur·rice peut créer un jeton avec cette portée. |
 
 Quelques cas particuliers :
 
@@ -99,7 +99,7 @@ Erreurs communes à toutes les routes : 401 `invalid or expired token` (jeton in
 
 ### Git en HTTP
 
-Un jeton d'API ouvre aussi Git en HTTP, comme mot de passe de l'authentification Basic : `repositories:read` pour récupérer, `repositories:write` pour pousser, toujours dans la limite du rôle du propriétaire. Le nom d'utilisateur est ignoré. `fgit` s'en sert comme aide d'authentification de Git.
+Un jeton d'API ouvre aussi Git en HTTP, comme mot de passe de l'authentification Basic : `repositories:read` pour récupérer, `repositories:write` pour pousser, toujours dans la limite du rôle du propriétaire. Le nom d'utilisateur·rice est ignoré. `fgit` s'en sert comme aide d'authentification de Git.
 
 ### `POST /api/access-tokens`
 
@@ -235,7 +235,7 @@ Corps, au choix :
 
 Réponse 204. Chaque appel compte dans le budget de 10 tentatives par 5 minutes de la double authentification.
 
-Erreurs : 400 `invalid code` (en 400, pas en 401, pour qu'un formulaire ne déconnecte pas l'utilisateur), 400 `only an administrator can create a token with the admin scope`, 404 `device request`, 429, 503.
+Erreurs : 400 `invalid code` (en 400, pas en 401, pour qu'un formulaire ne déconnecte pas l'utilisateur·rice), 400 `only an administrator can create a token with the admin scope`, 404 `device request`, 429, 503.
 
 ### `POST /api/auth/device/{user_code}/deny`
 
@@ -253,7 +253,7 @@ Corps :
 
 | Champ | Type | Obligatoire | Description |
 |---|---|---|---|
-| `username` | texte | oui | Nom d'utilisateur. La casse et les espaces autour sont tolérés. |
+| `username` | texte | oui | Nom d'utilisateur·rice. La casse et les espaces autour sont tolérés. |
 | `password` | texte | oui | Mot de passe. |
 
 Réponse 200 :
@@ -414,7 +414,7 @@ Réponse 200 :
 
 ### `POST /api/auth/register`
 
-Demande un compte quand l'inscription libre est activée. Route anonyme, limitée à 10 requêtes par 5 minutes et par adresse IP. Le compte n'est jamais administrateur. Il est créé **inactif** : son mot de passe est inutilisable tant que son titulaire n'a pas suivi le lien envoyé à l'adresse indiquée (voir `POST /api/auth/activate`), ce qui prouve qu'il lit cette adresse.
+Demande un compte quand l'inscription libre est activée. Route anonyme, limitée à 10 requêtes par 5 minutes et par adresse IP. Le compte n'est jamais administrateur·rice. Il est créé **inactif** : son mot de passe est inutilisable tant que son titulaire n'a pas suivi le lien envoyé à l'adresse indiquée (voir `POST /api/auth/activate`), ce qui prouve qu'il lit cette adresse.
 
 Corps :
 
@@ -427,7 +427,7 @@ Il n'y a pas de mot de passe dans la requête : il se choisit à l'activation. U
 
 Les noms suivants sont réservés : `login`, `register`, `activate`, `reset-password`, `home`, `repositories`, `groups`, `account`, `search`, `runners`, `admin`, `api`, `assets`, `static`, `settings`, `health`, `git`, `explore`, `help`, `about`, `me`, `new`, `notifications`, `users`, `wiki`.
 
-Réponse 204, sans corps ni session. L'e-mail « Confirmez votre inscription à FerrisGit » contient un lien `PUBLIC_URL/activate#token=…`, valable 24 heures et à usage unique. L'envoi est attendu : la réponse n'est un 204 que si le message est parti. Un compte qui n'est pas activé reçoit ensuite un rappel avec un nouveau lien chaque jour, et il est supprimé 7 jours après sa création (voir l'administration des utilisateurs).
+Réponse 204, sans corps ni session. L'e-mail « Confirmez votre inscription à FerrisGit » contient un lien `PUBLIC_URL/activate#token=…`, valable 24 heures et à usage unique. L'envoi est attendu : la réponse n'est un 204 que si le message est parti. Un compte qui n'est pas activé reçoit ensuite un rappel avec un nouveau lien chaque jour, et il est supprimé 7 jours après sa création (voir l'administration des utilisateur·rices).
 
 Le même nom et la même adresse que ceux d'un compte pas encore activé ne sont pas un conflit : un nouveau lien est envoyé et l'ancien cesse de fonctionner, pour qu'un message perdu ne bloque pas le nom. Dès que le compte est activé, ou si seul le nom ou seule l'adresse correspond à un autre compte, la réponse est un 409.
 
@@ -435,13 +435,13 @@ Erreurs : 400 `registration is disabled` (cette réponse ne dépend pas de ce qu
 
 ### `POST /api/auth/activate`
 
-Active un compte créé par un administrateur ou par une inscription libre, et définit son mot de passe, ainsi que son nom d'utilisateur pour une invitation. Route anonyme, limitée à 10 requêtes par 5 minutes et par IP (budget partagé avec `reset-password`).
+Active un compte créé par un·e administrateur·rice ou par une inscription libre, et définit son mot de passe, ainsi que son nom d'utilisateur·rice pour une invitation. Route anonyme, limitée à 10 requêtes par 5 minutes et par IP (budget partagé avec `reset-password`).
 
 Corps :
 
 | Champ | Type | Obligatoire | Description |
 |---|---|---|---|
-| `token` | texte | oui | Le jeton du lien reçu par e-mail : 64 caractères hexadécimaux, placé dans le fragment `#token=` de l'URL `/invitation` (invitation d'un administrateur) ou `/activate` (confirmation d'inscription). |
+| `token` | texte | oui | Le jeton du lien reçu par e-mail : 64 caractères hexadécimaux, placé dans le fragment `#token=` de l'URL `/invitation` (invitation d'un·e administrateur·rice) ou `/activate` (confirmation d'inscription). |
 | `password` | texte | oui | 8 caractères au minimum. |
 | `username` | texte | pour une invitation | Le nom que choisit la personne invitée : 3 à 32 caractères, mis en minuscules, commençant par une lettre, avec `a-z`, `0-9`, `-` et `_`, hors noms réservés. Exigé quand le compte vient d'une invitation, refusé quand le nom a été choisi à l'inscription. |
 
@@ -451,7 +451,7 @@ Erreurs : 400 `invalid or expired invitation` (jeton inconnu, expiré, déjà ut
 
 ### `POST /api/auth/reset-password`
 
-Définit un nouveau mot de passe avec le lien qu'un administrateur a émis. Route anonyme, même limite que `activate`.
+Définit un nouveau mot de passe avec le lien qu'un·e administrateur·rice a émis. Route anonyme, même limite que `activate`.
 
 Corps : `{ "token": "…", "password": "…" }`, mêmes règles que pour l'activation. Le lien est valable 1 heure.
 
@@ -508,7 +508,7 @@ Corps :
 
 Réponse 200 : `{ "token": "<nouveau JWT>" }`. Le changement révoque tous les JWT émis avant, y compris celui de la requête : remplacez-le par le nouveau. Un e-mail prévient le titulaire.
 
-Erreurs : 400 `password must be at least 8 characters`, 400 `current password is incorrect` (en 400, pas en 401, pour qu'un formulaire ne déconnecte pas l'utilisateur), 429 `too many attempts, try again later` (cette route partage le budget de 10 tentatives par 5 minutes de la double authentification).
+Erreurs : 400 `password must be at least 8 characters`, 400 `current password is incorrect` (en 400, pas en 401, pour qu'un formulaire ne déconnecte pas l'utilisateur·rice), 429 `too many attempts, try again later` (cette route partage le budget de 10 tentatives par 5 minutes de la double authentification).
 
 ### `POST /api/auth/logout-all`
 

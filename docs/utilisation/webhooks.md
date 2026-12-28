@@ -4,7 +4,7 @@ Un webhook prévient un service externe (chat, outil d'audit, CI externe) quand 
 
 ## Qui peut les gérer
 
-Les webhooks se gèrent dans **Réglages > Webhooks** du dépôt, et seuls les Mainteneurs et le propriétaire du dépôt y ont accès. Un dépôt peut avoir 20 webhooks au plus.
+Les webhooks se gèrent dans **Réglages > Webhooks** du dépôt, et seul·es les Mainteneur·euses et le propriétaire du dépôt y ont accès. Un dépôt peut avoir 20 webhooks au plus.
 
 ## Ajouter un webhook
 
@@ -31,9 +31,9 @@ L'interface permet d'ajouter, de supprimer et de consulter l'historique. L'API p
 | `issue_commented` | un ticket est commenté |
 | `issue_closed` | un ticket est fermé |
 | `pipeline_failed` | une pipeline passe à l'état échoué |
-| `collaborator_added` | un collaborateur est ajouté |
-| `collaborator_role_changed` | le rôle d'un collaborateur change |
-| `collaborator_removed` | un collaborateur est retiré |
+| `collaborator_added` | un·e collaborateur·rice est ajouté |
+| `collaborator_role_changed` | le rôle d'un·e collaborateur·rice change |
+| `collaborator_removed` | un·e collaborateur·rice est retiré |
 | `push_mirror_failed` | un [miroir](/docs/utilisation/miroirs) qui marchait n'arrive plus à pousser |
 
 Il n'y a pas d'événement pour une poussée, la création d'un ticket ou d'une demande de fusion, une release, ni pour une pipeline réussie. Une revue identique à la précédente de la même personne sur le même commit ne redéclenche pas d'événement.
@@ -53,7 +53,7 @@ Le corps est un objet JSON. Le champ `event` donne l'événement, les autres cha
 }
 ```
 
-Les champs communs à tous les événements sont `event`, `repositoryOwner` et `repositoryName`. `repositoryOwner` est le compte propriétaire enregistré du dépôt (le créateur, pour un dépôt de groupe). Selon la famille :
+Les champs communs à tous les événements sont `event`, `repositoryOwner` et `repositoryName`. `repositoryOwner` est le compte propriétaire enregistré du dépôt (le·la créateur·rice, pour un dépôt de groupe). Selon la famille :
 
 | Famille | Champs en plus |
 |---|---|
@@ -97,7 +97,7 @@ printf '%s' "$CORPS" | openssl dgst -sha256 -hmac "$SECRET"
 
 - Chaque envoi est une seule tentative, avec un délai total de 5 secondes. Il n'y a pas de réessai : si votre service est indisponible ou lent, l'événement est perdu.
 - Une réponse `2xx` est un succès. Toute autre réponse, y compris une redirection (FerrisGit ne la suit pas), est un échec. Répondez vite, et traitez le travail ensuite.
-- Les envois partent en arrière-plan, après l'action de l'utilisateur, 10 au plus à la fois. Un webhook qui échoue ne gêne jamais l'action qui l'a provoqué.
+- Les envois partent en arrière-plan, après l'action de l'utilisateur·rice, 10 au plus à la fois. Un webhook qui échoue ne gêne jamais l'action qui l'a provoqué.
 - Un webhook désactivé n'est pas appelé.
 
 ## Tester et suivre les envois

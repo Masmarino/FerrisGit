@@ -219,9 +219,9 @@ describe('PipelineDetail', () => {
     });
 
     it.each([
-      [403, null, "Sur une branche protégée, seul un Mainteneur peut relancer une pipeline."],
+      [403, null, 'Sur une branche protégée, seul·e un·e mainteneur·euse peut relancer une pipeline.'],
       [409, 'mr-1', 'Une pipeline de cette demande de fusion est déjà en cours.'],
-      [400, 'mr-1', 'Cette demande de fusion est fermée, ou sa branche source a avancé depuis cette pipeline.'],
+      [400, 'mr-1', 'Relance impossible : la demande de fusion est fermée ou sa branche a changé.'],
       [400, null, 'Impossible de relancer la pipeline.'],
     ])('says why it was refused (%s, merge request %s)', (status, mergeRequestId, message) => {
       const { http, button, toasts, navigate, fixture } = load({ pipeline: { mergeRequestId } });
@@ -407,14 +407,14 @@ describe('PipelineDetail', () => {
     it('lists the jobs no runner can take, to everyone who reads the pipeline', () => {
       const jobs = [makeJob({ id: 'j1', status: 'success' }), makeJob({ id: 'j2', name: 'mac', status: 'pending', tags: ['macos'], noMatchingRunner: true })];
       const banner = load({ role: 'reader', pipeline: { status: 'running', finishedAt: null, jobs } }).el.querySelector('.pipeline-detail__no-runner')!;
-      expect(banner.textContent).toContain('Aucun runner ne peut prendre ces jobs');
+      expect(banner.textContent).toContain('Aucun runner disponible pour ces jobs');
       expect(banner.querySelectorAll('li').length).toBe(1);
       expect(banner.querySelector('li')!.textContent).toMatch(/mac\s*macos/);
       expect(banner.textContent).not.toContain('Un job sans image');
       TestBed.resetTestingModule();
 
       const onMachine = [makeJob({ id: 'j1', name: 'sign', status: 'pending', tags: ['macos'], image: null, noMatchingRunner: true })];
-      expect(load({ pipeline: { status: 'running', finishedAt: null, jobs: onMachine } }).el.querySelector('.pipeline-detail__no-runner')!.textContent).toContain('Un job sans image a besoin d\'un runner');
+      expect(load({ pipeline: { status: 'running', finishedAt: null, jobs: onMachine } }).el.querySelector('.pipeline-detail__no-runner')!.textContent).toContain('Un job sans image demande un runner');
       TestBed.resetTestingModule();
 
       expect(load().el.querySelector('.pipeline-detail__no-runner')).toBeNull();
@@ -448,7 +448,7 @@ describe('PipelineDetail', () => {
     it('offers it on the page of the job, which says who started it once started', () => {
       const manual = load({ jobId: 'j2' });
       expect(manual.buttons('Lancer ce job').length).toBe(1);
-      expect(manual.el.querySelector('.pipeline-job__logs')!.textContent).toContain('Ce job attend d\'être lancé.');
+      expect(manual.el.querySelector('.pipeline-job__logs')!.textContent).toContain('Ce job se lance manuellement.');
       TestBed.resetTestingModule();
 
       const started = load({
@@ -460,7 +460,7 @@ describe('PipelineDetail', () => {
     });
 
     it.each([
-      [403, 'Cette branche est protégée : seul un Mainteneur peut lancer ses jobs.'],
+      [403, 'Cette branche est protégée : seul·e un·e mainteneur·euse peut lancer ses jobs.'],
       [409, 'Ce job a déjà été lancé.'],
       [500, 'Impossible de lancer ce job.'],
     ])('says why it was refused (%s)', (status, message) => {
@@ -484,12 +484,12 @@ describe('PipelineDetail', () => {
 
     it('says which schedule started a scheduled pipeline, or that it was deleted since', () => {
       const named = load({ pipeline: { source: 'schedule', schedule: { id: 's1', description: 'Tests de la nuit' } } });
-      expect(named.el.querySelector('.pipeline-detail__scheduled')!.textContent).toContain('lancée par la programmation « Tests de la nuit »');
+      expect(named.el.querySelector('.pipeline-detail__scheduled')!.textContent).toContain('lancée par la planification « Tests de la nuit »');
     });
 
     it('says a scheduled pipeline comes from a deleted schedule once it is gone', () => {
       const gone = load({ pipeline: { source: 'schedule', schedule: null } });
-      expect(gone.el.querySelector('.pipeline-detail__scheduled')!.textContent).toContain('lancée par une programmation supprimée');
+      expect(gone.el.querySelector('.pipeline-detail__scheduled')!.textContent).toContain('lancée par une planification supprimée');
     });
   });
 
@@ -660,7 +660,7 @@ describe('PipelineDetail', () => {
       http.expectOne('/api/pipelines/pipeline-1/reports/r1').flush('<testsuite><testcase name="vent"><failure message="vent inconnu"/></testcase><testcase name="pluie"/></testsuite>');
       fixture.detectChanges();
 
-      expect(el.querySelector('h1')?.textContent).toBe('1 essai sur 2 a échoué');
+      expect(el.querySelector('h1')?.textContent).toBe('1 test en échec sur 2');
       expect(el.querySelector('fg-pipeline-cause')?.textContent).toContain('ventvent inconnu');
     });
 
@@ -677,7 +677,7 @@ describe('PipelineDetail', () => {
 
       expect(jobs).toHaveLength(1);
       const cause = el.querySelector('fg-pipeline-cause')!;
-      expect(cause.textContent).toContain('La branche passait avant ce commit.');
+      expect(cause.textContent).toContain('La branche réussissait avant ce commit.');
       expect(cause.textContent).toContain('Casse le vent');
       expect(cause.querySelector('a')?.getAttribute('href')).toBe('/repositories/admin/my-repo/-/pipelines/pipeline-0');
     });

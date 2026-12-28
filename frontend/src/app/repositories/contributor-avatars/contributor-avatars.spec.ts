@@ -64,7 +64,7 @@ describe('ContributorAvatars', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.contributor-avatars')).toBeNull();
-    expect(fixture.nativeElement.textContent).toContain('Aucun contributeur');
+    expect(fixture.nativeElement.textContent).toContain('Aucun·e contributeur·rice');
   });
 
   it('treats a failed request like an empty list instead of loading forever', () => {
@@ -74,6 +74,6 @@ describe('ContributorAvatars', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('gbt-skeleton')).toBeNull();
-    expect(fixture.nativeElement.textContent).toContain('Aucun contributeur');
+    expect(fixture.nativeElement.textContent).toContain('Aucun·e contributeur·rice');
   });
 });

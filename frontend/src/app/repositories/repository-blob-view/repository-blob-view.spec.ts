@@ -165,7 +165,7 @@ describe('RepositoryBlobView', () => {
       expect(showSpy).toHaveBeenCalledWith('Impossible de charger ce dépôt. Réessayez plus tard.', 'error');
       http.expectNone((req) => req.url === `${API}/tree/main/main.rs`);
       const failed = el(fixture).querySelector('gbt-alert .gbt-alert');
-      expect(failed?.textContent).toContain("Le fichier n'a pas pu être chargé");
+      expect(failed?.textContent).toContain('Impossible de charger le fichier');
       expect(failed?.textContent).toContain('Réessayez dans un instant.');
       // The toast announces it, so the message in the card stays silent.
       expect(failed?.getAttribute('data-variant')).toBe('error');

@@ -32,7 +32,7 @@ describe('PipelineOverview', () => {
   });
 
   it('says which jobs made it last', () => {
-    expect(setup(failed).el.querySelector('.pipeline-overview__remark')?.textContent).toContain('app-health puis parallel-b font toute la durée.');
+    expect(setup(failed).el.querySelector('.pipeline-overview__remark')?.textContent).toContain('app-health puis parallel-b déterminent la durée totale.');
   });
 
   it('says how long a running pipeline still has, from those before', () => {
@@ -48,7 +48,7 @@ describe('PipelineOverview', () => {
     const { el } = setup({ ...failed, createdAt: at(15), rerunOf: 'p0' });
 
     expect(bar(el, 'hello')).toBeNull();
-    expect(row(el, 'hello').textContent).toContain('repris, 7\u00a0s');
+    expect(row(el, 'hello').textContent).toContain('réutilisé, 7\u00a0s');
     expect(parseFloat(bar(el, 'parallel-a')!.style.marginLeft)).toBe(0);
   });
 

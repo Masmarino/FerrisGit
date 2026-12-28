@@ -196,7 +196,7 @@ describe('IssueList', () => {
       expect(emptyState).toBeTruthy();
       expect(fixture.debugElement.query(By.directive(EmptyState)).componentInstance.illustration()).toBe('checklist');
       expect(el.querySelector('gbt-list-card .gbt-list-card')!.getAttribute('data-state')).toBe('empty');
-      expect(text(emptyState)).toContain("Aucun ticket pour l'instant");
+      expect(text(emptyState)).toContain('Aucun ticket');
       expect(emptyState!.querySelector('gbt-button')).toBeNull();
       expect(el.querySelector('.issue-list__tabs')).toBeNull();
       expect(el.querySelector('.issue-list__filters')).toBeNull();
@@ -214,7 +214,7 @@ describe('IssueList', () => {
       const alerts = el.querySelectorAll('[role="alert"]');
       expect(alerts).toHaveLength(1);
       expect(card.contains(alerts[0])).toBe(true);
-      expect(text(alerts[0].querySelector('.gbt-empty-state__heading'))).toBe("Les tickets n'ont pas pu être chargés.");
+      expect(text(alerts[0].querySelector('.gbt-empty-state__heading'))).toBe('Impossible de charger les tickets.');
       expect(alerts[0].querySelector('.gbt-empty-state')!.getAttribute('data-tone')).toBe('error');
       expect(card.querySelector('[aria-live]')).toBeNull();
       expect(TestBed.inject(GbtToastService).toasts()).toEqual([]);

@@ -24,7 +24,7 @@ function mergeRequest(fields: Partial<MergeRequestSummary>): MergeRequestSummary
 describe('authorName', () => {
   it('names the author, or a deleted account', () => {
     expect(authorName({ id: 'u1', username: 'alice' })).toBe('alice');
-    expect(authorName(null)).toBe('Utilisateur supprimé');
+    expect(authorName(null)).toBe('Compte supprimé');
   });
 });
 

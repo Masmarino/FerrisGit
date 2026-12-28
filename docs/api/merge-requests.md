@@ -34,7 +34,7 @@ La liste des branches d'un dépôt, utile pour créer une demande, est décrite 
 }
 ```
 
-`status` vaut `open`, `merged` ou `closed`. `author` vaut `null` si le compte de l'auteur a été supprimé. `mergeCommitSha` est renseigné après la fusion.
+`status` vaut `open`, `merged` ou `closed`. `author` vaut `null` si le compte de l'auteur·rice a été supprimé. `mergeCommitSha` est renseigné après la fusion.
 
 `pipeline` est la dernière [pipeline de la demande](/docs/ci-cd/premiers-pas#pipelines-des-demandes-de-fusion), `null` tant qu'aucune n'a tourné. Elle tourne sur la branche source fusionnée dans la branche cible : `commitSha` est ce commit de fusion, qu'aucune branche ne porte, et `sourceSha` le commit de la branche source à partir duquel il a été fait. `status` prend les valeurs d'une pipeline (`pending`, `running`, `success`, `failed`, `canceled`).
 
@@ -66,7 +66,7 @@ Un commentaire général n'a ni `filePath`, ni `lineNumber`, ni `side` (ils vale
 
 ### `GET /api/repositories/{repository_id}/merge-requests`
 
-Liste les demandes de fusion du dépôt, les plus récentes d'abord. Rôle minimal : Lecteur.
+Liste les demandes de fusion du dépôt, les plus récentes d'abord. Rôle minimal : Lecteur·rice.
 
 Paramètres de requête :
 
@@ -79,7 +79,7 @@ Réponse 200 : un tableau de demandes. Erreur : 400 `labelIds must be a comma-se
 
 ### `POST /api/repositories/{repository_id}/merge-requests`
 
-Crée une demande de fusion. Rôle minimal : Contributeur.
+Crée une demande de fusion. Rôle minimal : Contributeur·rice.
 
 Corps (tous les champs sont obligatoires) :
 
@@ -102,11 +102,11 @@ curl -s -X POST "$BASE/api/repositories/$REPO_ID/merge-requests" \
 
 ### `GET /api/merge-requests/{id}`
 
-Renvoie une demande. Rôle minimal : Lecteur. Réponse 200 : la demande. Erreur : 404 `merge request`.
+Renvoie une demande. Rôle minimal : Lecteur·rice. Réponse 200 : la demande. Erreur : 404 `merge request`.
 
 ### `PATCH /api/merge-requests/{id}`
 
-Modifie le titre, la description et le jalon. Rôle minimal : Contributeur.
+Modifie le titre, la description et le jalon. Rôle minimal : Contributeur·rice.
 
 Corps :
 
@@ -122,7 +122,7 @@ Erreurs : 400 `milestoneId is required on a merge request update; send null to c
 
 ### `PUT /api/merge-requests/{id}/labels`
 
-Remplace l'ensemble des étiquettes de la demande. Rôle minimal : Contributeur.
+Remplace l'ensemble des étiquettes de la demande. Rôle minimal : Contributeur·rice.
 
 Corps : `{ "labelIds": ["…", "…"] }`. Une liste vide retire toutes les étiquettes. Réponse 200 : le tableau des étiquettes de la demande.
 
@@ -130,11 +130,11 @@ Erreurs : 404 `label`, 400 `label … is not usable on this repository` (une ét
 
 ### `POST /api/merge-requests/{id}/close`
 
-Ferme la demande sans la fusionner. Rôle minimal : Contributeur. Réponse 204. L'auteur est notifié et le webhook `merge_request_closed` part. Erreur : 400 `merge request is not open`.
+Ferme la demande sans la fusionner. Rôle minimal : Contributeur·rice. Réponse 204. L'auteur·rice est notifié et le webhook `merge_request_closed` part. Erreur : 400 `merge request is not open`.
 
 ### `GET /api/merge-requests/{id}/mergeability`
 
-Ce que la fusion exige, condition par condition : la fusion refuse exactement ce que cette route signale. Rôle minimal : Lecteur.
+Ce que la fusion exige, condition par condition : la fusion refuse exactement ce que cette route signale. Rôle minimal : Lecteur·rice.
 
 Réponse 200 :
 
@@ -155,11 +155,11 @@ Réponse 200 :
 
 ### `POST /api/merge-requests/{id}/merge`
 
-Fusionne la demande. Rôle minimal : Mainteneur.
+Fusionne la demande. Rôle minimal : Mainteneur·euse.
 
-Corps facultatif : `{ "method": "squash" }`. `method` vaut `merge` (un commit de fusion, avec le message `Merge branch '<source>' into <cible>`), `squash` (un seul commit sur la cible, dont le message est le titre de la demande suivi de sa description, attribué à l'auteur de la demande) ou `rebase` (chaque commit de la source rejoué sur la cible, sans commit de fusion). Sans corps, ou sans `method`, c'est la méthode par défaut du dépôt (`defaultMergeMethod`) qui s'applique. Voir [Fusionner](/docs/utilisation/merge-requests#fusionner).
+Corps facultatif : `{ "method": "squash" }`. `method` vaut `merge` (un commit de fusion, avec le message `Merge branch '<source>' into <cible>`), `squash` (un seul commit sur la cible, dont le message est le titre de la demande suivi de sa description, attribué à l'auteur·rice de la demande) ou `rebase` (chaque commit de la source rejoué sur la cible, sans commit de fusion). Sans corps, ou sans `method`, c'est la méthode par défaut du dépôt (`defaultMergeMethod`) qui s'applique. Voir [Fusionner](/docs/utilisation/merge-requests#fusionner).
 
-FerrisGit ne fait que des fusions sans conflit et ne modifie jamais la branche source. Après une fusion réussie, une pipeline démarre sur le nouveau sommet de la branche cible, et l'auteur est notifié. `mergeCommitSha` est ce nouveau sommet : le commit de fusion, le commit de squash ou le dernier commit rebasé.
+FerrisGit ne fait que des fusions sans conflit et ne modifie jamais la branche source. Après une fusion réussie, une pipeline démarre sur le nouveau sommet de la branche cible, et l'auteur·rice est notifié. `mergeCommitSha` est ce nouveau sommet : le commit de fusion, le commit de squash ou le dernier commit rebasé.
 
 Si le dépôt exige des approbations (`requiredApprovals` supérieur à 0), la fusion est refusée tant qu'il n'y a pas assez d'approbations à jour (données sur le sommet actuel de la branche source) ou tant qu'une relecture à jour demande des changements.
 
@@ -181,7 +181,7 @@ Erreurs : 400 `unknown merge method: …`, 400 `the source branch contains merge
 
 ### `GET /api/merge-requests/{id}/diff`
 
-Renvoie le diff entre la branche source et la branche cible, en lignes appariées pour un affichage en deux colonnes. Rôle minimal : Lecteur.
+Renvoie le diff entre la branche source et la branche cible, en lignes appariées pour un affichage en deux colonnes. Rôle minimal : Lecteur·rice.
 
 Comme Git, il donne les lignes changées et 3 lignes autour, plus celles qui portent un commentaire. Paramètres, tous facultatifs :
 
@@ -212,13 +212,13 @@ Réponse 200 :
 
 ### `GET /api/merge-requests/{id}/commits`
 
-Liste les commits que la branche source apporte à la branche cible, du plus récent au plus ancien. Rôle minimal : Lecteur.
+Liste les commits que la branche source apporte à la branche cible, du plus récent au plus ancien. Rôle minimal : Lecteur·rice.
 
 Réponse 200 : `{ "commits": [ { "sha", "message", "authorName", "authorEmail", "committedAt" } ], "behind": 0 }`. `behind` compte les commits de la branche cible que la branche source n'a pas encore. Les deux s'arrêtent à 250. La réponse est `null` une fois la demande fusionnée ou fermée, ou si l'une des branches n'existe plus.
 
 ### `GET /api/merge-requests/{id}/timeline`
 
-Renvoie l'historique complet : commentaires, fils de discussion et événements, dans l'ordre. Rôle minimal : Lecteur.
+Renvoie l'historique complet : commentaires, fils de discussion et événements, dans l'ordre. Rôle minimal : Lecteur·rice.
 
 Réponse 200 : `{ "author": { "id", "username" } | null, "items": [ … ] }`. Chaque élément de `items` a un champ `type` :
 
@@ -235,11 +235,11 @@ L'événement `merged` porte `mergeCommitSha` et `method` (`merge`, `squash` ou 
 
 ### `GET /api/merge-requests/{id}/comments`
 
-Liste tous les commentaires de la demande, réponses comprises, à plat. Rôle minimal : Lecteur. Réponse 200 : un tableau de commentaires.
+Liste tous les commentaires de la demande, réponses comprises, à plat. Rôle minimal : Lecteur·rice. Réponse 200 : un tableau de commentaires.
 
 ### `POST /api/merge-requests/{id}/comments`
 
-Ajoute un commentaire, une réponse ou une suggestion. Rôle minimal : Contributeur. L'auteur de la demande est notifié (sauf s'il commente lui-même) et le webhook `merge_request_commented` part.
+Ajoute un commentaire, une réponse ou une suggestion. Rôle minimal : Contributeur·rice. L'auteur·rice de la demande est notifié·e (sauf pour ses propres commentaires) et le webhook `merge_request_commented` part.
 
 Corps :
 
@@ -265,7 +265,7 @@ Erreurs : 400 `filePath, lineNumber and side must all be present, or all absent`
 
 ### `POST /api/merge-requests/{id}/comments/{comment_id}/resolve`
 
-Marque un fil comme résolu. Rôle minimal : Contributeur. Réponse 204. `comment_id` est l'identifiant du commentaire racine.
+Marque un fil comme résolu. Rôle minimal : Contributeur·rice. Réponse 204. `comment_id` est l'identifiant du commentaire racine.
 
 Erreurs : 400 `only a thread's root comment can be resolved`, 404 `comment`.
 
@@ -275,7 +275,7 @@ Rouvre un fil résolu. Mêmes droits, réponse et erreurs que `resolve`.
 
 ### `POST /api/merge-requests/{id}/comments/{comment_id}/apply-suggestion`
 
-Applique la suggestion d'un commentaire : FerrisGit crée un commit sur la branche source, au nom de la personne qui applique, avec le message `Apply suggestion from @<utilisateur>`. Rôle minimal : Contributeur. La demande doit être ouverte.
+Applique la suggestion d'un commentaire : FerrisGit crée un commit sur la branche source, au nom de la personne qui applique, avec le message `Apply suggestion from @<utilisateur>`. Rôle minimal : Contributeur·rice. La demande doit être ouverte.
 
 Réponse 200 : le commentaire, avec `appliedAt` et `appliedCommitSha` renseignés.
 
@@ -285,7 +285,7 @@ Erreurs : 400 `merge request is not open`, 404 `comment`, 400 `only a thread's r
 
 ### `GET /api/merge-requests/{id}/reviews`
 
-Résumé des relectures et de l'état des approbations. Rôle minimal : Lecteur.
+Résumé des relectures et de l'état des approbations. Rôle minimal : Lecteur·rice.
 
 Réponse 200 :
 
@@ -304,10 +304,10 @@ Une relecture est `stale` quand la branche source a reçu un nouveau commit depu
 
 ### `POST /api/merge-requests/{id}/reviews`
 
-Soumet votre relecture. Rôle minimal : Contributeur. Une nouvelle relecture remplace la vôtre précédente. Elle est liée au sommet actuel de la branche source.
+Soumet votre relecture. Rôle minimal : Contributeur·rice. Une nouvelle relecture remplace la vôtre précédente. Elle est liée au sommet actuel de la branche source.
 
 Corps : `{ "decision": "approved" }`, avec `decision` valant `approved` ou `changes_requested`.
 
-Réponse 200 : `{ "userId", "username", "decision", "stale": false, "createdAt" }`. L'auteur de la demande est notifié quand la relecture change.
+Réponse 200 : `{ "userId", "username", "decision", "stale": false, "createdAt" }`. L'auteur·rice de la demande est notifié quand la relecture change.
 
 Erreurs : 400 `unknown review decision: …`, 400 `a merge request's author cannot approve their own merge request`, 400 `source branch no longer exists`, 404 `merge request`.
