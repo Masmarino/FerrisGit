@@ -1,19 +1,17 @@
-import { routeLinks, RoutedBox } from './link-routing';
+import { linkPath, routeLinks, RoutedBox } from './link-routing';
 
 const WIDTH = 100;
 const HEIGHT = 40;
 const box = (id: string, column: number, row: number): RoutedBox => ({ id, column, left: column * 160, top: row * 60, width: WIDTH, height: HEIGHT });
 
-/** The corners of a path, its roundings left out. */
-function corners(d: string): [number, number][] {
-  const found = d.replace(/Q (\S+) (\S+) \S+ \S+/g, 'C $1 $2');
-  const points = [...found.matchAll(/([MLC]) (\S+) (\S+)/g)].map(([, kind, x, y]) => ({ kind, point: [Number(x), Number(y)] as [number, number] }));
-  return points.filter(({ kind }, i) => kind !== 'L' || i === points.length - 1).map(({ point }) => point);
+/** Where the straight lines and the curves of a path start and end. A curve stays between its two ends. */
+function ends(d: string): [number, number][] {
+  return [...d.matchAll(/(?:[ML]|, )\s*(\S+) ([^\s,]+)(?= [LC]|$)/g)].map(([, x, y]) => [Number(x), Number(y)]);
 }
 
 /** The cards a link runs over, other than those it ties. */
 function cardsUnder(d: string, boxes: RoutedBox[]): string[] {
-  const points = corners(d);
+  const points = ends(d);
   return boxes
     .filter((card) =>
       points.slice(1).some(([x2, y2], i) => {
@@ -53,33 +51,8 @@ describe('routeLinks', () => {
     }
   });
 
-  it('gives links to different jobs their own tracks, and the same one to jobs that wait for the same ones', () => {
-    const boxes = [box('a', 0, 0), box('b', 0, 1), box('c', 1, 0), box('d', 1, 1), box('e', 1, 2)];
-    const track = (routes: { from: string; to: string; d: string }[], from: string, to: string) => corners(routes.find((route) => route.from === from && route.to === to)!.d)[1][0];
-
-    const routes = routeLinks(boxes, [
-      { from: 'a', to: 'd' },
-      { from: 'a', to: 'e' },
-      { from: 'b', to: 'c' },
-    ]);
-
-    expect(track(routes, 'a', 'd')).toBe(track(routes, 'a', 'e'));
-    expect(track(routes, 'b', 'c')).not.toBe(track(routes, 'a', 'd'));
-  });
-
-  it('does not lay a link over another when two of them swap heights', () => {
-    const boxes = [box('a', 0, 0), box('b', 0, 1), box('c', 1, 0), box('d', 1, 1)];
-    const [down, up] = routeLinks(boxes, [
-      { from: 'a', to: 'd' },
-      { from: 'b', to: 'c' },
-    ]);
-    const horizontals = (d: string) => corners(d).flatMap((point, i, all) => (i > 0 && all[i - 1][1] === point[1] ? [{ y: point[1], from: Math.min(all[i - 1][0], point[0]), to: Math.max(all[i - 1][0], point[0]) }] : []));
-
-    for (const a of horizontals(down.d)) {
-      for (const b of horizontals(up.d)) {
-        expect(a.y === b.y && a.from < b.to && b.from < a.to).toBe(false);
-      }
-    }
+  it('leaves and arrives level, with a curve in between', () => {
+    expect(linkPath([[0, 10], [60, 50], [100, 50]])).toBe('M 0 10 C 30 10, 30 50, 60 50 L 100 50');
   });
 
   it('leaves out a link that goes back, and one to a job that is not there', () => {

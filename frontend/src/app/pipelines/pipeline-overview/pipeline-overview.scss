@@ -19,3 +19,9 @@
   color: var(--text-secondary);
   font-size: 0.8125rem;
 }
+
+// The graph's own background goes to the edges of the card.
+fg-pipeline-graph {
+  display: block;
+  margin: 0 -1rem -1rem;
+}

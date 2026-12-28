@@ -2,32 +2,40 @@
 
 .pipeline-graph {
   overflow-x: auto;
-  padding: 4px;
+  padding: 16px 20px 20px;
+  border-top: 1px solid var(--gbt-card-border);
+  border-radius: 0 0 11px 11px;
+  background: light-dark(#f4f4f5, #19191b);
 
   &:focus-visible {
-    border-radius: 4px;
     outline: 2px solid var(--primary);
   }
 }
 
 .pipeline-graph__board {
   position: relative;
+  margin-inline: auto;
 }
 
 .pipeline-graph__links {
   position: absolute;
   inset: 0;
+  overflow: visible;
 
   path {
     fill: none;
     // Opaque, or links that run together would look darker than the others.
-    stroke: color-mix(in srgb, var(--text-secondary) 55%, var(--fg-surface));
-    stroke-width: 1.5;
+    stroke: color-mix(in srgb, var(--text-secondary) 45%, var(--fg-surface));
+    stroke-width: 2;
+    transition: stroke 120ms;
   }
 
-  .pipeline-graph__link--pointed {
+  .pipeline-graph__board--pointed & path {
+    stroke: color-mix(in srgb, var(--text-secondary) 22%, var(--fg-surface));
+  }
+
+  .pipeline-graph__board--pointed & .pipeline-graph__link--pointed {
     stroke: var(--text-primary);
-    stroke-width: 2;
   }
 }
 
@@ -38,37 +46,88 @@
   font-size: 0.8125rem;
 }
 
-.pipeline-graph__job {
+.pipeline-graph__card {
   position: absolute;
+  border-radius: 8px;
+  background: var(--fg-surface);
+  // Not a border: the rows keep the whole height.
+  box-shadow: 0 0 0 1px var(--gbt-card-border);
+
+  &:hover {
+    box-shadow: 0 0 0 1px var(--text-secondary);
+  }
+
+  // Where the links meet the card.
+  &--linked-in::before,
+  &--linked-out::after {
+    position: absolute;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--text-secondary) 80%, var(--fg-surface));
+    content: '';
+  }
+
+  &--linked-in::before {
+    left: 0;
+    transform: translate(-50%, -50%);
+  }
+
+  &--linked-out::after {
+    right: 0;
+    transform: translate(50%, -50%);
+  }
+}
+
+.pipeline-graph__job {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   box-sizing: border-box;
-  padding: 0 0.75rem;
-  border: 1px solid var(--gbt-line-hover);
-  border-radius: 8px;
-  background: var(--fg-surface);
+  height: 40px;
+  padding: 0 0.625rem;
   color: var(--text-primary);
   text-decoration: none;
 
+  &:first-child {
+    border-start-start-radius: 8px;
+    border-start-end-radius: 8px;
+  }
+
+  &:last-child {
+    border-end-start-radius: 8px;
+    border-end-end-radius: 8px;
+  }
+
   &:hover,
   &[aria-current] {
-    border-color: var(--text-primary);
+    background: color-mix(in srgb, var(--text-primary) 6%, transparent);
   }
 
   &:focus-visible {
     outline: 2px solid var(--primary);
-    outline-offset: 2px;
+    outline-offset: -2px;
   }
 
   &[data-status='failed'] {
-    border-color: var(--color-error-text);
+    background: color-mix(in srgb, var(--color-error-text) 10%, transparent);
+
+    &:hover,
+    &[aria-current] {
+      background: color-mix(in srgb, var(--color-error-text) 18%, transparent);
+    }
+
+    .pipeline-graph__name {
+      color: var(--color-error-text);
+    }
   }
 
-  &[data-status='skipped'],
-  &[data-status='manual'],
-  &[data-status='pending'] {
-    border-style: dashed;
+  &[data-status='skipped'] .pipeline-graph__name,
+  &[data-status='manual'] .pipeline-graph__name,
+  &[data-status='pending'] .pipeline-graph__name {
+    color: var(--text-secondary);
+    font-weight: 500;
   }
 }
 

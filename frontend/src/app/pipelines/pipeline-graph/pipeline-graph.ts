@@ -6,10 +6,16 @@ import { jobDurationLabel, jobGlyphStatus, pipelineLink, STATUS_LABELS } from '.
 import { JobSummary } from '../pipelines.service';
 import { layoutJobs } from './graph-layout';
 
-/** Around the board, in px, so that the outline of a focused job isn't cut. */
-const PADDING = 4;
+/** Around the board, in px. */
+const PADDING = 20;
+/** The text of a job in px: what surrounds it, then each character of its name and of its duration. */
+const AROUND_TEXT = 60;
+const NAME_CHARACTER = 7.2;
+const DURATION_CHARACTER = 6.8;
+const MIN_WIDTH = 112;
+const MAX_WIDTH = 240;
 
-/** Which job waits for which. The links of the job under the pointer, or with the focus, stand out. */
+/** Which job waits for which. The links of the card under the pointer, or with the focus, stand out. */
 @Component({
   selector: 'fg-pipeline-graph',
   standalone: true,
@@ -31,10 +37,10 @@ export class PipelineGraph {
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private availableWidth = signal(0);
 
-  protected layout = computed(() => layoutJobs(this.jobs(), this.dependencies(), this.availableWidth()));
+  protected layout = computed(() => layoutJobs(this.jobs(), this.dependencies(), this.availableWidth(), (job) => this.textWidth(job)));
   protected pointed = signal<string | null>(null);
 
-  /** The links of the pointed job come last, over the others. */
+  /** The links of the pointed card come last, over the others. */
   protected links = computed(() => {
     const pointed = this.pointed();
     return this.layout()
@@ -62,6 +68,12 @@ export class PipelineGraph {
 
   protected duration(job: JobSummary): string {
     return jobDurationLabel(job, this.now());
+  }
+
+  private textWidth(job: JobSummary): number {
+    // A job that runs keeps its width while its duration grows.
+    const duration = job.status === 'running' ? 6 : this.duration(job).length;
+    return Math.round(Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, AROUND_TEXT + job.name.length * NAME_CHARACTER + duration * DURATION_CHARACTER)));
   }
 
   protected needsOf(job: JobSummary): string {

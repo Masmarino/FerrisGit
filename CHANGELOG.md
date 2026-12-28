@@ -17,8 +17,8 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 - The page of a pipeline says in its title what became of it, down to the number of tests that failed, and shows its jobs
   over time: what ran together, what waited, and which jobs made it last. A failed one shows the part of the log that says
   why, the tests that failed, and the commit since which its branch fails. While it runs, it says about how long is left.
-  *Dependencies* draws which job waits for which: links keep to their own tracks and never run under a job. The pipeline
-  editor draws its links the same way. The list of jobs on the side and the numbered stages are gone.
+  *Dependencies* draws which job waits for which: jobs that wait for the same ones share a card, and links never run
+  under one. The pipeline editor draws its links the same way. The list of jobs on the side and the numbered stages are gone.
 - The page of a repository opens on its recent life: the default branch with its tags, the branches merged into it, and
   those still open, each with its author and the state of its merge request. What awaits you is in orange. On a phone the
   open branches are listed. The choice of a branch is now with the files, and the description under the name. The API
