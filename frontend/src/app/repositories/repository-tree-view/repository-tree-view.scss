@@ -26,6 +26,38 @@ gbt-card {
   min-width: 0;
 }
 
+.repository-tree-view__graph {
+  margin-bottom: 1.5rem;
+}
+
+// What is read stands on a plain surface, not on the page's grey.
+.repository-tree-view__files,
+.repository-tree-view__readme {
+  --gbt-card-radius: 12px;
+
+  overflow: hidden;
+  border: 1px solid var(--gbt-card-border);
+  border-radius: 12px;
+  background: var(--fg-surface);
+
+  ::ng-deep > .gbt-card__header {
+    margin: 0;
+    padding: 0.625rem 1rem;
+    border-bottom: 1px solid var(--gbt-hairline);
+  }
+
+  ::ng-deep > .gbt-card.gbt-card {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+}
+
+.repository-tree-view__ref {
+  flex: none;
+}
+
 .repository-tree-view__path {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -67,6 +99,11 @@ gbt-card {
 .repository-tree-view__latest-author {
   flex: 0 1 auto;
   max-width: 35%;
+
+  ::ng-deep gbt-avatar {
+    background: var(--person);
+    color: var(--fg-surface);
+  }
 }
 
 .repository-tree-view__latest-message {
@@ -230,7 +267,7 @@ gbt-card {
   color: var(--text-secondary);
 
   &--dir {
-    color: var(--primary);
+    color: var(--text-primary);
   }
 }
 
@@ -267,7 +304,12 @@ gbt-card {
     display: none;
   }
 
+  .repository-tree-view__files-header {
+    flex-wrap: wrap;
+  }
+
   .repository-tree-view__latest {
+    flex-basis: 100%;
     gap: 0.5rem;
   }
 
@@ -366,18 +408,6 @@ gbt-card {
 
 .repository-tree-view__sidebar [id] {
   scroll-margin-top: 1rem;
-}
-
-.repository-tree-view__description {
-  margin: 0 0 0.875rem;
-  color: var(--text-primary);
-  font-size: 0.875rem;
-  line-height: 1.5;
-}
-
-.repository-tree-view__description--none {
-  color: var(--text-secondary);
-  font-style: italic;
 }
 
 .repository-tree-view__facts {

@@ -28,6 +28,7 @@ function answerFor(request: TestRequest): unknown {
   if (url.endsWith('/repositories/by-id/repo-1')) return REPO;
   if (url.includes('/readme/')) return { content: null };
   if (url.includes('/languages/')) return { languages: [] };
+  if (url.endsWith('/graph')) return null;
   if (url.includes('/blob/')) return { sha: 'abc', size: 5, isBinary: false, content: 'hello' };
   if (url.endsWith('/releases/v1.0')) return { id: 'r1', tagName: 'v1.0', title: 'Version 1', notes: '', draft: false, prerelease: false, authorId: null, author: null, createdAt: '2026-01-01T00:00:00Z', publishedAt: '2026-01-01T00:00:00Z', targetCommitSha: null, assets: [] };
   return [];

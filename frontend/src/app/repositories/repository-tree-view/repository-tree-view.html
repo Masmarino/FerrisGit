@@ -1,4 +1,8 @@
-<fg-repository-header [repo]="repo()" [ref]="ref()" (starChange)="onStarChange($event)" />
+<fg-repository-header [repo]="repo()" [ref]="ref()" [overview]="showsFiles()" (starChange)="onStarChange($event)" />
+
+@if (isRoot() && repo(); as r) {
+  <fg-branch-graph class="repository-tree-view__graph" [repositoryId]="r.id" [path]="r.path" />
+}
 
 <gbt-page-layout width="wide">
   @if (isEmptyRepository()) {
@@ -64,10 +68,13 @@ git push -u origin main</code></pre>
       @if (entries() !== null) {
         <gbt-card class="repository-tree-view__files" [flush]="true">
           <div card-header class="repository-tree-view__files-header">
+            @if (repo(); as r) {
+              <fg-branch-switcher class="repository-tree-view__ref" size="sm" [repositoryId]="r.id" [path]="r.path" [currentRef]="ref()" />
+            }
             @if (latestCommit(); as commit) {
               <div class="repository-tree-view__latest">
                 <span class="sr-only">{{ 'repositories.lastCommitColon' | transloco }}</span>
-                <gbt-user-chip class="repository-tree-view__latest-author" [name]="commit.authorName" />
+                <gbt-user-chip class="repository-tree-view__latest-author" [style.--person]="personColor(commit.authorName)" [name]="commit.authorName" />
                 <span class="repository-tree-view__latest-message" [title]="commit.message">{{ commitTitle(commit.message) }}</span>
                 <gbt-badge mono class="repository-tree-view__sha" [fullText]="commit.sha">{{ shortSha(commit.sha) }}</gbt-badge>
                 <time class="repository-tree-view__latest-date" [attr.datetime]="commit.committedAt" [title]="commit.committedAt | gbtDateTime : { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }">{{ commit.committedAt | gbtRelativeTime : { style: 'short', maxUnit: 'day', absoluteAfterDays: 30 } }}</time>
@@ -172,11 +179,6 @@ git push -u origin main</code></pre>
   <div page-aside class="repository-tree-view__sidebar">
     <gbt-panel class="repository-tree-view__about" [heading]="'common.about' | transloco" [headingLevel]="2">
       @if (repo(); as r) {
-        @if (r.description) {
-          <p class="repository-tree-view__description">{{ r.description }}</p>
-        } @else {
-          <p class="repository-tree-view__description repository-tree-view__description--none">{{ 'repositories.noDescription' | transloco }}</p>
-        }
         <gbt-description-list class="repository-tree-view__facts" layout="inline" valueAlign="end" [items]="facts()" />
       } @else {
         <div class="repository-tree-view__panel-loading" aria-hidden="true">

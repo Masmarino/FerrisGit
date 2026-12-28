@@ -35,6 +35,8 @@ export function revealClonePanel(doc: Document): boolean {
 export class RepositoryHeader {
   repo = input.required<Repository | null>();
   ref = input.required<string>();
+  /** The page of the repository itself, which shows its description and has the branches further down. */
+  overview = input(false);
   /** Fires on every star change, optimistic first then confirmed or reverted, so the page can mirror the count. */
   starChange = output<StarResponse>();
 

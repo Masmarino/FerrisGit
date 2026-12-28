@@ -1,0 +1,59 @@
+<section class="branch-graph" [class.branch-graph--empty]="!layout()" [attr.aria-label]="'repositories.graph.title' | transloco">
+  <!-- Always there, for its width to be known before the drawing. -->
+  <div #frame class="branch-graph__drawing" aria-hidden="true">
+    @if (layout(); as g) {
+      <svg [attr.width]="width()" [attr.height]="g.height" [attr.viewBox]="'0 0 ' + width() + ' ' + g.height">
+        @for (tick of g.ticks; track tick.date) {
+          <line class="branch-graph__tick" [attr.x1]="tick.x" [attr.x2]="tick.x" y1="24" [attr.y2]="g.height" />
+          <text class="branch-graph__date" [attr.x]="tick.x" y="14">{{ tick.date | gbtDateTime: { day: 'numeric', month: 'short' } }}</text>
+        }
+        @for (l of g.merged; track l.lane.mergeSha) {
+          <g class="branch-graph__lane branch-graph__lane--merged" [style.--lane]="personColor(l.author)">
+            <path [attr.d]="l.path" />
+            @for (dot of l.dots; track dot.commit.sha) {
+              <circle [attr.cx]="dot.x" [attr.cy]="l.y" r="5"><title>{{ commitTitle(dot.commit.message) }}, {{ dot.commit.authorName }}</title></circle>
+            }
+          </g>
+        }
+        @for (l of g.open; track l.lane.name) {
+          <g class="branch-graph__lane" [style.--lane]="personColor(l.author)">
+            <path [attr.d]="l.path" />
+            @for (dot of l.dots; track dot.commit.sha) {
+              <circle [attr.cx]="dot.x" [attr.cy]="l.y" r="5"><title>{{ commitTitle(dot.commit.message) }}, {{ dot.commit.authorName }}</title></circle>
+            }
+          </g>
+        }
+        <g class="branch-graph__lane branch-graph__lane--default">
+          <path [attr.d]="'M ' + g.trunkStart + ' ' + trunkY + ' H ' + width()" />
+          @for (dot of g.trunk; track dot.commit.sha) {
+            <circle [attr.cx]="dot.x" [attr.cy]="trunkY" r="5"><title>{{ commitTitle(dot.commit.message) }}, {{ dot.commit.authorName }}</title></circle>
+          }
+        </g>
+      </svg>
+      @for (dot of g.trunk; track dot.commit.sha) {
+        @if (dot.tag) {
+          <span class="branch-graph__tag" [style.left.px]="dot.x" [title]="dot.tag">{{ dot.tag }}</span>
+        }
+      }
+    }
+  </div>
+
+  @if (layout(); as g) {
+    <div class="branch-graph__labels" [style.height.px]="g.height">
+      <strong class="branch-graph__default" [style.top.px]="trunkY">{{ defaultBranch() }}</strong>
+      <ul class="branch-graph__branches">
+        @for (label of labels(); track label.name) {
+          <li class="branch-graph__label" [style.top.px]="trunkY + label.row * rowHeight" [style.--lane]="label.color">
+            <span class="branch-graph__end" [attr.data-tone]="label.tone" aria-hidden="true"></span>
+            <gbt-avatar class="branch-graph__avatar" size="sm" [name]="label.author" aria-hidden="true" />
+            <a class="branch-graph__title" [routerLink]="label.link" [title]="label.title">{{ label.title }}</a>
+            <span class="branch-graph__status" [attr.data-tone]="label.tone">{{ label.status }}</span>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+  @if (layout() && hiddenCount() > 0) {
+    <p class="branch-graph__more">{{ 'repositories.graph.more' | translocoCount: hiddenCount() }}</p>
+  }
+</section>

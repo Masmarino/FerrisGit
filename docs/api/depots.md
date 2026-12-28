@@ -203,6 +203,23 @@ Liste les 20 contributeurs les plus actifs d'une référence, par nombre de comm
 
 Réponse 200 : `[ { "name": "Alice", "email": "alice@example.com", "commitCount": 42 } ]`. Une référence inconnue donne `[]`.
 
+### `GET /api/repositories/by-id/{id}/graph`
+
+Donne de quoi dessiner l'historique récent : la branche par défaut, les branches qu'elle a fusionnées sur cette période, puis celles qui ont des commits à elles. Rôle minimal : Lecteur.
+
+Réponse 200 :
+
+```json
+{
+  "defaultBranch": "main",
+  "commits": [ { "sha": "9fceb02d…", "message": "…", "authorName": "Alice", "authorEmail": "…", "committedAt": "…", "tags": ["v1.0.0"] } ],
+  "branches": [ { "name": "theme", "commits": [ … ], "forkSha": "9fceb02d…", "mergeSha": null } ],
+  "openBranchCount": 1
+}
+```
+
+Les commits vont du plus récent au plus ancien : 40 au plus pour la branche par défaut, 20 par branche. `name` est `null` pour une branche supprimée après sa fusion, `forkSha` quand le point de départ est trop ancien ou n'existe pas, et `mergeSha` pour une branche pas encore fusionnée. Au plus 12 branches fusionnées et 12 branches ouvertes, les plus récentes ; `openBranchCount` compte toutes les branches ouvertes. Un dépôt sans commit donne `null`.
+
 ### `GET /api/repositories/by-id/{id}/languages/{ref}`
 
 Répartition des langages d'une référence. Rôle minimal : Lecteur.

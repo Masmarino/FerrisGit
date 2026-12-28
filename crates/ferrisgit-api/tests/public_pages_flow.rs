@@ -355,6 +355,7 @@ async fn private_unknown_and_switched_off_repositories_answer_the_same_404(pool:
         "/api/public/repositories/by-id/{id}/readme/main",
         "/api/public/repositories/by-id/{id}/contributors/main",
         "/api/public/repositories/by-id/{id}/languages/main",
+        "/api/public/repositories/by-id/{id}/graph",
         "/api/public/repositories/by-id/{id}/commits",
         "/api/public/repositories/{id}/branches",
         "/api/public/repositories/{id}/tags",
@@ -529,6 +530,10 @@ async fn every_public_route_answers_exactly_what_the_authed_route_answers(pool: 
         (
             "/api/repositories/by-id/{id}/languages/main",
             "/api/public/repositories/by-id/{id}/languages/main",
+        ),
+        (
+            "/api/repositories/by-id/{id}/graph",
+            "/api/public/repositories/by-id/{id}/graph",
         ),
         (
             "/api/repositories/by-id/{id}/commits",

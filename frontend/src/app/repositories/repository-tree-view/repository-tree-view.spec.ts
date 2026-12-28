@@ -42,7 +42,7 @@ describe('RepositoryTreeView', () => {
 
   // Catch-all for requests a test ignores. getLanguages answers `{ languages: [...] }`, every other endpoint a bare array.
   function sweep(http: HttpTestingController) {
-    http.match(() => true).forEach((req) => req.flush(req.request.url.includes('/languages/') ? { languages: [] } : []));
+    http.match(() => true).forEach((req) => req.flush(req.request.url.includes('/languages/') ? { languages: [] } : req.request.url.endsWith('/graph') ? null : []));
   }
 
   // Flushes every open request. Call it after the detectChanges() that follows the getById flush: only
@@ -389,11 +389,11 @@ describe('RepositoryTreeView', () => {
     expect(headings).toEqual(['À propos', 'Cloner', 'Langages', 'Contributeurs']);
   });
 
-  it('shows the description, owner, visibility, creation date, size and star count in the À propos panel', () => {
+  it('shows the owner, visibility, creation date, size and star count in the À propos panel', () => {
     const { fixture } = renderRoot([], [], { ...REPO, description: 'A test repo' });
 
     const about = query(fixture, '.repository-tree-view__about')!;
-    expect(about.textContent).toContain('A test repo');
+    expect(query(fixture, '.repository-header__description')!.textContent?.trim()).toBe('A test repo');
     expect(about.textContent).toContain('alice');
     expect(about.textContent).toContain('Public');
     expect(about.textContent).toContain('1 janvier 2026');
@@ -409,12 +409,19 @@ describe('RepositoryTreeView', () => {
     expect(about.querySelector('dl')!.getAttribute('data-value-align')).toBe('end');
   });
 
-  it('falls back to "Aucune description" and leaves the size out when unknown', () => {
+  it('leaves the description and the size out when there are none', () => {
     const { fixture } = renderRoot([], [], { ...REPO, description: '', sizeBytes: undefined });
 
     const about = query(fixture, '.repository-tree-view__about')!;
-    expect(about.textContent).toContain('Aucune description');
+    expect(query(fixture, '.repository-header__description')).toBeNull();
     expect(about.textContent).not.toContain('Taille');
+  });
+
+  it('puts the branch switcher with the files, not in the header', () => {
+    const { fixture } = renderRoot([]);
+
+    expect(query(fixture, '.repository-tree-view__files-header fg-branch-switcher')).toBeTruthy();
+    expect(query(fixture, 'fg-repository-header fg-branch-switcher')).toBeNull();
   });
 
   it('mirrors a star toggle from the header in the À propos star count', () => {

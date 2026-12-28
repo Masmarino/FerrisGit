@@ -12,6 +12,14 @@
 // What is read stands on a surface of its own, a step above the ground of the page.
 :root {
   --fg-surface: light-dark(#fff, #222225);
+
+  // The people of a repository. None is orange, which says what awaits the reader.
+  --fg-person-1: light-dark(#0f766e, #5eead4);
+  --fg-person-2: light-dark(#7c3aed, #c4b5fd);
+  --fg-person-3: light-dark(#be185d, #f9a8d4);
+  --fg-person-4: light-dark(#1d4ed8, #93c5fd);
+  --fg-person-5: light-dark(#4d7c0f, #bef264);
+  --fg-person-6: light-dark(#475569, #cbd5e1);
 }
 
 // Gabarit gap: the outline of a select stands inside an invisible border, so it looks shorter than the buttons beside it.

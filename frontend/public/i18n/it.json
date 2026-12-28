@@ -1956,7 +1956,6 @@
     "emptyFolder": "Questa cartella è vuota.",
     "filesFailed": "Non è stato possibile caricare i file.",
     "loadingFiles": "Caricamento dei file…",
-    "noDescription": "Nessuna descrizione",
     "languages": "Linguaggi",
     "tabsLabel": "Repository mostrati",
     "noLanguage": "Nessun linguaggio rilevato",
@@ -2093,7 +2092,16 @@
       "deleteMessage": "Il mirror verso {{ url }} verrà eliminato, con la sua password. Ciò che ha già inviato resta sul remoto."
     },
     "seeGroups_one": "Vedi il gruppo",
-    "seeGroups_other": "Vedi i {{ count }} gruppi"
+    "seeGroups_other": "Vedi i {{ count }} gruppi",
+    "graph": {
+      "title": "Branch in corso",
+      "toReview": "Da rivedere",
+      "openRequest": "Richiesta aperta",
+      "commits_one": "{{ count }} commit",
+      "commits_other": "{{ count }} commit",
+      "more_one": "e {{ count }} altro branch",
+      "more_other": "e altri {{ count }} branch"
+    }
   },
   "pipelines": {
     "jobStatus": {

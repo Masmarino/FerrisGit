@@ -1956,7 +1956,6 @@
     "emptyFolder": "Dieser Ordner ist leer.",
     "filesFailed": "Die Dateien konnten nicht geladen werden.",
     "loadingFiles": "Dateien werden geladen…",
-    "noDescription": "Keine Beschreibung",
     "languages": "Sprachen",
     "tabsLabel": "Angezeigte Repositories",
     "noLanguage": "Keine Sprache erkannt",
@@ -2093,7 +2092,16 @@
       "deleteMessage": "Der Spiegel nach {{ url }} wird mit seinem Passwort gelöscht. Was er bereits gepusht hat, bleibt im entfernten Repository."
     },
     "seeGroups_one": "Gruppe ansehen",
-    "seeGroups_other": "Die {{ count }} Gruppen ansehen"
+    "seeGroups_other": "Die {{ count }} Gruppen ansehen",
+    "graph": {
+      "title": "Laufende Branches",
+      "toReview": "Zu prüfen",
+      "openRequest": "Offene Anfrage",
+      "commits_one": "{{ count }} Commit",
+      "commits_other": "{{ count }} Commits",
+      "more_one": "und {{ count }} weiterer Branch",
+      "more_other": "und {{ count }} weitere Branches"
+    }
   },
   "pipelines": {
     "jobStatus": {

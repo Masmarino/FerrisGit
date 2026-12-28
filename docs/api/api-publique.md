@@ -94,6 +94,10 @@ Liste les 20 contributeurs les plus actifs d'après les 1000 derniers commits, p
 
 Répartition des langages. Réponse 200 : `{ "languages": [ { "name", "bytes", "percentage" } ] }`.
 
+### `GET /api/public/repositories/by-id/{id}/graph`
+
+L'historique récent et ses branches. Réponse 200 : `{ "defaultBranch", "commits", "branches", "openBranchCount" }`, comme `GET /api/repositories/by-id/{id}/graph`, ou `null` pour un dépôt sans commit.
+
 ### `GET /api/public/repositories/by-id/{id}/commits`
 
 Les 20 derniers commits. Paramètre de requête : `ref` (`HEAD` par défaut). Réponse 200 : `[ { "sha", "message", "authorName", "authorEmail", "committedAt" } ]`. Erreurs : 404 `repository`, 404 `this ref does not exist`.

@@ -18,6 +18,7 @@ export class BranchSwitcher implements OnInit {
   repositoryId = input.required<string>();
   path = input.required<string[]>();
   currentRef = input.required<string>();
+  size = input<'sm' | 'md'>('md');
 
   private mergeRequests = inject(MergeRequestsService);
   private releases = inject(ReleasesService);

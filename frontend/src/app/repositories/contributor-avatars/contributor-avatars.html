@@ -3,7 +3,7 @@
     <ol class="contributor-avatars">
       @for (c of visible(); track c.email) {
         <li class="contributor-avatars__item">
-          <gbt-user-chip [name]="c.name" />
+          <gbt-user-chip [name]="c.name" [style.--person]="personColor(c.name)" />
           <span class="contributor-avatars__count">{{ commitCountLabel(c.commitCount) }}</span>
         </li>
       }
