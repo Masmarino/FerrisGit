@@ -1,5 +1,7 @@
 <!-- One fixed-layout table for the whole file, a tbody per hunk, so hunks share columns and long lines wrap inside their half. -->
 @if (hunks().length) {
+  <div class="file-diff-view__body" [class.file-diff-view__body--margin]="inMargin()" [style.min-height.px]="inMargin() ? notesHeight() : null">
+  <div class="file-diff-view__code" #code>
   <table class="file-diff-view__table" [class.file-diff-view__table--single]="layout() !== 'split'">
     <caption class="sr-only">{{ 'mergeRequests.diffCaption' | transloco }}</caption>
     <colgroup>
@@ -33,7 +35,7 @@
           </tr>
         }
         @for (row of hunk.rows; track $index) {
-          <tr [class]="rowClass(row)">
+          <tr [class]="rowClass(row)" [attr.data-old-line]="row.oldLine" [attr.data-new-line]="row.newLine">
             @if (showOld()) {
               <td
                 class="file-diff-view__gutter file-diff-view__gutter--old-side"
@@ -56,7 +58,7 @@
                 class="file-diff-view__content file-diff-view__content--old-side"
                 [class.file-diff-view__content--removed]="oldTone(row) === 'removed'"
                 [class.file-diff-view__content--empty]="oldTone(row) === 'empty'"
-              ><span class="file-diff-view__prefix">{{ oldPrefix(row) }}</span>{{ row.oldContent }}</td>
+              ><span class="file-diff-view__prefix">{{ oldPrefix(row) }}</span>@if (row.oldHtml !== null) {<span [innerHTML]="row.oldHtml"></span>} @else {{{ row.oldContent }}}</td>
             }
             @if (showNew()) {
               <td
@@ -80,7 +82,7 @@
                 class="file-diff-view__content file-diff-view__content--new-side"
                 [class.file-diff-view__content--added]="newTone(row) === 'added'"
                 [class.file-diff-view__content--empty]="newTone(row) === 'empty'"
-              ><span class="file-diff-view__prefix">{{ newPrefix(row) }}</span>{{ row.newContent }}</td>
+              ><span class="file-diff-view__prefix">{{ newPrefix(row) }}</span>@if (row.newHtml !== null) {<span [innerHTML]="row.newHtml"></span>} @else {{{ row.newContent }}}</td>
             }
           </tr>
           @if (isComposeRowAt(row.oldLine ?? -1, 'old') || isComposeRowAt(row.newLine ?? -1, 'new')) {
@@ -115,43 +117,68 @@
   @for (step of rest(); track step.rows) {
     <div fgNearViewport class="file-diff-view__rest" [style.height.px]="step.height" (nearViewport)="buildMore()"></div>
   }
+  </div>
+  @if (inMargin()) {
+    <div class="file-diff-view__notes" role="group" [attr.aria-label]="'mergeRequests.fileDiscussions' | transloco">
+      @for (thread of marginThreads(); track thread.root.id) {
+        <div class="file-diff-view__note" [attr.data-note]="thread.root.id" [style.top.px]="noteTops()[thread.root.id] ?? 0">
+          <ng-container [ngTemplateOutlet]="discussion" [ngTemplateOutletContext]="{ $implicit: thread }" />
+        </div>
+      }
+    </div>
+  }
+  </div>
 }
 
 <ng-template #threadRow let-thread>
   <tr class="file-diff-view__thread-row">
     <td [attr.colspan]="columnCount()">
-      <div class="file-diff-view__thread" [class.file-diff-view__thread--resolved]="thread.root.resolved">
-        @if (thread.root.resolved && !isExpanded(thread.root.id)) {
-          <gbt-button class="file-diff-view__thread-summary" variant="secondary" size="small" iconName="check" [text]="'mergeRequests.resolvedShow' | transloco" (clicked)="toggleExpanded(thread.root.id)" />
-        } @else {
-          @if (thread.root.outdated) {
-            <gbt-badge class="file-diff-view__outdated-badge" variant="warning">{{ 'mergeRequests.outdatedMasculine' | transloco }}</gbt-badge>
-          }
-          @if (thread.root.resolved) {
-            <gbt-badge class="file-diff-view__resolved-badge" variant="success">{{ 'mergeRequests.resolvedMasculine' | transloco }}</gbt-badge>
-          }
-          <fg-markdown-view class="file-diff-view__comment" [content]="thread.root.body" [headingOffset]="2" lineBreaks />
-          @for (reply of thread.replies; track reply.id) {
-            <fg-markdown-view class="file-diff-view__comment file-diff-view__reply" [content]="reply.body" [headingOffset]="2" lineBreaks />
-          }
-          @if (thread.root.suggestedContent !== null) {
-            <pre class="file-diff-view__suggestion">{{ thread.root.suggestedContent }}</pre>
-            @if (thread.root.appliedAt !== null) {
-              <p class="file-diff-view__applied">{{ 'mergeRequests.applied' | transloco: { sha: thread.root.appliedCommitSha } }}</p>
-            } @else if (canWrite()) {
-              <gbt-button variant="secondary" size="small" [text]="'common.applySuggestion' | transloco" (clicked)="applySuggestionClicked.emit({ commentId: thread.root.id })" />
-            }
-          }
-          <gbt-textarea [label]="'common.reply' | transloco" [placeholder]="'common.reply' | transloco" [ngModel]="replyBodyFor(thread.root.id)" (ngModelChange)="setReplyBody(thread.root.id, $event)" />
-          <div class="file-diff-view__thread-actions">
-            <gbt-button variant="secondary" size="small" [text]="'common.reply' | transloco" (clicked)="submitReply(thread.root.id)" />
-            <gbt-button variant="secondary" size="small" [iconName]="thread.root.resolved ? null : 'check'" [text]="(thread.root.resolved ? 'common.reopen' : 'common.resolve') | transloco" (clicked)="toggleResolve(thread)" />
-            @if (thread.root.resolved) {
-              <gbt-button variant="secondary" size="small" [text]="'common.hide' | transloco" (clicked)="toggleExpanded(thread.root.id)" />
-            }
-          </div>
-        }
-      </div>
+      <ng-container [ngTemplateOutlet]="discussion" [ngTemplateOutletContext]="{ $implicit: thread }" />
     </td>
   </tr>
+</ng-template>
+
+<ng-template #discussion let-thread>
+  <div class="file-diff-view__thread" [class.file-diff-view__thread--resolved]="thread.root.resolved">
+    @if (thread.root.resolved && !isExpanded(thread.root.id)) {
+      <gbt-button class="file-diff-view__thread-summary" variant="secondary" size="small" iconName="check" [text]="'mergeRequests.resolvedShow' | transloco" (clicked)="toggleExpanded(thread.root.id)" />
+    } @else {
+      @if (thread.root.outdated) {
+        <gbt-badge class="file-diff-view__outdated-badge" variant="warning">{{ 'mergeRequests.outdatedMasculine' | transloco }}</gbt-badge>
+      }
+      @if (thread.root.resolved) {
+        <gbt-badge class="file-diff-view__resolved-badge" variant="success">{{ 'mergeRequests.resolvedMasculine' | transloco }}</gbt-badge>
+      }
+      <ng-container [ngTemplateOutlet]="byline" [ngTemplateOutletContext]="{ $implicit: thread.root }" />
+      <fg-markdown-view class="file-diff-view__comment" [content]="thread.root.body" [headingOffset]="2" lineBreaks />
+      @for (reply of thread.replies; track reply.id) {
+        <ng-container [ngTemplateOutlet]="byline" [ngTemplateOutletContext]="{ $implicit: reply }" />
+        <fg-markdown-view class="file-diff-view__comment file-diff-view__reply" [content]="reply.body" [headingOffset]="2" lineBreaks />
+      }
+      @if (thread.root.suggestedContent !== null) {
+        <pre class="file-diff-view__suggestion">{{ withoutIndent(thread.root.suggestedContent) }}</pre>
+        @if (thread.root.appliedAt !== null) {
+          <p class="file-diff-view__applied">{{ 'mergeRequests.applied' | transloco: { sha: thread.root.appliedCommitSha } }}</p>
+        } @else if (canWrite()) {
+          <gbt-button variant="secondary" size="small" [text]="'common.applySuggestion' | transloco" (clicked)="applySuggestionClicked.emit({ commentId: thread.root.id })" />
+        }
+      }
+      <gbt-textarea [label]="'common.reply' | transloco" hideLabel [placeholder]="'common.reply' | transloco" [rows]="1" autosize [maxRows]="6" [ngModel]="replyBodyFor(thread.root.id)" (ngModelChange)="setReplyBody(thread.root.id, $event)" />
+      <div class="file-diff-view__thread-actions">
+        <gbt-button variant="secondary" size="small" [text]="'common.reply' | transloco" (clicked)="submitReply(thread.root.id)" />
+        <gbt-button variant="secondary" size="small" [iconName]="thread.root.resolved ? null : 'check'" [text]="(thread.root.resolved ? 'common.reopen' : 'common.resolve') | transloco" (clicked)="toggleResolve(thread)" />
+        @if (thread.root.resolved) {
+          <gbt-button variant="secondary" size="small" [text]="'common.hide' | transloco" (clicked)="toggleExpanded(thread.root.id)" />
+        }
+      </div>
+    }
+  </div>
+</ng-template>
+
+<ng-template #byline let-comment>
+  <p class="file-diff-view__byline">
+    <gbt-avatar [name]="authorName(comment.author)" size="sm" aria-hidden="true" />
+    <strong>{{ authorName(comment.author) }}</strong>
+    <time [attr.datetime]="comment.createdAt" [title]="comment.createdAt | gbtDateTime : { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }">{{ comment.createdAt | gbtRelativeTime : { style: 'short', maxUnit: 'day', absoluteAfterDays: 30 } }}</time>
+  </p>
 </ng-template>

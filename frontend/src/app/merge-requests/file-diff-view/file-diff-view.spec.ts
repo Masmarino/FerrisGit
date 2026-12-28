@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { FileDiffView } from './file-diff-view';
-import { FileDiff } from '../merge-requests.service';
+import { FileDiffView, unifiedRows } from './file-diff-view';
+import { FileDiff, SplitDiffRow } from '../merge-requests.service';
 
 describe('FileDiffView', () => {
   function setup(file: FileDiff) {
@@ -487,6 +487,33 @@ describe('FileDiffView', () => {
     expect(built()).toBe(450);
     expect(rest()).toBeNull();
     vi.unstubAllGlobals();
+  });
+
+  it('shows one column with the lines removed together, then those that replace them', () => {
+    const row = (line: number, oldContent: string, newContent: string, kind: SplitDiffRow['kind'] = 'modified'): SplitDiffRow => ({ oldLine: line, oldContent, newLine: line, newContent, kind });
+
+    const rows = unifiedRows([row(1, 'a', 'a', 'context'), row(2, 'b', 'B'), row(3, 'c', 'C'), row(4, 'd', 'd', 'context')]);
+
+    expect(rows.map(({ kind, oldContent, newContent }) => `${kind} ${oldContent ?? ''}|${newContent ?? ''}`)).toEqual(['context a|a', 'removed b|', 'removed c|', 'added |B', 'added |C', 'context d|d']);
+  });
+
+  it('marks the lines an open discussion is about, on its side, and says who wrote', () => {
+    const fixture = TestBed.createComponent(FileDiffView);
+    fixture.componentRef.setInput('file', { path: 'a.rs', change: 'modified', hiddenRows: 0, hunks: [{ rows: [1, 2, 3].map((n) => ({ oldLine: n, oldContent: 'x', newLine: n, newContent: 'x', kind: 'context' })) }] });
+    const comment = { id: 'c1', authorId: 'u1', author: { id: 'u1', username: 'alice' }, body: 'Hm', createdAt: '2026-01-02T00:00:00Z', replyToId: null, filePath: 'a.rs', lineNumber: 2, endLine: 3, side: 'new', outdated: false, resolved: false, suggestedContent: '    a\n      b\n', appliedAt: null, appliedCommitSha: null };
+    fixture.componentRef.setInput('comments', [comment]);
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    const marked = () => Array.from(host.querySelectorAll<HTMLElement>('.file-diff-view__row--discussed-new')).map((row) => row.dataset['newLine']);
+
+    expect(marked()).toEqual(['2', '3']);
+    expect(host.querySelector('.file-diff-view__row--discussed-old')).toBeNull();
+    expect(host.querySelector('.file-diff-view__byline strong')?.textContent).toBe('alice');
+    expect(host.querySelector('.file-diff-view__suggestion')?.textContent).toBe('a\n  b');
+
+    fixture.componentRef.setInput('comments', [{ ...comment, resolved: true }]);
+    fixture.detectChanges();
+    expect(marked()).toEqual([]);
   });
 
   describe('selecting lines', () => {

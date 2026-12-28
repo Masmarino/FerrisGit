@@ -9,6 +9,11 @@
 
 @include tokens.document-base;
 
+// What is read stands on a surface of its own, a step above the ground of the page.
+:root {
+  --fg-surface: light-dark(#fff, #222225);
+}
+
 // Gabarit follows the system and has `data-theme='dark'`; this is the light theme chosen on a dark system. The choice is
 // ThemeService's.
 :root[data-theme='light'] {

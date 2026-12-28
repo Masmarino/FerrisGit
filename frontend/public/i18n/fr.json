@@ -1573,7 +1573,24 @@
     "showWholeFile": "Afficher tout le fichier ({{ count }} lignes masquées)",
     "showWholeFileOf": "Afficher tout le fichier ({{ count }} lignes masquées) : {{ path }}",
     "fileDiffFailed": "Impossible de charger le diff de ce fichier.",
-    "approvedVerb": "a approuvé"
+    "approvedVerb": "a approuvé",
+    "reading": {
+      "order": "Ordre de lecture",
+      "orderHint": "Le cœur du changement d'abord",
+      "read": "Lu",
+      "progress": "Fichiers lus : {{ read }} sur {{ total }}",
+      "openDiscussions": "Discussions ouvertes : {{ count }}",
+      "unified": "Unifié",
+      "split": "Côte à côte",
+      "view": "Affichage du diff",
+      "nextFile": "Fichier suivant",
+      "previousFile": "Précédent"
+    },
+    "steps": {
+      "pipeline": "Pipeline : {{ status }}",
+      "ready": "Prête à fusionner"
+    },
+    "fileDiscussions": "Discussions du fichier"
   },
   "repositories": {
     "sections": {

@@ -1,0 +1,28 @@
+<nav class="review-files" [attr.aria-label]="'mergeRequests.reading.order' | transloco">
+  <h3 class="review-files__title">{{ 'mergeRequests.reading.order' | transloco }}</h3>
+  <p class="review-files__hint">{{ 'mergeRequests.reading.orderHint' | transloco }}</p>
+  <ul class="review-files__list">
+    @for (file of files(); track file.path) {
+      <li>
+        <button type="button" class="review-files__file" [class.review-files__file--read]="file.read" [attr.aria-current]="file.path === current() ? 'true' : null" [title]="file.path" (click)="picked.emit(file.path)">
+          <span class="review-files__mark" aria-hidden="true">
+            @if (file.read) {
+              <gbt-icon name="check" />
+            }
+          </span>
+          <span class="review-files__name">{{ file.name }}</span>
+          @if (file.read) {
+            <span class="sr-only">{{ 'mergeRequests.reading.read' | transloco }}</span>
+          }
+          @if (file.openDiscussions > 0) {
+            <span class="review-files__discussions"><gbt-icon name="message-circle" aria-hidden="true" /><span aria-hidden="true">{{ file.openDiscussions }}</span><span class="sr-only">{{ 'mergeRequests.reading.openDiscussions' | transloco: { count: file.openDiscussions } }}</span></span>
+          }
+          <span class="review-files__directory">{{ file.directory }}</span>
+          <span class="review-files__lines"><span class="review-files__added">+{{ file.added }}</span>&ngsp;<span class="review-files__removed">−{{ file.removed }}</span></span>
+        </button>
+      </li>
+    }
+  </ul>
+  <gbt-progress-bar class="review-files__progress" [share]="files().length ? readCount() / files().length : 0" color="var(--color-success-text)" [label]="'mergeRequests.reading.progress' | transloco: { read: readCount(), total: files().length }" aria-hidden="true" />
+  <p class="review-files__count" role="status">{{ 'mergeRequests.reading.progress' | transloco: { read: readCount(), total: files().length } }}</p>
+</nav>

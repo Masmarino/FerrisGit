@@ -40,7 +40,7 @@
       <gbt-alert class="mr-detail__conflict" variant="warning">{{ 'mergeRequests.conflict' | transloco }}</gbt-alert>
     }
 
-    <gbt-tabs class="mr-detail__tabs" [(activeIndex)]="activeTab">
+    <gbt-tabs class="mr-detail__tabs" [(activeIndex)]="activeTab" (keydown)="onReviewKey($event)">
       <gbt-tab [label]="'mergeRequests.overviewTab' | transloco">
         <fg-merge-request-timeline
           [mergeRequest]="mr"
@@ -56,18 +56,6 @@
 
       <gbt-tab [label]="'mergeRequests.changesTab' | transloco">
         <section class="mr-diff" aria-labelledby="mr-diff-heading">
-          <!-- Keeps the review actions and status at hand while reading the diff, since the aside is hidden here. -->
-          @if (mr.status === 'open') {
-            <gbt-alert data-review-bar variant="neutral" appearance="subtle" live="off">
-              <span data-review-status>{{ review()?.text }}</span>
-              @if (canWrite()) {
-                <ng-container alert-actions>
-                  <gbt-button variant="secondary" size="small" iconName="check" [text]="'mergeRequests.approve' | transloco" (clicked)="submitReview('approved')" />
-                  <gbt-button variant="secondary" size="small" [text]="'mergeRequests.requestChanges' | transloco" (clicked)="submitReview('changes_requested')" />
-                </ng-container>
-              }
-            </gbt-alert>
-          }
           @if (diffs() === null) {
             <h2 id="mr-diff-heading" class="sr-only">{{ 'mergeRequests.changesTab' | transloco }}</h2>
             @if (diffFailed()) {
@@ -83,59 +71,88 @@
             <h2 id="mr-diff-heading" class="sr-only">{{ 'mergeRequests.changesTab' | transloco }}</h2>
             <p class="mr-diff__empty">{{ 'mergeRequests.noChange' | transloco }}</p>
           } @else if (changesOpened()) {
-            <h2 id="mr-diff-heading" class="mr-diff__summary">{{ diffSummary() }}</h2>
-            @for (entry of diffEntries(); track entry.file.path) {
-              <article class="mr-diff__file">
-                <gbt-card [flush]="true">
-                  <div card-header class="mr-diff__file-header">
-                    <gbt-icon class="mr-diff__file-icon" name="file" aria-hidden="true" />
-                    <h3 class="mr-diff__path" [title]="entry.file.path"><span class="mr-diff__directory">{{ entry.directory }}</span><span class="mr-diff__name">{{ entry.name }}</span></h3>
-                    <gbt-badge class="mr-diff__change" [variant]="entry.change.variant" [icon]="entry.change.icon">{{ entry.change.label }}</gbt-badge>
-                  </div>
-                  @if (entry.file.change === 'binary') {
-                    <p class="mr-diff__binary">{{ 'mergeRequests.binaryChanged' | transloco }}</p>
-                  } @else if (entry.tooLong) {
-                    <div class="mr-diff__too-long">
-                      <p>{{ 'mergeRequests.diffTooLong' | transloco: { count: entry.file.hiddenRows } }}</p>
-                      <gbt-button
-                        variant="secondary"
-                        size="small"
-                        [text]="'mergeRequests.showDiff' | transloco"
-                        [ariaLabel]="'mergeRequests.showDiffOf' | transloco: { path: entry.file.path }"
-                        [disabled]="loadingFiles().has(entry.file.path)"
-                        (clicked)="loadFile(entry.file.path, false)"
-                      />
-                    </div>
-                  } @else {
-                    <div fgNearViewport #near="fgNearViewport" [style.min-height.px]="near.reached() ? null : entry.height">
-                      @if (near.reached()) {
-                        <fg-file-diff-view
-                          [file]="entry.file"
-                          [comments]="entry.comments"
-                          [canWrite]="canWrite()"
-                          (commentAdded)="onCommentAdded($event)"
-                          (replyAdded)="onReplyAdded($event)"
-                          (resolveToggled)="onResolveToggled($event)"
-                          (applySuggestionClicked)="onApplySuggestionClicked($event)"
-                        />
-                      }
-                    </div>
-                    @if (entry.file.hiddenRows > 0) {
-                      <div class="mr-diff__hidden">
-                        <gbt-button
-                          variant="ghost"
-                          size="small"
-                          [text]="'mergeRequests.showWholeFile' | transloco: { count: entry.file.hiddenRows }"
-                          [ariaLabel]="'mergeRequests.showWholeFileOf' | transloco: { count: entry.file.hiddenRows, path: entry.file.path }"
-                          [disabled]="loadingFiles().has(entry.file.path)"
-                          (clicked)="loadFile(entry.file.path, true)"
-                        />
+            <div class="mr-review">
+              <fg-review-file-list class="mr-review__files" [files]="reviewFiles()" [current]="currentFile()" (picked)="goToFile($event)" />
+              <div class="mr-review__diffs">
+                <div class="mr-review__toolbar">
+                  <h2 id="mr-diff-heading" class="mr-diff__summary">{{ diffSummary() }}</h2>
+                  <p class="mr-review__keys">
+                    {{ 'mergeRequests.reading.nextFile' | transloco }} <gbt-key-cap>J</gbt-key-cap>
+                    {{ 'mergeRequests.reading.previousFile' | transloco }} <gbt-key-cap>K</gbt-key-cap>
+                    {{ 'mergeRequests.reading.read' | transloco }} <gbt-key-cap>V</gbt-key-cap>
+                  </p>
+                  <gbt-segmented-control size="sm" [ariaLabel]="'mergeRequests.reading.view' | transloco" [options]="diffViewOptions" [value]="diffView()" (valueChange)="setDiffView($event)" />
+                </div>
+                @for (entry of diffEntries(); track entry.file.path) {
+                  <article class="mr-diff__file" [attr.data-path]="entry.file.path" tabindex="-1" [attr.aria-label]="entry.file.path">
+                    <gbt-card [flush]="true">
+                      <div card-header class="mr-diff__file-header">
+                        <gbt-icon class="mr-diff__file-icon" name="file" aria-hidden="true" />
+                        <h3 class="mr-diff__path" [title]="entry.file.path"><span class="mr-diff__directory">{{ entry.directory }}</span><span class="mr-diff__name">{{ entry.name }}</span></h3>
+                        <gbt-badge class="mr-diff__change" [variant]="entry.change.variant" [icon]="entry.change.icon">{{ entry.change.label }}</gbt-badge>
+                        <gbt-checkbox class="mr-diff__read" [label]="'mergeRequests.reading.read' | transloco" [checked]="entry.read" (checkedChange)="setRead(entry.file.path, $event)" />
                       </div>
-                    }
-                  }
-                </gbt-card>
-              </article>
-            }
+                      @if (entry.read) {
+                        <!-- Read: folded, so that what is left stands out. -->
+                      } @else if (entry.file.change === 'binary') {
+                        <p class="mr-diff__binary">{{ 'mergeRequests.binaryChanged' | transloco }}</p>
+                      } @else if (entry.tooLong) {
+                        <div class="mr-diff__too-long">
+                          <p>{{ 'mergeRequests.diffTooLong' | transloco: { count: entry.file.hiddenRows } }}</p>
+                          <gbt-button
+                            variant="secondary"
+                            size="small"
+                            [text]="'mergeRequests.showDiff' | transloco"
+                            [ariaLabel]="'mergeRequests.showDiffOf' | transloco: { path: entry.file.path }"
+                            [disabled]="loadingFiles().has(entry.file.path)"
+                            (clicked)="loadFile(entry.file.path, false)"
+                          />
+                        </div>
+                      } @else {
+                        <div fgNearViewport #near="fgNearViewport" [style.min-height.px]="near.reached() ? null : entry.height">
+                          @if (near.reached()) {
+                            <fg-file-diff-view
+                              [file]="entry.file"
+                              [comments]="entry.comments"
+                              [canWrite]="canWrite()"
+                              [view]="diffView()"
+                              (commentAdded)="onCommentAdded($event)"
+                              (replyAdded)="onReplyAdded($event)"
+                              (resolveToggled)="onResolveToggled($event)"
+                              (applySuggestionClicked)="onApplySuggestionClicked($event)"
+                            />
+                          }
+                        </div>
+                        @if (entry.file.hiddenRows > 0) {
+                          <div class="mr-diff__hidden">
+                            <gbt-button
+                              variant="ghost"
+                              size="small"
+                              [text]="'mergeRequests.showWholeFile' | transloco: { count: entry.file.hiddenRows }"
+                              [ariaLabel]="'mergeRequests.showWholeFileOf' | transloco: { count: entry.file.hiddenRows, path: entry.file.path }"
+                              [disabled]="loadingFiles().has(entry.file.path)"
+                              (clicked)="loadFile(entry.file.path, true)"
+                            />
+                          </div>
+                        }
+                      }
+                    </gbt-card>
+                  </article>
+                }
+              </div>
+            </div>
+          }
+          <!-- At hand all along the diff, since the aside is hidden here. -->
+          @if (mr.status === 'open' && steps().length > 0) {
+            <div class="mr-review__bar" data-review-bar>
+              <fg-review-steps [steps]="steps()" />
+              @if (canWrite()) {
+                <div class="mr-review__bar-actions">
+                  <gbt-button variant="secondary" [text]="'mergeRequests.requestChanges' | transloco" (clicked)="submitReview('changes_requested')" />
+                  <gbt-button variant="secondary" iconName="check" [text]="'mergeRequests.approve' | transloco" (clicked)="submitReview('approved')" />
+                </div>
+              }
+            </div>
           }
         </section>
       </gbt-tab>
