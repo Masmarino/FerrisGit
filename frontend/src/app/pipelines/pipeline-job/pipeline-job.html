@@ -11,6 +11,7 @@
       @if (canRerun() && job().status === 'failed') {
         <gbt-button variant="secondary" size="small" (clicked)="rerunRequested.emit()" [disabled]="rerunning()" [text]="'pipelines.rerunJob' | transloco" />
       }
+      <ng-content />
     </div>
     <p class="pipeline-job__meta">
       <span>{{ statusLabel() }}</span>
@@ -43,24 +44,18 @@
     }
   </header>
 
-  <gbt-stepper
-    class="pipeline-job__stepper"
-    [steps]="steps()"
-    [activeIndex]="activeStageIndex()"
-    [interactive]="true"
-    [selectedIndex]="selectedIndex()"
-    (selectedIndexChange)="onStepSelected($event)"
-    [completedLabel]="'common.done' | transloco"
-    [errorLabel]="'pipelines.inError' | transloco"
-    [selectedLabel]="'pipelines.selected' | transloco"
-  />
-
-  <pre
+  <div
     #logs
     class="pipeline-job__logs"
     role="region"
     tabindex="0"
     [attr.aria-label]="'pipelines.logsOf' | transloco: { name: job().name }"
     (scroll)="onScroll(logs)"
-  >{{ job().logs || logPlaceholder() }}</pre>
+  >
+    @if (lines().length > 0) {
+      <fg-pipeline-log [lines]="lines()" [marked]="errors()" />
+    } @else {
+      <p class="pipeline-job__placeholder">{{ logPlaceholder() }}</p>
+    }
+  </div>
 </section>

@@ -259,9 +259,27 @@ describe('PipelineJobForm', () => {
     expect(text(el)).toContain('Aucun autre job dans cette étape ou une étape précédente.');
   });
 
+  it('folds what few jobs need, with its value in sight', async () => {
+    const { el } = await setup({ ...JOB, rules: { branches: ['main'], manual: true } });
+    const values = Array.from(el.querySelectorAll('details'), (d) => [d.dataset['section'], d.open, text(d.querySelector('.job-form__value'))]);
+
+    expect(values).toEqual([
+      ['variables', false, '1'],
+      ['rules', false, 'sur main, à la main'],
+      ['cache', false, 'cargo'],
+      ['tags', false, 'docker'],
+    ]);
+  });
+
+  it('opens the variables when one of them looks like a secret', async () => {
+    const { el } = await setup({ ...JOB, variables: [{ key: 'API_TOKEN', value: 'abc' }] });
+
+    expect(el.querySelector<HTMLDetailsElement>('[data-section="variables"]')!.open).toBe(true);
+  });
+
   it('sends the runner tags and the caches', async () => {
     const { fixture, patches } = await setup();
-    const [tags, cache] = fixture.debugElement.queryAll(By.directive(TagInput));
+    const [cache, tags] = fixture.debugElement.queryAll(By.directive(TagInput)).slice(-2);
 
     tags.componentInstance.writeValue?.(['docker']);
     tags.triggerEventHandler('ngModelChange', ['docker', 'gpu']);
@@ -295,7 +313,7 @@ describe('PipelineJobForm', () => {
 
   describe('images and caches', () => {
     it('fills the image from a suggestion', async () => {
-      const { el, patches } = await setup();
+      const { el, patches } = await setup({ ...JOB, image: '' });
 
       el.querySelector<HTMLButtonElement>('[data-image="node:24"] button, button[data-image="node:24"]')!.click();
 

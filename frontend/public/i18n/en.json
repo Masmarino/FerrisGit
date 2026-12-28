@@ -2133,7 +2133,6 @@
     "waitsToBeStarted": "This job waits to be started.",
     "dependsOn": "Depends on: {{ jobs }}",
     "logsOf": "Logs of {{ name }}",
-    "stage": "Stage {{ name }}",
     "newest": "Newest first",
     "oldest": "Oldest first",
     "tabs": {
@@ -2152,8 +2151,6 @@
       "successSearch": "No passed pipeline matches this search",
       "failedSearch": "No failed pipeline matches this search"
     },
-    "navigation": "Pipeline navigation",
-    "summary": "Summary",
     "cancel": "Cancel the pipeline",
     "invalidFile": "Invalid pipeline file",
     "invalidHint": "Fix the file, then push a new commit: a new pipeline will start.",
@@ -2162,11 +2159,7 @@
     "loadFailedToast": "Unable to load this pipeline. Try again later.",
     "canceled": "Pipeline canceled.",
     "cancelFailed": "Unable to cancel the pipeline.",
-    "inError": "Failed",
-    "selected": "Selected",
-    "needs": "Depends on",
     "jobsOf": "Pipeline jobs",
-    "noJob": "This pipeline contains no jobs.",
     "edit": "Edit the pipeline",
     "refreshing": "Refreshing",
     "loading": "Loading pipelines…",
@@ -2592,7 +2585,9 @@
         "renameJob": "renaming the job {{ name }}",
         "editJob": "editing the job {{ name }}",
         "removeJob": "removing the job {{ name }}",
-        "copyJob": "copying the job {{ name }}"
+        "copyJob": "copying the job {{ name }}",
+        "link": "{{ to }} waits for {{ from }}",
+        "unlink": "{{ to }} no longer waits for {{ from }}"
       },
       "announce": {
         "jobMoved": "Job {{ name }} moved to the stage {{ stage }}",
@@ -2603,7 +2598,9 @@
         "predictionApplied": "Proposed pipeline applied: {{ summary }}",
         "templateApplied": "Template {{ name }} applied",
         "jobRemoved": "Job {{ name }} removed",
-        "jobCopied": "Job {{ name }} copied as {{ copy }}"
+        "jobCopied": "Job {{ name }} copied as {{ copy }}",
+        "linked": "{{ to }} now waits for {{ from }}",
+        "unlinked": "{{ to }} no longer waits for {{ from }}"
       },
       "nowSecret": "“{{ name }}” is now a repository secret.",
       "secretFailed": "Unable to save the secret.",
@@ -2616,7 +2613,6 @@
       "newFileBefore": "This repository has no",
       "newFileAfter": "file yet — you are starting from an empty pipeline.",
       "toCreate": "{{ count }} to create",
-      "stageNumber": "Stage {{ number }}",
       "stageNamed": "Stage {{ name }}",
       "stageName": "Name of the stage {{ name }}",
       "stageActions": "Actions for the stage {{ name }}",
@@ -2632,7 +2628,7 @@
       "changedBefore": "The file changed on",
       "changedAfter": "since the editor was opened. Reopen it to start again from the latest version, then make the change again.",
       "refused": "The server refuses this change: {{ detail }}",
-      "description": "Move jobs between stages, or write the YAML: both views describe the same file.",
+      "description": "Link jobs to each other or write the YAML: it is the same file.",
       "backToList": "Back to the pipelines",
       "loading": "Loading the pipeline",
       "loadFailed": "The file could not be loaded",
@@ -2678,8 +2674,17 @@
       "propose": "Propose the change",
       "problems_one": "{{ count }} problem",
       "problems_other": "{{ count }} problems",
-      "file": "The file",
-      "producedFile": "The resulting file"
+      "producedFile": "The resulting file",
+      "pullLink": "Pull to the job that must wait for this one",
+      "unlink": "Stop {{ to }} waiting for {{ from }}",
+      "when": {
+        "branches": "on {{ names }}",
+        "tags": "tags {{ names }}",
+        "mergeRequests": "merge requests",
+        "schedules": "scheduled",
+        "changes": "if files change",
+        "manual": "by hand"
+      }
     },
     "problems": {
       "invalidYaml": "The file is not valid YAML: {{ detail }}",
@@ -2781,7 +2786,11 @@
       "rulesManual": "Started by hand",
       "remove": "Delete the job",
       "valuePlaceholder": "value",
-      "namePlaceholder": "NAME"
+      "namePlaceholder": "NAME",
+      "waitsForStage": "Nothing ticked: it waits for the stages before to finish.",
+      "always": "in every pipeline",
+      "anyRunner": "any",
+      "noneSet": "none"
     },
     "secrets": {
       "intro": "A secret is a confidential value (a token, a password) kept encrypted for the repository, outside the pipeline file. Jobs read it like a variable: just write <code>$NAME</code> in a command.",
@@ -2828,7 +2837,6 @@
     "mergeRequest": "Merge request",
     "onBranch": "Branch",
     "onTag": "Tag",
-    "rerun": "Run the pipeline again",
     "rerunJob": "Run this job again",
     "rerunOf": "re-run of",
     "rerunStarted": "Pipeline started again.",
@@ -2843,10 +2851,10 @@
       "starting": "Starting…",
       "started": "Job started.",
       "startedBy": "Started by {{ name }}",
-      "waiting": "{{ count }} job(s) waiting to be started",
       "protected": "This branch is protected: only a Maintainer can start its jobs.",
       "alreadyStarted": "This job has already been started.",
-      "failed": "Couldn't start this job."
+      "failed": "Couldn't start this job.",
+      "short": "Start"
     },
     "run": {
       "open": "Run pipeline",
@@ -2889,6 +2897,45 @@
       "downloadFor": "Download the {{ format }} report {{ name }}",
       "downloading": "Downloading…",
       "failed": "Couldn't download the report."
+    },
+    "headline": {
+      "success": "Everything passed",
+      "canceled": "Canceled",
+      "pending": "Waiting",
+      "failed": "Failed",
+      "running_one": "{{ name }} is running",
+      "running_other": "{{ count }} jobs are running",
+      "jobsFailed_one": "{{ name }} failed",
+      "jobsFailed_other": "{{ count }} jobs failed",
+      "testsFailed_one": "{{ count }} test out of {{ total }} failed",
+      "testsFailed_other": "{{ count }} tests out of {{ total }} failed"
+    },
+    "views": {
+      "label": "How jobs are shown",
+      "time": "Duration",
+      "dependencies": "Dependencies"
+    },
+    "kept": "kept, {{ duration }}",
+    "blockedBy": "Blocked by {{ jobs }}",
+    "remaining": "About {{ duration }} left",
+    "then": "then",
+    "longestChain_one": "{{ jobs }} takes up the whole duration. Making the others shorter wouldn't change it.",
+    "longestChain_other": "{{ jobs }} take up the whole duration. Making the others shorter wouldn't change it.",
+    "rerunAll": "Run everything again",
+    "rerunNamed": "Run {{ name }} again",
+    "passage": "Lines {{ from }} to {{ to }} of {{ total }}",
+    "fullLog": "Full log",
+    "emptyLog": "This job wrote nothing.",
+    "cause": {
+      "tests": "Failed tests",
+      "moreTests_one": "and {{ count }} more",
+      "moreTests_other": "and {{ count }} more",
+      "title": "Where it comes from",
+      "since": "The branch passed before this commit.",
+      "sameCommit": "This very commit passed before. The code may not be at fault.",
+      "branch": "{{ branch }} passes, but this branch has failed since this commit.",
+      "defaultToo": "{{ branch }} fails too. This branch may not be at fault.",
+      "first": "See the first failed pipeline"
     }
   }
 }

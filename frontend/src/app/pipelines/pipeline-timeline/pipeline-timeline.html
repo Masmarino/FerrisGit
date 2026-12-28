@@ -1,0 +1,31 @@
+<ul class="pipeline-timeline">
+  @for (row of rows(); track row.job.id) {
+    <li class="pipeline-timeline__row" [class.pipeline-timeline__row--selected]="row.job.id === selectedJobId()" [attr.data-status]="row.job.status">
+      <span class="pipeline-timeline__stage">{{ row.stage }}</span>
+      <a class="pipeline-timeline__job" [routerLink]="jobLink(row.job)" [attr.aria-current]="row.job.id === selectedJobId() ? 'true' : null">
+        <gbt-job-status [status]="glyph(row.job.status)" [label]="statusLabels[row.job.status]" />
+        <span class="pipeline-timeline__name" [title]="row.job.name">{{ row.job.name }}</span>
+      </a>
+      <span class="pipeline-timeline__track">
+        @if (row.bar; as bar) {
+          <span class="pipeline-timeline__bar" [class.pipeline-timeline__bar--waiting]="row.isWaiting" [style.margin-left.%]="bar.left" [style.width.%]="bar.width"></span>
+        }
+        @if (canPlay() && row.job.status === 'manual') {
+          <gbt-button
+            class="pipeline-timeline__play"
+            size="small"
+            iconName="circle-play"
+            [disabled]="playing() !== null"
+            [loading]="playing() === row.job.id"
+            [loadingLabel]="'pipelines.play.starting' | transloco"
+            [text]="'pipelines.play.short' | transloco"
+            [ariaLabel]="'pipelines.play.buttonFor' | transloco: { name: row.job.name }"
+            (clicked)="playRequested.emit(row.job.id)"
+          />
+        } @else {
+          <span class="pipeline-timeline__label">{{ row.label }}</span>
+        }
+      </span>
+    </li>
+  }
+</ul>

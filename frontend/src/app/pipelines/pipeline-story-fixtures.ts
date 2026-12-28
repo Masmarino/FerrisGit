@@ -1,6 +1,5 @@
 // Storybook fixtures shared by the pipeline stories, not imported by the app.
 import { JobSummary } from './pipelines.service';
-import { StageGroup, groupByStage } from './pipeline-helpers';
 
 export function makeJob(overrides: Partial<JobSummary> = {}): JobSummary {
   return {
@@ -45,7 +44,3 @@ export const successParallelB = makeJob({ id: 'job-4', stage: 'check', name: 'pa
 export const pendingSummary = makeJob({ id: 'job-5', stage: 'report', name: 'summary', status: 'pending', needs: ['parallel-a', 'parallel-b'] });
 export const skippedSummary = makeJob({ id: 'job-5', stage: 'report', name: 'summary', status: 'skipped', needs: ['parallel-a', 'parallel-b'] });
 export const successSummary = makeJob({ id: 'job-5', stage: 'report', name: 'summary', status: 'success', needs: ['parallel-a', 'parallel-b'], startedAt: at(73), finishedAt: at(93), logs: 'Tous les contrôles sont passés.\n' });
-
-export const runningGroups: StageGroup[] = groupByStage([hello, appHealth, parallelA, runningParallelB, pendingSummary]);
-export const failedGroups: StageGroup[] = groupByStage([hello, appHealth, parallelA, failedParallelB, skippedSummary]);
-export const successGroups: StageGroup[] = groupByStage([hello, appHealth, parallelA, successParallelB, successSummary]);

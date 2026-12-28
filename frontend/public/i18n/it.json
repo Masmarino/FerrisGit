@@ -2133,7 +2133,6 @@
     "waitsToBeStarted": "Questo job attende di essere avviato.",
     "dependsOn": "Dipende da: {{ jobs }}",
     "logsOf": "Log di {{ name }}",
-    "stage": "Fase {{ name }}",
     "newest": "Più recenti",
     "oldest": "Meno recenti",
     "tabs": {
@@ -2152,8 +2151,6 @@
       "successSearch": "Nessuna pipeline riuscita corrisponde a questa ricerca",
       "failedSearch": "Nessuna pipeline fallita corrisponde a questa ricerca"
     },
-    "navigation": "Navigazione della pipeline",
-    "summary": "Riepilogo",
     "cancel": "Annulla la pipeline",
     "invalidFile": "File della pipeline non valido",
     "invalidHint": "Correggi il file, poi invia un nuovo commit: verrà avviata una nuova pipeline.",
@@ -2162,11 +2159,7 @@
     "loadFailedToast": "Impossibile caricare questa pipeline. Riprova più tardi.",
     "canceled": "Pipeline annullata.",
     "cancelFailed": "Impossibile annullare la pipeline.",
-    "inError": "In errore",
-    "selected": "Selezionato",
-    "needs": "Dipende da",
     "jobsOf": "Job della pipeline",
-    "noJob": "Questa pipeline non contiene alcun job.",
     "edit": "Modifica la pipeline",
     "refreshing": "Aggiornamento in corso",
     "loading": "Caricamento delle pipeline…",
@@ -2592,7 +2585,9 @@
         "renameJob": "ridenominazione del job {{ name }}",
         "editJob": "modifica del job {{ name }}",
         "removeJob": "rimozione del job {{ name }}",
-        "copyJob": "copia del job {{ name }}"
+        "copyJob": "copia del job {{ name }}",
+        "link": "{{ to }} aspetta {{ from }}",
+        "unlink": "{{ to }} non aspetta più {{ from }}"
       },
       "announce": {
         "jobMoved": "Job {{ name }} spostato nella fase {{ stage }}",
@@ -2603,7 +2598,9 @@
         "predictionApplied": "Pipeline proposta applicata: {{ summary }}",
         "templateApplied": "Modello {{ name }} applicato",
         "jobRemoved": "Job {{ name }} rimosso",
-        "jobCopied": "Job {{ name }} copiato come {{ copy }}"
+        "jobCopied": "Job {{ name }} copiato come {{ copy }}",
+        "linked": "{{ to }} ora aspetta {{ from }}",
+        "unlinked": "{{ to }} non aspetta più {{ from }}"
       },
       "nowSecret": "«{{ name }}» è ora un segreto del repository.",
       "secretFailed": "Impossibile salvare il segreto.",
@@ -2616,7 +2613,6 @@
       "newFileBefore": "Questo repository non ha ancora il file",
       "newFileAfter": "— parti da una pipeline vuota.",
       "toCreate": "{{ count }} da creare",
-      "stageNumber": "Fase {{ number }}",
       "stageNamed": "Fase {{ name }}",
       "stageName": "Nome della fase {{ name }}",
       "stageActions": "Azioni della fase {{ name }}",
@@ -2632,7 +2628,7 @@
       "changedBefore": "Il file è cambiato su",
       "changedAfter": "dall'apertura dell'editor. Riaprilo per ripartire dall'ultima versione, poi rifai la modifica.",
       "refused": "Il server rifiuta questa modifica: {{ detail }}",
-      "description": "Sposta i job tra le fasi, oppure scrivi il YAML: le due viste descrivono lo stesso file.",
+      "description": "Collega i job tra loro o scrivi il YAML: è lo stesso file.",
       "backToList": "Torna alle pipeline",
       "loading": "Caricamento della pipeline",
       "loadFailed": "Non è stato possibile caricare il file",
@@ -2678,8 +2674,17 @@
       "propose": "Proponi la modifica",
       "problems_one": "{{ count }} problema",
       "problems_other": "{{ count }} problemi",
-      "file": "Il file",
-      "producedFile": "Il file prodotto"
+      "producedFile": "Il file prodotto",
+      "pullLink": "Trascina fino al job che deve aspettare questo",
+      "unlink": "{{ to }} non aspetta più {{ from }}",
+      "when": {
+        "branches": "su {{ names }}",
+        "tags": "tag {{ names }}",
+        "mergeRequests": "richieste di merge",
+        "schedules": "pianificato",
+        "changes": "se cambiano dei file",
+        "manual": "a mano"
+      }
     },
     "problems": {
       "invalidYaml": "Il file non è un YAML valido: {{ detail }}",
@@ -2781,7 +2786,11 @@
       "rulesManual": "Da avviare a mano",
       "remove": "Elimina il job",
       "valuePlaceholder": "valore",
-      "namePlaceholder": "NOME"
+      "namePlaceholder": "NOME",
+      "waitsForStage": "Niente selezionato: aspetta la fine delle fasi precedenti.",
+      "always": "in ogni pipeline",
+      "anyRunner": "uno qualsiasi",
+      "noneSet": "nessuna"
     },
     "secrets": {
       "intro": "Un segreto è un valore riservato (un token, una password) conservato cifrato per il repository, fuori dal file della pipeline. I job lo leggono come una variabile: basta scrivere <code>$NOME</code> in un comando.",
@@ -2828,7 +2837,6 @@
     "mergeRequest": "Richiesta di merge",
     "onBranch": "Branch",
     "onTag": "Tag",
-    "rerun": "Riesegui la pipeline",
     "rerunJob": "Riesegui questo job",
     "rerunOf": "riesecuzione di",
     "rerunStarted": "Pipeline riavviata.",
@@ -2843,10 +2851,10 @@
       "starting": "Avvio…",
       "started": "Job avviato.",
       "startedBy": "Avviato da {{ name }}",
-      "waiting": "{{ count }} job in attesa di avvio",
       "protected": "Questo branch è protetto: solo un Maintainer può avviarne i job.",
       "alreadyStarted": "Questo job è già stato avviato.",
-      "failed": "Impossibile avviare questo job."
+      "failed": "Impossibile avviare questo job.",
+      "short": "Avvia"
     },
     "run": {
       "open": "Avvia una pipeline",
@@ -2889,6 +2897,45 @@
       "downloadFor": "Scarica il report {{ format }} {{ name }}",
       "downloading": "Download in corso…",
       "failed": "Impossibile scaricare il report."
+    },
+    "headline": {
+      "success": "Tutto è passato",
+      "canceled": "Annullata",
+      "pending": "In attesa",
+      "failed": "Fallita",
+      "running_one": "{{ name }} è in corso",
+      "running_other": "{{ count }} job in corso",
+      "jobsFailed_one": "{{ name }} è fallito",
+      "jobsFailed_other": "{{ count }} job sono falliti",
+      "testsFailed_one": "{{ count }} test su {{ total }} è fallito",
+      "testsFailed_other": "{{ count }} test su {{ total }} sono falliti"
+    },
+    "views": {
+      "label": "Vista dei job",
+      "time": "Durata",
+      "dependencies": "Dipendenze"
+    },
+    "kept": "ripreso, {{ duration }}",
+    "blockedBy": "Bloccato da {{ jobs }}",
+    "remaining": "Restano circa {{ duration }}",
+    "then": "poi",
+    "longestChain_one": "{{ jobs }} occupa tutta la durata. Accorciare gli altri non cambierebbe nulla.",
+    "longestChain_other": "{{ jobs }} occupano tutta la durata. Accorciare gli altri non cambierebbe nulla.",
+    "rerunAll": "Riesegui tutto",
+    "rerunNamed": "Riesegui {{ name }}",
+    "passage": "Righe da {{ from }} a {{ to }} di {{ total }}",
+    "fullLog": "Log completo",
+    "emptyLog": "Questo job non ha scritto nulla.",
+    "cause": {
+      "tests": "Test falliti",
+      "moreTests_one": "e {{ count }} altro",
+      "moreTests_other": "e altri {{ count }}",
+      "title": "Da dove viene",
+      "since": "Il ramo passava prima di questo commit.",
+      "sameCommit": "Questo stesso commit era già passato. Forse il problema non è nel codice.",
+      "branch": "{{ branch }} passa, ma questo ramo fallisce da questo commit.",
+      "defaultToo": "Fallisce anche {{ branch }}. Forse il problema non è in questo ramo.",
+      "first": "Vedi la prima pipeline fallita"
     }
   }
 }

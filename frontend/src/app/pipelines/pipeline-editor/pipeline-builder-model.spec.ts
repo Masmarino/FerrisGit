@@ -10,6 +10,7 @@ import {
   moveJob,
   moveStage,
   possibleNeeds,
+  possibleWaiters,
   removeJob,
   removeStage,
   renameStage,
@@ -307,6 +308,29 @@ describe('pipeline builder model', () => {
       expect(possibleNeeds(s, 'c')).toEqual(['a', 'b']);
       expect(possibleNeeds(s, 'a')).toEqual(['b']);
       expect(possibleNeeds(s, 'ghost')).toEqual([]);
+    });
+  });
+
+  describe('jobs that may wait for another', () => {
+    const waiting = (name: string, stage: string, needs: string[]) => ({ ...job(name, stage), needs });
+
+    it('are those of its stage and the later ones, except those already waiting', () => {
+      const s = state(['build', 'test'], [job('a', 'build'), job('b', 'build'), waiting('c', 'test', ['a']), job('d', 'test')]);
+
+      expect(possibleWaiters(s, 'a')).toEqual(['b', 'd']);
+      expect(possibleWaiters(s, 'd')).toEqual(['c']);
+    });
+
+    it('never close a circle, even through other jobs', () => {
+      const s = state(['test'], [job('a', 'test'), waiting('b', 'test', ['a']), waiting('c', 'test', ['b'])]);
+
+      expect(possibleWaiters(s, 'c')).toEqual([]);
+    });
+
+    it('survive a file whose jobs already wait for each other', () => {
+      const s = state(['test'], [waiting('a', 'test', ['b']), waiting('b', 'test', ['a'])]);
+
+      expect(possibleWaiters(s, 'a')).toEqual([]);
     });
   });
 });

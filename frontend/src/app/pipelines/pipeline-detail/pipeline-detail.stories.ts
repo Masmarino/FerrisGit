@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { applicationConfig, moduleMetadata } from '@storybook/angular-vite';
-import { ActivatedRoute, convertToParamMap, provideRouter, withDisabledInitialNavigation } from '@angular/router';
+import { provideRouter, withDisabledInitialNavigation } from '@angular/router';
 import { of } from 'rxjs';
+import { MergeRequestsService } from '../../merge-requests/merge-requests.service';
 import { PipelineDetail } from './pipeline-detail';
 import { JobSummary, PipelineDetail as PipelineDetailModel, PipelinesService } from '../pipelines.service';
 import { RepositoryContextService } from '../../repositories/repository-context.service';
@@ -125,6 +126,8 @@ function fakePipelinesService(pipeline: PipelineDetailModel) {
   return {
     detail: () => of(pipeline),
     cancel: () => of(undefined),
+    reports: () => of([]),
+    listForRepository: () => of([]),
   };
 }
 
@@ -139,7 +142,7 @@ const meta: Meta<PipelineDetail> = {
   component: PipelineDetail,
   tags: ['autodocs'],
   parameters: { layout: 'fullscreen' },
-  decorators: [withFerrisgitIcons, inShellContentArea],
+  decorators: [withFerrisgitIcons, inShellContentArea, moduleMetadata({ providers: [{ provide: MergeRequestsService, useValue: { listBranches: () => of([]) } }] })],
   args: {
     repositoryId: 'repo-1',
     pipelineId: 'pipeline-1',
@@ -285,19 +288,6 @@ export const InvalidYaml: Story = {
 export const SkippedJob: Story = {
   args: { jobId: 'job-5' },
   decorators: Failed.decorators,
-};
-
-export const StageSelected: Story = {
-  decorators: [
-    applicationConfig({ providers: [provideRouter([], withDisabledInitialNavigation())] }),
-    moduleMetadata({
-      providers: [
-        { provide: PipelinesService, useValue: fakePipelinesService(failedPipeline) },
-        { provide: RepositoryContextService, useValue: fakeRepositoryContext('contributor') },
-        { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({ stage: 'check' })) } },
-      ],
-    }),
-  ],
 };
 
 export const JobPage: Story = {

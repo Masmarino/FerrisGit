@@ -1,42 +1,43 @@
 @if (pipeline(); as p) {
-  <gbt-page-header [heading]="'Pipeline #' + p.id.slice(0, 8)">
-    <fg-status-badge header-badges class="pipeline-detail__status pipeline-detail__status--{{ p.status }}" kind="pipeline" [status]="p.status" />
-
+  <gbt-page-header class="pipeline-detail__header" [attr.data-status]="p.status" [heading]="headline()">
     <p header-meta class="pipeline-detail__meta">
       <span class="pipeline-detail__commit">
+        @if (p.triggeredBy; as user) {
+          <gbt-avatar class="pipeline-detail__avatar" size="sm" [name]="user.username" [style.--person]="personColor(user.username)" aria-hidden="true" />
+          <span class="pipeline-detail__author">{{ user.username }}</span>
+        }
+        @if (p.commitMessage; as message) {
+          <span class="pipeline-detail__message">{{ message }}</span>
+        }
+      </span>
+      <span class="pipeline-detail__refs">
         @if (p.branch ?? p.tag; as ref) {
-          <gbt-badge truncate class="pipeline-detail__ref" [icon]="p.tag ? 'tag' : 'git-branch'" [fullText]="ref"><span class="pipeline-detail__ref-kind">{{ (p.tag ? 'pipelines.onTag' : 'pipelines.onBranch') | transloco }} </span>{{ ref }}</gbt-badge>&ngsp;
+          <gbt-badge truncate class="pipeline-detail__ref" [icon]="p.tag ? 'tag' : 'git-branch'" [fullText]="ref"><span class="pipeline-detail__ref-kind">{{ (p.tag ? 'pipelines.onTag' : 'pipelines.onBranch') | transloco }} </span>{{ ref }}</gbt-badge>
         }
         <gbt-badge mono class="pipeline-detail__sha" [fullText]="p.commitSha">{{ p.commitSha.slice(0, 8) }}</gbt-badge>
-        @if (p.commitMessage; as message) {
-          &ngsp;<span class="pipeline-detail__message">{{ message }}</span>
-        }
       </span>
-      <!-- Each separator belongs to the segment after it, so a wrapped line never ends on a dangling "·". -->
-      <span>
-        <span aria-hidden="true"> · </span>{{ 'pipelines.triggered' | transloco }}
-        <time [attr.datetime]="p.createdAt" [title]="p.createdAt | gbtDateTime : { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }">{{ p.createdAt | gbtRelativeTime : { style: 'short', maxUnit: 'day', absoluteAfterDays: 30 } }}</time>
-        @if (p.triggeredBy; as user) {
-          {{ 'common.by' | transloco }} <span class="pipeline-detail__author">{{ user.username }}</span>
-        }
-      </span>
+      <time [attr.datetime]="p.createdAt" [title]="p.createdAt | gbtDateTime : { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }">{{ p.createdAt | gbtRelativeTime : { style: 'short', maxUnit: 'day', absoluteAfterDays: 30 } }}</time>
+      <span class="pipeline-detail__timing">{{ 'pipelines.duration' | transloco }} <span class="pipeline-detail__duration">{{ pipelineDuration() }}</span></span>
+      <span class="pipeline-detail__number">{{ 'pipelines.titleNumber' | transloco: { id: p.id.slice(0, 8) } }}</span>
       @if (p.workflow; as workflow) {
-        <span class="pipeline-detail__workflow"><span aria-hidden="true"> · </span>{{ 'pipelines.workflowOf' | transloco: { name: workflow.name ?? workflow.key } }}</span>
+        <span class="pipeline-detail__workflow">{{ 'pipelines.workflowOf' | transloco: { name: workflow.name ?? workflow.key } }}</span>
       }
       @if (p.source === 'schedule') {
-        <span class="pipeline-detail__scheduled"><span aria-hidden="true"> · </span>{{ (p.schedule ? 'pipelines.scheduledFrom' : 'pipelines.scheduledGone') | transloco: { description: p.schedule?.description } }}</span>
+        <span class="pipeline-detail__scheduled">{{ (p.schedule ? 'pipelines.scheduledFrom' : 'pipelines.scheduledGone') | transloco: { description: p.schedule?.description } }}</span>
       }
       @if (p.source === 'web') {
-        <span class="pipeline-detail__by-hand"><span aria-hidden="true"> · </span>{{ 'pipelines.startedByHand' | transloco }}</span>
+        <span class="pipeline-detail__by-hand">{{ 'pipelines.startedByHand' | transloco }}</span>
       }
       @if (p.rerunOf; as original) {
-        <span><span aria-hidden="true"> · </span>{{ 'pipelines.rerunOf' | transloco }} <a class="pipeline-detail__original" [routerLink]="pipelineLinkTo(original)">#{{ original.slice(0, 8) }}</a></span>
+        <span>{{ 'pipelines.rerunOf' | transloco }} <a class="pipeline-detail__original" [routerLink]="pipelineLinkTo(original)">#{{ original.slice(0, 8) }}</a></span>
       }
-      <span class="pipeline-detail__timing"><span aria-hidden="true"> · </span>{{ 'pipelines.duration' | transloco }} <span class="pipeline-detail__duration">{{ pipelineDuration() }}</span></span>
     </p>
 
     @if (canRerun()) {
-      <gbt-button header-actions variant="secondary" (clicked)="rerun()" [disabled]="rerunning()" [text]="'pipelines.rerun' | transloco" />
+      <gbt-button header-actions variant="secondary" (clicked)="rerun()" [disabled]="rerunning()" [text]="'pipelines.rerunAll' | transloco" />
+    }
+    @if (canRerun() && onlyFailedJob(); as job) {
+      <gbt-button header-actions (clicked)="rerun(job.id)" [disabled]="rerunning()" [text]="'pipelines.rerunNamed' | transloco: { name: job.name }" />
     }
     @if (canCancel()) {
       <gbt-button header-actions variant="danger" (clicked)="cancel()" [text]="'pipelines.cancel' | transloco" />
@@ -44,29 +45,17 @@
   </gbt-page-header>
 
   @if (p.error; as error) {
-    <gbt-alert class="pipeline-detail__error" variant="error" [heading]="'pipelines.invalidFile' | transloco">
+    <gbt-alert class="pipeline-detail__error" variant="error">
       <pre class="pipeline-detail__error-message">{{ error }}</pre>
       <p class="pipeline-detail__error-hint">{{ 'pipelines.invalidHint' | transloco }}</p>
     </gbt-alert>
   } @else {
-    @if (canPlay() && manualJobs().length > 0) {
-      <gbt-alert class="pipeline-detail__manual" variant="info" [heading]="'pipelines.play.waiting' | transloco: { count: manualJobs().length }">
-        <ul class="pipeline-detail__manual-jobs">
-          @for (job of manualJobs(); track job.id) {
-            <li class="pipeline-detail__manual-job">
-              <span class="pipeline-detail__manual-name">{{ job.name }}</span>
-              <gbt-button size="small" variant="secondary" iconName="circle-play" [disabled]="playing() !== null" [loading]="playing() === job.id" [loadingLabel]="'pipelines.play.starting' | transloco" [text]="'pipelines.play.button' | transloco" [ariaLabel]="'pipelines.play.buttonFor' | transloco: { name: job.name }" (clicked)="play(job.id)" />
-            </li>
-          }
-        </ul>
-      </gbt-alert>
-    }
     @if (jobsWithoutRunner().length > 0) {
       <gbt-alert class="pipeline-detail__no-runner" variant="warning" live="off" [heading]="'pipelines.noRunner.heading' | transloco">
-        <ul class="pipeline-detail__manual-jobs">
+        <ul class="pipeline-detail__waiting-jobs">
           @for (job of jobsWithoutRunner(); track job.id) {
-            <li class="pipeline-detail__manual-job">
-              <span class="pipeline-detail__manual-name">{{ job.name }}</span>
+            <li class="pipeline-detail__waiting-job">
+              <span class="pipeline-detail__waiting-name">{{ job.name }}</span>
               @for (tag of job.tags; track tag) {
                 <gbt-badge mono [fullText]="tag">{{ tag }}</gbt-badge>
               }
@@ -92,31 +81,33 @@
         </dl>
       </section>
     }
-    <div class="pipeline-detail__layout">
-      <fg-pipeline-sidebar [path]="path()" [pipelineId]="pipelineId()" [groups]="groups()" [selectedJobId]="jobId()" [now]="now()" />
-      <div class="pipeline-detail__content">
-        @if (jobId() === null) {
-          <fg-pipeline-summary
-            [groups]="groups()"
-            [activeStageIndex]="activeStage()"
-            [selectedStage]="selectedStage()"
-            [path]="path()"
-            [pipelineId]="pipelineId()"
-            [now]="now()"
-            (stageSelected)="selectStage($event)"
-            (jobOpened)="openJob($event)"
-          />
-          <fg-pipeline-reports [reports]="reports()" [downloading]="downloadingReport()" (downloadRequested)="downloadReport($event)" />
-        } @else if (currentJob(); as job) {
-          <fg-pipeline-job [job]="job" [groups]="groups()" [activeStageIndex]="activeStage()" [now]="now()" [canRerun]="canRerun()" [rerunning]="rerunning()" [canPlay]="canPlay()" [playing]="playing() === job.id" [downloading]="downloading() === job.id" (stageSelected)="selectStage($event)" (rerunRequested)="rerun(job.id)" (playRequested)="play(job.id)" (artifactsRequested)="downloadArtifacts(job)" />
-        } @else {
-          <section class="pipeline-detail__not-found">
-            <gbt-empty-state illustration="pipeline" [heading]="'pipelines.jobNotFound' | transloco">
-              <a [routerLink]="summaryLink()">{{ 'pipelines.backToSummary' | transloco }}</a>
-            </gbt-empty-state>
-          </section>
-        }
-      </div>
-    </div>
+    @if (p.jobs.length > 0) {
+      <fg-pipeline-overview [pipeline]="p" [path]="path()" [selectedJobId]="jobId()" [now]="now()" [past]="past()" [canPlay]="canPlay()" [playing]="playing()" (playRequested)="play($event)" />
+    }
+    @if (jobId() === null) {
+      @if (p.status === 'failed' && failedJobs().length > 0) {
+        <div class="pipeline-detail__failure" [class.pipeline-detail__failure--explained]="hasCause()">
+          <div class="pipeline-detail__logs">
+            @for (job of shownFailures(); track job.id) {
+              <fg-pipeline-failure [job]="job" [path]="path()" [pipelineId]="p.id" />
+            }
+          </div>
+          @if (hasCause()) {
+            <fg-pipeline-cause [origin]="origin()" [tests]="failedTests()" [defaultBranch]="defaultBranch()" [path]="path()" [pipelineId]="p.id" />
+          }
+        </div>
+      }
+      <fg-pipeline-reports class="pipeline-detail__reports" [reports]="reports()" [downloading]="downloadingReport()" (downloadRequested)="downloadReport($event)" />
+    } @else if (currentJob(); as job) {
+      <fg-pipeline-job class="pipeline-detail__job" [job]="job" [now]="now()" [canRerun]="canRerun() && onlyFailedJob() === null" [rerunning]="rerunning()" [canPlay]="canPlay()" [playing]="playing() === job.id" [downloading]="downloading() === job.id" (rerunRequested)="rerun(job.id)" (playRequested)="play(job.id)" (artifactsRequested)="downloadArtifacts(job)">
+        <a class="pipeline-detail__back" [routerLink]="summaryLink()">{{ 'pipelines.backToSummary' | transloco }}</a>
+      </fg-pipeline-job>
+    } @else {
+      <section class="pipeline-detail__not-found">
+        <gbt-empty-state illustration="pipeline" [heading]="'pipelines.jobNotFound' | transloco">
+          <a [routerLink]="summaryLink()">{{ 'pipelines.backToSummary' | transloco }}</a>
+        </gbt-empty-state>
+      </section>
+    }
   }
 }

@@ -165,7 +165,6 @@ export class PipelinesService {
     return this.http.post<JobSummary>(`/api/pipelines/${id}/jobs/${jobId}/play`, {});
   }
 
-  /** Runs a failed job again, and what waited on it, in a new pipeline where the other jobs keep their result. */
   /** Through HttpClient, so the JWT goes with it. */
   downloadArtifacts(id: string, jobId: string) {
     return this.http.get(`/api/pipelines/${id}/jobs/${jobId}/artifacts`, { responseType: 'blob' });
@@ -179,6 +178,12 @@ export class PipelinesService {
     return this.http.get(`/api/pipelines/${id}/reports/${reportId}`, { responseType: 'blob' });
   }
 
+  /** The content of a report, to read it on the page. */
+  reportText(id: string, reportId: string) {
+    return this.http.get(`/api/pipelines/${id}/reports/${reportId}`, { responseType: 'text' });
+  }
+
+  /** Runs a failed job again, and what waited on it, in a new pipeline where the other jobs keep their result. */
   rerunJob(id: string, jobId: string) {
     return this.http.post<PipelineSummary>(`/api/pipelines/${id}/jobs/${jobId}/rerun`, {});
   }

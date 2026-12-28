@@ -1,13 +1,21 @@
+.pipeline-job {
+  overflow: hidden;
+  border: 1px solid var(--gbt-card-border);
+  border-radius: 12px;
+  background: var(--fg-surface);
+}
+
 .pipeline-job__header {
-  margin-bottom: 1.5rem;
+  padding: 0.75rem 1rem 0.875rem;
 
   h2 {
+    flex: 1 1 auto;
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    // The heading keeps the height its glyph line gave it (36px) with Gabarit's 20px glyph.
-    min-height: 2.25rem;
-    margin: 0 0 0.25rem;
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 600;
   }
 }
 
@@ -15,7 +23,6 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 0.5rem 1rem;
 }
 
@@ -23,6 +30,7 @@
 .pipeline-job__needs {
   margin: 0.25rem 0 0;
   color: var(--text-secondary);
+  font-size: 0.875rem;
 }
 
 .pipeline-job__meta {
@@ -47,19 +55,20 @@
   margin: 0.75rem 0 0;
 }
 
-.pipeline-job__stepper {
-  display: block;
-  margin-bottom: 1.5rem;
-}
-
 .pipeline-job__logs {
   max-height: 70vh;
-  margin: 0;
-  padding: 1rem;
   overflow: auto;
-  background: #111;
-  color: #ddd;
-  border-radius: 4px;
-  white-space: pre-wrap;
-  word-break: break-word;
+  padding-block: 0.625rem;
+  border-top: 1px solid var(--gbt-hairline);
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+}
+
+.pipeline-job__placeholder {
+  margin: 0;
+  padding: 0.5rem 1rem;
+  color: var(--text-secondary);
 }

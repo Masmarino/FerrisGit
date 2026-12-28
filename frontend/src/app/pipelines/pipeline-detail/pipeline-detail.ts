@@ -1,35 +1,42 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { map } from 'rxjs';
+import { Router, RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { Alert } from '@masmarino/gabarit/alert';
+import { Avatar } from '@masmarino/gabarit/avatar';
 import { Badge } from '@masmarino/gabarit/badge';
 import { Button } from '@masmarino/gabarit/button';
 import { EmptyState } from '@masmarino/gabarit/empty-state';
 import { GbtDateTimePipe, GbtRelativeTimePipe } from '@masmarino/gabarit/format';
 import { PageHeader } from '@masmarino/gabarit/page-header';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
-import { JobSummary, PipelineDetail as PipelineDetailModel, PipelineReport, PipelinesService } from '../pipelines.service';
+import { JobSummary, PipelineDetail as PipelineDetailModel, PipelineReport, PipelineSummary, PipelinesService } from '../pipelines.service';
 import { PageTitleService } from '../../shell/page-title.service';
 import { RepositoryContextService } from '../../repositories/repository-context.service';
+import { MergeRequestsService } from '../../merge-requests/merge-requests.service';
+import { personColor } from '../../repositories/branch-graph/person-color';
 import { canWrite } from '../../repositories/repository-role';
-import { activeStageIndex, durationLabel, groupByStage, isTerminal, pipelineLink } from '../pipeline-helpers';
-import { PipelineSidebar } from '../pipeline-sidebar/pipeline-sidebar';
-import { PipelineSummary } from '../pipeline-summary/pipeline-summary';
+import { mergeResults, readJunit, TestResults } from '../junit';
+import { durationLabel, isTerminal, pipelineLink } from '../pipeline-helpers';
+import { failureOrigin } from '../pipeline-past';
+import { pipelineHeadline } from '../pipeline-headline';
+import { PipelineCause } from '../pipeline-cause/pipeline-cause';
+import { PipelineFailure } from '../pipeline-failure/pipeline-failure';
+import { PipelineOverview } from '../pipeline-overview/pipeline-overview';
 import { PipelineJob } from '../pipeline-job/pipeline-job';
 import { PipelineReports } from '../pipeline-reports/pipeline-reports';
-import { StatusBadge } from '../../shared/layout/status-badge/status-badge';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { t } from '../../shared/i18n/translator';
 
 const POLL_INTERVAL_MS = 3000;
 const TICK_INTERVAL_MS = 1000;
+/** How many failed jobs show the end of their log on the page; the others are a click away. */
+const MAX_FAILURES = 3;
 
 @Component({
   selector: 'fg-pipeline-detail',
   standalone: true,
-  imports: [TranslocoPipe, Button, EmptyState, RouterLink, GbtDateTimePipe, GbtRelativeTimePipe, PageHeader, StatusBadge, PipelineSidebar, PipelineSummary, PipelineJob, PipelineReports, Badge, Alert],
+  imports: [TranslocoPipe, Button, EmptyState, RouterLink, GbtDateTimePipe, GbtRelativeTimePipe, PageHeader, PipelineOverview, PipelineFailure, PipelineCause, PipelineJob, PipelineReports, Avatar, Badge, Alert],
   templateUrl: './pipeline-detail.html',
   styleUrl: './pipeline-detail.scss',
 })
@@ -44,7 +51,7 @@ export class PipelineDetail implements OnInit, OnDestroy {
   private toast = inject(GbtToastService);
   private repositoryContext = inject(RepositoryContextService);
   private router = inject(Router);
-  private route = inject(ActivatedRoute);
+  private mergeRequests = inject(MergeRequestsService);
   private pollHandle: ReturnType<typeof setInterval> | null = null;
   private tickHandle: ReturnType<typeof setInterval> | null = null;
   private destroyed = false;
@@ -72,15 +79,34 @@ export class PipelineDetail implements OnInit, OnDestroy {
   /** What the jobs attached: read with the pipeline, so that a running pipeline shows them as they arrive. */
   protected reports = signal<PipelineReport[]>([]);
   protected downloadingReport = signal<string | null>(null);
-  protected manualJobs = computed<JobSummary[]>(() => this.pipeline()?.jobs.filter((job) => job.status === 'manual') ?? []);
+  /** What the test reports of a failed pipeline say. */
+  protected testResults = signal<TestResults | null>(null);
+  private readResultsOf: string | null = null;
+  /** The other pipelines of the repository, to say since when this one fails or how long it still has. */
+  protected past = signal<PipelineSummary[]>([]);
+  protected defaultBranch = signal<string | null>(null);
+  private readPastOf: string | null = null;
+
+  protected readonly personColor = personColor;
+  protected headline = computed(() => {
+    const pipeline = this.pipeline();
+    return pipeline ? pipelineHeadline(pipeline, this.testResults()) : '';
+  });
+  protected failedJobs = computed(() => this.pipeline()?.jobs.filter((job) => job.status === 'failed') ?? []);
+  protected shownFailures = computed(() => this.failedJobs().slice(0, MAX_FAILURES));
+  /** The job to run again on its own: offered when there is no doubt which. */
+  protected onlyFailedJob = computed(() => (this.failedJobs().length === 1 ? this.failedJobs()[0] : null));
+  protected origin = computed(() => {
+    const pipeline = this.pipeline();
+    return pipeline?.status === 'failed' ? failureOrigin(pipeline, this.past(), this.defaultBranch()) : null;
+  });
+  protected failedTests = computed(() => this.testResults()?.failed ?? []);
+  protected hasCause = computed(() => this.origin() !== null || this.failedTests().length > 0);
   /** They wait for a runner nobody has registered. */
   protected someNeedAMachine = computed(() => this.jobsWithoutRunner().some((job) => job.image === null));
   protected jobsWithoutRunner = computed<JobSummary[]>(() => this.pipeline()?.jobs.filter((job) => job.noMatchingRunner) ?? []);
   protected variables = computed(() => Object.entries(this.pipeline()?.variables ?? {}));
-  protected groups = computed(() => groupByStage(this.pipeline()?.jobs ?? []));
-  protected activeStage = computed(() => activeStageIndex(this.groups()));
   protected currentJob = computed(() => this.pipeline()?.jobs.find((job) => job.id === this.jobId()) ?? null);
-  protected selectedStage = toSignal(this.route.queryParamMap.pipe(map((params) => params.get('stage'))), { initialValue: null });
   protected pipelineDuration = computed(() => {
     const pipeline = this.pipeline();
     if (!pipeline) {
@@ -101,6 +127,8 @@ export class PipelineDetail implements OnInit, OnDestroy {
         this.stopTimers();
         this.pipeline.set(null);
         this.reports.set([]);
+        this.testResults.set(null);
+        this.past.set([]);
         this.refresh();
       });
     });
@@ -123,14 +151,6 @@ export class PipelineDetail implements OnInit, OnDestroy {
     return pipelineLink(this.path(), pipelineId);
   }
 
-  protected openJob(jobId: string): void {
-    void this.router.navigate([...this.summaryLink(), 'jobs', jobId]);
-  }
-
-  protected selectStage(stage: string): void {
-    void this.router.navigate(this.summaryLink(), { queryParams: { stage } });
-  }
-
   private stopTimers(): void {
     if (this.pollHandle !== null) {
       clearInterval(this.pollHandle);
@@ -151,6 +171,7 @@ export class PipelineDetail implements OnInit, OnDestroy {
         }
         this.pipeline.set(detail);
         this.refreshReports(seq);
+        this.readPast(detail);
         this.pageTitle.set(t('pipelines.titleNumber', { id: detail.id.slice(0, 8) }));
         this.now.set(Date.now());
         const stillRunning = !isTerminal(detail.status);
@@ -175,10 +196,49 @@ export class PipelineDetail implements OnInit, OnDestroy {
       next: (reports) => {
         if (!this.destroyed && seq === this.requestSeq) {
           this.reports.set(reports);
+          this.readResults(reports);
         }
       },
       error: () => undefined,
     });
+  }
+
+  /** Once per failed pipeline, when it is over: its reports won't change any more. */
+  private readResults(reports: PipelineReport[]): void {
+    const pipeline = this.pipeline();
+    const junit = reports.filter((report) => report.format === 'junit');
+    if (pipeline?.status !== 'failed' || this.readResultsOf === pipeline.id || junit.length === 0) {
+      return;
+    }
+    this.readResultsOf = pipeline.id;
+    forkJoin(junit.map((report) => this.pipelines.reportText(pipeline.id, report.id))).subscribe({
+      next: (contents) => {
+        if (this.pipeline()?.id === pipeline.id) {
+          this.testResults.set(mergeResults(contents.flatMap((content) => readJunit(content) ?? [])));
+        }
+      },
+      error: () => undefined,
+    });
+  }
+
+  /** Once per status, for those it helps to compare: running, or failed. The page does without when it can't load. */
+  private readPast(pipeline: PipelineDetailModel): void {
+    const key = `${pipeline.id}:${pipeline.status}`;
+    if (this.readPastOf === key || pipeline.error || pipeline.status === 'success' || pipeline.status === 'canceled' || pipeline.status === 'pending') {
+      return;
+    }
+    this.readPastOf = key;
+    this.pipelines.listForRepository(this.repositoryId()).subscribe({
+      next: (list) => {
+        if (this.pipeline()?.id === pipeline.id) {
+          this.past.set(list);
+        }
+      },
+      error: () => undefined,
+    });
+    if (pipeline.status === 'failed' && this.defaultBranch() === null) {
+      this.mergeRequests.listBranches(this.repositoryId()).subscribe({ next: (branches) => this.defaultBranch.set(branches.find((branch) => branch.isDefault)?.name ?? null), error: () => undefined });
+    }
   }
 
   /** Saves a report through a synthetic `<a download>`, under the name the server gives it. */

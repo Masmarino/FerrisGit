@@ -1,0 +1,45 @@
+:host {
+  display: flex;
+  min-width: max-content;
+  font-family: var(--gbt-font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+pre {
+  margin: 0;
+  font: inherit;
+  tab-size: 4;
+}
+
+// Stays in place while the text scrolls sideways.
+.pipeline-log__numbers {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  flex: none;
+  min-width: 2.25rem;
+  padding: 0 0.75rem 0 1rem;
+  background: var(--fg-surface);
+  color: var(--text-secondary);
+  text-align: right;
+  user-select: none;
+}
+
+.pipeline-log__text {
+  position: relative;
+  flex: 1 0 auto;
+
+  pre {
+    position: relative;
+    padding-inline: 0.75rem 1rem;
+    color: var(--text-primary);
+  }
+}
+
+.pipeline-log__mark {
+  position: absolute;
+  inset-inline: 0;
+  height: 1.25rem;
+  background: var(--color-error-bg);
+}
