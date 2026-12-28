@@ -16,8 +16,10 @@ import { notificationLink, notificationQueryParams, notificationSentence } from 
 import { PipelinesService } from '../../pipelines/pipelines.service';
 import { TranslocoCountPipe } from '../../shared/i18n/transloco-count.pipe';
 import { t, tn } from '../../shared/i18n/translator';
+import { injectIsPhone } from '../../shared/layout/is-phone';
+import { MeService } from '../../shell/me.service';
 import { PageTitleService } from '../../shell/page-title.service';
-import { DashboardProject, DashboardService } from '../dashboard.service';
+import { DashboardProject } from '../dashboard.service';
 import { HomeState } from '../home-state.service';
 import { postponedTodos } from '../postponed';
 import { awaited, changedLines, mayHoldMore, Todo } from '../todo';
@@ -66,7 +68,6 @@ function keepGuillemetsAttached(sentence: string): string {
 })
 export class HomePage implements OnInit {
   private state = inject(HomeState);
-  private dashboard = inject(DashboardService);
   private mergeRequests = inject(MergeRequestsService);
   private pipelines = inject(PipelinesService);
   private issues = inject(IssuesService);
@@ -75,6 +76,8 @@ export class HomePage implements OnInit {
   private pageTitle = inject(PageTitleService);
   private postponed = postponedTodos();
 
+  protected me = inject(MeService);
+  protected phone = injectIsPhone();
   protected data = this.state.data;
   protected failed = this.state.failed;
 
@@ -117,9 +120,8 @@ export class HomePage implements OnInit {
   protected awaited = computed(() => this.allAwaited().slice(0, this.showAllAwaited() ? undefined : AWAITED_LIMIT));
   protected hiddenAwaited = computed(() => this.allAwaited().length - this.awaited().length);
 
-  private loadedProjects = signal<DashboardProject[]>([]);
   protected projects = computed<ProjectRow[]>(() =>
-    this.loadedProjects().map((project) => ({
+    this.state.projects().map((project) => ({
       id: project.repository.id,
       path: project.repository.path.join('/'),
       link: ['/repositories', ...project.repository.path],
@@ -149,8 +151,7 @@ export class HomePage implements OnInit {
 
   protected load(): void {
     this.state.load();
-    // The page stands without them.
-    this.dashboard.projects().subscribe({ next: (projects) => this.loadedProjects.set(projects), error: () => {} });
+    this.state.loadProjects();
   }
 
   protected actionLabel(todo: Todo): string {

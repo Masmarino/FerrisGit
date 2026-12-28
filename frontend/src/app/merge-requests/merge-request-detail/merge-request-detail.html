@@ -1,8 +1,20 @@
 @if (mergeRequest(); as mr) {
   <gbt-page-header [heading]="mr.title">
-    <fg-status-badge header-badges kind="merge-request" [status]="mr.status" />
+    @if (!phone() || mr.status !== 'open') {
+      <fg-status-badge header-badges kind="merge-request" [status]="mr.status" />
+    }
 
     <p header-meta class="mr-detail__meta">
+    @if (phone()) {
+      @if (author(); as by) {
+        <gbt-avatar class="mr-detail__avatar" [name]="by.username" aria-hidden="true" />
+        <span>{{ 'home.personIn' | transloco: { name: by.username, repository: repositoryPath() } }}</span>
+      }
+      @if (changedLineCount(); as lines) {
+        <span class="mr-detail__added">+{{ lines.additions }}</span>
+        <span class="mr-detail__removed">−{{ lines.deletions }}</span>
+      }
+    } @else {
       <span class="mr-detail__branches" [title]="branchesTitle()">
         <gbt-badge mono maxWidth="20rem">{{ mr.sourceBranch }}</gbt-badge>&ngsp;<span class="mr-detail__arrow">→</span>&ngsp;<gbt-badge mono maxWidth="20rem">{{ mr.targetBranch }}</gbt-badge>
       </span>&ngsp;
@@ -21,15 +33,16 @@
       @if (commentCountLabel(); as count) {
         <span class="mr-detail__when"><span aria-hidden="true"> · </span>{{ count }}</span>
       }
+    }
     </p>
 
     <!-- Keep a single root: projection only sees one element per @if. -->
-    @if (mr.status === 'open' && canWrite()) {
+    @if (mr.status === 'open' && canWrite() && (!phone() || view() === 'discussion')) {
       <div header-actions class="mr-detail__actions">
         <gbt-button variant="secondary" iconName="git-pull-request-closed" [text]="'common.close' | transloco" (clicked)="close()" />
         @if (canMerge()) {
           <gbt-select class="mr-detail__method" [label]="'mergeRequests.method.label' | transloco" hideLabel [options]="mergeMethodOptions" [ngModel]="mergeMethod()" (ngModelChange)="mergeMethod.set($event)" />
-          <gbt-button variant="primary" iconName="git-merge" [text]="'mergeRequests.merge' | transloco" [disabled]="mergeBlocked()" (clicked)="merge()" />
+          <gbt-button class="fg-button-rust" variant="primary" iconName="git-merge" [text]="'mergeRequests.merge' | transloco" [disabled]="mergeBlocked()" (clicked)="merge()" />
         }
       </div>
     }
@@ -40,11 +53,36 @@
       <gbt-alert class="mr-detail__conflict" variant="warning">{{ 'mergeRequests.conflict' | transloco }}</gbt-alert>
     }
 
-    @if (mr.status === 'open' && steps().length > 0) {
-      <fg-review-steps class="mr-detail__steps" [steps]="steps()" />
+    @if (onSummary()) {
+      @if (mr.status === 'open' && phoneSteps().length > 0) {
+        <fg-review-steps class="mr-detail__steps" [steps]="phoneSteps()" [stacked]="true" />
+      }
+      <ul class="mr-detail__ways">
+        @for (way of ways(); track way.view) {
+          <li>
+            <a class="mr-detail__way" [routerLink]="[]" [queryParams]="{ view: way.view }">
+              <span class="mr-detail__way-name">{{ way.name }}</span>
+              <span class="mr-detail__way-detail">{{ way.detail }}</span>
+              <gbt-icon class="mr-detail__way-chevron" name="chevron-right" aria-hidden="true" />
+            </a>
+          </li>
+        }
+      </ul>
+      @if (mr.status === 'open' && canWrite()) {
+        <div class="mr-detail__decision">
+          <gbt-button [block]="true" variant="secondary" [text]="'mergeRequests.requestChanges' | transloco" (clicked)="submitReview('changes_requested')" />
+          @if (canMerge() && !mergeBlocked()) {
+            <gbt-button [block]="true" class="fg-button-rust" [text]="'mergeRequests.merge' | transloco" (clicked)="merge()" />
+          } @else {
+            <gbt-button [block]="true" class="fg-button-rust" [text]="'mergeRequests.approve' | transloco" (clicked)="submitReview('approved')" />
+          }
+        </div>
+      }
+    } @else if (phone()) {
+      <a class="mr-detail__back" [routerLink]="[]"><gbt-icon name="arrow-left" aria-hidden="true" />{{ 'mergeRequests.backToSummary' | transloco }}</a>
     }
 
-    <gbt-tabs class="mr-detail__tabs" [(activeIndex)]="activeTab" (keydown)="onReviewKey($event)">
+    <gbt-tabs [class.mr-detail__tabs--away]="onSummary()" class="mr-detail__tabs" [(activeIndex)]="activeTab" (keydown)="onReviewKey($event)">
       <gbt-tab [label]="'mergeRequests.overviewTab' | transloco">
         <fg-merge-request-timeline
           [mergeRequest]="mr"
@@ -160,9 +198,15 @@
           }
         </section>
       </gbt-tab>
+
+      @if (comparison(); as brought) {
+        <gbt-tab [label]="'common.commits' | transloco">
+          <fg-merge-request-commits [commits]="brought.commits" />
+        </gbt-tab>
+      }
     </gbt-tabs>
 
-    @if (showAside()) {
+    @if (showAside() && !onSummary()) {
       <div page-aside class="mr-detail__aside">
         @if (mr.status === 'open') {
           <gbt-panel [heading]="'mergeRequests.approvals' | transloco" [headingLevel]="2">

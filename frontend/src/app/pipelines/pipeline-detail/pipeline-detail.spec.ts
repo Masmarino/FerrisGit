@@ -122,7 +122,7 @@ describe('PipelineDetail', () => {
       expect(time.getAttribute('title')).toBe(absoluteDateTime(createdAt));
       expect(text(meta)).toContain('alice');
       expect(text(time)).toBe(relativeTime(createdAt));
-      expect(text(meta.querySelector('.pipeline-detail__timing'))).toBe('durée 10s');
+      expect(text(meta.querySelector('.pipeline-detail__timing'))).toBe('durée 10 s');
     });
 
     it('leaves out the commit message and the author when they are unknown', () => {
@@ -531,7 +531,7 @@ describe('PipelineDetail', () => {
 
     it('shows the pipeline duration in the header', () => {
       const el = load(null);
-      expect(el.querySelector('.pipeline-detail__duration')?.textContent).toContain('10s');
+      expect(el.querySelector('.pipeline-detail__duration')?.textContent).toContain('10\u00a0s');
     });
   });
 
@@ -634,12 +634,12 @@ describe('PipelineDetail', () => {
 
     it('shows the real duration of a finished pipeline', () => {
       const el = header({ status: 'success', finishedAt: '2026-01-01T00:00:10Z' });
-      expect(el.querySelector('.pipeline-detail__duration')?.textContent?.trim()).toBe('10s');
+      expect(el.querySelector('.pipeline-detail__duration')?.textContent?.trim()).toBe('10\u00a0s');
     });
 
     it('shows a live duration for a running pipeline', () => {
       const el = header({ status: 'running', createdAt: new Date(Date.now() - 65_000).toISOString() });
-      expect(el.querySelector('.pipeline-detail__duration')?.textContent?.trim()).toMatch(/^1m \d+s$/);
+      expect(el.querySelector('.pipeline-detail__duration')?.textContent?.trim()).toMatch(/^1\s+min\s+\d+$/);
     });
   });
 

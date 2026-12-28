@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { DashboardResponse, DashboardService } from './dashboard.service';
+import { DashboardProject, DashboardResponse, DashboardService } from './dashboard.service';
 import { todos } from './todo';
 
 /** What awaits the reader, shared by the home page and the count beside it in the navigation. */
@@ -11,6 +11,7 @@ export class HomeState {
   /** `null` until the first answer. Kept while a new one is on its way, so coming back to the page shows it at once. */
   readonly data = signal<DashboardResponse | null>(null);
   readonly failed = signal(false);
+  readonly projects = signal<DashboardProject[]>([]);
 
   readonly todos = computed(() => {
     const data = this.data();
@@ -35,8 +36,14 @@ export class HomeState {
     });
   }
 
+  loadProjects(): void {
+    // The page stands without them.
+    this.dashboard.projects().subscribe({ next: (projects) => this.projects.set(projects), error: () => {} });
+  }
+
   /** After signing out, or the next account would see this one's work. */
   clear(): void {
     this.data.set(null);
+    this.projects.set([]);
   }
 }

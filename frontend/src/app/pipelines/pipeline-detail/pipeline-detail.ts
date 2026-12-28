@@ -18,6 +18,8 @@ import { canWrite } from '../../repositories/repository-role';
 import { mergeResults, readJunit, TestResults } from '../junit';
 import { durationLabel, isTerminal, pipelineLink } from '../pipeline-helpers';
 import { failureOrigin } from '../pipeline-past';
+import { NgTemplateOutlet } from '@angular/common';
+import { injectIsPhone } from '../../shared/layout/is-phone';
 import { pipelineHeadline } from '../pipeline-headline';
 import { PipelineCause } from '../pipeline-cause/pipeline-cause';
 import { PipelineFailure } from '../pipeline-failure/pipeline-failure';
@@ -36,7 +38,7 @@ const MAX_FAILURES = 3;
 @Component({
   selector: 'fg-pipeline-detail',
   standalone: true,
-  imports: [PersonHue, TranslocoPipe, Button, EmptyState, RouterLink, GbtDateTimePipe, GbtRelativeTimePipe, PageHeader, PipelineOverview, PipelineFailure, PipelineCause, PipelineJob, PipelineReports, Avatar, Badge, Alert],
+  imports: [NgTemplateOutlet, PersonHue, TranslocoPipe, Button, EmptyState, RouterLink, GbtDateTimePipe, GbtRelativeTimePipe, PageHeader, PipelineOverview, PipelineFailure, PipelineCause, PipelineJob, PipelineReports, Avatar, Badge, Alert],
   templateUrl: './pipeline-detail.html',
   styleUrl: './pipeline-detail.scss',
 })
@@ -59,6 +61,7 @@ export class PipelineDetail implements OnInit, OnDestroy {
   // overlap with a poll tick) is dropped.
   private requestSeq = 0;
 
+  protected phone = injectIsPhone();
   protected pipeline = signal<PipelineDetailModel | null>(null);
   protected now = signal(Date.now());
   protected role = computed(() => this.repositoryContext.current()?.role ?? null);

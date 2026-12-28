@@ -474,9 +474,7 @@
     "auditLog": "Registro de auditoría",
     "favorites": "Favoritos",
     "short": {
-      "mergeRequests": "Fusiones",
-      "issues": "Incidencias",
-      "administration": "Admin"
+      "mergeRequests": "Fusiones"
     }
   },
   "shell": {
@@ -1660,9 +1658,39 @@
     },
     "steps": {
       "pipeline": "Pipeline: {{ status }}",
-      "ready": "Lista para fusionar"
+      "ready": "Lista para fusionar",
+      "commits_one": "{{ count }} commit",
+      "commits_other": "{{ count }} commits",
+      "upToDate": "al día con {{ branch }}",
+      "behind_one": "{{ count }} commit por detrás de {{ branch }}",
+      "behind_other": "{{ count }} commits por detrás de {{ branch }}",
+      "checksPassed": "Comprobaciones superadas",
+      "checksFailed": "Comprobaciones fallidas",
+      "checksRunning": "Comprobaciones en curso",
+      "jobsIn_one": "{{ count }} job en {{ duration }}",
+      "jobsIn_other": "{{ count }} jobs en {{ duration }}",
+      "reviewedBy": "Revisada por {{ names }}",
+      "approvalsOf_one": "{{ count }} aprobación de {{ required }}",
+      "approvalsOf_other": "{{ count }} aprobaciones de {{ required }}",
+      "changesRequested": "Cambios solicitados",
+      "byWhom": "por {{ names }}",
+      "awaitingReview": "Pendiente de revisión",
+      "stillOpen_one": "{{ count }} conversación abierta",
+      "stillOpen_other": "{{ count }} conversaciones abiertas"
     },
-    "fileDiscussions": "Discusiones del archivo"
+    "fileDiscussions": "Discusiones del archivo",
+    "backToSummary": "Volver a la solicitud",
+    "ways": {
+      "files_one": "Revisar el archivo",
+      "files_other": "Revisar los {{ count }} archivos",
+      "read_one": "{{ count }} ya leído",
+      "read_other": "{{ count }} ya leídos",
+      "discussion": "Conversación",
+      "messages_one": "{{ count }} mensaje",
+      "messages_other": "{{ count }} mensajes",
+      "toResolve_one": "{{ count }} por resolver",
+      "toResolve_other": "{{ count }} por resolver"
+    }
   },
   "repositories": {
     "sections": {

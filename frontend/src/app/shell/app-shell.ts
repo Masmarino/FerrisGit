@@ -145,6 +145,7 @@ export class AppShell implements OnInit {
   logout(): void {
     this.auth.logout();
     this.home.clear();
+    this.repoContext.lastPath.set(null);
     this.favoritesService.favorites.set([]);
     this.router.navigateByUrl('/login');
   }

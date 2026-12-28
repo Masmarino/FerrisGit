@@ -23,14 +23,28 @@
   margin: 0;
   font-size: 0.9375rem;
   font-weight: 600;
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 }
 
 .pipeline-failure__position {
+  @media (max-width: 768px) {
+    display: none;
+  }
+
   color: var(--text-secondary);
   font-size: 0.8125rem;
 }
 
 .pipeline-failure__link {
+  // The name of the job leads there too.
+  @media (max-width: 768px) {
+    display: none;
+  }
+
   margin-left: auto;
   color: var(--text-primary);
   font-size: 0.8125rem;

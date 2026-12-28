@@ -14,9 +14,14 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Added
 
-- On a phone, a bar at the bottom leads to the main places, and to those of the repository inside one. The steps of a
-  merge request come first on its page, the filters of a list fold above it instead of coming after it, and the buttons
-  are taller.
+- Pages made for a phone. A bar at the bottom leads to what awaits you, the repositories, and the merge requests and
+  pipelines of the last repository you were in; the crab opens the menu, which keeps the rest. A merge request opens on
+  a summary: what it brings, its checks, its reviews and whether it is ready, with a line for its files, its discussion
+  and its commits, and the two decisions under it. A pipeline shows its jobs over time, the lines that say why it failed
+  and the button to run that job again. The filters of a list fold above it, and the buttons are taller.
+- A merge request has a *Commits* tab with what its source branch brings, and says how many commits of the target branch
+  it lacks. `GET /api/merge-requests/{id}/commits` gives both.
+- Durations are written the same way everywhere, such as « 1 min 23 ».
 - The home page puts first what only you can move: a merge request to merge, a manual job to start, a review, something
   to fix, an issue. The quickest comes first and each has its button; merging and starting a job don't leave the page.
   Below is what you wait for from others, and beside it your repositories over two weeks. The navigation counts what

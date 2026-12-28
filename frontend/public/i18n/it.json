@@ -474,9 +474,7 @@
     "auditLog": "Registro di audit",
     "favorites": "Preferiti",
     "short": {
-      "mergeRequests": "Merge",
-      "issues": "Ticket",
-      "administration": "Admin"
+      "mergeRequests": "Merge"
     }
   },
   "shell": {
@@ -1660,9 +1658,39 @@
     },
     "steps": {
       "pipeline": "Pipeline: {{ status }}",
-      "ready": "Pronta per la fusione"
+      "ready": "Pronta per la fusione",
+      "commits_one": "{{ count }} commit",
+      "commits_other": "{{ count }} commit",
+      "upToDate": "aggiornata con {{ branch }}",
+      "behind_one": "{{ count }} commit indietro rispetto a {{ branch }}",
+      "behind_other": "{{ count }} commit indietro rispetto a {{ branch }}",
+      "checksPassed": "Verifiche superate",
+      "checksFailed": "Verifiche non riuscite",
+      "checksRunning": "Verifiche in corso",
+      "jobsIn_one": "{{ count }} job in {{ duration }}",
+      "jobsIn_other": "{{ count }} job in {{ duration }}",
+      "reviewedBy": "Revisionata da {{ names }}",
+      "approvalsOf_one": "{{ count }} approvazione su {{ required }}",
+      "approvalsOf_other": "{{ count }} approvazioni su {{ required }}",
+      "changesRequested": "Modifiche richieste",
+      "byWhom": "da {{ names }}",
+      "awaitingReview": "In attesa di revisione",
+      "stillOpen_one": "{{ count }} discussione ancora aperta",
+      "stillOpen_other": "{{ count }} discussioni ancora aperte"
     },
-    "fileDiscussions": "Discussioni del file"
+    "fileDiscussions": "Discussioni del file",
+    "backToSummary": "Torna alla richiesta",
+    "ways": {
+      "files_one": "Esamina il file",
+      "files_other": "Esamina i {{ count }} file",
+      "read_one": "{{ count }} già letto",
+      "read_other": "{{ count }} già letti",
+      "discussion": "Discussione",
+      "messages_one": "{{ count }} messaggio",
+      "messages_other": "{{ count }} messaggi",
+      "toResolve_one": "{{ count }} da risolvere",
+      "toResolve_other": "{{ count }} da risolvere"
+    }
   },
   "repositories": {
     "sections": {

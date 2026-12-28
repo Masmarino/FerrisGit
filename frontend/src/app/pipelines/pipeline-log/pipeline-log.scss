@@ -3,7 +3,12 @@
   min-width: max-content;
   font-family: var(--gbt-font-mono);
   font-size: 0.8125rem;
-  line-height: 1.25rem;
+  --line: 1.25rem;
+  line-height: var(--line);
+
+  @media (max-width: 768px) {
+    --line: 1.375rem;
+  }
 }
 
 pre {
@@ -19,11 +24,15 @@ pre {
   z-index: 1;
   flex: none;
   min-width: 2.25rem;
-  padding: 0 0.75rem 0 1rem;
   background: var(--fg-surface);
-  color: var(--text-secondary);
+  color: var(--fg-text-quiet);
   text-align: right;
   user-select: none;
+
+  pre {
+    position: relative;
+    padding: 0 0.875rem 0 1rem;
+  }
 }
 
 .pipeline-log__text {
@@ -32,7 +41,7 @@ pre {
 
   pre {
     position: relative;
-    padding-inline: 0.75rem 1rem;
+    padding-right: 1rem;
     color: var(--text-primary);
   }
 }
@@ -40,6 +49,7 @@ pre {
 .pipeline-log__mark {
   position: absolute;
   inset-inline: 0;
-  height: 1.25rem;
-  background: var(--color-error-bg);
+  top: calc(var(--row) * var(--line));
+  height: var(--line);
+  background: var(--fg-ko-soft);
 }

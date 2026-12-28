@@ -65,16 +65,21 @@ export function pipelineLink(path: string[], pipelineId: string, ...rest: string
   return ['/repositories', ...path, '-', 'pipelines', pipelineId, ...rest];
 }
 
+/** « 1 min 05 », or « 4 min » when nothing is left. */
+function clock(whole: number, unit: string, rest: number): string {
+  return [whole, unit, ...(rest > 0 ? [String(rest).padStart(2, '0')] : [])].join('\u00a0');
+}
+
 export function formatDuration(ms: number): string {
   const seconds = Math.max(0, Math.floor(ms / 1000));
   if (seconds < 60) {
-    return `${seconds}s`;
+    return `${seconds}\u00a0s`;
   }
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) {
-    return `${minutes}m ${seconds % 60}s`;
+    return clock(minutes, 'min', seconds % 60);
   }
-  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+  return clock(Math.floor(minutes / 60), 'h', minutes % 60);
 }
 
 export function durationLabel(startedAt: string | null, finishedAt: string | null, now: number): string {

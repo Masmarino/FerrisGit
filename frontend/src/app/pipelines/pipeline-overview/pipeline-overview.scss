@@ -3,6 +3,10 @@
   border: 1px solid var(--gbt-card-border);
   border-radius: 12px;
   background: var(--fg-surface);
+
+  @media (max-width: 768px) {
+    padding: 0.625rem 0.875rem;
+  }
 }
 
 .pipeline-overview__header {

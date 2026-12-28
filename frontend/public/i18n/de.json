@@ -474,9 +474,7 @@
     "auditLog": "Audit-Protokoll",
     "favorites": "Favoriten",
     "short": {
-      "mergeRequests": "Merges",
-      "issues": "Tickets",
-      "administration": "Admin"
+      "mergeRequests": "Merges"
     }
   },
   "shell": {
@@ -1660,9 +1658,39 @@
     },
     "steps": {
       "pipeline": "Pipeline: {{ status }}",
-      "ready": "Bereit zum Mergen"
+      "ready": "Bereit zum Mergen",
+      "commits_one": "{{ count }} Commit",
+      "commits_other": "{{ count }} Commits",
+      "upToDate": "auf dem Stand von {{ branch }}",
+      "behind_one": "{{ count }} Commit hinter {{ branch }}",
+      "behind_other": "{{ count }} Commits hinter {{ branch }}",
+      "checksPassed": "Prüfungen bestanden",
+      "checksFailed": "Prüfungen fehlgeschlagen",
+      "checksRunning": "Prüfungen laufen",
+      "jobsIn_one": "{{ count }} Job in {{ duration }}",
+      "jobsIn_other": "{{ count }} Jobs in {{ duration }}",
+      "reviewedBy": "Geprüft von {{ names }}",
+      "approvalsOf_one": "{{ count }} von {{ required }} Freigaben",
+      "approvalsOf_other": "{{ count }} von {{ required }} Freigaben",
+      "changesRequested": "Änderungen angefordert",
+      "byWhom": "von {{ names }}",
+      "awaitingReview": "Wartet auf Review",
+      "stillOpen_one": "{{ count }} Diskussion noch offen",
+      "stillOpen_other": "{{ count }} Diskussionen noch offen"
     },
-    "fileDiscussions": "Diskussionen zur Datei"
+    "fileDiscussions": "Diskussionen zur Datei",
+    "backToSummary": "Zurück zum Merge-Request",
+    "ways": {
+      "files_one": "Datei prüfen",
+      "files_other": "{{ count }} Dateien prüfen",
+      "read_one": "{{ count }} bereits gelesen",
+      "read_other": "{{ count }} bereits gelesen",
+      "discussion": "Diskussion",
+      "messages_one": "{{ count }} Nachricht",
+      "messages_other": "{{ count }} Nachrichten",
+      "toResolve_one": "{{ count }} zu klären",
+      "toResolve_other": "{{ count }} zu klären"
+    }
   },
   "repositories": {
     "sections": {

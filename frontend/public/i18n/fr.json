@@ -474,9 +474,7 @@
     "auditLog": "Journal d'audit",
     "favorites": "Favoris",
     "short": {
-      "mergeRequests": "Demandes",
-      "issues": "Tickets",
-      "administration": "Admin"
+      "mergeRequests": "Demandes"
     }
   },
   "shell": {
@@ -1660,9 +1658,39 @@
     },
     "steps": {
       "pipeline": "Pipeline : {{ status }}",
-      "ready": "Prête à fusionner"
+      "ready": "Prête à fusionner",
+      "commits_one": "{{ count }} commit",
+      "commits_other": "{{ count }} commits",
+      "upToDate": "à jour avec {{ branch }}",
+      "behind_one": "{{ count }} commit de retard sur {{ branch }}",
+      "behind_other": "{{ count }} commits de retard sur {{ branch }}",
+      "checksPassed": "Vérifications réussies",
+      "checksFailed": "Vérifications en échec",
+      "checksRunning": "Vérifications en cours",
+      "jobsIn_one": "{{ count }} job en {{ duration }}",
+      "jobsIn_other": "{{ count }} jobs en {{ duration }}",
+      "reviewedBy": "Relue par {{ names }}",
+      "approvalsOf_one": "{{ count }} approbation sur {{ required }}",
+      "approvalsOf_other": "{{ count }} approbations sur {{ required }}",
+      "changesRequested": "Modifications demandées",
+      "byWhom": "par {{ names }}",
+      "awaitingReview": "En attente de relecture",
+      "stillOpen_one": "{{ count }} discussion encore ouverte",
+      "stillOpen_other": "{{ count }} discussions encore ouvertes"
     },
-    "fileDiscussions": "Discussions du fichier"
+    "fileDiscussions": "Discussions du fichier",
+    "backToSummary": "Retour à la demande",
+    "ways": {
+      "files_one": "Relire le fichier",
+      "files_other": "Relire les {{ count }} fichiers",
+      "read_one": "{{ count }} déjà lu",
+      "read_other": "{{ count }} déjà lus",
+      "discussion": "Discussion",
+      "messages_one": "{{ count }} message",
+      "messages_other": "{{ count }} messages",
+      "toResolve_one": "{{ count }} à résoudre",
+      "toResolve_other": "{{ count }} à résoudre"
+    }
   },
   "repositories": {
     "sections": {

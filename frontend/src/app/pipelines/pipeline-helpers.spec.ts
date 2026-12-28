@@ -28,11 +28,11 @@ describe('groupByStage', () => {
 
 describe('formatDuration', () => {
   it.each([
-    [0, '0s'],
-    [45_000, '45s'],
-    [192_000, '3m 12s'],
-    [3_900_000, '1h 5m'],
-    [-5_000, '0s'],
+    [0, '0\u00a0s'],
+    [45_000, '45\u00a0s'],
+    [192_000, '3\u00a0min\u00a012'],
+    [3_900_000, '1\u00a0h\u00a005'],
+    [-5_000, '0\u00a0s'],
   ])('formats %i ms as %s', (ms, expected) => {
     expect(formatDuration(ms)).toBe(expected);
   });
@@ -46,11 +46,11 @@ describe('durationLabel', () => {
   });
 
   it('measures start to finish when finished', () => {
-    expect(durationLabel('2026-01-01T00:00:00Z', '2026-01-01T00:00:45Z', now)).toBe('45s');
+    expect(durationLabel('2026-01-01T00:00:00Z', '2026-01-01T00:00:45Z', now)).toBe('45\u00a0s');
   });
 
   it('measures start to now while unfinished', () => {
-    expect(durationLabel('2026-01-01T00:00:00Z', null, now)).toBe('1m 0s');
+    expect(durationLabel('2026-01-01T00:00:00Z', null, now)).toBe('1\u00a0min');
   });
 });
 
@@ -78,7 +78,7 @@ describe('skipped jobs', () => {
   it('show "ignoré" instead of a duration, others keep theirs', () => {
     const now = Date.parse('2026-01-01T00:01:00Z');
     expect(jobDurationLabel({ status: 'skipped', startedAt: null, finishedAt: null }, now)).toBe('ignoré');
-    expect(jobDurationLabel({ status: 'success', startedAt: '2026-01-01T00:00:00Z', finishedAt: '2026-01-01T00:00:45Z' }, now)).toBe('45s');
+    expect(jobDurationLabel({ status: 'success', startedAt: '2026-01-01T00:00:00Z', finishedAt: '2026-01-01T00:00:45Z' }, now)).toBe('45\u00a0s');
     expect(jobDurationLabel({ status: 'pending', startedAt: null, finishedAt: null }, now)).toBe('—');
   });
 });

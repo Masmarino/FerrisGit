@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Label } from '../labels/labels.service';
 import { UserRef } from '../shared/user-ref';
 import { PipelineSummary } from '../pipelines/pipelines.service';
+import { CommitInfo } from '../repositories/repositories.service';
 
 export type { UserRef } from '../shared/user-ref';
 
@@ -38,6 +39,13 @@ export interface MergeRequestPipeline {
   sourceSha: string;
   createdAt: string;
   finishedAt: string | null;
+}
+
+export interface BranchComparison {
+  /** Newest first. */
+  commits: CommitInfo[];
+  /** Commits of the target branch the source one doesn't have yet. */
+  behind: number;
 }
 
 export interface SplitDiffRow {
@@ -209,6 +217,11 @@ export class MergeRequestsService {
   /** One file, however long: its changes, or with `full` every line of it. Empty when the file is no longer in the diff. */
   fileDiff(id: string, path: string, full: boolean) {
     return this.http.get<FileDiff[]>(`/api/merge-requests/${id}/diff`, { params: { path, full } });
+  }
+
+  /** What the source branch brings; `null` once the merge request is over or a branch is gone. */
+  commits(id: string) {
+    return this.http.get<BranchComparison | null>(`/api/merge-requests/${id}/commits`);
   }
 
   timeline(id: string) {

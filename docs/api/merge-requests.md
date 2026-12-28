@@ -210,6 +210,12 @@ Réponse 200 :
 
 `change` vaut `added`, `modified`, `deleted` ou `binary`. `kind` vaut `context`, `modified` (une ligne retirée suivie d'une ligne ajoutée), `removed` ou `added`. Les champs absents d'un côté valent `null`. `hiddenRows` est le nombre de lignes du fichier que `hunks` laisse de côté.
 
+### `GET /api/merge-requests/{id}/commits`
+
+Liste les commits que la branche source apporte à la branche cible, du plus récent au plus ancien. Rôle minimal : Lecteur.
+
+Réponse 200 : `{ "commits": [ { "sha", "message", "authorName", "authorEmail", "committedAt" } ], "behind": 0 }`. `behind` compte les commits de la branche cible que la branche source n'a pas encore. Les deux s'arrêtent à 250. La réponse est `null` une fois la demande fusionnée ou fermée, ou si l'une des branches n'existe plus.
+
 ### `GET /api/merge-requests/{id}/timeline`
 
 Renvoie l'historique complet : commentaires, fils de discussion et événements, dans l'ordre. Rôle minimal : Lecteur.

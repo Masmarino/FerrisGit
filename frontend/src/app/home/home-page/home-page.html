@@ -16,8 +16,8 @@
 </ng-template>
 
 <ng-template #who let-item>
-  @if (item.person) {
-    <gbt-avatar class="home-page__avatar" [name]="item.person" aria-hidden="true" />
+  @if (item.person ?? (phone() ? me.username() : null); as person) {
+    <gbt-avatar class="home-page__avatar" [name]="person" aria-hidden="true" />
   } @else {
     <span class="home-page__icon" aria-hidden="true"><gbt-icon [name]="item.icon" /></span>
   }
@@ -47,22 +47,29 @@
         <section class="home-page__first" aria-labelledby="home-page-first">
           <div class="home-page__first-head">
             <h2 class="home-page__first-title" id="home-page-first"><a [routerLink]="todo.link">{{ todo.title }}</a></h2>
-            <ng-container *ngTemplateOutlet="steps; context: { $implicit: todo }" />
+            @if (!phone()) {
+              <ng-container *ngTemplateOutlet="steps; context: { $implicit: todo }" />
+            }
           </div>
-          <p class="home-page__where">
+          <div class="home-page__where">
             <ng-container *ngTemplateOutlet="who; context: { $implicit: todo }" />
-            <span>{{ todo.where }}</span>
-            <ng-container *ngTemplateOutlet="size; context: { $implicit: todo.changes }" />
-          </p>
+            @if (phone()) {
+              <span>{{ todo.person ?? todo.where }}</span>
+              <ng-container *ngTemplateOutlet="steps; context: { $implicit: todo }" />
+            } @else {
+              <span>{{ todo.where }}</span>
+              <ng-container *ngTemplateOutlet="size; context: { $implicit: todo.changes }" />
+            }
+          </div>
           <p class="home-page__reason">{{ todo.reason }}</p>
           <div class="home-page__actions">
-            <gbt-button [text]="actionLabel(todo)" [loading]="acting() === todo.key" [disabled]="acting() !== null" (clicked)="act(todo)" />
+            <gbt-button class="fg-button-rust" [text]="actionLabel(todo)" [loading]="acting() === todo.key" [disabled]="acting() !== null" (clicked)="act(todo)" />
             @if (todo.action === 'merge') {
-              <a gbtButton variant="secondary" [routerLink]="todo.link">{{ 'home.reviewFirst' | transloco }}</a>
+              <a gbtButton variant="secondary" [routerLink]="todo.link">{{ (phone() ? 'home.actions.review' : 'home.reviewFirst') | transloco }}</a>
             } @else if (todo.action === 'launch') {
               <a gbtButton variant="secondary" [routerLink]="todo.link">{{ 'home.seePipeline' | transloco }}</a>
             }
-            @if (todos().length > 1) {
+            @if (todos().length > 1 && !phone()) {
               <gbt-button class="home-page__later" variant="ghost" [text]="'home.later' | transloco" (clicked)="postpone(todo)" />
             }
           </div>
@@ -72,6 +79,18 @@
       @if (next().length > 0) {
         <ul class="home-page__next">
           @for (todo of next(); track todo.key) {
+            @if (phone()) {
+              <li>
+                <a class="home-page__tap" [routerLink]="todo.link">
+                  <ng-container *ngTemplateOutlet="who; context: { $implicit: todo }" />
+                  <span class="home-page__row-text">
+                    <span class="home-page__title">{{ todo.title }}</span>
+                    <span class="home-page__call">{{ todo.reason }}</span>
+                  </span>
+                  <gbt-icon class="home-page__chevron" name="chevron-right" aria-hidden="true" />
+                </a>
+              </li>
+            } @else {
             <li class="home-page__row" [attr.data-action]="todo.action">
               <ng-container *ngTemplateOutlet="who; context: { $implicit: todo }" />
               <div class="home-page__row-text">
@@ -97,6 +116,7 @@
                 (clicked)="act(todo)"
               />
             </li>
+            }
           }
         </ul>
         @if (hiddenTodos() > 0) {

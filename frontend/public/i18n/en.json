@@ -474,9 +474,7 @@
     "auditLog": "Audit log",
     "favorites": "Favorites",
     "short": {
-      "mergeRequests": "Merges",
-      "issues": "Issues",
-      "administration": "Admin"
+      "mergeRequests": "Merges"
     }
   },
   "shell": {
@@ -1660,9 +1658,39 @@
     },
     "steps": {
       "pipeline": "Pipeline: {{ status }}",
-      "ready": "Ready to merge"
+      "ready": "Ready to merge",
+      "commits_one": "{{ count }} commit",
+      "commits_other": "{{ count }} commits",
+      "upToDate": "up to date with {{ branch }}",
+      "behind_one": "{{ count }} commit behind {{ branch }}",
+      "behind_other": "{{ count }} commits behind {{ branch }}",
+      "checksPassed": "Checks passed",
+      "checksFailed": "Checks failed",
+      "checksRunning": "Checks running",
+      "jobsIn_one": "{{ count }} job in {{ duration }}",
+      "jobsIn_other": "{{ count }} jobs in {{ duration }}",
+      "reviewedBy": "Reviewed by {{ names }}",
+      "approvalsOf_one": "{{ count }} approval out of {{ required }}",
+      "approvalsOf_other": "{{ count }} approvals out of {{ required }}",
+      "changesRequested": "Changes requested",
+      "byWhom": "by {{ names }}",
+      "awaitingReview": "Awaiting review",
+      "stillOpen_one": "{{ count }} discussion still open",
+      "stillOpen_other": "{{ count }} discussions still open"
     },
-    "fileDiscussions": "Discussions of the file"
+    "fileDiscussions": "Discussions of the file",
+    "backToSummary": "Back to the merge request",
+    "ways": {
+      "files_one": "Review the file",
+      "files_other": "Review the {{ count }} files",
+      "read_one": "{{ count }} already read",
+      "read_other": "{{ count }} already read",
+      "discussion": "Discussion",
+      "messages_one": "{{ count }} message",
+      "messages_other": "{{ count }} messages",
+      "toResolve_one": "{{ count }} to resolve",
+      "toResolve_other": "{{ count }} to resolve"
+    }
   },
   "repositories": {
     "sections": {

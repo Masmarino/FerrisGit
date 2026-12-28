@@ -1,5 +1,5 @@
 //! What `GET /merge-requests/{id}/diff` sends: the changes rather than the files that hold them, the rows a comment is
-//! on, and a file on its own when it is asked for.
+//! on, and a file on its own when it is asked for. And what `GET /merge-requests/{id}/commits` lists.
 
 mod common;
 
@@ -109,4 +109,63 @@ async fn a_diff_sends_the_changes_and_the_rest_when_asked(pool: PgPool) {
     );
     let comments: Value = get_json(&client, addr, &jwt, &format!("{route}/comments")).await;
     assert_eq!(comments[0]["outdated"], false);
+}
+
+#[sqlx::test]
+async fn commits_lists_what_the_source_branch_brings(pool: PgPool) {
+    let addr = common::spawn_app(pool).await.addr;
+    let client = reqwest::Client::new();
+    let jwt = login(&client, addr, "admin", "adminpassword123").await;
+    let token = mint_api_token(&client, addr, &jwt, "dev").await;
+    let repo: Value = post_json(
+        &client,
+        addr,
+        &jwt,
+        "/repositories",
+        &json!({ "name": "hello", "visibility": "private" }),
+    )
+    .await;
+    let repo_id = repo["id"].as_str().unwrap();
+
+    let parent = tempfile::tempdir().unwrap();
+    let url = format!("http://admin:{token}@{addr}/admin/hello.git");
+    git(&["clone", "-q", &url, "work"], parent.path()).await;
+    let work = parent.path().join("work");
+    commit_file(&work, "a.txt", "a", "base").await;
+    git(&["push", "-q", "origin", "HEAD:main"], &work).await;
+    git(&["checkout", "-q", "-b", "feature"], &work).await;
+    commit_file(&work, "b.txt", "b", "first").await;
+    commit_file(&work, "c.txt", "c", "second").await;
+    git(&["push", "-q", "origin", "HEAD:feature"], &work).await;
+    let mr: Value = post_json(
+        &client,
+        addr,
+        &jwt,
+        &format!("/repositories/{repo_id}/merge-requests"),
+        &json!({ "sourceBranch": "feature", "targetBranch": "main", "title": "Edit", "description": "" }),
+    )
+    .await;
+    let route = format!("/merge-requests/{}/commits", mr["id"].as_str().unwrap());
+
+    let up_to_date: Value = get_json(&client, addr, &jwt, &route).await;
+    let messages: Vec<&str> = up_to_date["commits"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|commit| commit["message"].as_str().unwrap().trim())
+        .collect();
+    assert_eq!(messages.len(), 2);
+    assert!(messages.contains(&"first") && messages.contains(&"second"));
+    assert_eq!(up_to_date["behind"], 0);
+
+    git(&["checkout", "-q", "-b", "ahead", "origin/main"], &work).await;
+    commit_file(&work, "d.txt", "d", "elsewhere").await;
+    git(&["push", "-q", "origin", "HEAD:main"], &work).await;
+    let late: Value = get_json(&client, addr, &jwt, &route).await;
+    assert_eq!(late["commits"].as_array().unwrap().len(), 2);
+    assert_eq!(late["behind"], 1);
+
+    git(&["push", "-q", "origin", "--delete", "feature"], &work).await;
+    let gone: Value = get_json(&client, addr, &jwt, &route).await;
+    assert_eq!(gone, Value::Null);
 }

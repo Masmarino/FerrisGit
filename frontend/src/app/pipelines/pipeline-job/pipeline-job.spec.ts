@@ -29,7 +29,7 @@ describe('PipelineJob', () => {
     const el = setup(job('app-health', 'check', 'running', { startedAt: '2026-01-01T00:00:00Z' })).nativeElement as HTMLElement;
     expect(el.querySelector('h2')?.textContent).toContain('app-health');
     expect(el.textContent).toContain('En cours');
-    expect(el.querySelector('.pipeline-job__duration')?.textContent).toContain('1m 0s');
+    expect(el.querySelector('.pipeline-job__duration')?.textContent).toContain('1\u00a0min');
   });
 
   it.each([
@@ -113,9 +113,9 @@ describe('PipelineJob', () => {
   it('numbers the lines, and marks those that say why the job failed', () => {
     const logs = 'running 2 tests\ntest vent ... FAILED\n';
     const el = setup(job('a', 'check', 'failed', { logs })).nativeElement as HTMLElement;
-    expect(el.querySelector('.pipeline-log__numbers')?.textContent).toBe('1\n2');
-    expect(el.querySelectorAll('.pipeline-log__mark')).toHaveLength(1);
-    expect(setup(job('a', 'check', 'success', { logs })).nativeElement.querySelectorAll('.pipeline-log__mark')).toHaveLength(0);
+    expect(el.querySelector('.pipeline-log__numbers')?.textContent?.trim()).toBe('1\n2');
+    expect(el.querySelectorAll('.pipeline-log__text .pipeline-log__mark')).toHaveLength(1);
+    expect(setup(job('a', 'check', 'success', { logs })).nativeElement.querySelectorAll('.pipeline-log__text .pipeline-log__mark')).toHaveLength(0);
   });
 
   it('renders the logs, or a placeholder when empty', () => {

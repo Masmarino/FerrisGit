@@ -24,6 +24,8 @@ export class RepositoryContextService {
   private pageTitle = inject(PageTitleService);
 
   readonly current = signal<RepositoryContext | null>(null);
+  /** The path of the repository the reader is in, or was in last. */
+  readonly lastPath = signal<string[] | null>(null);
 
   enter(repositoryId: string, path: string[], ancestors: RepositoryAncestor[], groupId: string | null): void {
     if (this.current()?.repositoryId === repositoryId) {
@@ -31,6 +33,7 @@ export class RepositoryContextService {
     }
     // Otherwise the previous repository's subpage title lingers in the breadcrumb.
     this.pageTitle.set('');
+    this.lastPath.set(path);
     this.current.set({ repositoryId, path, role: null, ancestors, groupId });
     this.repositories.getById(repositoryId).subscribe({
       next: (repo) => {
