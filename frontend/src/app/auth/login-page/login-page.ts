@@ -3,7 +3,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthFooterLink } from '@masmarino/gabarit/auth';
 import { AuthLogin } from '@masmarino/gabarit/auth-login';
 import { Button } from '@masmarino/gabarit/button';
-import { AuthLogo } from '../auth-logo/auth-logo';
+import { Logo } from '../../shared/logo/logo';
 import { safeReturnUrl } from '../login-link';
 import { GitField } from '@masmarino/gabarit/git-field';
 import { provideFerrisgitAuth } from '../auth-kit';
@@ -13,13 +13,13 @@ import { LanguageSelect } from '../../shared/i18n/language-select/language-selec
 @Component({
   selector: 'fg-login-page',
   standalone: true,
-  imports: [TranslocoPipe, AuthLogin, AuthLogo, AuthFooterLink, Button, RouterLink, GitField, LanguageSelect],
+  imports: [TranslocoPipe, AuthLogin, Logo, AuthFooterLink, Button, RouterLink, GitField, LanguageSelect],
   providers: [provideFerrisgitAuth()],
   host: { class: 'fg-auth-page' },
   template: `
     <gbt-auth-login (loggedIn)="signedIn()">
       <gbt-git-field auth-backdrop />
-      <picture auth-logo fgAuthLogo></picture>
+      <picture auth-logo fgLogo></picture>
       <a gbtButton variant="link" gbtAuthFooterLink routerLink="/register">{{ 'auth.createAccount' | transloco }}</a>
     </gbt-auth-login>
     <fg-language-select class="login-page__language" />

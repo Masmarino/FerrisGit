@@ -12,7 +12,7 @@
     <div class="release-list__loading" aria-busy="true">
       <span class="sr-only" role="status">{{ 'releases.loading' | transloco }}</span>
       @for (width of skeletonCards; track $index) {
-        <gbt-card class="release-list__skeleton" variant="outlined" [flush]="true" aria-hidden="true">
+        <gbt-card class="release-list__skeleton" [flush]="true" aria-hidden="true">
           <div card-header class="release-card__header">
             <gbt-skeleton width="4.5rem" height="1.375rem" variant="rect" />
             <gbt-skeleton [width]="width" height="0.875rem" />
@@ -28,7 +28,7 @@
   } @else if (loadFailed()) {
     <gbt-alert variant="error" appearance="subtle" live="off">{{ 'releases.loadFailed' | transloco }}</gbt-alert>
   } @else if (isEmptyRepository()) {
-    <gbt-card variant="outlined" [flush]="true">
+    <gbt-card [flush]="true">
       <div class="release-list__empty">
         <gbt-empty-state
           illustration="tag"
@@ -48,7 +48,7 @@
       @for (card of cards(); track card.release.id) {
         <li>
           <article class="release-card" [attr.aria-labelledby]="'release-card-' + card.release.id">
-            <gbt-card variant="outlined" [flush]="true">
+            <gbt-card [flush]="true">
               <div card-header class="release-card__header">
                 <gbt-badge mono class="release-card__tag" icon="tag" [fullText]="'Tag ' + card.release.tagName">{{ card.release.tagName }}</gbt-badge>
                 <h2 class="release-card__title" [id]="'release-card-' + card.release.id">
@@ -101,7 +101,7 @@
   }
 
   @if (!loading() && !loadFailed() && !isEmptyRepository()) {
-    <div page-aside class="release-list__filters">
+    <fg-list-filters page-aside class="release-list__filters">
       <gbt-panel [heading]="'common.searchTitle' | transloco" [headingLevel]="2">
         <gbt-input class="release-list__search" [label]="'releases.search' | transloco" hideLabel [placeholder]="'releases.searchPlaceholder' | transloco" [ngModel]="search()" (ngModelChange)="search.set($event)" />
       </gbt-panel>
@@ -112,7 +112,7 @@
           <gbt-segmented-control class="release-list__direction" [ariaLabel]="'common.sortDirection' | transloco" tinted fullWidth [options]="directionOptions" [value]="direction()" (valueChange)="direction.set($event)" />
         </div>
       </gbt-panel>
-    </div>
+    </fg-list-filters>
   }
 </gbt-page-layout>
 

@@ -8,7 +8,8 @@ use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::repository::Repository;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
 use ferrisgit_infrastructure::gix_reader::{
-    CommitInfo, ContributorInfo, GitReadError, GixRepositoryReader, LanguageStat, TreeEntryInfo,
+    BranchGraph, CommitInfo, ContributorInfo, GitReadError, GixRepositoryReader, LanguageStat,
+    TreeEntryInfo,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -21,7 +22,7 @@ use crate::openapi::{ApiRouter, get};
 use crate::state::AppState;
 
 /// Runs a git read on a blocking thread, gix does synchronous disk I/O.
-async fn read_git<T: Send + 'static>(
+pub(crate) async fn read_git<T: Send + 'static>(
     state: &AppState,
     disk_path: &str,
     read: impl FnOnce(&GixRepositoryReader, &FsPath) -> Result<T, GitReadError> + Send + 'static,
@@ -272,6 +273,27 @@ pub(crate) async fn contributors_response(
     Ok(Json(contributors))
 }
 
+async fn graph_by_id(
+    AuthUser(user_id): AuthUser,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<Json<Option<BranchGraph>>, ApiError> {
+    let repo = require_role_by_id(&state, user_id, id, CollaboratorRole::Reader).await?;
+    graph_response(&state, &repo).await
+}
+
+/// `null` for a repository with no commit yet.
+pub(crate) async fn graph_response(
+    state: &AppState,
+    repo: &Repository,
+) -> Result<Json<Option<BranchGraph>>, ApiError> {
+    let graph = read_git(state, &repo.disk_path, |git, full_path| {
+        git.branch_graph(full_path)
+    })
+    .await?;
+    Ok(Json(graph))
+}
+
 #[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct LanguagesResponse {
@@ -325,6 +347,10 @@ pub(super) fn router() -> ApiRouter {
         .route(
             "/repositories/by-id/{id}/readme/{ref}",
             get(readme_by_id, "Get the README of a repository"),
+        )
+        .route(
+            "/repositories/by-id/{id}/graph",
+            get(graph_by_id, "Get the recent branches of a repository"),
         )
         .route(
             "/repositories/by-id/{id}/contributors/{ref}",

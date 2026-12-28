@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { PipelineJob } from './pipeline-job';
-import { groupByStage } from '../pipeline-helpers';
-import { NOW, appHealth, at, hello, makeJob, parallelA, pendingSummary, runningGroups, runningParallelB, skippedSummary, successGroups, successSummary } from '../pipeline-story-fixtures';
+import { NOW, at, makeJob, pendingSummary, runningParallelB, skippedSummary, successSummary } from '../pipeline-story-fixtures';
 
 const LONG_LOGS = Array.from({ length: 120 }, (_, index) => {
   const line = String(index + 1).padStart(3, '0');
@@ -29,8 +28,6 @@ const meta: Meta<PipelineJob> = {
   tags: ['autodocs'],
   args: {
     job: runningParallelB,
-    groups: runningGroups,
-    activeStageIndex: 1,
     now: NOW,
   },
 };
@@ -43,7 +40,6 @@ export const RunningWithLogs: Story = {};
 export const FailedWithLongLogs: Story = {
   args: {
     job: failedWithLongLogs,
-    groups: groupByStage([hello, appHealth, parallelA, failedWithLongLogs, skippedSummary]),
   },
 };
 
@@ -51,34 +47,28 @@ export const FailedWithLongLogs: Story = {
 export const Skipped: Story = {
   args: {
     job: skippedSummary,
-    groups: groupByStage([hello, appHealth, parallelA, failedWithLongLogs, skippedSummary]),
-    activeStageIndex: 1,
   },
 };
 
 export const PendingWithoutLogs: Story = {
-  args: { job: pendingSummary, activeStageIndex: 1 },
+  args: { job: pendingSummary },
 };
 
 /** The instance's log retention emptied the log of this finished job. */
 export const LogPurgedByRetention: Story = {
   args: {
     job: makeJob({ ...successSummary, logs: '', logsPurgedAt: '2026-03-12T12:00:00Z' }),
-    groups: successGroups,
-    activeStageIndex: 3,
   },
 };
 
 export const WithNeeds: Story = {
-  args: { job: successSummary, groups: successGroups, activeStageIndex: 3 },
+  args: { job: successSummary },
 };
 
 /** A job that kept artifacts: the archive is offered with its size, until it expires. */
 export const WithArtifacts: Story = {
   args: {
     job: { ...successSummary, artifactPaths: ['dist/', 'reports/*.xml'], artifacts: { sizeBytes: 12_582_912, createdAt: at(62), expiresAt: '2026-02-01T10:00:00Z' } },
-    groups: successGroups,
-    activeStageIndex: 3,
   },
 };
 
@@ -86,7 +76,5 @@ export const WithArtifacts: Story = {
 export const ArtifactsExpired: Story = {
   args: {
     job: { ...successSummary, artifactPaths: ['dist/'], artifacts: null },
-    groups: successGroups,
-    activeStageIndex: 3,
   },
 };

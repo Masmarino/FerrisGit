@@ -124,7 +124,7 @@ describe('MergeRequestDetail', () => {
 
       expect(toasts()).toContainEqual(['error', 'Impossible de charger cette demande de fusion.']);
       const failed = el(fixture).querySelector('gbt-alert .gbt-alert');
-      expect(text(failed)).toBe("Cette demande de fusion n'a pas pu être chargée.");
+      expect(text(failed)).toBe('Impossible de charger cette demande de fusion.');
       // The toast announces it, so the inline message stays silent.
       expect(failed?.getAttribute('data-variant')).toBe('error');
       expect(failed?.getAttribute('role')).toBeNull();
@@ -293,7 +293,7 @@ describe('MergeRequestDetail', () => {
         [true, 'Remplie : Aucun changement demandé'],
         [false, 'Manquante : 1/2 approbations'],
         [true, 'Remplie : pipeline : Réussie'],
-        [false, 'Manquante : pipeline/lint : pas lancée sur le dernier commit'],
+        [false, 'Manquante : pipeline/lint : non lancée sur le dernier commit'],
       ]);
       expect(headerButton(fixture, 'Fusionner')!.disabled).toBe(true);
     });
@@ -361,7 +361,7 @@ describe('MergeRequestDetail', () => {
       const { fixture } = loaded('owner', { mr: { author: alice } });
 
       const headings = Array.from(aside(fixture).querySelectorAll('.gbt-panel__heading'));
-      expect(headings.map((h) => text(h))).toEqual(['Approbations', 'Labels', 'Milestone', 'Auteur', 'Participants']);
+      expect(headings.map((h) => text(h))).toEqual(['Approbations', 'Labels', 'Milestone', 'Auteur·rice', 'Participant·es']);
       expect(headings.every((h) => h.tagName === 'H2')).toBe(true);
     });
 
@@ -396,18 +396,18 @@ describe('MergeRequestDetail', () => {
     it('shows the author as a user chip', () => {
       const { fixture } = loaded('owner', { mr: { author: alice } });
 
-      expect(text(asidePanel(fixture, 'Auteur')!.querySelector('gbt-user-chip .gbt-user-chip__name'))).toBe('alice');
+      expect(text(asidePanel(fixture, 'Auteur·rice')!.querySelector('gbt-user-chip .gbt-user-chip__name'))).toBe('alice');
     });
 
-    it('falls back to the timeline author, then to "Utilisateur supprimé"', () => {
+    it('falls back to the timeline author, then to "Compte supprimé"', () => {
       const fromTimeline = loaded('owner', { timeline: { author: carol, items: [] } });
-      expect(text(asidePanel(fromTimeline.fixture, 'Auteur')!.querySelector('.gbt-user-chip__name'))).toBe('carol');
+      expect(text(asidePanel(fromTimeline.fixture, 'Auteur·rice')!.querySelector('.gbt-user-chip__name'))).toBe('carol');
       TestBed.resetTestingModule();
 
       const unknown = loaded();
-      const panel = asidePanel(unknown.fixture, 'Auteur')!;
+      const panel = asidePanel(unknown.fixture, 'Auteur·rice')!;
       expect(panel.querySelector('gbt-user-chip')).toBeNull();
-      expect(text(panel.querySelector('.gbt-panel__body'))).toBe('Utilisateur supprimé');
+      expect(text(panel.querySelector('.gbt-panel__body'))).toBe('Compte supprimé');
     });
 
     it('lists the participants once each: the author, then commenters and reviewers in order of appearance', () => {
@@ -457,14 +457,14 @@ describe('MergeRequestDetail', () => {
       const reviews = { ...noReviews, reviews: [{ userId: 'u4', username: 'dave', decision: 'changes_requested', stale: false, createdAt: '2026-01-06T00:00:00Z' }] };
       const { fixture } = loaded('owner', { mr: { author: alice }, timeline, reviews });
 
-      const names = Array.from(asidePanel(fixture, 'Participants')!.querySelectorAll('li .gbt-user-chip__name')).map((n) => text(n));
+      const names = Array.from(asidePanel(fixture, 'Participant·es')!.querySelectorAll('li .gbt-user-chip__name')).map((n) => text(n));
       expect(names).toEqual(['alice', 'bob', 'carol', 'dave']);
     });
 
     it('hides the Participants panel when nobody resolves', () => {
       const { fixture } = loaded();
 
-      expect(asidePanel(fixture, 'Participants')).toBeNull();
+      expect(asidePanel(fixture, 'Participant·es')).toBeNull();
     });
   });
 
@@ -670,7 +670,7 @@ describe('MergeRequestDetail', () => {
       const { fixture, httpMock } = loaded('owner', { diff: [oneFileDiff[0], long] });
       clickTab(fixture, 'Modifications');
       const file = () => el(fixture).querySelectorAll('.mr-diff__file')[1];
-      expect(text(file())).toContain('Ce diff est long (5000 lignes)');
+      expect(text(file())).toContain('Diff volumineux (5000 lignes)');
       expect(file().querySelector('fg-file-diff-view')).toBeNull();
 
       const show = file().querySelector<HTMLButtonElement>('button[aria-label="Afficher le diff de src/schema.ts"]')!;
@@ -753,26 +753,104 @@ describe('MergeRequestDetail', () => {
     expect(httpMock.expectOne((r) => r.method === 'POST' && r.url === '/api/merge-requests/mr-1/comments').request.body).toEqual({ body: 'Work in progress' });
   });
 
+  describe('reading the files', () => {
+    const file = (path: string, line = 'b\n') => ({ path, change: 'modified', hiddenRows: 0, hunks: [{ rows: [{ oldLine: 1, oldContent: 'a\n', newLine: 1, newContent: line, kind: 'modified' }] }] });
+    const diff = [file('README.md'), file('tests/a.rs'), file('src/main.rs')];
+    const listed = (fixture: Fixture) => Array.from(el(fixture).querySelectorAll<HTMLButtonElement>('.review-files__file'));
+    const current = (fixture: Fixture) => listed(fixture).find((b) => b.getAttribute('aria-current'))?.title;
+    const press = (fixture: Fixture, key: string, target: Element = el(fixture).querySelector('.mr-diff')!) => {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      fixture.detectChanges();
+    };
+    const count = (fixture: Fixture) => text(el(fixture).querySelector('.review-files__count'));
+
+    beforeEach(() => localStorage.clear());
+
+    it('lists and shows the code first, then the tests and the documentation, with their changed lines', () => {
+      const { fixture } = loaded('owner', { diff });
+      clickTab(fixture, 'Modifications');
+
+      expect(listed(fixture).map((b) => b.title)).toEqual(['src/main.rs', 'tests/a.rs', 'README.md']);
+      expect(Array.from(el(fixture).querySelectorAll<HTMLElement>('.mr-diff__file')).map((f) => f.dataset['path'])).toEqual(['src/main.rs', 'tests/a.rs', 'README.md']);
+      expect(text(listed(fixture)[0].querySelector('.review-files__lines'))).toBe('+1 −1');
+    });
+
+    it('goes from file to file with J and K, and V marks one read, folds it and goes on', () => {
+      const { fixture } = loaded('owner', { diff });
+      clickTab(fixture, 'Modifications');
+      expect(current(fixture)).toBe('src/main.rs');
+
+      press(fixture, 'j');
+      expect(current(fixture)).toBe('tests/a.rs');
+      press(fixture, 'k');
+      expect(current(fixture)).toBe('src/main.rs');
+      press(fixture, 'v');
+
+      expect(current(fixture)).toBe('tests/a.rs');
+      expect(count(fixture)).toBe('Fichiers lus : 1 sur 3');
+      expect(el(fixture).querySelector('[data-path="src/main.rs"] fg-file-diff-view')).toBeNull();
+    });
+
+    it('leaves the keys alone while typing, and outside the diff', () => {
+      const { fixture } = loaded('owner', { diff });
+      press(fixture, 'v', el(fixture).querySelector('.mr-detail__tabs')!);
+      clickTab(fixture, 'Modifications');
+      const field = document.createElement('textarea');
+      el(fixture).querySelector('.mr-diff')!.append(field);
+      press(fixture, 'v', field);
+
+      expect(count(fixture)).toBe('Fichiers lus : 0 sur 3');
+    });
+
+    it('remembers what was read, until the file changes again', () => {
+      const first = loaded('owner', { diff });
+      clickTab(first.fixture, 'Modifications');
+      press(first.fixture, 'v');
+      TestBed.resetTestingModule();
+
+      const again = loaded('owner', { diff });
+      clickTab(again.fixture, 'Modifications');
+      expect(count(again.fixture)).toBe('Fichiers lus : 1 sur 3');
+      TestBed.resetTestingModule();
+
+      const changed = loaded('owner', { diff: [diff[0], diff[1], file('src/main.rs', 'c\n')] });
+      clickTab(changed.fixture, 'Modifications');
+      expect(count(changed.fixture)).toBe('Fichiers lus : 0 sur 3');
+    });
+
+    it('shows one column until side by side is picked, and remembers it', () => {
+      const first = loaded('owner', { diff });
+      clickTab(first.fixture, 'Modifications');
+      const view = (fixture: Fixture) => (fixture.debugElement.query(By.directive(FileDiffView)).componentInstance as FileDiffView).view();
+      expect(view(first.fixture)).toBe('unified');
+      Array.from<HTMLButtonElement>(el(first.fixture).querySelectorAll('.mr-review__toolbar button')).find((b) => text(b) === 'Côte à côte')!.click();
+      first.fixture.detectChanges();
+      expect(view(first.fixture)).toBe('split');
+      TestBed.resetTestingModule();
+
+      const again = loaded('owner', { diff });
+      clickTab(again.fixture, 'Modifications');
+      expect(view(again.fixture)).toBe('split');
+    });
+  });
+
   describe('review bar on the Modifications tab', () => {
-    const bar = (fixture: Fixture) => el(fixture).querySelector('.mr-diff gbt-alert[data-review-bar]');
+    const bar = (fixture: Fixture) => el(fixture).querySelector('.mr-diff [data-review-bar]');
     const barButton = (fixture: Fixture, label: string) => Array.from<HTMLButtonElement>(bar(fixture)?.querySelectorAll('button') ?? []).find((b) => b.textContent?.trim() === label);
 
-    it('sits at the top of the diff for an open merge request, with the status and both review actions (secondary) for a writer', () => {
+    it('stays under the diff of an open merge request, with the status and both review actions (secondary) for a writer', () => {
       const { fixture } = loaded('owner', { diff: oneFileDiff, reviews: { reviews: [], liveApprovalCount: 1, requiredApprovals: 2, blocked: true } });
       clickTab(fixture, 'Modifications');
 
       const reviewBar = bar(fixture)!;
       expect(reviewBar).toBeTruthy();
-      expect(reviewBar.compareDocumentPosition(el(fixture).querySelector('.mr-diff__file')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(reviewBar.compareDocumentPosition(el(fixture).querySelector('.mr-diff__file')!) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
       expect(text(reviewBar.querySelector('[data-review-status]'))).toBe('1/2 approbations requises.');
       expect(barButton(fixture, 'Approuver')).toBeTruthy();
       expect(barButton(fixture, 'Demander des changements')).toBeTruthy();
       expect(reviewBar.querySelector('.gbt-button--primary')).toBeNull();
       // A status line, not a live region: the review's toast does the announcing.
-      const box = reviewBar.querySelector('.gbt-alert')!;
-      expect(box.getAttribute('data-variant')).toBe('neutral');
-      expect(box.getAttribute('role')).toBeNull();
-      expect(box.getAttribute('aria-live')).toBeNull();
+      expect(reviewBar.querySelector('[role="status"], [aria-live]')).toBeNull();
       expect(el(fixture).querySelectorAll('.gbt-button--primary').length).toBe(1);
     });
 
@@ -782,7 +860,20 @@ describe('MergeRequestDetail', () => {
       clickTab(fixture, 'Modifications');
 
       expect(text(bar(fixture)!.querySelector('[data-review-status]'))).toBe('Des changements ont été demandés.');
-      expect(bar(fixture)!.querySelector('.gbt-alert')?.getAttribute('data-variant')).toBe('neutral');
+      expect(bar(fixture)!.querySelector('[data-review-status]')!.closest('li')!.dataset['state']).toBe('failed');
+    });
+
+    it('says what keeps the merge back: a missing check, then the open discussions', () => {
+      const comment = { id: 'c1', authorId: 'u1', author: alice, body: 'x', createdAt: '2026-01-02T00:00:00Z', replyToId: null, filePath: 'src/main.rs', lineNumber: 1, endLine: null, side: 'new', outdated: false, resolved: false, suggestedContent: null, appliedAt: null, appliedCommitSha: null };
+      const { fixture, httpMock } = loaded('owner', { diff: oneFileDiff, comments: [comment, { ...comment, id: 'c2', resolved: true }] });
+      httpMock.expectOne('/api/merge-requests/mr-1/mergeability').flush({ mergeable: false, conditions: [{ kind: 'check', name: 'unit-tests', status: null, met: false }] });
+      clickTab(fixture, 'Modifications');
+
+      expect(Array.from(bar(fixture)!.querySelectorAll('li')).map((step) => [step.dataset['state'], text(step)])).toEqual([
+        ['waiting', 'unit-tests : non lancée sur le dernier commit'],
+        ['todo', 'Aucune revue.'],
+        ['waiting', '1 discussion ouverte'],
+      ]);
     });
 
     it('shows a reader the status but no review buttons', () => {
@@ -1027,7 +1118,7 @@ describe('MergeRequestDetail', () => {
       fixture.detectChanges();
 
       httpMock.expectNone('/api/merge-requests/mr-1/timeline');
-      expect(el(fixture).textContent).toContain('Impossible de fusionner automatiquement');
+      expect(el(fixture).textContent).toContain('Conflits détectés');
       const alert = main(fixture).querySelector('gbt-alert')!;
       expect(alert).toBeTruthy();
       expect(alert.compareDocumentPosition(main(fixture).querySelector('gbt-tabs')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -1039,7 +1130,7 @@ describe('MergeRequestDetail', () => {
       Array.from<HTMLButtonElement>(el(fixture).querySelectorAll('.mr-detail__actions button')).find((b) => b.textContent?.trim() === 'Fusionner')!.click();
       httpMock.expectOne('/api/merge-requests/mr-1/merge').flush({ outcome: 'conflicting' });
       fixture.detectChanges();
-      expect(el(fixture).textContent).toContain('Impossible de fusionner automatiquement');
+      expect(el(fixture).textContent).toContain('Conflits détectés');
 
       Array.from<HTMLButtonElement>(el(fixture).querySelectorAll('.mr-detail__actions button')).find((b) => b.textContent?.trim() === 'Fermer')!.click();
       httpMock.expectOne('/api/merge-requests/mr-1/close').flush(null);
@@ -1048,7 +1139,7 @@ describe('MergeRequestDetail', () => {
       fixture.detectChanges();
 
       expect(el(fixture).querySelector('.gbt-page-header fg-status-badge')!.textContent).toContain('Fermée');
-      expect(el(fixture).textContent).not.toContain('Impossible de fusionner automatiquement');
+      expect(el(fixture).textContent).not.toContain('Conflits détectés');
     });
 
     it('closes the merge request, then re-fetches its detail and reloads the timeline', () => {

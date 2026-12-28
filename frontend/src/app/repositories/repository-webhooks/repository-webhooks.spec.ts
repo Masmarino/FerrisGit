@@ -128,7 +128,7 @@ describe('RepositoryWebhooks', () => {
     expect(toastStub.show).toHaveBeenCalledWith("Impossible de charger l'historique des livraisons.", 'error');
     // The toast announces it; the drawer shows it too, but silently.
     const failed = (fixture.nativeElement as HTMLElement).querySelector('gbt-drawer gbt-alert .gbt-alert');
-    expect(failed?.textContent?.trim()).toBe("L'historique n'a pas pu être chargé.");
+    expect(failed?.textContent?.trim()).toBe("Impossible de charger l'historique.");
     expect(failed?.getAttribute('data-variant')).toBe('error');
     expect(failed?.getAttribute('role')).toBeNull();
     expect(failed?.getAttribute('aria-live')).toBeNull();
@@ -184,7 +184,7 @@ describe('RepositoryWebhooks', () => {
       const fieldset = el.querySelector('gbt-checkbox-group.repository-webhooks__webhook-events fieldset')!;
       expect(text(fieldset.querySelector('legend'))).toBe('Événements');
       const groups = Array.from(fieldset.querySelectorAll('[role="group"]'));
-      expect(groups.map((group) => text(el.querySelector(`#${group.getAttribute('aria-labelledby')}`)))).toEqual(['Demandes de fusion', 'Tickets', 'Pipelines', 'Miroirs', 'Collaborateurs']);
+      expect(groups.map((group) => text(el.querySelector(`#${group.getAttribute('aria-labelledby')}`)))).toEqual(['Demandes de fusion', 'Tickets', 'Pipelines', 'Miroirs', 'Collaborateur·rices']);
       expect(groups.map((group) => group.querySelectorAll('input[type="checkbox"]').length)).toEqual([5, 3, 1, 1, 3]);
       const labels = Array.from(fieldset.querySelectorAll('label')).map(text);
       expect(labels).toContain('Fusionnée');
@@ -240,7 +240,7 @@ describe('RepositoryWebhooks', () => {
       expect(Array.from(rows[0].querySelectorAll('.repository-webhooks__event')).map(text)).toEqual(['Pipeline échouée', 'Demande de fusion fusionnée']);
       const second = Array.from(rows[1].querySelectorAll('.repository-webhooks__event')).map(text);
       expect(second).toEqual(['Demande de fusion approuvée', 'Demande de fusion commentée', 'Ticket assigné', '+2']);
-      expect(rows[1].querySelector('.repository-webhooks__event--more')?.getAttribute('title')).toBe('Ticket fermé, Collaborateur ajouté');
+      expect(rows[1].querySelector('.repository-webhooks__event--more')?.getAttribute('title')).toBe('Ticket fermé, Collaborateur·rice ajouté·e');
     });
 
     it('shows skeleton rows while the webhooks load, and explains the empty list', () => {
@@ -266,7 +266,7 @@ describe('RepositoryWebhooks', () => {
       fixture.detectChanges();
       const el = fixture.nativeElement as HTMLElement;
       const failed = el.querySelector('gbt-alert .gbt-alert');
-      expect(text(failed)).toContain("Les webhooks n'ont pas pu être chargés");
+      expect(text(failed)).toContain("Impossible de charger les webhooks");
       expect(failed?.getAttribute('data-variant')).toBe('error');
       // The toast announces the failure, so the inline block stays silent.
       expect(failed?.getAttribute('role')).toBeNull();

@@ -23,6 +23,7 @@ import { StatusBadge } from '../../shared/layout/status-badge/status-badge';
 import { relativeWithOn } from '../../shared/i18n/dated';
 import { t, tn } from '../../shared/i18n/translator';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { PersonHue } from '../../shared/person/person-hue';
 
 const RELATIVE_OPTIONS = { style: 'short', maxUnit: 'day', absoluteAfterDays: 30 } as const;
 
@@ -161,7 +162,7 @@ function quoted(query: string): string {
 @Component({
   selector: 'fg-search-results',
   standalone: true,
-  imports: [TranslocoPipe, 
+  imports: [PersonHue, TranslocoPipe, 
     RouterLink,
     Badge,
     Button,

@@ -1,6 +1,6 @@
 # Installation
 
-Cette page installe FerrisGit sur un serveur avec Docker Compose : le serveur FerrisGit et sa base PostgreSQL, un compte administrateur initial, puis un accès en HTTPS. Pour un cluster Kubernetes, voyez [Déploiement sur Kubernetes](/docs/administration/deploiement-kubernetes).
+Cette page installe FerrisGit sur un serveur avec Docker Compose : le serveur FerrisGit et sa base PostgreSQL, un compte d'administration initial, puis un accès en HTTPS. Pour un cluster Kubernetes, voyez [Déploiement sur Kubernetes](/docs/administration/deploiement-kubernetes).
 
 ## Ce qu'il vous faut
 
@@ -33,9 +33,9 @@ Compose lit le fichier `.env` placé à côté de `docker-compose.yml`. Les vari
 | `POSTGRES_PASSWORD` | Mot de passe de la base, utilisé par PostgreSQL et par la chaîne de connexion de FerrisGit. | Obligatoire. Évitez les caractères spéciaux (`@`, `:`, `/`, `?`, `#`) : la valeur est insérée telle quelle dans une URL. |
 | `JWT_SECRET` | Clé de signature des sessions. | Obligatoire, 32 caractères au minimum. |
 | `SETTINGS_ENCRYPTION_KEY` | Clé de chiffrement des secrets stockés. | Obligatoire, **exactement** 32 octets. |
-| `PUBLIC_URL` | L'adresse par laquelle les utilisateurs atteignent FerrisGit. | Compose la remplace par `http://localhost:8080` si elle est absente. En production, mettez votre adresse HTTPS. |
-| `FERRISGIT_BOOTSTRAP_ADMIN_USERNAME` | Nom du premier administrateur. | Voir plus bas. |
-| `FERRISGIT_BOOTSTRAP_ADMIN_PASSWORD` | Mot de passe du premier administrateur. | 8 caractères au minimum. |
+| `PUBLIC_URL` | L'adresse par laquelle les utilisateur·rices atteignent FerrisGit. | Compose la remplace par `http://localhost:8080` si elle est absente. En production, mettez votre adresse HTTPS. |
+| `FERRISGIT_BOOTSTRAP_ADMIN_USERNAME` | Nom du·de la premier·ère administrateur·rice. | Voir plus bas. |
+| `FERRISGIT_BOOTSTRAP_ADMIN_PASSWORD` | Mot de passe du·de la premier·ère administrateur·rice. | 8 caractères au minimum. |
 
 Pour générer des valeurs aléatoires :
 
@@ -61,7 +61,7 @@ docker compose logs -f ferrisgit-server
 Le service `ferrisgit-server` attend que PostgreSQL réponde (`pg_isready`), puis :
 
 1. se connecte à la base et applique les migrations automatiquement ;
-2. crée le compte administrateur initial si la table des utilisateurs est vide ;
+2. crée le compte d'administration initial si la table des utilisateur·rices est vide ;
 3. écoute sur `0.0.0.0:8080` et affiche `listening on 0.0.0.0:8080`.
 
 Si une variable obligatoire manque ou est invalide, le serveur s'arrête au démarrage avec un message explicite. Les messages sont listés dans [Configuration](/docs/administration/configuration).
@@ -70,21 +70,21 @@ Le volume `ferrisgit-postgres-data` contient la base et le volume `ferrisgit-sto
 
 > **Attention** : en plus de `docker-compose.yml`, `docker compose` charge automatiquement `docker-compose.override.yml`. Ce fichier publie PostgreSQL sur le port 5435 de la machine. Pour un serveur, supprimez-le ou lancez `docker compose -f docker-compose.yml up -d`, afin que la base ne soit pas exposée.
 
-## Le compte administrateur initial
+## Le compte d'administration initial
 
-Au démarrage, si `FERRISGIT_BOOTSTRAP_ADMIN_USERNAME` et `FERRISGIT_BOOTSTRAP_ADMIN_PASSWORD` sont renseignées et que la base ne contient **aucun utilisateur**, FerrisGit crée un compte administrateur (super-administrateur) avec ce nom et ce mot de passe.
+Au démarrage, si `FERRISGIT_BOOTSTRAP_ADMIN_USERNAME` et `FERRISGIT_BOOTSTRAP_ADMIN_PASSWORD` sont renseignées et que la base ne contient **aucun·e utilisateur·rice**, FerrisGit crée un compte d'administration (super-administrateur·rice) avec ce nom et ce mot de passe.
 
 - Sans ces deux variables, il n'existe aucun moyen de créer le premier compte.
 - Le mot de passe doit faire au moins 8 caractères. Sinon, FerrisGit ne crée rien et écrit dans son journal `bootstrap admin password is shorter than 8 characters, skipping bootstrap`. Le démarrage continue quand même.
 - Le compte n'est créé qu'une fois : les variables peuvent rester définies lors des redémarrages suivants, elles sont alors ignorées. Une fois connecté et le mot de passe changé, retirez-les de votre configuration.
-- L'adresse e-mail du compte est `<nom>@localhost`. Elle n'est pas distribuable : FerrisGit n'enverra aucun e-mail à ce compte. Renseignez votre vraie adresse dans **Mon compte**, section **Profil**, champ **Email**.
+- L'adresse e-mail du compte est `<nom>@localhost`. Elle n'est pas distribuable : FerrisGit n'enverra aucun e-mail à ce compte. Renseignez votre vraie adresse dans **Mon compte**, section **Profil**, champ **E-mail**.
 - La création n'applique pas les règles de nom des autres comptes (3 à 32 caractères, lettres minuscules, chiffres, `-` et `_`, commençant par une lettre). Suivez-les quand même : le nom est cherché en minuscules à la connexion.
 
 ## Première connexion et double authentification
 
 Ouvrez `PUBLIC_URL` dans un navigateur, puis connectez-vous (**Connexion**) avec le nom et le mot de passe du compte initial.
 
-La double authentification est obligatoire pour tous les comptes, administrateurs compris. Un compte qui n'a encore aucun second facteur est amené à l'écran **Protégez votre compte** avant de pouvoir faire quoi que ce soit d'autre :
+La double authentification est obligatoire pour tous les comptes, administrateur·rices compris. Un compte qui n'a encore aucun second facteur est amené à l'écran **Protégez votre compte** avant de pouvoir faire quoi que ce soit d'autre :
 
 1. choisissez **Clé d'accès** (recommandé) ou **Application d'authentification** ;
 2. avec une application, scannez le QR code et saisissez le code à 6 chiffres ; avec une clé d'accès, validez sur votre appareil ;
@@ -92,9 +92,9 @@ La double authentification est obligatoire pour tous les comptes, administrateur
 
 Les clés d'accès ne sont proposées que si `PUBLIC_URL` s'y prête (voir plus bas). Dans le cas contraire, l'application d'authentification reste disponible.
 
-Si vous perdez le second facteur et les codes de secours du seul administrateur, suivez la procédure de [Sauvegardes et mises à jour](/docs/administration/sauvegardes-et-mises-a-jour).
+Si vous perdez le second facteur et les codes de secours de l'unique administrateur·rice, suivez la procédure de [Sauvegardes et mises à jour](/docs/administration/sauvegardes-et-mises-a-jour).
 
-Vous pouvez ensuite [inviter les autres utilisateurs](/docs/administration/utilisateurs). Pour le point de vue d'un utilisateur, voyez [Prise en main](/docs/demarrer/prise-en-main).
+Vous pouvez ensuite [inviter les autres utilisateur·rices](/docs/administration/utilisateurs). Pour le point de vue d'un·e utilisateur·rice, voyez [Prise en main](/docs/demarrer/prise-en-main).
 
 ## Vérifier l'état
 
@@ -162,10 +162,10 @@ Pour l'utiliser avec Compose, remplacez dans le service `ferrisgit-server`, la l
 
 Puis `docker compose pull` et `docker compose up -d`. Épinglez une version plutôt que `latest` : vous maîtrisez ainsi le moment des mises à jour (voir [Sauvegardes et mises à jour](/docs/administration/sauvegardes-et-mises-a-jour)).
 
-L'image fonctionne avec l'utilisateur `ferrisgit` (uid 100, gid 101), contient `git`, et attend ses données dans `STORAGE_ROOT`. Montez toujours un volume sur ce répertoire et définissez `STORAGE_ROOT` (le fichier Compose utilise `/data`). Avec un répertoire de l'hôte, donnez-le à l'uid 100 : `chown 100:101`.
+L'image fonctionne avec le compte `ferrisgit` (uid 100, gid 101), contient `git`, et attend ses données dans `STORAGE_ROOT`. Montez toujours un volume sur ce répertoire et définissez `STORAGE_ROOT` (le fichier Compose utilise `/data`). Avec un répertoire de l'hôte, donnez-le à l'uid 100 : `chown 100:101`.
 
 ## Étapes suivantes
 
 - [Réglages de l'instance](/docs/administration/reglages) : SMTP, inscription libre, moteur d'exécution des pipelines.
-- [Utilisateurs et invitations](/docs/administration/utilisateurs).
+- [Utilisateur·rices et invitations](/docs/administration/utilisateurs).
 - [Sécurité](/docs/administration/securite) : la liste de contrôle de durcissement.

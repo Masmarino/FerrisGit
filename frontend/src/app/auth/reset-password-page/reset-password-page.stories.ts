@@ -95,7 +95,7 @@ export const RateLimited: Story = {
   decorators: [LINK, withServer(failure(429, 'too many password reset attempts, try again later'))],
   play: async (context) => {
     const canvas = await fillAndSubmit(context.canvasElement);
-    await expect(await canvas.findByRole('alert')).toHaveTextContent('Trop de tentatives, réessayez dans quelques minutes');
+    await expect(await canvas.findByRole('alert')).toHaveTextContent('Trop de tentatives. Réessayez dans quelques minutes');
     await expectLayout(context);
   },
 };

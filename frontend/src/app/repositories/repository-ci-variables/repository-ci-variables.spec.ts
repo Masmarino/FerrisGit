@@ -194,7 +194,7 @@ describe('RepositoryCiVariables', () => {
       repositorySettingsStub.listProtectedBranches.mockReturnValue(of([]));
       repositorySettingsStub.listCiVariables.mockReturnValue(of(VARIABLES));
       fixture.detectChanges();
-      expect(warning(fixture.nativeElement)).toContain('Ce dépôt ne protège aucune branche');
+      expect(warning(fixture.nativeElement)).toContain('Aucune branche n\'est protégée');
     });
 
     it('shows skeleton rows while the variables load', () => {
@@ -225,7 +225,7 @@ describe('RepositoryCiVariables', () => {
       fixture.detectChanges();
       const el = fixture.nativeElement as HTMLElement;
       const failed = el.querySelector('gbt-alert .gbt-alert');
-      expect(text(failed)).toContain("Les variables n'ont pas pu être chargées");
+      expect(text(failed)).toContain("Impossible de charger les variables");
       expect(failed?.getAttribute('data-variant')).toBe('error');
       // The toast announces the failure, so the inline block stays silent.
       expect(failed?.getAttribute('role')).toBeNull();

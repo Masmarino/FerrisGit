@@ -6,13 +6,14 @@ import { Button } from '@masmarino/gabarit/button';
 import { NotificationDot } from '@masmarino/gabarit/notification-dot';
 import { Popover } from '@masmarino/gabarit/popover';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoCountPipe } from '../../shared/i18n/transloco-count.pipe';
 
 const POLL_INTERVAL_MS = 20000;
 
 @Component({
   selector: 'fg-notification-bell',
   standalone: true,
-  imports: [TranslocoPipe, Button, Popover, NotificationDot],
+  imports: [TranslocoCountPipe, TranslocoPipe, Button, Popover, NotificationDot],
   templateUrl: './notification-bell.html',
   styleUrl: './notification-bell.scss',
 })

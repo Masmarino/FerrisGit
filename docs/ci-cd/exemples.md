@@ -164,7 +164,7 @@ Rappels : les secrets ne sont transmis qu'aux runners Docker (voir [Variables et
 
 ## Déploiement sur Kubernetes
 
-Le job installe `kubectl`, écrit le secret `KUBE_CONFIG` (un fichier kubeconfig) où l'outil le cherche, puis agit sur le cluster. Donnez à ce kubeconfig un compte de service aux droits limités à l'espace de noms visé, pas un accès administrateur. Avec un cluster, il y a deux gestes courants.
+Le job installe `kubectl`, écrit le secret `KUBE_CONFIG` (un fichier kubeconfig) où l'outil le cherche, puis agit sur le cluster. Donnez à ce kubeconfig un compte de service aux droits limités à l'espace de noms visé, pas un accès administrateur·rice. Avec un cluster, il y a deux gestes courants.
 
 Mettre à jour l'image d'un Deployment et attendre qu'il soit prêt (l'image vient d'être publiée par une étape précédente) :
 

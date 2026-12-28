@@ -4,7 +4,7 @@
       variant="ghost"
       [iconOnly]="true"
       iconName="bell"
-      [ariaLabel]="'Notifications' + (unreadCount() > 0 ? ' (' + unreadCount() + ' non lues)' : '')"
+      [ariaLabel]="unreadCount() > 0 ? ('shell.notifications.unread' | translocoCount: unreadCount()) : ('shell.notifications.title' | transloco)"
       [ariaHaspopup]="true"
       [ariaExpanded]="bell.open()"
       [ariaControls]="bell.panelId"

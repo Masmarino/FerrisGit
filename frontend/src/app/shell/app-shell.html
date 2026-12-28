@@ -9,7 +9,7 @@
   [collapsed]="sidebarCollapse.collapsed()"
   (collapsedChange)="sidebarCollapse.set($event)"
 >
-  <img class="app-shell__logo" shell-brand [hidden]="sidebarCollapse.collapsed()" src="Logo_horizontal_dark.png" alt="FerrisGit" />
+  <picture fgLogo class="app-shell__logo" shell-brand [hidden]="sidebarCollapse.collapsed()"></picture>
   <img class="app-shell__mark" shell-brand [hidden]="!sidebarCollapse.collapsed()" src="logo-128.png" width="32" height="32" alt="FerrisGit" />
   <ng-container shell-nav>
     @if (repoContext.current(); as ctx) {
@@ -99,11 +99,27 @@
               <a [routerLink]="item.link" routerLinkActive ariaCurrentWhenActive="page" class="gbt-app-shell__link">
                 <gbt-icon [name]="item.icon" />
                 <span>{{ item.text }}</span>
+                @if (item.count) {
+                  <span class="app-shell__count" [hidden]="sidebarCollapse.collapsed()">{{ item.count }}</span>
+                }
               </a>
             </li>
           }
         }
       </ul>
+      @if (favorites().length > 0 && !sidebarCollapse.collapsed()) {
+        <p class="app-shell__nav-heading" id="app-shell-favorites">{{ 'nav.favorites' | transloco }}</p>
+        <ul class="app-shell__nav-list" aria-labelledby="app-shell-favorites">
+          @for (repo of favorites(); track repo.id) {
+            <li>
+              <a [routerLink]="['/repositories'].concat(repo.path)" class="gbt-app-shell__link" [title]="repo.path.join('/')">
+                <gbt-icon name="star" />
+                <span class="app-shell__favorite">{{ repo.path.join('/') }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      }
     }
   </ng-container>
   <div class="app-shell__header" shell-header [class.app-shell__header--rail]="sidebarCollapse.collapsed()">
@@ -151,7 +167,8 @@
     <gbt-command-palette-trigger class="app-shell__search" [label]="'shell.searchOrGo' | transloco" [palette]="quickSearch" />
     <div class="app-shell__header-end">
       <fg-notification-bell />
-      <gbt-menu [label]="me.username() || 'Compte'" align="end">
+      <gbt-menu [label]="me.username() || ('nav.account' | transloco)" [triggerAriaLabel]="me.username() || ('nav.account' | transloco)" [chevron]="false" align="end">
+        <gbt-avatar gbtMenuTrigger class="app-shell__avatar" [name]="me.username()" [title]="me.username()" />
         <a gbtMenuItem icon="user" routerLink="/account">{{ 'nav.account' | transloco }}</a>
         <a gbtMenuItem icon="book-open" routerLink="/docs">{{ 'nav.docs' | transloco }}</a>
         <fg-theme-items class="app-shell__theme" />
@@ -161,5 +178,6 @@
   </div>
   <router-outlet />
 </gbt-app-shell>
+<fg-phone-nav />
 <fg-quick-search #quickSearch (logout)="logout()" />
 <gbt-toaster [closeLabel]="'common.close' | transloco" />

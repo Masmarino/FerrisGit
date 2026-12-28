@@ -108,7 +108,7 @@ describe('PipelineScheduleForm', () => {
   it('warns that saving a schedule someone else owns makes it yours', () => {
     const { el } = setup(NIGHTLY, 'dave');
 
-    expect(el.textContent).toContain("Elle s'exécute avec les droits de carol. En l'enregistrant, vous en devenez le propriétaire");
+    expect(el.textContent).toContain("Cette planification utilise les droits de carol. En l'enregistrant, vous en devenez propriétaire");
   });
 
   it("keeps the dialog open with the server's reason on a refusal", () => {

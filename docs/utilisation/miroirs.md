@@ -4,15 +4,15 @@ Un miroir publie certaines branches et certains tags d'un dépôt sur un autre s
 
 ## Qui peut les gérer
 
-Les miroirs se gèrent dans **Réglages > Miroirs** du dépôt, avec l'[API](/docs/api/webhooks-et-notifications#miroirs) ou avec [`fgit mirror`](/docs/ligne-de-commande/commandes#mirror). Seuls les Mainteneurs et le propriétaire du dépôt y ont accès. Un dépôt peut avoir 10 miroirs au plus.
+Les miroirs se gèrent dans **Réglages > Miroirs** du dépôt, avec l'[API](/docs/api/webhooks-et-notifications#miroirs) ou avec [`fgit mirror`](/docs/ligne-de-commande/commandes#mirror). Seul·es les Mainteneur·euses et le propriétaire du dépôt y ont accès. Un dépôt peut avoir 10 miroirs au plus.
 
 ## Ajouter un miroir
 
 - **Adresse du dépôt distant** : en `https://`, sans identifiants, sans `?` ni `#`. Le dépôt distant doit déjà exister : FerrisGit ne le crée pas.
-- **Nom d'utilisateur** et **mot de passe ou jeton** : ceux d'un compte qui peut pousser sur le dépôt distant. Préférez un jeton limité à ce dépôt. Le mot de passe est chiffré sur le serveur et n'est plus jamais affiché ni renvoyé ; laissé vide à la modification, il ne change pas.
+- **Nom d'utilisateur·rice** et **mot de passe ou jeton** : ceux d'un compte qui peut pousser sur le dépôt distant. Préférez un jeton limité à ce dépôt. Le mot de passe est chiffré sur le serveur et n'est plus jamais affiché ni renvoyé ; laissé vide à la modification, il ne change pas.
 - **Branches** et **Tags** : des motifs séparés par des virgules, où `*` remplace n'importe quelle suite de caractères (`main`, `release/*`, `v*`). Il en faut au moins un. **Rien d'autre n'est jamais envoyé** : une branche ou un tag qu'aucun motif ne couvre reste ici.
 - **Releases seulement** : voir plus bas.
-- **Écraser le distant** : désactivé par défaut. Voir [Quand le distant a divergé](#quand-le-distant-a-divergé).
+- **Écraser le dépôt distant** : désactivé par défaut. Voir [Quand le distant a divergé](#quand-le-distant-a-divergé).
 - **Actif** : un miroir en pause ne pousse rien, même avec « Pousser maintenant ».
 
 L'adresse est contrôlée comme celle d'un [webhook](/docs/utilisation/webhooks) : elle ne peut pas viser la machine locale, un réseau privé, une adresse de lien local (dont celle des métadonnées cloud) ni l'espace partagé `100.64.0.0/10`. Le contrôle se refait à chaque envoi, sur l'adresse réellement résolue, et FerrisGit pousse vers cette adresse-là, sans suivre de redirection.
@@ -44,13 +44,13 @@ Par exemple, avec les branches `main` et les tags `v*`, publier `v1.2.0` met `ma
 
 Par défaut, FerrisGit ne force jamais : si quelqu'un a poussé directement sur le distant et que la branche a divergé, l'envoi échoue et le dit (`the remote refused main (the remote has diverged …)`). Les autres branches et tags du même envoi peuvent être passés.
 
-Pour que FerrisGit écrase le distant, activez **Écraser le distant**. Ce que le distant avait en plus est alors perdu.
+Pour que FerrisGit écrase le distant, activez **Écraser le dépôt distant**. Ce que le distant avait en plus est alors perdu.
 
 ## Suivre les échecs
 
 Chaque miroir affiche la date de son dernier envoi réussi et, s'il a échoué, pourquoi. Quand un miroir qui marchait se met à échouer, FerrisGit :
 
-- notifie les Mainteneurs du dépôt (« Un miroir de *dépôt* n'arrive plus à pousser »), avec un lien vers la section Miroirs ;
+- notifie les Mainteneur·euses du dépôt (« Un miroir de *dépôt* n'arrive plus à pousser »), avec un lien vers la section Miroirs ;
 - émet le webhook [`push_mirror_failed`](/docs/utilisation/webhooks#événements-disponibles).
 
 Les échecs suivants du même miroir ne notifient plus personne, jusqu'à ce qu'il réussisse à nouveau.
@@ -58,5 +58,5 @@ Les échecs suivants du même miroir ne notifient plus personne, jusqu'à ce qu'
 ## Limites
 
 - Une branche ou un tag supprimé ici n'est pas supprimé du distant.
-- Seul HTTPS est pris en charge, avec un nom d'utilisateur et un mot de passe ou un jeton ; pas de SSH.
+- Seul HTTPS est pris en charge, avec un nom d'utilisateur·rice et un mot de passe ou un jeton ; pas de SSH.
 - Un envoi s'arrête au bout de 5 minutes.

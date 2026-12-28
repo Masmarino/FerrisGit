@@ -30,7 +30,7 @@
   <gbt-page-layout width="wide" asideWidth="md">
     <div class="release-detail__main">
       @if (editing()) {
-        <gbt-card class="release-detail__card release-detail__edit" variant="outlined" icon="pencil" [heading]="'releases.editTitle' | transloco">
+        <gbt-card class="release-detail__card release-detail__edit" icon="pencil" [heading]="'releases.editTitle' | transloco">
           <form class="release-detail__edit-form" (submit)="$event.preventDefault(); save()">
             <gbt-input class="release-detail__edit-title" name="title" [label]="'common.title' | transloco" required [ngModel]="editTitle()" (ngModelChange)="editTitle.set($event)" />
             <gbt-textarea
@@ -50,7 +50,7 @@
           </form>
         </gbt-card>
       } @else {
-        <gbt-card class="release-detail__card release-detail__notes" variant="outlined" icon="book-open" [heading]="'releases.notes' | transloco" [flush]="true">
+        <gbt-card class="release-detail__card release-detail__notes" icon="book-open" [heading]="'releases.notes' | transloco" [flush]="true">
           <div class="release-detail__notes-body">
             @if (r.notes.trim()) {
               <fg-markdown-view [content]="r.notes" [headingOffset]="2" />
@@ -61,7 +61,7 @@
         </gbt-card>
       }
 
-      <gbt-card class="release-detail__card release-detail__assets" variant="outlined" icon="download" [heading]="'releases.assets' | transloco" [count]="r.assets.length" [flush]="true">
+      <gbt-card class="release-detail__card release-detail__assets" icon="download" [heading]="'releases.assets' | transloco" [count]="r.assets.length" [flush]="true">
         @if (r.assets.length > 0) {
           <ul class="release-detail__assets-list">
             @for (asset of r.assets; track asset.id) {
@@ -197,7 +197,7 @@
   }
 } @else if (notFound()) {
   <gbt-page-layout width="wide">
-    <gbt-card variant="outlined" [flush]="true">
+    <gbt-card [flush]="true">
       <div class="release-detail__not-found">
         <gbt-empty-state illustration="tag" [heading]="'releases.notFound' | transloco" [message]="'releases.notFoundMessage' | transloco">
           <a gbtButton variant="secondary" size="small" iconName="arrow-left" [routerLink]="releasesLink()">{{ 'releases.back' | transloco }}</a>
@@ -212,7 +212,7 @@
       <gbt-skeleton width="min(24rem, 80%)" height="1.75rem" />
       <gbt-skeleton width="12rem" height="0.875rem" />
     </div>
-    <gbt-card variant="outlined" [flush]="true" aria-hidden="true">
+    <gbt-card [flush]="true" aria-hidden="true">
       <div class="release-detail__loading-card">
         @for (width of skeletonLines; track $index) {
           <gbt-skeleton [width]="width" height="0.875rem" />

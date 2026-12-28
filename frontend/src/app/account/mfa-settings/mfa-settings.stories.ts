@@ -195,7 +195,7 @@ export const Revoked: Story = {
     await userEvent.click(await buttonNamed(canvas, 'Continuer'));
     const body = within(context.canvasElement.ownerDocument.body);
     await userEvent.click(await within(await body.findByRole('dialog')).findByRole('button', { name: 'Réinitialiser' }));
-    await canvas.findByText('Vous avez été déconnecté. Reconnectez-vous pour continuer.');
+    await canvas.findByText('Vous avez été déconnecté·e. Reconnectez-vous pour continuer.');
     await expect(context.canvasElement.querySelectorAll('fg-mfa-settings button, fg-mfa-settings input')).toHaveLength(0);
     await expectLayout(context);
   },

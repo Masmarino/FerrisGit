@@ -5,11 +5,13 @@ import { GbtDateTimePipe, GbtRelativeTimePipe } from '@masmarino/gabarit/format'
 import { authorName } from '../merge-request-presentation';
 import { UserRef } from '../merge-requests.service';
 import { t } from '../../shared/i18n/translator';
+import { MarkdownView } from '../../shared/markdown-view/markdown-view';
+import { PersonHue } from '../../shared/person/person-hue';
 
 @Component({
   selector: 'fg-mr-comment-card',
   standalone: true,
-  imports: [Avatar, Card, CardHeader, GbtDateTimePipe, GbtRelativeTimePipe],
+  imports: [PersonHue, MarkdownView, Avatar, Card, CardHeader, GbtDateTimePipe, GbtRelativeTimePipe],
   templateUrl: './mr-comment-card.html',
   styleUrl: './mr-comment-card.scss',
 })

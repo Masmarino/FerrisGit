@@ -1,4 +1,4 @@
-<gbt-card variant="outlined" icon="plus" [heading]="'repositories.milestones.new' | transloco" [description]="'repositories.milestones.newHelp' | transloco">
+<gbt-card icon="plus" [heading]="'repositories.milestones.new' | transloco" [description]="'repositories.milestones.newHelp' | transloco">
   <form class="repository-milestones-settings__form" (submit)="$event.preventDefault(); addMilestone()">
     <div class="repository-milestones-settings__fields">
       <gbt-input name="title" [label]="'common.title' | transloco" [placeholder]="'repositories.milestones.titlePlaceholder' | transloco" autocomplete="off" [ngModel]="newMilestoneTitle()" (ngModelChange)="newMilestoneTitle.set($event)" />
@@ -24,7 +24,7 @@
   </form>
 </gbt-card>
 
-<gbt-card variant="outlined" icon="flag" [heading]="'repositories.sections.milestones' | transloco" [description]="'repositories.milestones.listHelp' | transloco" [count]="list.state() === 'loaded' ? list.items().length : null" [flush]="list.state() !== 'failed'">
+<gbt-card icon="flag" [heading]="'repositories.sections.milestones' | transloco" [description]="'repositories.milestones.listHelp' | transloco" [count]="list.state() === 'loaded' ? list.items().length : null" [flush]="list.state() !== 'failed'">
   @switch (list.state()) {
     @case ('loading') {
       <gbt-skeleton-list [rows]="3" leadingSize="1rem" [loadingLabel]="'repositories.milestones.loading' | transloco" />
@@ -50,7 +50,7 @@
               <gbt-list-row [tone]="row.milestone.state === 'open' ? 'info' : 'success'">
                 <gbt-icon row-leading [name]="row.milestone.state === 'open' ? 'flag' : 'circle-check'" aria-hidden="true" />
                 <span class="repository-milestones-settings__title" [title]="row.milestone.title">{{ row.milestone.title }}</span>
-                <gbt-badge class="repository-milestones-settings__state" [variant]="row.milestone.state === 'open' ? 'info' : 'success'">{{ row.milestone.state === 'open' ? 'Ouvert' : 'Fermé' }}</gbt-badge>
+                <gbt-badge class="repository-milestones-settings__state" [variant]="row.milestone.state === 'open' ? 'info' : 'success'">{{ (row.milestone.state === 'open' ? 'repositories.milestones.stateOpen' : 'repositories.milestones.stateClosed') | transloco }}</gbt-badge>
                 @if (row.late) {
                   <gbt-badge class="repository-milestones-settings__late" variant="warning" icon="clock">{{ 'repositories.milestones.late' | transloco }}</gbt-badge>
                 }

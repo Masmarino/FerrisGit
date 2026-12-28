@@ -256,3 +256,7 @@ gbt-card {
     padding: 1rem;
   }
 }
+
+gbt-card ::ng-deep > .gbt-card {
+  background: var(--fg-surface);
+}

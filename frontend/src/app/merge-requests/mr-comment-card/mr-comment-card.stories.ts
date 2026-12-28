@@ -26,7 +26,7 @@ export const Default: Story = {};
 export const Description: Story = {
   args: {
     verb: 'a ouvert cette demande de fusion',
-    badge: 'Auteur',
+    badge: 'Auteur·rice',
     createdAt: daysAgo(2),
     body: 'Cette demande de fusion remplace les horodatages en secondes par des DateTime<Utc>.\n\nÀ vérifier : la migration des sessions existantes.',
   },

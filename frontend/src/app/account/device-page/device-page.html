@@ -6,7 +6,7 @@
   <div class="device-page__content">
     @switch (view()) {
       @case ('enter') {
-        <gbt-card variant="outlined" icon="terminal" [heading]="'deviceLogin.enterTitle' | transloco" [description]="'deviceLogin.enterDescription' | transloco">
+        <gbt-card icon="terminal" [heading]="'deviceLogin.enterTitle' | transloco" [description]="'deviceLogin.enterDescription' | transloco">
           <!-- ngNoForm keeps this a plain form so Enter submits. Its field is a standalone ngModel. -->
           <form ngNoForm class="device-page__form" (submit)="$event.preventDefault(); submitTypedCode()">
             <gbt-input
@@ -32,7 +32,7 @@
       }
       @case ('ready') {
         @if (request(); as request) {
-          <gbt-card class="device-page__request" variant="outlined" icon="terminal" [heading]="'deviceLogin.requestTitle' | transloco">
+          <gbt-card class="device-page__request" icon="terminal" [heading]="'deviceLogin.requestTitle' | transloco">
             <div class="device-page__request-body">
               <gbt-alert class="device-page__warning" variant="warning">{{ 'deviceLogin.warning' | transloco }}</gbt-alert>
               <dl class="device-page__facts">
@@ -71,7 +71,7 @@
             </div>
           </gbt-card>
 
-          <gbt-card variant="outlined" icon="shield-check" [heading]="'deviceLogin.confirmTitle' | transloco" [description]="'deviceLogin.confirmDescription' | transloco">
+          <gbt-card icon="shield-check" [heading]="'deviceLogin.confirmTitle' | transloco" [description]="'deviceLogin.confirmDescription' | transloco">
             <!-- ngNoForm keeps this a plain form so Enter submits. Its fields are standalone ngModels. -->
             <form ngNoForm class="device-page__form" (submit)="$event.preventDefault(); approveWithCode()">
               @if (passkeyBlocked()) {
@@ -142,7 +142,7 @@
         }
       }
       @case ('notFound') {
-        <gbt-card class="device-page__result" variant="outlined" tone="warning" icon="clock" [heading]="'deviceLogin.notFoundTitle' | transloco">
+        <gbt-card class="device-page__result" tone="warning" icon="clock" [heading]="'deviceLogin.notFoundTitle' | transloco">
           <div class="device-page__form">
             <p class="device-page__message">{{ 'deviceLogin.notFoundMessage' | transloco }}</p>
             <div class="device-page__actions">
@@ -152,7 +152,7 @@
         </gbt-card>
       }
       @case ('rateLimited') {
-        <gbt-card class="device-page__result" variant="outlined" tone="warning" icon="clock" [heading]="'deviceLogin.rateLimitedTitle' | transloco">
+        <gbt-card class="device-page__result" tone="warning" icon="clock" [heading]="'deviceLogin.rateLimitedTitle' | transloco">
           <div class="device-page__form">
             <p class="device-page__message">{{ 'deviceLogin.tooManyAttempts' | transloco }}</p>
             <div class="device-page__actions">
@@ -168,12 +168,12 @@
         </gbt-alert>
       }
       @case ('approved') {
-        <gbt-card class="device-page__result" variant="outlined" tone="success" icon="check" [heading]="'deviceLogin.approvedTitle' | transloco">
+        <gbt-card class="device-page__result" tone="success" icon="check" [heading]="'deviceLogin.approvedTitle' | transloco">
           <p class="device-page__message">{{ 'deviceLogin.approvedMessage' | transloco }}</p>
         </gbt-card>
       }
       @case ('denied') {
-        <gbt-card class="device-page__result" variant="outlined" icon="ban" [heading]="'deviceLogin.deniedTitle' | transloco">
+        <gbt-card class="device-page__result" icon="ban" [heading]="'deviceLogin.deniedTitle' | transloco">
           <p class="device-page__message">{{ 'deviceLogin.deniedMessage' | transloco }}</p>
         </gbt-card>
       }

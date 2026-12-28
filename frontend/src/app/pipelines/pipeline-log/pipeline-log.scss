@@ -1,0 +1,55 @@
+:host {
+  display: flex;
+  min-width: max-content;
+  font-family: var(--gbt-font-mono);
+  font-size: 0.8125rem;
+  --line: 1.25rem;
+  line-height: var(--line);
+
+  @media (max-width: 768px) {
+    --line: 1.375rem;
+  }
+}
+
+pre {
+  margin: 0;
+  font: inherit;
+  tab-size: 4;
+}
+
+// Stays in place while the text scrolls sideways.
+.pipeline-log__numbers {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  flex: none;
+  min-width: 2.25rem;
+  background: var(--fg-surface);
+  color: var(--fg-text-quiet);
+  text-align: right;
+  user-select: none;
+
+  pre {
+    position: relative;
+    padding: 0 0.875rem 0 1rem;
+  }
+}
+
+.pipeline-log__text {
+  position: relative;
+  flex: 1 0 auto;
+
+  pre {
+    position: relative;
+    padding-right: 1rem;
+    color: var(--text-primary);
+  }
+}
+
+.pipeline-log__mark {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(var(--row) * var(--line));
+  height: var(--line);
+  background: var(--fg-ko-soft);
+}

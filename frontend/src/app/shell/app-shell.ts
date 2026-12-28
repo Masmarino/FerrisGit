@@ -1,42 +1,52 @@
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Logo } from '../shared/logo/logo';
 import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { currentUrl } from '../shared/current-url';
+import { HomeState } from '../home/home-state.service';
 import { BreadcrumbSwitcherService } from './breadcrumb-switcher.service';
 import { MeService } from './me.service';
 import { NotificationBell } from './notification-bell/notification-bell';
 import { PageTitleService } from './page-title.service';
+import { PhoneNav } from './phone-nav/phone-nav';
 import { QuickSearch } from './quick-search/quick-search';
 import { Crumb, pageTrail } from './page-trail';
+import { FavoritesService } from '../repositories/favorites.service';
 import { RepositoryContext, RepositoryContextService } from '../repositories/repository-context.service';
 import { SettingsService, usesRunners } from '../settings/settings.service';
 import { ThemeItems } from '../shared/theme/theme-items/theme-items';
 import { SidebarCollapseService } from './sidebar-collapse.service';
 import { VersionService } from './version.service';
 import { AppShell as GbtAppShell, AppShellNavGroup } from '@masmarino/gabarit/app-shell';
+import { Avatar } from '@masmarino/gabarit/avatar';
 import { Breadcrumb } from '@masmarino/gabarit/breadcrumb';
 import { CommandPaletteTrigger } from '@masmarino/gabarit/command-palette';
 import { Icon } from '@masmarino/gabarit/icon';
-import { Menu, MenuItem } from '@masmarino/gabarit/menu';
+import { Menu, MenuItem, MenuTrigger } from '@masmarino/gabarit/menu';
 import { Toaster } from '@masmarino/gabarit/toaster';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { t } from '../shared/i18n/translator';
+import { PersonHue } from '../shared/person/person-hue';
+
+/** Favourites the navigation shows; the repositories page has them all. */
+const FAVORITES_LIMIT = 8;
 
 interface NavItem {
   action: string;
   icon: 'home' | 'folder-git-2' | 'server' | 'settings';
   text: string;
   link: string;
+  count?: number;
   children?: { action: string; icon: string; text: string; link: string }[];
 }
 
 @Component({
   selector: 'fg-app-shell',
   standalone: true,
-  imports: [TranslocoPipe, RouterOutlet, RouterLink, RouterLinkActive, Icon, NotificationBell, Toaster, GbtAppShell, AppShellNavGroup, QuickSearch, CommandPaletteTrigger, Breadcrumb, Menu, MenuItem, NgTemplateOutlet, ThemeItems],
+  imports: [PersonHue, PhoneNav, TranslocoPipe, RouterOutlet, RouterLink, RouterLinkActive, Icon, NotificationBell, Toaster, GbtAppShell, AppShellNavGroup, QuickSearch, CommandPaletteTrigger, Breadcrumb, Logo, Menu, MenuItem, MenuTrigger, Avatar, NgTemplateOutlet, ThemeItems],
   templateUrl: './app-shell.html',
   styleUrl: './app-shell.scss',
 })
@@ -44,6 +54,9 @@ export class AppShell implements OnInit {
   private auth = inject(AuthService);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
+  private home = inject(HomeState);
+  private favoritesService = inject(FavoritesService);
+  protected favorites = computed(() => this.favoritesService.favorites().slice(0, FAVORITES_LIMIT));
   protected me = inject(MeService);
   protected pageTitle = inject(PageTitleService);
   protected repoContext = inject(RepositoryContextService);
@@ -66,7 +79,7 @@ export class AppShell implements OnInit {
 
   readonly navItems = computed<NavItem[]>(() => {
     const items: NavItem[] = [
-      { action: 'home', icon: 'home', link: '/home', text: t('nav.home') },
+      { action: 'home', icon: 'home', link: '/home', text: t('home.todo'), count: this.home.todos().length },
       { action: 'repositories', icon: 'folder-git-2', link: '/repositories', text: t('nav.repositories') },
     ];
     if (usesRunners(this.settings.publicSettings()?.executionEngine)) {
@@ -125,10 +138,15 @@ export class AppShell implements OnInit {
     this.me.load();
     this.settings.loadPublic();
     this.version.load();
+    this.home.load();
+    this.favoritesService.load();
   }
 
   logout(): void {
     this.auth.logout();
+    this.home.clear();
+    this.repoContext.lastPath.set(null);
+    this.favoritesService.favorites.set([]);
     this.router.navigateByUrl('/login');
   }
 }

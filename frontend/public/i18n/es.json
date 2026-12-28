@@ -172,7 +172,8 @@
     "notFoundDot": "No encontrado.",
     "variables": "Variables",
     "create": "Crear",
-    "back": "Volver"
+    "back": "Volver",
+    "sortAndFilter": "Ordenar y filtrar"
   },
   "theme": {
     "label": "Tema",
@@ -184,19 +185,19 @@
   "apiTokens": {
     "list": {
       "newTitle": "Nuevo token",
-      "newDescription": "Un token sustituye a su contraseña para Git por HTTPS: clonar, recuperar y enviar. No da acceso a la API REST. Póngale el nombre de la herramienta que lo usa.",
+      "newDescription": "Sustituye su contraseña para Git por HTTPS. No da acceso a la API REST. Dele el nombre de la herramienta que lo usa.",
       "name": "Nombre del token",
       "namePlaceholder": "p. ej. ci-github-actions",
       "generate": "Generar",
       "generating": "Generando",
       "generatedTitle": "Token «{{ name }}» generado",
-      "generatedDescription": "Cópielo ahora y guárdelo en un lugar seguro: un gestor de secretos, una variable de CI enmascarada.",
+      "generatedDescription": "Cópielo ahora y guárdelo en un gestor de secretos.",
       "copy": "Copiar el token",
       "copyFailed": "No se ha podido copiar, token seleccionado",
-      "shownOnce": "Este token no volverá a mostrarse. Si lo pierde, tendrá que revocarlo y generar otro.",
+      "shownOnce": "Este token no se volverá a mostrar. Si lo pierde, revóquelo y genere otro.",
       "copiedIt": "He copiado el token",
       "activeTitle": "Tokens activos",
-      "activeDescription": "Cada uno da acceso a su cuenta: revoque los que ya no use.",
+      "activeDescription": "Cada token da acceso a su cuenta. Revoque los que ya no use.",
       "loading": "Cargando los tokens…",
       "loadFailed": "No se han podido cargar los tokens.",
       "emptyTitle": "Ningún token",
@@ -219,7 +220,7 @@
   },
   "accessTokens": {
     "newTitle": "Nuevo token de API",
-    "newDescription": "Un token de API sustituye a su sesión para un programa: fgit, un script, un job de CI o un agente. Solo hace lo que permiten sus ámbitos, dentro de sus propios derechos, y siempre caduca.",
+    "newDescription": "Da acceso a la API a un programa: fgit, un script, un job de CI. Limitado a los ámbitos elegidos y a sus derechos, con fecha de caducidad.",
     "nameInvalid": "El nombre tiene como máximo {{ max }} caracteres, sin caracteres de control.",
     "lifetime": "Duración",
     "lifetimeCustom": "Otra",
@@ -228,7 +229,7 @@
     "days_one": "{{ count }} día",
     "days_other": "{{ count }} días",
     "listTitle": "Sus tokens de API",
-    "listDescription": "Los caducados siguen en la lista. Revoque los que ya no use.",
+    "listDescription": "Los tokens caducados siguen en la lista. Revoque los que ya no use.",
     "emptyMessage": "Genere uno para un script o un job de CI, o conecte un terminal con fgit auth login.",
     "expired": "Caducado",
     "expiredOn": "Caducó el {{ date }}",
@@ -248,34 +249,34 @@
       "issues": "Incidencias",
       "issuesHint": "Incidencias, comentarios, etiquetas e hitos.",
       "mergeRequests": "Solicitudes de fusión",
-      "mergeRequestsHint": "Solicitudes de fusión, revisiones, comentarios, diffs y fusión.",
+      "mergeRequestsHint": "Solicitudes de fusión, revisiones, comentarios y diff.",
       "pipelines": "Pipelines",
       "pipelinesHint": "Pipelines, registros de los jobs, variables y secretos de CI.",
       "releases": "Versiones",
       "releasesHint": "Versiones, sus archivos y las etiquetas de Git.",
       "admin": "Administración",
-      "adminHint": "Las rutas de administración de la instancia."
+      "adminHint": "Administración de la instancia."
     }
   },
   "deviceLogin": {
     "title": "Conectar un terminal",
-    "intro": "Confirme aquí el inicio de sesión solicitado por fgit u otro programa de línea de comandos.",
+    "intro": "Confirme el inicio de sesión solicitado por fgit u otra herramienta de línea de comandos.",
     "enterTitle": "Introducir el código",
     "enterDescription": "Introduzca el código que muestra su terminal.",
     "codeLabel": "Código que muestra el terminal",
-    "codeInvalid": "Este código no tiene la forma correcta: consta de 8 letras o cifras, como ABCD-EFGH.",
+    "codeInvalid": "Código no válido: 8 letras o cifras, como ABCD-EFGH.",
     "continue": "Continuar",
     "loading": "Cargando la solicitud…",
     "loadFailed": "No se ha podido cargar la solicitud.",
     "requestTitle": "Solicitud de inicio de sesión",
-    "warning": "Confirme solo si acaba de iniciar esta conexión usted mismo y el código de abajo es el que muestra su terminal. Si no, rechácela: puede que otra persona esté intentando acceder a su cuenta.",
+    "warning": "Confirme solo si usted ha iniciado esta conexión y el código coincide con el de su terminal. Si no, rechácela: puede que otra persona intente acceder a su cuenta.",
     "codeShown": "Código que comprobar",
     "client": "Programa",
-    "clientHint": "Nombre dado por el terminal, que FerrisGit no puede verificar.",
+    "clientHint": "Nombre indicado por el terminal, no verificado por FerrisGit.",
     "scopes": "Acceso solicitado",
     "lifetime": "Duración del token",
     "confirmTitle": "Confirmar con su segundo factor",
-    "confirmDescription": "Confirmar entrega al terminal un token de larga duración: el segundo factor se vuelve a pedir aunque ya haya iniciado sesión.",
+    "confirmDescription": "El terminal recibirá un token de larga duración, por lo que se requiere su segundo factor.",
     "usePasskey": "Confirmar con una clave de acceso",
     "passkeyWaiting": "Validando",
     "codeTotpLabel": "Código de 6 cifras",
@@ -306,24 +307,88 @@
     "deniedMessage": "El terminal no ha recibido ningún token. Puede cerrar esta página."
   },
   "home": {
-    "summary": "Resumen",
+    "nothing": "Está al día",
+    "nothingHint": "Aquí aparecen las revisiones, las incidencias y los despliegues que requieren su intervención.",
+    "quickestFirst": "Las más rápidas primero.",
+    "waiting_one": "{{ count }} tarea pendiente",
+    "waiting_other": "{{ count }} tareas pendientes",
+    "waitingAtLeast_one": "Al menos {{ count }} tarea pendiente",
+    "waitingAtLeast_other": "Al menos {{ count }} tareas pendientes",
+    "linesToReview_one": "{{ count }} línea por revisar.",
+    "linesToReview_other": "{{ count }} líneas por revisar.",
+    "files_one": "{{ count }} archivo",
+    "files_other": "{{ count }} archivos",
+    "showMore_one": "Mostrar {{ count }} más",
+    "showMore_other": "Mostrar {{ count }} más",
+    "later": "Más tarde",
+    "reviewFirst": "Revisar antes",
+    "seePipeline": "Ver la pipeline",
+    "personIn": "{{ name }} en {{ repository }}",
+    "branchOf": "{{ ref }} en {{ repository }}",
+    "issueIn": "Ticket {{ number }} en {{ repository }}",
+    "someone": "Alguien",
+    "launchTitle": "Lanzar {{ job }} en {{ repository }}",
+    "launched": "{{ job }} se ha lanzado",
+    "launchFailed": "No se ha podido lanzar {{ job }}. Inténtelo de nuevo.",
+    "mergeConflict": "Hay conflictos que resolver antes de fusionar.",
+    "actions": {
+      "merge": "Fusionar",
+      "review": "Revisar",
+      "fix": "Corregir",
+      "launch": "Lanzar {{ job }}",
+      "start": "Empezar",
+      "continue": "Continuar"
+    },
+    "reason": {
+      "approved_one": "Aprobada por {{ names }}, lista para fusionar.",
+      "approved_other": "Aprobada por {{ names }}, lista para fusionar.",
+      "ready": "Lista para fusionar.",
+      "review": "{{ name }} solicita su revisión.",
+      "reviewUnknown": "Se solicita su revisión.",
+      "changesRequested_one": "{{ names }} solicita cambios.",
+      "changesRequested_other": "{{ names }} solicitan cambios.",
+      "pipelineFailed": "La pipeline ha fallado.",
+      "launch": "Pipeline correcta, job manual listo.",
+      "assigned": "Esta incidencia está asignada a usted."
+    },
+    "steps": {
+      "pipeline": "Pipeline",
+      "review": "Revisión",
+      "merge": "Fusión"
+    },
+    "stepState": {
+      "done": "hecho",
+      "here": "su turno",
+      "failed": "fallido",
+      "todo": "por venir"
+    },
+    "awaitedTitle": "A la espera del equipo",
+    "awaited": {
+      "pipeline": "Pipeline en curso",
+      "review": "Pendiente de revisión",
+      "maintainer": "Pendiente de fusión por un responsable",
+      "authorChanges": "{{ name }} aplica los cambios solicitados",
+      "authorPipeline": "Pipeline pendiente de corrección por {{ name }}",
+      "assignee": "Asignado a {{ name }}",
+      "nobody": "Sin asignar"
+    },
+    "projects": {
+      "title": "Sus proyectos",
+      "open_one": "{{ count }} solicitud abierta",
+      "open_other": "{{ count }} solicitudes abiertas",
+      "quiet_one": "Inactivo desde hace {{ count }} día",
+      "quiet_other": "Inactivo desde hace {{ count }} días",
+      "upToDate": "Al día",
+      "empty": "Vacío",
+      "legend": "Días activos de las dos últimas semanas",
+      "workedDays_one": "{{ count }} día activo en dos semanas",
+      "workedDays_other": "{{ count }} días activos en dos semanas"
+    },
+    "activity": "Actividad reciente",
+    "todo": "Pendiente",
     "loading": "Cargando el panel…",
     "loadFailedTitle": "No se ha podido cargar el panel",
     "loadFailedHint": "Compruebe su conexión e inténtelo de nuevo.",
-    "emptyTitle": "Nada pendiente por ahora",
-    "emptyMessage": "Ninguna incidencia ni solicitud de fusión le espera. Lo que se le asigne, lo que abra y lo que le pidan revisar aparecerá aquí.",
-    "todo": "Pendiente",
-    "allDone": "Todo al día",
-    "activity": "Actividad reciente",
-    "noActivity": "Sin actividad reciente",
-    "categories": {
-      "assignedIssues": "Incidencias asignadas",
-      "authoredIssues": "Incidencias creadas",
-      "authoredMergeRequests": "Mis solicitudes de fusión",
-      "mergeRequestsToReview": "Por revisar"
-    },
-    "loadFailedToast": "No se ha podido cargar el panel. Inténtelo de nuevo más tarde.",
-    "greeting": "Hola,",
     "unread": "No leída"
   },
   "notifications": {
@@ -348,16 +413,16 @@
       "issue_commented": "{{ actor }} ha comentado una incidencia en {{ repository }}",
       "issue_closed": "{{ actor }} ha cerrado una incidencia en {{ repository }}",
       "unknown": "Nueva notificación",
-      "push_mirror_failed": "Un espejo de {{ repository }} ya no puede hacer push"
+      "push_mirror_failed": "Error al sincronizar un espejo de {{ repository }}"
     }
   },
   "search": {
-    "idleTitle": "¿Qué está buscando?",
-    "idleMessage": "Escriba un término en la barra de búsqueda para encontrar repositorios, incidencias, solicitudes de fusión o usuarios.",
+    "idleTitle": "Buscar en FerrisGit",
+    "idleMessage": "Encuentre un repositorio, una incidencia, una solicitud de fusión o una persona.",
     "failedTitle": "La búsqueda no ha terminado",
     "failedMessage": "Compruebe su conexión y vuelva a lanzar la búsqueda.",
     "noResults": "Sin resultados para {{ query }}",
-    "tipsIntro": "Algunas ideas para ampliar la búsqueda:",
+    "tipsIntro": "Para ampliar la búsqueda:",
     "tipSpelling": "Compruebe la ortografía de las palabras clave",
     "tipShorter": "Pruebe con un término más corto o más general",
     "tipWhat": "Busque el nombre de un repositorio, el título de una incidencia o de una solicitud de fusión, o un nombre de usuario",
@@ -366,7 +431,7 @@
     "mergeRequestOpened": "abierta",
     "branch": "Rama ",
     "into": " hacia ",
-    "capped": "Solo se muestran los {{ count }} resultados más pertinentes: precise la búsqueda para afinarla.",
+    "capped": "Se muestran los {{ count }} primeros resultados. Precise la búsqueda para acotarlos.",
     "categories": {
       "repositories": "Repositorios",
       "issues": "Incidencias",
@@ -406,7 +471,11 @@
     "logout": "Cerrar sesión",
     "groups": "Grupos",
     "explore": "Explorar",
-    "auditLog": "Registro de auditoría"
+    "auditLog": "Registro de auditoría",
+    "favorites": "Favoritos",
+    "short": {
+      "mergeRequests": "Fusiones"
+    }
   },
   "shell": {
     "skip": "Ir al contenido principal",
@@ -419,7 +488,9 @@
     "notifications": {
       "title": "Notificaciones",
       "markAllRead": "Marcar todo como leído",
-      "empty": "Ninguna notificación."
+      "empty": "Ninguna notificación.",
+      "unread_one": "Notificaciones ({{ count }} sin leer)",
+      "unread_other": "Notificaciones ({{ count }} sin leer)"
     },
     "quickSearch": {
       "label": "Búsqueda rápida",
@@ -465,7 +536,8 @@
       },
       "navigate": "Navegar"
     },
-    "mainNav": "Navegación principal"
+    "mainNav": "Navegación principal",
+    "phoneNav": "Acceso rápido"
   },
   "docs": {
     "title": "Documentación",
@@ -476,14 +548,14 @@
     "previous": "Anterior · {{ section }}",
     "next": "Siguiente · {{ section }}",
     "notFoundTitle": "Página no encontrada",
-    "notFoundMessage": "Esta página no existe en la documentación. Compruebe la dirección o vuelva al principio.",
+    "notFoundMessage": "Esta página no existe. Compruebe la dirección o vuelva al inicio de la documentación.",
     "goToStart": "Ir al principio de la documentación",
     "loadingPage": "Cargando la página…",
     "hideToc": "Ocultar el índice",
     "showToc": "Mostrar el índice",
     "searching": "Buscando…",
     "noMatch": "Ninguna página coincide.",
-    "onlyInFrench": "Por ahora, la documentación solo está disponible en francés."
+    "onlyInFrench": "Documentación disponible solo en francés."
   },
   "runners": {
     "register": "Registrar un runner",
@@ -500,24 +572,24 @@
     "loading": "Cargando los runners…",
     "loadFailed": "No se han podido cargar los runners.",
     "emptyTitle": "Ningún runner registrado",
-    "emptyMessage": "Registre un runner: tomará los jobs de las pipelines en cuanto consulte al servidor.",
+    "emptyMessage": "Registre un runner para ejecutar los jobs de sus pipelines.",
     "noTags": "Sin tags",
     "lastSignal": "Última señal",
     "registeredOn": "registrado",
-    "howTitle": "Cómo funciona",
+    "howTitle": "Puesta en marcha",
     "howRegister": "Registre un runner: su token solo se muestra una vez.",
     "howLaunch": "Inicie <code>ferrisgit-runner</code> en la máquina con <code>FERRISGIT_SERVER_URL</code> y <code>FERRISGIT_RUNNER_TOKEN</code>.",
-    "howOnline": "Pasa a «en línea» en cuanto consulta al servidor, y a «sin conexión» tras {{ minutes }} minutos sin noticias.",
-    "howHost": "Para ejecutar jobs directamente en la máquina (macOS, Windows), añada <code>FERRISGIT_RUNNER_EXECUTOR=host</code>. Solo toma los jobs sin imagen que tienen tags, y nada los aísla de la máquina.",
+    "howOnline": "El runner aparece en línea al conectarse, y desconectado tras {{ minutes }} minutos sin señal.",
+    "howHost": "Para ejecutar jobs sin contenedor (macOS, Windows), añada <code>FERRISGIT_RUNNER_EXECUTOR=host</code>. Este runner solo toma jobs con tags y sin imagen, y no los aísla de la máquina.",
     "tagsTitle": "Tags",
-    "tagsHelp": "Un job que declara <code>tags:</code> solo se ejecuta en un runner que los tenga todos. Un job sin tags puede ejecutarse en cualquier runner que sirva su repositorio.",
-    "tagsHelpWithKubernetes": "Un job que declara <code>tags:</code> solo se ejecuta en un runner que los tenga todos. Un job sin tags se ejecuta en Kubernetes: un runner sin tags no recibe ninguno.",
-    "onlyWithTags": "En esta instancia, los runners solo toman jobs con tags: los demás se ejecutan en Kubernetes. Dé un tag al runner al registrarlo.",
+    "tagsHelp": "Un job con <code>tags:</code> espera un runner que los tenga todos. Sin tags, va a cualquier runner del repositorio.",
+    "tagsHelpWithKubernetes": "Un job con <code>tags:</code> espera un runner que los tenga todos. Sin tags, se ejecuta en Kubernetes: un runner sin tags no recibe ningún job.",
+    "onlyWithTags": "En esta instancia, los jobs sin tags se ejecutan en Kubernetes. Dé al menos un tag al runner.",
     "name": "Nombre del runner",
     "namePlaceholder": "p. ej.: vps-1",
     "tags": "Tags",
     "tagsPlaceholder": "p. ej.: docker, linux",
-    "tagsHint": "Intro o coma para añadir un tag. El runner solo tomará los jobs cuyos tags tenga todos.",
+    "tagsHint": "Confirme cada tag con Intro o una coma.",
     "registerFailed": "No se ha podido registrar el runner. Inténtelo de nuevo.",
     "online": "En línea",
     "offline": "Sin conexión",
@@ -537,7 +609,7 @@
     "revoke": "Revocar",
     "revokeNamed": "Revocar el runner {{ name }}",
     "revokeTitle": "¿Revocar {{ name }}?",
-    "revokeMessage": "Su token deja de funcionar de inmediato y los jobs que ejecuta pasan a otro runner. Esta acción es definitiva.",
+    "revokeMessage": "Su token se desactivará de inmediato y sus jobs en curso pasarán a otro runner. Esta acción es irreversible.",
     "revoked": "Runner revocado.",
     "revokeFailed": "No se pudo revocar el runner.",
     "tooMany": "Ya hay 50 runners aquí, el máximo. Revoque uno para registrar otro.",
@@ -549,23 +621,23 @@
     },
     "scoped": {
       "help": {
-        "repository": "Estas máquinas solo ejecutan los jobs de este repositorio y van antes que los demás runners. Leen su código y reciben las variables CI de sus jobs.",
-        "group": "Estas máquinas solo ejecutan los jobs de los repositorios del grupo y de sus subgrupos, antes que los runners de la instancia. Leen su código y reciben las variables CI de sus jobs.",
-        "user": "Sus máquinas, solo para sus repositorios personales, no los de sus grupos. Van antes que los runners de la instancia."
+        "repository": "Reservados a los jobs de este repositorio y con prioridad sobre los demás runners. Acceden al código y a las variables CI de los jobs.",
+        "group": "Reservados a los repositorios del grupo y sus subgrupos, con prioridad sobre los runners de la instancia. Acceden al código y a las variables CI de los jobs.",
+        "user": "Reservados a sus repositorios personales, con prioridad sobre los runners de la instancia. No incluyen los repositorios de sus grupos."
       },
-      "emptyMessage": "Los jobs van a los demás runners que sirven estos repositorios.",
+      "emptyMessage": "Los jobs usan los demás runners disponibles.",
       "kubernetes": "Esta instancia ejecuta sus jobs en Kubernetes: los runners registrados aquí no recibirán ninguno."
     },
     "ownOnly": {
       "title": "Runners de la instancia",
       "label": "Rechazar los runners de la instancia",
-      "hint": "Los jobs solo irán a los runners del repositorio, de sus grupos o de su propietario. Sin ninguno de ellos, quedan en espera.",
+      "hint": "Solo los runners del repositorio, de sus grupos o de su propietario ejecutarán los jobs. Si no hay ninguno, los jobs quedan pendientes.",
       "saved": "Ajuste guardado.",
       "failed": "No se pudo guardar el ajuste."
     },
     "registration": {
       "title": "Token de registro",
-      "help": "Permite que las máquinas se registren aquí por sí mismas, sin pasar por esta página. Opcional.",
+      "help": "Permite que las máquinas se registren automáticamente. Opcional.",
       "configured": "Configurado",
       "notConfigured": "No configurado",
       "generate": "Generar un token",
@@ -584,7 +656,7 @@
   "account": {
     "intro": "Perfil, contraseña, autenticación de doble factor y tokens de acceso",
     "settings": "Ajustes de la cuenta",
-    "passwordDescription": "Elija una de al menos 8 caracteres que no use en ningún otro sitio. Cambiarla cierra sus demás sesiones.",
+    "passwordDescription": "Al menos 8 caracteres, distinta de sus otras contraseñas. Se cerrarán sus demás sesiones.",
     "currentPassword": "Contraseña actual",
     "newPassword": "Nueva contraseña",
     "minLength": "Mínimo {{ count }} caracteres",
@@ -592,12 +664,12 @@
     "changePassword": "Cambiar la contraseña",
     "changing": "Cambiando",
     "profile": "Perfil",
-    "profileDescription": "Su identidad en FerrisGit. El correo electrónico se guarda en cuanto sale del campo.",
+    "profileDescription": "Su identidad en FerrisGit. El correo se guarda automáticamente.",
     "superAdmin": "Superadministrador",
     "usernameFixed": "Nombre de usuario, no modificable",
     "memberSince": "Miembro desde el {{ date }}",
     "loadingProfile": "Cargando el perfil…",
-    "emailHint": "La dirección en la que FerrisGit puede contactarle.",
+    "emailHint": "Para sus notificaciones y la recuperación de la cuenta.",
     "sessionHere": "Sesión abierta en este navegador.",
     "tabs": {
       "profile": "Perfil",
@@ -609,11 +681,11 @@
     "emailUpdated": "Correo electrónico actualizado.",
     "emailUpdateFailed": "No se ha podido actualizar el correo electrónico.",
     "language": "Idioma de la interfaz",
-    "languageHint": "Se guarda en su cuenta: lo encontrará en cada dispositivo en el que inicie sesión.",
+    "languageHint": "Se aplica a todos sus dispositivos.",
     "languageBrowser": "Idioma del navegador ({{ language }})",
     "languageUpdateFailed": "No se ha podido guardar el idioma.",
     "theme": "Tema de la interfaz",
-    "themeHint": "«Sistema» sigue el ajuste del dispositivo. Se guarda en su cuenta: lo encontrará en cada dispositivo en el que inicie sesión.",
+    "themeHint": "Se aplica a todos sus dispositivos. «Sistema» sigue el ajuste de cada uno.",
     "passwordTooShort": "La contraseña debe tener al menos {{ count }} caracteres.",
     "passwordChanged": "Contraseña cambiada.",
     "wrongPassword": "Contraseña actual incorrecta.",
@@ -621,7 +693,7 @@
     "passwordChangeFailedToast": "No se ha podido cambiar la contraseña.",
     "sessions": {
       "title": "Sesiones",
-      "description": "Cierra todas sus sesiones abiertas, incluida esta. Útil si se pierde un dispositivo o se ve comprometido. Sus tokens de Git y de API siguen siendo válidos: revóquelos desde sus pestañas.",
+      "description": "Cierra todas sus sesiones, incluida esta. Úselo si pierde un dispositivo o está comprometido. Sus tokens de Git y de API siguen siendo válidos.",
       "everywhere": "Cerrar sesión en todas partes",
       "confirmMessage": "Se cerrarán todas sus sesiones, incluida esta. Tendrá que volver a iniciar sesión.",
       "busy": "Cerrando sesión",
@@ -651,14 +723,14 @@
       "mailFailed": "No se ha podido enviar el mensaje de confirmación. Inténtelo de nuevo más tarde.",
       "failed": "El registro ha fallado, inténtelo de nuevo.",
       "intro": "Únase a FerrisGit para alojar sus repositorios, incidencias y solicitudes de fusión.",
-      "sentMessage": "Se ha enviado un enlace de confirmación a {{ email }}. Es válido durante 24 horas: sígalo para elegir su contraseña. Sin activación, la cuenta se elimina a los 7 días.",
+      "sentMessage": "Abra el enlace enviado a {{ email }} para elegir su contraseña. Es válido 24 horas. Sin activación, la cuenta se elimina a los 7 días.",
       "closedTitle": "El registro está cerrado",
-      "closedMessage": "Esta instancia no acepta registros libres. Pida una invitación a un administrador: recibirá un enlace por correo electrónico para activar su cuenta.",
+      "closedMessage": "Esta instancia funciona por invitación. Solicite la suya a un administrador.",
       "sentTitle": "Consulte su buzón",
-      "resendHint": "¿No ha recibido nada al cabo de unos minutos? Vuelva a registrarse con los mismos datos para recibir un nuevo enlace.",
+      "resendHint": "¿No ha recibido nada? Regístrese de nuevo con los mismos datos para obtener otro enlace.",
       "username": "Nombre de usuario",
       "email": "Dirección de correo electrónico",
-      "emailHint": "Le enviaremos un enlace para confirmar la dirección y elegir su contraseña.",
+      "emailHint": "Recibirá ahí un enlace para elegir su contraseña.",
       "submit": "Crear mi cuenta",
       "submitting": "Creando la cuenta",
       "haveAccount": "¿Ya tiene una cuenta?"
@@ -673,17 +745,17 @@
       "loading": "Cargando los usuarios…",
       "loadFailed": "No se han podido cargar los usuarios.",
       "emptyTitle": "Ningún usuario",
-      "emptyMessage": "Invite a la primera persona: recibirá un enlace por correo electrónico para activar su cuenta.",
+      "emptyMessage": "Invite a una primera persona. Recibirá un enlace de activación por correo.",
       "filter": "Filtrar las cuentas",
       "resendInvitation": "Reenviar la invitación",
       "resetPassword": "Restablecer la contraseña",
       "resetMfa": "Restablecer la autenticación de doble factor",
       "invitationsTitle": "Invitaciones",
-      "invitationsHelp": "Una cuenta invitada se crea sin contraseña. Un correo electrónico contiene un enlace de activación válido durante 24 horas; «Reenviar la invitación» genera uno nuevo e invalida el anterior.",
+      "invitationsHelp": "El enlace de activación enviado por correo es válido 24 horas. «Reenviar la invitación» genera uno nuevo y desactiva el anterior.",
       "passwordTitle": "Contraseña",
-      "passwordHelp": "Si alguien ha perdido su contraseña, restablézcala: la anterior deja de funcionar de inmediato, y un correo electrónico contiene un enlace válido durante 1 hora para elegir una nueva.",
+      "passwordHelp": "Si se olvida la contraseña, restablézcala: la anterior se desactiva y se envía por correo un enlace válido 1 hora.",
       "mfaTitle": "Autenticación de doble factor",
-      "mfaHelp": "Es obligatoria para todas las cuentas. Si alguien ha perdido su dispositivo y sus códigos de respaldo, restablézcala: se cierran todas sus sesiones y la configura de nuevo en su próximo inicio de sesión.",
+      "mfaHelp": "Obligatoria para todas las cuentas. Si alguien pierde su dispositivo y sus códigos de respaldo, restablézcala: la configurará de nuevo en su próximo inicio de sesión.",
       "removeRights": "Quitar los derechos",
       "removing": "Quitando",
       "all": "Todos ({{ count }})",
@@ -709,10 +781,10 @@
       "expires": "caduca el {{ date }}",
       "demote": "Quitar los derechos de superadministrador",
       "promote": "Nombrar superadministrador",
-      "mfaResetSelf": "Es su propia cuenta: se cerrarán de inmediato sus sesiones en todos sus dispositivos y tendrá que configurar de nuevo la autenticación de doble factor en su próximo inicio de sesión. Su aplicación de autenticación y sus códigos de respaldo actuales dejarán de funcionar.",
-      "mfaReset": "Se cerrarán las sesiones de {{ name }} en todos sus dispositivos y tendrá que configurar de nuevo la autenticación de doble factor en su próximo inicio de sesión. Su aplicación de autenticación y sus códigos de respaldo actuales dejarán de funcionar.",
-      "passwordReset": "La contraseña actual de {{ name }} dejará de funcionar de inmediato, y se cerrarán las sesiones de {{ name }} en todos sus dispositivos. Recibirá por correo electrónico un enlace válido durante 1 hora para elegir una nueva: no podrá iniciar sesión hasta haberlo usado.",
-      "demoteSelf": "Va a quitarse usted mismo de los superadministradores: perderá de inmediato el acceso a la administración (usuarios, ajustes de la instancia, runners). Solo otro superadministrador podrá devolverle estos derechos.",
+      "mfaResetSelf": "Es su propia cuenta. Se cerrará la sesión en todos sus dispositivos y deberá configurar de nuevo la autenticación de dos factores en el próximo inicio. Su aplicación y sus códigos de respaldo actuales dejarán de funcionar.",
+      "mfaReset": "Se cerrará la sesión de {{ name }} en todos sus dispositivos y deberá configurar de nuevo la autenticación de dos factores en su próximo inicio. Su aplicación y sus códigos de respaldo actuales dejarán de funcionar.",
+      "passwordReset": "Se desactivará la contraseña de {{ name }} y se cerrarán sus sesiones. {{ name }} recibirá por correo un enlace válido 1 hora para elegir otra.",
+      "demoteSelf": "Perderá de inmediato el acceso a la administración. Solo otro superadministrador podrá devolvérselo.",
       "demoteOther": "{{ name }} ya no podrá gestionar los usuarios, los ajustes de la instancia ni los runners. Podrá devolverle estos derechos más tarde.",
       "promoted": "{{ name }} es ahora superadministrador.",
       "demoted": "{{ name }} ya no es superadministrador.",
@@ -743,8 +815,8 @@
         "contributionsKept": "Sus solicitudes de fusión, sus comentarios en las solicitudes de fusión y sus versiones se conservarán y se mostrarán como «Usuario eliminado».",
         "contributionsDeleted": "Las incidencias y los comentarios de incidencias que redactó, sus revisiones y las pipelines que lanzó se eliminarán.",
         "irreversible": "Esta acción es irreversible.",
-        "lastAdmin": "{{ name }} es el último superadministrador activo de la instancia: su cuenta no se puede eliminar. Nombre antes a otro superadministrador y vuelva a intentarlo.",
-        "lastMaintainer": "{{ name }} es el último responsable del grupo {{ group }}: sin él, nadie podría gestionar este grupo. Nombre antes responsable a otro miembro de este grupo y vuelva a intentarlo.",
+        "lastAdmin": "{{ name }} es el último superadministrador activo. Nombre a otro antes de eliminar esta cuenta.",
+        "lastMaintainer": "{{ name }} es el último responsable del grupo {{ group }}. Nombre a otro antes de eliminar esta cuenta.",
         "title": "Usuario",
         "notFound": "Usuario no encontrado",
         "deleted": "Se ha eliminado la cuenta de {{ name }}.",
@@ -759,19 +831,19 @@
         "noPersonalMessage": "{{ name }} no tiene ningún repositorio a su nombre. Los repositorios de grupo no se enumeran aquí.",
         "sizeUnknownHelp": "No se ha podido calcular el tamaño de este repositorio en disco.",
         "deletionTitle": "Eliminación de la cuenta",
-        "deletionHelp": "Eliminar una cuenta elimina también sus repositorios personales, incluidos los archivos en disco. Los repositorios que creó en un grupo se le reasignan a usted. Sus solicitudes de fusión, sus comentarios en solicitudes de fusión y sus versiones se mantienen, a nombre de un «Usuario eliminado»; sus incidencias, sus comentarios de incidencias, sus revisiones y sus pipelines se eliminan.",
+        "deletionHelp": "Elimina la cuenta, sus repositorios personales, incidencias, revisiones y pipelines. Sus repositorios de grupo se le reasignan. Sus solicitudes de fusión y releases permanecen a nombre de «Usuario eliminado».",
         "typeUsername": "Escriba el nombre de usuario para confirmar",
         "notFoundMessage": "Esta cuenta no existe o se ha eliminado.",
         "backToUsers": "Volver a los usuarios",
         "selfTitle": "Es su propia cuenta",
-        "selfMessage": "No se gestiona desde la administración y no se puede eliminar desde aquí: sus ajustes están en «Mi cuenta».",
+        "selfMessage": "Gestione su cuenta desde «Mi cuenta».",
         "loadFailed": "No se ha podido cargar este usuario.",
         "checkConnection": "Compruebe su conexión e inténtelo de nuevo.",
         "loading": "Cargando el usuario…"
       },
       "mailFailed": {
         "title": "No se ha podido enviar el correo",
-        "help": "Transmita este enlace a {{ name }}: es válido durante {{ lifetime }}. No volverá a mostrarse después — «{{ reissue }}» genera uno nuevo.",
+        "help": "Entregue este enlace a {{ name }}. Es válido {{ lifetime }} y no se volverá a mostrar. «{{ reissue }}» genera uno nuevo.",
         "copyFailed": "No se ha podido copiar, enlace seleccionado",
         "invitationLifetime": "24 horas",
         "invitationCopy": "Copiar el enlace de activación",
@@ -782,8 +854,8 @@
       },
       "inviteModal": {
         "sentTo": "Invitación enviada a {{ email }}",
-        "sentHelp": "La persona encontrará allí un enlace de activación válido durante 24 horas: elegirá su nombre de usuario y su contraseña, y después configurará la autenticación de doble factor.",
-        "intro": "Se envía a esta dirección un correo con un enlace de activación válido durante 24 horas. La persona elige su nombre de usuario y su contraseña, y después configura la autenticación de doble factor.",
+        "sentHelp": "El enlace de activación es válido 24 horas.",
+        "intro": "La persona recibirá un enlace válido 24 horas para crear su cuenta y configurar la autenticación de dos factores.",
         "adminHint": "Un superadministrador gestiona los usuarios, los ajustes de la instancia y los runners.",
         "send": "Enviar la invitación",
         "emailRequired": "Introduzca la dirección de correo electrónico",
@@ -824,7 +896,7 @@
       "uptime": "Disponibilidad",
       "startedOn": "Iniciado el {{ date }}",
       "checks": "Comprobaciones",
-      "checksHelp": "Esta página no se actualiza sola: «Actualizar» vuelve a consultar la base de datos y el almacenamiento."
+      "checksHelp": "Haga clic en «Actualizar» para repetir las comprobaciones."
     },
     "dashboard": {
       "title": "Panel",
@@ -846,9 +918,9 @@
       "loadingHistory": "Cargando el historial…",
       "unit": "en {{ unit }}",
       "usersAndRepositories": "Usuarios y repositorios",
-      "notEnoughTitle": "Todavía no hay suficientes mediciones",
-      "notEnoughMessage": "Se toma una medición cada hora: la curva aparece a partir de la segunda.",
-      "notEnough": "Todavía no hay suficientes mediciones.",
+      "notEnoughTitle": "Datos insuficientes",
+      "notEnoughMessage": "Se toma una medición cada hora. El gráfico aparece a partir de la segunda.",
+      "notEnough": "Datos insuficientes.",
       "storageChart": "Evolución del almacenamiento",
       "storageCaption": "Almacenamiento total por medición",
       "countsChart": "Evolución de usuarios y repositorios",
@@ -940,12 +1012,12 @@
       "sortName": "Nombre",
       "sortCreated": "Recientes",
       "noRepository": "Ningún repositorio",
-      "intro": "Los proyectos que sus autores han hecho públicos en esta instancia. No hace falta una cuenta para leerlos o clonarlos.",
+      "intro": "Los proyectos públicos de esta instancia, para leer y clonar sin cuenta.",
       "disabledTitle": "Las páginas públicas están desactivadas",
       "disabledMessage": "Esta instancia no abre sus repositorios a los visitantes sin cuenta.",
       "searchCatalog": "Buscar en el catálogo",
       "searchPlaceholder": "Nombre, ruta o descripción",
-      "rateLimited": "Demasiadas búsquedas en poco tiempo. Espere un minuto antes de volver a intentarlo.",
+      "rateLimited": "Demasiadas búsquedas. Inténtelo de nuevo en un minuto.",
       "failed": "No se ha podido cargar el catálogo.",
       "emptyTitle": "Todavía no hay repositorios públicos",
       "emptyMessage": "Los repositorios que se hagan públicos en esta instancia aparecerán aquí.",
@@ -973,7 +1045,7 @@
     },
     "repository": {
       "sections": "Secciones del repositorio",
-      "rateLimited": "Demasiadas solicitudes en poco tiempo. Espere un minuto antes de volver a intentarlo.",
+      "rateLimited": "Demasiadas peticiones. Inténtelo de nuevo en un minuto.",
       "failed": "No se ha podido cargar este repositorio."
     }
   },
@@ -1003,7 +1075,11 @@
       "subgroupPurpose": "Para qué sirve este subgrupo (opcional)",
       "createSubgroup": "Crear el subgrupo",
       "loadFailed": "No se ha podido cargar este grupo.",
-      "subgroupCreated": "Subgrupo creado."
+      "subgroupCreated": "Subgrupo creado.",
+      "seeMembers_one": "Ver el miembro",
+      "seeMembers_other": "Ver los {{ count }} miembros",
+      "manageMembers": "Gestionar los miembros",
+      "viewMembers": "Ver los miembros"
     },
     "members": {
       "group": "Grupo",
@@ -1025,11 +1101,16 @@
       "roleCheckFailed": "No se ha podido comprobar su rol en este grupo. Las acciones siguen disponibles; el servidor comprueba sus derechos.",
       "loadFailed": "No se han podido cargar los miembros. Inténtelo de nuevo más tarde.",
       "added": "Miembro añadido.",
-      "addFailed": "No se ha podido añadir este miembro (nombre de usuario desconocido, o no es responsable de este grupo).",
+      "addFailed": "No se ha podido añadir a este miembro. Compruebe el nombre de usuario y sus derechos en el grupo.",
       "removed": "Miembro quitado.",
-      "removeFailed": "No se ha podido quitar este miembro (puede que no sea responsable de este grupo).",
+      "removeFailed": "No se ha podido retirar a este miembro. Compruebe sus derechos en el grupo.",
       "roleUpdated": "Rol actualizado.",
-      "roleFailed": "No se ha podido cambiar el rol de este miembro (puede que no sea responsable de este grupo)."
+      "roleFailed": "No se ha podido cambiar este rol. Compruebe sus derechos en el grupo.",
+      "count_one": "{{ count }} miembro",
+      "count_other": "{{ count }} miembros",
+      "backTo": "Volver a {{ path }}",
+      "backToGroups": "Volver a los grupos",
+      "joinedVerb": "se unió"
     },
     "create": {
       "title": "Nuevo grupo",
@@ -1057,7 +1138,7 @@
     "commitPlaceholder": "Update {{ slug }}",
     "slugPlaceholder": "Nombre-de-la-pagina",
     "conflict": "Otra persona ha modificado esta página desde que la abrió. Recargue y vuelva a aplicar sus cambios.",
-    "exists": "Ya existe una página llamada «{{ slug }}» — edítela en lugar de crear una nueva.",
+    "exists": "La página «{{ slug }}» ya existe. Edítela o elija otro nombre.",
     "noMatch": "Ninguna página coincide con «{{ query }}».",
     "sourcePlaceholder": "# Título\n\nEscriba la página en markdown…",
     "hidePages": "Ocultar las páginas",
@@ -1105,7 +1186,7 @@
     "allPages": "Todas las páginas",
     "loadingWiki": "Cargando el wiki…",
     "emptyTitle": "Todavía no hay páginas",
-    "emptyMessage": "El wiki reúne la documentación del repositorio: guías, decisiones, procedimientos. Cada página se escribe en markdown y conserva su historial.",
+    "emptyMessage": "Centralice la documentación del repositorio: guías, decisiones, procedimientos. En Markdown, con historial.",
     "alphabetical": "Por orden alfabético",
     "createFirst": "Crear la primera página"
   },
@@ -1118,7 +1199,7 @@
     "tagExists": "El tag «{{ tag }}» ya existe en otro commit.",
     "deleteTagFailed": "No se ha podido eliminar el tag «{{ tag }}»: puede que una versión aún lo use.",
     "deleteTagRetry": "Eliminar el tag «{{ tag }}» y volver a intentarlo",
-    "emptyManager": "Publique una versión de su proyecto: un tag, notas de versión y los archivos para descargar.",
+    "emptyManager": "Publique una versión: un tag, notas y archivos para descargar.",
     "emptyReader": "Las versiones publicadas de este repositorio aparecerán aquí.",
     "deleteMessage": "La versión y sus archivos adjuntos se eliminarán. El tag git «{{ tag }}» se conserva. Esta acción es irreversible.",
     "deleteAssetMessage": "El archivo «{{ name }}» ya no se podrá descargar desde esta versión.",
@@ -1132,7 +1213,7 @@
     "notes": "Notas de versión",
     "notesPlaceholder": "Novedades, correcciones, puntos de atención (markdown)",
     "draftHint": "Visible solo para los responsables, hasta su publicación",
-    "prereleaseHint": "Una versión de prueba, todavía no estable",
+    "prereleaseHint": "Versión de prueba, no estable",
     "create": "Crear la versión",
     "required": "Se requieren un nombre de tag, un destino y un título",
     "created": "Versión creada.",
@@ -1191,7 +1272,7 @@
     "openTab": "Abiertas ({{ count }})",
     "closedTab": "Cerradas ({{ count }})",
     "actionsFor": "Acciones de la incidencia #{{ number }}",
-    "emptyWriter": "Informe de un error, proponga una funcionalidad o anote una tarea: cada incidencia se sigue aquí.",
+    "emptyWriter": "Informe de un error, proponga una función o planifique una tarea.",
     "emptyReader": "Las incidencias de este repositorio aparecerán aquí.",
     "titleRequired": "El título es obligatorio",
     "reopened": "Incidencia reabierta.",
@@ -1242,7 +1323,11 @@
     "filter": "Filtrar las incidencias",
     "noIssue": "Ninguna incidencia",
     "kanbanLoadFailed": "No se han podido cargar las incidencias.",
-    "moveFailed": "No se ha podido mover la incidencia."
+    "moveFailed": "No se ha podido mover la incidencia.",
+    "noneOpen": "Ninguna incidencia abierta",
+    "noneClosed": "Ninguna incidencia cerrada",
+    "noneOpenFiltered": "Ninguna incidencia abierta coincide con estos filtros",
+    "noneClosedFiltered": "Ninguna incidencia cerrada coincide con estos filtros"
   },
   "settings": {
     "sections": {
@@ -1270,7 +1355,7 @@
       "connection": "Conexión",
       "host": "Host (servidor SMTP)",
       "port": "Puerto",
-      "noEncryption": "Sin cifrado, el usuario y la contraseña viajan en claro. Resérvelo para un relé interno de confianza.",
+      "noEncryption": "Sin cifrado, el usuario y la contraseña viajan en claro. Úselo solo con un relé interno de confianza.",
       "authentication": "Autenticación",
       "username": "Usuario",
       "usernameHint": "Déjelo vacío si el servidor no exige autenticación.",
@@ -1280,7 +1365,7 @@
       "fromName": "Nombre del remitente",
       "notConfigured": "Ningún servidor configurado: FerrisGit no envía correos.",
       "test": "Probar el envío",
-      "testHelp": "Compruebe que el servidor acepta sus correos antes de que una invitación dependa de ello.",
+      "testHelp": "Envíe un mensaje de prueba para validar la configuración.",
       "testRecipient": "Destinatario de la prueba",
       "sendTest": "Enviar un correo de prueba",
       "portError": "Entre 1 y 65535",
@@ -1301,11 +1386,11 @@
       "runnersHint": "Los jobs se confían a los runners registrados, que los inician en contenedores Docker.",
       "bothHint": "Un job con tags espera a un runner que los tenga todos. Los demás se inician en un pod del clúster.",
       "detected": "Detectado automáticamente desde el clúster: {{ value }}.",
-      "detectedStorageClass": "Detectada automáticamente desde el clúster: {{ value }} — compruebe que admite ReadWriteMany antes de usarla.",
-      "cacheHint": "Un job que declara claves <code>cache:</code> fallará explícitamente si no hay ninguna StorageClass configurada aquí.",
-      "retentionHint": "El registro de un job terminado hace más tiempo se elimina (comprobación al arrancar el servidor y luego cada 24 h). Las pipelines, los jobs y sus estados se conservan. Vacío: los registros se conservan sin límite.",
+      "detectedStorageClass": "Detectada desde el clúster: {{ value }}. Compruebe que admite ReadWriteMany.",
+      "cacheHint": "Necesaria para los jobs que usan <code>cache:</code>. Sin ella, fallan.",
+      "retentionHint": "Pasado ese plazo, el registro se elimina; las pipelines y sus estados se conservan. Déjelo vacío para conservarlo todo.",
       "engine": "Motor de ejecución",
-      "engineHelp": "Dónde se ejecutan los jobs de las pipelines. Solo se muestran los ajustes del motor elegido.",
+      "engineHelp": "El entorno que ejecuta los jobs de las pipelines.",
       "engineChange": "El motor cambia una vez guardados los ajustes.",
       "kubernetes": "Kubernetes",
       "kubernetesHelp": "Dónde se crean los pods de los jobs, y el volumen de su caché.",
@@ -1320,7 +1405,7 @@
       "docker": "Docker en los jobs",
       "dockerHelp": "Un daemon de Docker para cada job, con cualquiera de los dos motores.",
       "dockerSwitch": "Dar Docker a cada job",
-      "dockerHint": "Cada job recibe su propio daemon de Docker, eliminado al terminar el job: puede construir, ejecutar y publicar imágenes con <code>docker</code>, sea cual sea su imagen. Este daemon se ejecuta en un contenedor privilegiado, que controla la máquina o el nodo que lo ejecuta: active este ajuste solo si confía en todas las personas que pueden modificar un archivo de pipeline. Con Kubernetes, el namespace de los jobs debe aceptar pods privilegiados.",
+      "dockerHint": "Cada job recibe su propio demonio Docker para construir y publicar imágenes. Este demonio es privilegiado y controla la máquina o el nodo anfitrión: actívelo solo si confía en todas las personas que pueden modificar un archivo de pipeline. En Kubernetes, el namespace debe aceptar pods privilegiados.",
       "logs": "Registros de los jobs",
       "logsHelp": "Cuánto tiempo se conserva el texto de los registros una vez terminado el job.",
       "retention": "Conservación de los registros (días)",
@@ -1329,14 +1414,14 @@
       "artifacts": "Artefactos de los jobs",
       "artifactsHelp": "Los archivos que los jobs conservan con artifacts, descargables desde la página de la pipeline.",
       "artifactSize": "Tamaño máximo de un archivo comprimido (MiB)",
-      "artifactSizeHint": "Un job cuyo archivo supere este tamaño falla, y no se conserva nada. Los artefactos se eliminan al caducar (a los 30 días por defecto).",
+      "artifactSizeHint": "Por encima de este tamaño, el job falla y no se conserva nada. Los artefactos caducan a los 30 días por defecto.",
       "artifactSizeError": "Introduzca un número entero de MiB, entre 1 y {{ max }}"
     },
     "security": {
       "jwtError": "Introduzca un número entero de horas, 1 o más",
       "mebibytes": "{{ value }} MiB",
-      "registrationHint": "Cuando está activo, cualquier persona que pueda acceder a esta instancia puede solicitar una cuenta: recibe por correo electrónico un enlace para confirmar su dirección y elegir su contraseña, y después configura la autenticación de doble factor. Requiere que el envío de correos esté configurado; si no, la página de registro no se ofrece.",
-      "publicPagesHint": "Cualquier persona puede recorrer los repositorios públicos sin cuenta: catálogo, archivos, commits y versiones. Incluye la clonación Git anónima, wiki incluido. Si se desactiva, estos repositorios solo se pueden leer tras iniciar sesión.",
+      "registrationHint": "Cualquier persona con acceso a la instancia puede crear una cuenta, confirmada por correo y protegida con autenticación de dos factores. Requiere el envío de correos.",
+      "publicPagesHint": "Los repositorios públicos se pueden consultar y clonar sin cuenta, wiki incluido. Desactivado, hay que iniciar sesión para leerlos.",
       "sessions": "Sesiones",
       "sessionsHelp": "Cuánto tiempo sigue siendo válido un inicio de sesión antes de tener que volver a iniciarla.",
       "jwt": "Duración del JWT (horas)",
@@ -1355,7 +1440,7 @@
       "saved": "Ajustes de seguridad guardados"
     },
     "token": {
-      "usage": "Un runner que lo presenta a <code>POST /api/runner/register</code> recibe su propio token. Sin token de registro, esta ruta está desactivada. El token se guarda con hash: nunca se vuelve a mostrar. Los runners ya registrados no se ven afectados.",
+      "usage": "Un runner lo envía a <code>POST /api/runner/register</code> para obtener su propio token. Sin él, el registro automático está desactivado.",
       "removeTitle": "Eliminar el token de registro",
       "replaceTitle": "Sustituir el token de registro",
       "removeMessage": "Los runners ya no podrán registrarse por sí mismos en esta instancia. Los runners ya registrados siguen funcionando.",
@@ -1373,7 +1458,8 @@
       "hidden": "Token oculto",
       "copy": "Copiar el token",
       "copied": "Token copiado",
-      "done": "He copiado el token"
+      "done": "He copiado el token",
+      "set": "Definir un token"
     },
     "loadFailed": "No se han podido cargar los ajustes. Inténtelo de nuevo más tarde.",
     "saveFailed": "No se han podido guardar los ajustes. Inténtelo de nuevo.",
@@ -1425,7 +1511,7 @@
       "binary": "Binario"
     },
     "loadFailedToast": "No se ha podido cargar esta solicitud de fusión.",
-    "commentFailed": "No se ha podido enviar su comentario — puede que esta línea ya no forme parte del diff. Recargue e inténtelo de nuevo.",
+    "commentFailed": "No se ha podido enviar el comentario. Puede que el diff haya cambiado: recargue la página.",
     "mergeOf": "Fusión de {{ source }} en {{ target }}",
     "changedFiles_one": "{{ count }} archivo modificado",
     "changedFiles_other": "{{ count }} archivos modificados",
@@ -1445,7 +1531,7 @@
       "closedFiltered": "Ninguna solicitud de fusión cerrada coincide con estos filtros"
     },
     "actionsFor": "Acciones de la solicitud de fusión «{{ title }}»",
-    "emptyWriter": "Proponga los cambios de una rama: la revisión, los comentarios y la fusión se siguen aquí.",
+    "emptyWriter": "Proponga sus cambios para revisarlos, debatirlos y fusionarlos.",
     "emptyReader": "Las solicitudes de fusión de este repositorio aparecerán aquí.",
     "openThreads_one": "{{ count }} abierta",
     "openThreads_other": "{{ count }} abiertas",
@@ -1465,7 +1551,7 @@
     "proposeReplacement": "Proponer un reemplazo",
     "applied": "Aplicada ✓ ({{ sha }})",
     "merge": "Fusionar",
-    "conflict": "No se puede fusionar automáticamente — actualice la rama e inténtelo de nuevo.",
+    "conflict": "Conflictos detectados. Actualice la rama e inténtelo de nuevo.",
     "overviewTab": "Vista general",
     "changesTab": "Cambios",
     "approve": "Aprobar",
@@ -1485,7 +1571,7 @@
     "closedToast": "Solicitud de fusión cerrada.",
     "closeFailed": "No se ha podido cerrar la solicitud de fusión.",
     "reviews": "Revisiones",
-    "stale": "(obsoleta — nuevo commit enviado)",
+    "stale": "(obsoleta, commits nuevos)",
     "new": "Nueva solicitud de fusión",
     "loading": "Cargando las solicitudes de fusión…",
     "loadFailed": "No se han podido cargar las solicitudes de fusión.",
@@ -1505,9 +1591,9 @@
     "branchesFailed": "No se han podido cargar las ramas.",
     "loadFailedListToast": "No se han podido cargar las solicitudes de fusión. Inténtelo de nuevo más tarde.",
     "created": "Solicitud de fusión creada.",
-    "createFailed": "No se ha podido crear la solicitud de fusión (¿ramas idénticas o inexistentes?).",
+    "createFailed": "No se ha podido crear la solicitud de fusión. Compruebe que ambas ramas existen y difieren.",
     "closeFailedLater": "No se ha podido cerrar la solicitud de fusión. Inténtelo de nuevo más tarde.",
-    "mergeConflict": "No se puede fusionar: se ha detectado un conflicto.",
+    "mergeConflict": "No se puede fusionar: la rama tiene conflictos.",
     "mergeFailed": "No se puede fusionar: compruebe las aprobaciones requeridas. Inténtelo de nuevo más tarde.",
     "resolvedDiscussion": "Conversación resuelta",
     "threadResolved": "Resuelta",
@@ -1525,7 +1611,7 @@
     "newVersion": "Versión nueva",
     "leaveComment": "Dejar un comentario",
     "replacement": "Contenido de reemplazo",
-    "resolvedShow": "Resuelto — mostrar",
+    "resolvedShow": "Resuelto, mostrar",
     "outdatedMasculine": "Obsoleto",
     "resolvedMasculine": "Resuelto",
     "pipeline": {
@@ -1547,18 +1633,66 @@
       "noChangesRequested": "No se han pedido cambios",
       "changesRequestedBy": "Cambios pedidos por {{ users }}",
       "check": "{{ name }}: {{ status }}",
-      "notRun": "no se ha ejecutado en el último commit",
+      "notRun": "no ejecutada en el último commit",
       "skipped": "Omitida",
       "met": "Cumplida:",
       "missing": "Pendiente:"
     },
     "diffFailed": "No se pudieron cargar los cambios. Recarga la página para volver a intentarlo.",
-    "diffTooLong": "Este diff es largo ({{ count }} líneas), así que no se muestra de entrada.",
+    "diffTooLong": "Diff extenso ({{ count }} líneas), oculto por defecto.",
     "showDiff": "Mostrar el diff",
     "showDiffOf": "Mostrar el diff de {{ path }}",
     "showWholeFile": "Mostrar todo el archivo ({{ count }} líneas ocultas)",
     "showWholeFileOf": "Mostrar todo el archivo ({{ count }} líneas ocultas): {{ path }}",
-    "fileDiffFailed": "No se pudo cargar el diff de este archivo."
+    "fileDiffFailed": "No se pudo cargar el diff de este archivo.",
+    "approvedVerb": "ha aprobado",
+    "reading": {
+      "order": "Orden de lectura",
+      "orderHint": "Primero el código, luego pruebas y documentación",
+      "read": "Leído",
+      "progress": "Archivos leídos: {{ read }} de {{ total }}",
+      "openDiscussions": "Discusiones abiertas: {{ count }}",
+      "unified": "Unificado",
+      "split": "En paralelo",
+      "view": "Vista del diff",
+      "nextFile": "Archivo siguiente",
+      "previousFile": "Anterior"
+    },
+    "steps": {
+      "pipeline": "Pipeline: {{ status }}",
+      "ready": "Lista para fusionar",
+      "commits_one": "{{ count }} commit",
+      "commits_other": "{{ count }} commits",
+      "upToDate": "al día con {{ branch }}",
+      "behind_one": "{{ count }} commit por detrás de {{ branch }}",
+      "behind_other": "{{ count }} commits por detrás de {{ branch }}",
+      "checksPassed": "Comprobaciones superadas",
+      "checksFailed": "Comprobaciones fallidas",
+      "checksRunning": "Comprobaciones en curso",
+      "jobsIn_one": "{{ count }} job en {{ duration }}",
+      "jobsIn_other": "{{ count }} jobs en {{ duration }}",
+      "reviewedBy": "Revisada por {{ names }}",
+      "approvalsOf_one": "{{ count }} aprobación de {{ required }}",
+      "approvalsOf_other": "{{ count }} aprobaciones de {{ required }}",
+      "changesRequested": "Cambios solicitados",
+      "byWhom": "por {{ names }}",
+      "awaitingReview": "Pendiente de revisión",
+      "stillOpen_one": "{{ count }} discusión abierta",
+      "stillOpen_other": "{{ count }} discusiones abiertas"
+    },
+    "fileDiscussions": "Discusiones del archivo",
+    "backToSummary": "Volver a la solicitud",
+    "ways": {
+      "files_one": "Revisar el archivo",
+      "files_other": "Revisar los {{ count }} archivos",
+      "read_one": "{{ count }} ya leído",
+      "read_other": "{{ count }} ya leídos",
+      "discussion": "Discusión",
+      "messages_one": "{{ count }} mensaje",
+      "messages_other": "{{ count }} mensajes",
+      "toResolve_one": "{{ count }} por resolver",
+      "toResolve_other": "{{ count }} por resolver"
+    }
   },
   "repositories": {
     "sections": {
@@ -1600,7 +1734,7 @@
       "mineEmpty": "Todavía no tiene ningún repositorio",
       "starred": "Favoritos",
       "starredEmpty": "Todavía no hay favoritos",
-      "starredEmptyMessage": "Marque un repositorio con una estrella para encontrarlo aquí.",
+      "starredEmptyMessage": "Añada un repositorio a favoritos para acceder desde aquí.",
       "groups": "Grupos",
       "groupSearch": "Buscar un grupo",
       "groupsEmpty": "Todavía no pertenece a ningún grupo",
@@ -1639,13 +1773,13 @@
       "roleChangedFull": "Rol de colaborador cambiado",
       "collaboratorRemoved": "Quitado",
       "collaboratorRemovedFull": "Colaborador quitado",
-      "historyOf": "Historial — {{ url }}",
+      "historyOf": "Historial: {{ url }}",
       "noneSelected": "Ningún evento seleccionado",
       "selected_one": "{{ count }} evento seleccionado",
       "selected_other": "{{ count }} eventos seleccionados",
       "historyFor": "Historial de entregas de {{ url }}",
       "deleteNamed": "Eliminar el webhook {{ url }}",
-      "deleteMessage": "FerrisGit ya no avisará a «{{ url }}» y se perderá su historial de entregas.",
+      "deleteMessage": "«{{ url }}» dejará de recibir eventos y se eliminará su historial de entregas.",
       "added": "Webhook añadido.",
       "addFailed": "No se ha podido añadir este webhook (URL no válida o que apunta a una dirección prohibida).",
       "deleted": "Webhook eliminado.",
@@ -1657,11 +1791,11 @@
       "events": "Eventos",
       "loadFailed": "No se han podido cargar los webhooks.",
       "emptyTitle": "Ningún webhook configurado",
-      "emptyMessage": "Avise a un chat, a una CI externa o a una herramienta de auditoría cuando se fusione una solicitud de fusión, falle una pipeline…",
+      "emptyMessage": "Avise a un chat, una CI externa o una herramienta de auditoría de cada evento del repositorio.",
       "history": "Historial de entregas",
       "deleteTitle": "Eliminar el webhook",
       "add": "Añadir un webhook",
-      "addHelp": "FerrisGit envía a esta URL una solicitud POST firmada con el secreto cuando ocurre uno de los eventos elegidos.",
+      "addHelp": "FerrisGit envía a esta URL una petición POST firmada con el secreto por cada evento elegido.",
       "url": "URL",
       "urlPlaceholder": "https://ejemplo.com/hooks/ferrisgit",
       "submit": "Añadir el webhook",
@@ -1669,7 +1803,11 @@
       "loading": "Cargando los webhooks…",
       "noDelivery": "Todavía no hay entregas.",
       "deliveries": "Entregas",
-      "historyLoadFailed": "No se ha podido cargar el historial."
+      "historyLoadFailed": "No se ha podido cargar el historial.",
+      "active": "Activo",
+      "inactive": "Inactivo",
+      "succeeded": "Correcta",
+      "failed": "Fallida"
     },
     "milestones": {
       "due": "Vence el {{ date }}",
@@ -1682,7 +1820,7 @@
       "dueLabel": "Fecha límite (opcional)",
       "loadFailed": "No se han podido cargar los hitos.",
       "emptyTitle": "Todavía no hay hitos",
-      "emptyMessage": "Planifique una versión o un sprint: sus incidencias y solicitudes de fusión se siguen luego de un vistazo.",
+      "emptyMessage": "Agrupe las incidencias y las solicitudes de fusión de una versión o un sprint y siga su avance.",
       "deleteTitle": "Eliminar este hito",
       "deleteMessage": "Este hito se quitará de todas las incidencias y solicitudes de fusión que lo usan. Esta acción es irreversible.",
       "typeTitle": "Escriba el título del hito para confirmar",
@@ -1692,7 +1830,9 @@
       "create": "Crear el hito",
       "listHelp": "Los hitos de este repositorio, abiertos y cerrados.",
       "loading": "Cargando los hitos…",
-      "late": "Con retraso"
+      "late": "Con retraso",
+      "stateOpen": "Abierto",
+      "stateClosed": "Cerrado"
     },
     "labels": {
       "deleteNamed": "Eliminar la etiqueta {{ name }}",
@@ -1702,7 +1842,7 @@
       "deleteFailed": "No se ha podido eliminar esta etiqueta.",
       "loadFailed": "No se han podido cargar las etiquetas.",
       "emptyTitle": "Todavía no hay etiquetas",
-      "emptyMessage": "Cree «bug», «documentación» o «urgente» para ordenar las incidencias y las solicitudes de fusión de un vistazo.",
+      "emptyMessage": "Clasifique incidencias y solicitudes de fusión con etiquetas como «bug», «documentation» o «urgent».",
       "deleteTitle": "Eliminar esta etiqueta",
       "deleteMessage": "Esta etiqueta se quitará de todas las incidencias y solicitudes de fusión que la usan. Esta acción es irreversible.",
       "typeName": "Escriba el nombre de la etiqueta para confirmar",
@@ -1717,7 +1857,7 @@
     },
     "variables": {
       "deleteNamed": "Eliminar la variable {{ name }}",
-      "deleteMessage": "Los próximos jobs de la pipeline ya no recibirán «{{ name }}» y su valor se perderá.",
+      "deleteMessage": "Los próximos jobs ya no recibirán «{{ name }}». Su valor se eliminará definitivamente.",
       "added": "Variable añadida.",
       "addFailed": "No se ha podido añadir la variable.",
       "deleted": "Variable eliminada.",
@@ -1730,16 +1870,16 @@
       "listHelp": "Las variables definidas para este repositorio, por orden de creación.",
       "loadFailed": "No se han podido cargar las variables.",
       "emptyTitle": "Ninguna variable definida",
-      "emptyMessage": "Añade tokens, URL de servicios u opciones de compilación: los jobs del pipeline los reciben como variables de entorno.",
+      "emptyMessage": "Transmita a los jobs tokens, URL u opciones de compilación como variables de entorno.",
       "deleteTitle": "Eliminar la variable",
       "add": "Añadir una variable",
-      "addHelp": "Se entrega a los jobs que permite su ajuste. Su valor no vuelve a mostrarse una vez guardado.",
+      "addHelp": "El valor no se volverá a mostrar una vez guardado.",
       "submit": "Añadir la variable",
       "loading": "Cargando las variables…",
       "masked": "Enmascarada",
       "visibleInLogs": "Visible en los registros",
       "protect": "Proteger",
-      "protectHint": "Solo la reciben los jobs de las ramas protegidas y los de las etiquetas creadas por un Mantenedor. Si no, cualquiera que pueda subir una rama puede leerla.",
+      "protectHint": "Reservada a las ramas protegidas y a los tags creados por un responsable. Si no, cualquiera que pueda enviar una rama puede leerla.",
       "protectedBranches": "Ramas protegidas",
       "everyBranch": "Todas las ramas",
       "unprotect": "Dar a todas las ramas",
@@ -1749,15 +1889,15 @@
       "nowProtected": "«{{ name }}» queda reservada a las ramas protegidas.",
       "nowUnprotected": "«{{ name }}» se entrega a todas las ramas.",
       "protectionFailed": "No se pudo cambiar la protección de la variable.",
-      "noProtectedBranch": "Este repositorio no protege ninguna rama: solo los jobs de las etiquetas creadas por un Mantenedor reciben las variables protegidas. Protege tu rama principal o da a todas las ramas las variables que no sean sensibles."
+      "noProtectedBranch": "Ninguna rama está protegida: solo los tags creados por un responsable reciben las variables protegidas. Proteja su rama principal o abra a todas las ramas las variables no sensibles."
     },
     "collaborators": {
       "removeMessage": "{{ name }} ya no tendrá acceso a este repositorio, salvo si es público. Podrá volver a añadirle más tarde.",
       "added": "Colaborador añadido.",
-      "addFailed": "No se ha podido añadir este colaborador (nombre de usuario desconocido, o no es el propietario de este repositorio).",
+      "addFailed": "No se ha podido añadir a esta persona. Compruebe el nombre de usuario y sus derechos en el repositorio.",
       "removed": "Colaborador quitado.",
-      "removeFailed": "No se ha podido quitar este colaborador (puede que no sea el propietario de este repositorio).",
-      "roleFailed": "No se ha podido cambiar el rol de este colaborador (puede que no sea responsable de este repositorio).",
+      "removeFailed": "No se ha podido retirar a esta persona. Compruebe sus derechos en el repositorio.",
+      "roleFailed": "No se ha podido cambiar este rol. Compruebe sus derechos en el repositorio.",
       "loadFailed": "No se han podido cargar los colaboradores.",
       "emptyTitle": "Todavía no hay colaboradores",
       "emptyMessage": "Solo el propietario tiene acceso a este repositorio. Añada personas para revisar, contribuir o mantener con usted.",
@@ -1772,30 +1912,30 @@
     "general": {
       "makePublicTitle": "Hacer público este repositorio",
       "makePrivateTitle": "Hacer privado este repositorio",
-      "makePublicMessage": "Aparecerá en el catálogo público, y cualquier persona podrá leer su código, sus commits y sus versiones sin cuenta (mientras las páginas públicas de la instancia estén activadas). Las personas que ya tienen acceso lo conservan.",
-      "makePrivateMessage": "Desaparecerá del catálogo público y de la API pública, y los visitantes sin cuenta ya no podrán leerlo: sus enlaces dejarán de funcionar. Solo las personas que tienen acceso directamente o a través de un grupo seguirán viéndolo.",
-      "publicHint": "Público: visible sin cuenta en el catálogo público, mientras las páginas públicas de la instancia estén activadas.",
-      "privateHint": "Privado: visible solo para las personas que tienen acceso, directamente o a través de un grupo.",
+      "makePublicMessage": "Cualquier persona podrá leer su código, commits y releases sin cuenta, desde el catálogo público. Los accesos existentes se conservan.",
+      "makePrivateMessage": "El repositorio saldrá del catálogo público y los enlaces de los visitantes dejarán de funcionar. Solo lo verán las personas con acceso directo o por grupo.",
+      "publicHint": "Público: visible sin cuenta si las páginas públicas de la instancia están activadas.",
+      "privateHint": "Privado: visible solo con acceso directo o por grupo.",
       "makePublic": "Hacer público",
       "makePrivate": "Hacer privado",
       "loadFailed": "No se ha podido cargar la información del repositorio. Inténtelo de nuevo más tarde.",
       "descriptionFailed": "No se ha podido actualizar la descripción.",
       "visibilityFailed": "No se ha podido cambiar la visibilidad del repositorio.",
       "failed": "No se ha podido cargar la información del repositorio.",
-      "help": "Lo que los visitantes leen sobre el repositorio y quién puede verlo. Cada ajuste se guarda en cuanto lo modifica.",
+      "help": "Descripción y visibilidad del repositorio. Los ajustes se guardan automáticamente.",
       "loading": "Cargando la información del repositorio…",
       "descriptionPlaceholder": "¿Para qué sirve este repositorio?",
       "descriptionHint": "Se muestra bajo el nombre del repositorio y en las listas.",
       "visibilityLabel": "Visibilidad del repositorio",
       "move": {
         "title": "Nombre y ubicación",
-        "help": "Renombrar o transferir el repositorio cambia su dirección. La anterior sigue funcionando, para Git y para la interfaz, mientras ningún otro repositorio la ocupe.",
+        "help": "La dirección del repositorio cambiará. La anterior redirige a la nueva mientras ningún otro repositorio la use.",
         "namespace": "Espacio",
         "namespaceHint": "Tu nombre de usuario, o la ruta de un grupo del que eres Responsable (acme/backend).",
         "nameProblem": "Solo letras, cifras, - y _.",
         "submit": "Renombrar o transferir",
         "confirmTitle": "Cambiar la dirección del repositorio",
-        "confirmMessage": "«{{ from }}» pasará a ser «{{ to }}». Los enlaces y las URL de clonación anteriores redirigirán a la nueva dirección; actualiza de todos modos tus remotos de Git.",
+        "confirmMessage": "«{{ from }}» pasará a ser «{{ to }}». Los enlaces antiguos se redirigirán. Recuerde actualizar sus remotos de Git.",
         "moving": "Moviendo…",
         "done": "El repositorio tiene una nueva dirección.",
         "taken": "Ya existe un repositorio con este nombre en esa ubicación.",
@@ -1861,16 +2001,18 @@
       "pathHint": "Relativa a la raíz del repositorio. Se lee en la rama predeterminada tras cada push.",
       "loading": "Cargando los ajustes de la pipeline…",
       "ci": "Integración continua",
-      "ciHelp": "Lanza una pipeline en cada push. Cada ajuste se guarda en cuanto lo modifica.",
+      "ciHelp": "Inicia una pipeline con cada push. Los ajustes se guardan automáticamente.",
       "ciEnabled": "CI activada para este repositorio",
       "mergeHelp": "Las condiciones que deben cumplirse antes de poder fusionar una solicitud de fusión.",
       "zeroApprovals": "0 para fusionar sin aprobación.",
       "mustSucceed": "Exigir una pipeline correcta antes de fusionar",
-      "mustSucceedHint": "Cada solicitud de fusión lanza una pipeline sobre su rama de origen fusionada en la rama de destino. Si se activa, la fusión espera a que la del último commit de la rama de origen haya terminado correctamente.",
+      "mustSucceedHint": "Bloquea la fusión hasta que la pipeline del último commit termine correctamente.",
       "mustSucceedFailed": "No se ha podido cambiar el requisito de pipeline.",
       "mergeMethod": "Método de fusión por defecto",
-      "mergeMethodHint": "Se propone primero en cada solicitud de fusión. Commit de fusión: los commits conservan su identificador. Squash: un único commit, a nombre del autor de la solicitud. Rebase: cada commit se reaplica sobre la rama de destino, sin commit de fusión.",
-      "mergeMethodFailed": "No se ha podido cambiar el método de fusión."
+      "mergeMethodHint": "Commit de fusión: conserva todos los commits. Squash: los une en uno solo. Rebase: los reaplica en la rama de destino, sin commit de fusión.",
+      "mergeMethodFailed": "No se ha podido cambiar el método de fusión.",
+      "enabledHint": "Con cada push se inicia una pipeline si existe el archivo de abajo.",
+      "disabledHint": "No se lanza ninguna pipeline mientras la CI está desactivada."
     },
     "search": "Nombre o ruta",
     "listFailed": "No se ha podido cargar esta lista.",
@@ -1916,23 +2058,22 @@
     "emptyFolder": "Esta carpeta está vacía.",
     "filesFailed": "No se han podido cargar los archivos.",
     "loadingFiles": "Cargando los archivos…",
-    "noDescription": "Sin descripción",
     "languages": "Lenguajes",
     "tabsLabel": "Repositorios mostrados",
     "noLanguage": "Ningún lenguaje detectado",
     "protectedBranches": {
       "add": "Proteger una rama",
-      "addHelp": "Nadie hace push a una rama protegida, Responsables incluidos: sus cambios llegan mediante una solicitud de fusión.",
+      "addHelp": "Una rama protegida no acepta ningún push directo, ni siquiera de un responsable. Los cambios pasan por una solicitud de fusión.",
       "pattern": "Rama o patrón",
       "patternHint": "Por ejemplo main, o release/*: * sustituye cualquier secuencia de caracteres.",
       "patternProblem": "Un nombre de rama, sin refs/heads/ ni espacios; * sustituye cualquier secuencia de caracteres.",
       "submit": "Proteger",
       "title": "Ramas protegidas",
-      "listHelp": "Se rechaza un push que actualice, fuerce o elimine una de estas ramas. Solo un Responsable puede crear una que aún no exista.",
+      "listHelp": "Se rechaza cualquier push que modifique o elimine estas ramas. Solo un responsable puede crear una que aún no exista.",
       "loading": "Cargando las ramas protegidas…",
       "loadFailed": "No se han podido cargar las ramas protegidas.",
       "emptyTitle": "Ninguna rama protegida",
-      "emptyMessage": "Cualquier Colaborador puede hacer push a cualquier rama. Protege la rama principal para que sus cambios pasen por una solicitud de fusión.",
+      "emptyMessage": "Los colaboradores pueden hacer push a todas las ramas. Proteja la rama principal para exigir una solicitud de fusión.",
       "unprotect": "Dejar de proteger",
       "unprotectNamed": "Dejar de proteger {{ pattern }}",
       "deleteTitle": "Dejar de proteger la rama",
@@ -1946,7 +2087,7 @@
       "editNamed": "Editar la regla {{ pattern }}",
       "save": "Guardar",
       "approvals": "Aprobaciones requeridas",
-      "approvalsHint": "Además de las del repositorio: se aplica el valor más alto.",
+      "approvalsHint": "Se aplica el valor más alto entre este y el del repositorio.",
       "approvalsProblem": "Un número entre 0 y 100.",
       "checks": "Comprobaciones requeridas",
       "checksHint": "Separadas por comas: pipeline para la pipeline de la solicitud, pipeline/<job> para uno de sus jobs.",
@@ -1957,12 +2098,12 @@
     },
     "schedules": {
       "title": "Programaciones",
-      "help": "Cada programación inicia un pipeline en una rama a las horas de una expresión cron. Sus jobs ven CI_PIPELINE_SOURCE=schedule.",
+      "help": "Inicia una pipeline en una rama según una expresión cron. Los jobs reciben CI_PIPELINE_SOURCE=schedule.",
       "new": "Nueva programación",
       "loading": "Cargando programaciones…",
       "loadFailed": "No se pudieron cargar las programaciones.",
       "emptyTitle": "Ninguna programación",
-      "emptyMessage": "Ejecute un pipeline cada noche o cada semana, sin push.",
+      "emptyMessage": "Ejecute una pipeline cada noche o cada semana, sin push.",
       "ownedBy": "en nombre de {{ owner }}",
       "next": "Próxima:",
       "lastPipeline": "Último pipeline",
@@ -1972,13 +2113,13 @@
       "runNowNamed": "Ejecutar ahora «{{ description }}»",
       "editNamed": "Editar «{{ description }}»",
       "deleteNamed": "Eliminar «{{ description }}»",
-      "lastError": "La última ejecución no inició ningún pipeline: {{ reason }}",
+      "lastError": "Última ejecución sin pipeline: {{ reason }}",
       "deleteTitle": "Eliminar la programación",
-      "deleteMessage": "«{{ description }}» no iniciará más pipelines. Los que ya inició se conservan.",
+      "deleteMessage": "«{{ description }}» dejará de iniciar pipelines. El historial se conserva.",
       "created": "Programación «{{ description }}» creada",
       "saved": "Programación «{{ description }}» guardada",
       "started": "Pipeline iniciado",
-      "runFailed": "No se pudo iniciar el pipeline.",
+      "runFailed": "No se pudo iniciar la pipeline.",
       "deleted": "Programación eliminada",
       "deleteFailed": "No se pudo eliminar la programación.",
       "createTitle": "Nueva programación",
@@ -1992,24 +2133,24 @@
       "timezoneHint": "Nombre IANA, como Europe/Paris. Se siguen los cambios de hora.",
       "branch": "Rama",
       "active": "Activa",
-      "activeHint": "En pausa no inicia nada y conserva su configuración.",
-      "runsAsYou": "Sus pipelines se ejecutan con sus permisos: en una rama protegida reciben las variables protegidas.",
-      "takesOver": "Se ejecuta con los permisos de {{ owner }}. Al guardarla pasa a ser su propietario: sus pipelines se ejecutarán con sus permisos.",
+      "activeHint": "En pausa, la programación conserva sus ajustes sin iniciar nada.",
+      "runsAsYou": "Las pipelines se ejecutan con sus derechos, incluidas las variables protegidas en una rama protegida.",
+      "takesOver": "Esta programación usa los derechos de {{ owner }}. Al guardarla, usted pasa a ser su propietario y usará los suyos.",
       "branchesFailed": "No se pudieron cargar las ramas.",
       "protected": "Esta rama está protegida: solo un Maintainer puede iniciar pipelines en ella.",
       "saveFailed": "No se pudo guardar la programación.",
       "workflow": "Pipeline que lanza",
-      "workflowHint": "El archivo principal, o un workflow de la rama cuyo on incluye schedule. Sus entradas se dan como variables.",
+      "workflowHint": "El archivo principal, o un workflow de la rama activado por schedule. Sus entradas se pasan como variables.",
       "mainFile": "Archivo principal"
     },
     "mirrors": {
       "title": "Espejos",
-      "help": "Cada espejo envía algunas ramas y etiquetas a otro servidor Git por HTTPS, tras cada push, fusión o release que les afecte. No se envía nada más.",
+      "help": "Copia las ramas y los tags elegidos a otro servidor Git por HTTPS, tras cada push, fusión o release.",
       "new": "Nuevo espejo",
       "loading": "Cargando espejos",
       "loadFailed": "No se pudieron cargar los espejos.",
       "emptyTitle": "Sin espejos",
-      "emptyMessage": "Publique main y sus etiquetas de release en otro servidor, sin job ni token en una variable de CI.",
+      "emptyMessage": "Publique sus ramas y tags en otro servidor sin escribir ningún job.",
       "createTitle": "Nuevo espejo",
       "editTitle": "Editar espejo",
       "create": "Crear espejo",
@@ -2020,7 +2161,7 @@
       "passwordHint": "Cifrado en el servidor y nunca se vuelve a mostrar.",
       "passwordKept": "Déjelo vacío para conservar la guardada.",
       "clearPassword": "Eliminar la contraseña guardada",
-      "passwordAgain": "Para cambiar la dirección, introduzca de nuevo la contraseña: la guardada solo se envía a la dirección para la que se dio.",
+      "passwordAgain": "Para cambiar la dirección, introduzca de nuevo la contraseña: está vinculada a la dirección original.",
       "branches": "Ramas",
       "tags": "Etiquetas",
       "patternsHint": "Separados por comas; * sustituye cualquier secuencia de caracteres.",
@@ -2028,7 +2169,7 @@
       "releasesOnly": "Solo releases",
       "releasesOnlyHint": "Solo envía al publicar una release: su etiqueta, y las ramas llevadas a su commit.",
       "forcePush": "Sobrescribir el remoto",
-      "forcePushHint": "Sin esta opción, un remoto que ha divergido hace fallar el envío, que lo indica.",
+      "forcePushHint": "Sin esta opción, el envío falla si el remoto ha divergido.",
       "active": "Activo",
       "onPush": "en cada push",
       "onRelease": "en las releases",
@@ -2050,7 +2191,18 @@
       "deleted": "Espejo eliminado",
       "deleteFailed": "No se pudo eliminar el espejo.",
       "deleteTitle": "¿Eliminar el espejo?",
-      "deleteMessage": "El espejo a {{ url }} se eliminará, con su contraseña. Lo que ya envió permanece en el remoto."
+      "deleteMessage": "Se eliminarán el espejo hacia {{ url }} y su contraseña. Los datos ya enviados permanecen en el remoto."
+    },
+    "seeGroups_one": "Ver el grupo",
+    "seeGroups_other": "Ver los {{ count }} grupos",
+    "graph": {
+      "title": "Ramas en curso",
+      "toReview": "Por revisar",
+      "openRequest": "Solicitud abierta",
+      "commits_one": "{{ count }} commit",
+      "commits_other": "{{ count }} commits",
+      "more_one": "y {{ count }} rama más",
+      "more_other": "y {{ count }} ramas más"
     }
   },
   "pipelines": {
@@ -2071,19 +2223,18 @@
     "titleNumber": "Pipeline #{{ id }}",
     "logsPurged": "Registro eliminado el {{ date }} (conservación de registros de la instancia).",
     "notStarted": "Este job no se ha iniciado: un job del que depende no ha salido bien.",
-    "noLogsYet": "(todavía no hay registros)",
+    "noLogsYet": "(sin salida por el momento)",
     "noRunner": {
-      "heading": "Ningún runner puede tomar estos jobs",
-      "hint": "Quedan pendientes hasta que se registre un runner que sirva este repositorio y tenga todas sus etiquetas.",
-      "hintWithoutImage": "Un job sin imagen necesita un runner que ejecute los jobs directamente en su máquina.",
-      "withTags": "Ningún runner que sirva este repositorio tiene todas las etiquetas de este job: {{ tags }}. Queda pendiente hasta que se registre uno.",
-      "withoutImage": "Este job no tiene imagen: necesita un runner que ejecute los jobs en su máquina y tenga todas sus etiquetas: {{ tags }}. Queda pendiente hasta que se registre uno.",
-      "atAll": "Ningún runner sirve este repositorio. Este job queda pendiente hasta que se registre uno."
+      "heading": "Ningún runner disponible para estos jobs",
+      "hint": "Registre un runner para este repositorio, con todos sus tags, para iniciarlos.",
+      "hintWithoutImage": "Un job sin imagen necesita un runner que ejecute directamente en su máquina.",
+      "withTags": "A la espera de un runner con los tags: {{ tags }}. Ningún runner de este repositorio los tiene todos.",
+      "withoutImage": "A la espera de un runner sin contenedor con los tags: {{ tags }}. Este job no tiene imagen y se ejecuta directamente en una máquina.",
+      "atAll": "A la espera de un runner: no hay ninguno registrado para este repositorio."
     },
-    "waitsToBeStarted": "Este job espera a que alguien lo inicie.",
+    "waitsToBeStarted": "Este job se lanza manualmente.",
     "dependsOn": "Depende de: {{ jobs }}",
-    "logsOf": "Registros de {{ name }}",
-    "stage": "Etapa {{ name }}",
+    "logsOf": "Registro de {{ name }}",
     "newest": "Más recientes",
     "oldest": "Más antiguas",
     "tabs": {
@@ -2102,26 +2253,20 @@
       "successSearch": "Ninguna pipeline correcta coincide con esta búsqueda",
       "failedSearch": "Ninguna pipeline fallida coincide con esta búsqueda"
     },
-    "navigation": "Navegación de la pipeline",
-    "summary": "Resumen",
     "cancel": "Cancelar la pipeline",
     "invalidFile": "Archivo de pipeline no válido",
-    "invalidHint": "Corrija el archivo y envíe un nuevo commit: se lanzará una nueva pipeline.",
+    "invalidHint": "Corrija el archivo y envíe un commit para iniciar otra pipeline.",
     "jobNotFound": "Este job no se encuentra en esta pipeline.",
     "backToSummary": "Volver al resumen",
     "loadFailedToast": "No se ha podido cargar esta pipeline. Inténtelo de nuevo más tarde.",
     "canceled": "Pipeline cancelada.",
     "cancelFailed": "No se ha podido cancelar la pipeline.",
-    "inError": "Con error",
-    "selected": "Seleccionado",
-    "needs": "Depende de",
     "jobsOf": "Jobs de la pipeline",
-    "noJob": "Esta pipeline no contiene ningún job.",
     "edit": "Editar la pipeline",
     "refreshing": "Actualizando",
     "loading": "Cargando las pipelines…",
     "loadFailed": "No se han podido cargar las pipelines.",
-    "emptyMessage": "Añada un archivo .ferrisgit-ci.yml en la raíz del repositorio: cada push lanzará una pipeline, que se sigue aquí.",
+    "emptyMessage": "Añada un archivo .ferrisgit-ci.yml en la raíz del repositorio para iniciar una pipeline con cada push.",
     "statusTabs": "Estado de las pipelines",
     "search": "Buscar una pipeline",
     "searchPlaceholder": "SHA o mensaje",
@@ -2164,7 +2309,7 @@
       "node-build": {
         "title": "Compilar un proyecto Node o Angular",
         "summary": "npm ci y luego npm run build.",
-        "help": "Ejecuta el script «build» de su package.json. Cada job repite su npm ci: nada se transmite de un job a otro."
+        "help": "Ejecuta el script «build» de su package.json. Cada job ejecuta su propio npm ci."
       },
       "go-build": {
         "title": "Compilar un proyecto Go",
@@ -2174,12 +2319,12 @@
       "rust-test": {
         "title": "Probar un proyecto Rust",
         "summary": "Cargo test sobre todo el proyecto.",
-        "help": "Ejecuta las pruebas unitarias y las de la carpeta tests. Colóquelo después de las comprobaciones de código para no probar código mal formateado."
+        "help": "Ejecuta las pruebas unitarias y las de la carpeta tests."
       },
       "node-test": {
         "title": "Probar un proyecto Node o Angular",
         "summary": "npm ci y luego npm test.",
-        "help": "Ejecuta el script «test» de su package.json. Debe funcionar sin interfaz gráfica: si necesita un navegador, elija una imagen que lo incluya."
+        "help": "Ejecuta el script «test» de su package.json. Si sus pruebas necesitan un navegador, elija una imagen que lo incluya."
       },
       "go-test": {
         "title": "Probar un proyecto Go",
@@ -2194,12 +2339,12 @@
       "rust-format": {
         "title": "Comprobar el formato de Rust",
         "summary": "Cargo fmt en modo comprobación.",
-        "help": "Falla si el código no está formateado como lo haría rustfmt, sin modificar nada. La imagen rust no incluye rustfmt: el job lo añade."
+        "help": "Falla si el código no sigue rustfmt, sin modificarlo. El job instala rustfmt."
       },
       "rust-clippy": {
         "title": "Analizar el código Rust (Clippy)",
         "summary": "Clippy, con las advertencias tratadas como errores.",
-        "help": "Detecta los errores habituales y las construcciones torpes. La imagen rust no incluye Clippy: el job lo añade."
+        "help": "Detecta errores comunes y código mejorable. El job instala Clippy."
       },
       "node-lint": {
         "title": "Analizar el código Node o Angular",
@@ -2209,22 +2354,22 @@
       "http-deploy": {
         "title": "Desplegar con una llamada HTTP",
         "summary": "Llama a la dirección de despliegue de su plataforma.",
-        "help": "Reservado por la etiqueta «deploy» a un runner dedicado: sin un runner que la tenga, el job queda en espera. Cree los secretos DEPLOY_URL y DEPLOY_TOKEN. Una pipeline se lanza en cada push: por tanto, este job vuelve a desplegar cada vez."
+        "help": "Se ejecuta en un runner con el tag «deploy», con cada push. Requiere los secretos DEPLOY_URL y DEPLOY_TOKEN."
       },
       "http-notify": {
         "title": "Avisar a un servicio (webhook)",
         "summary": "Envía una solicitud POST a una dirección.",
-        "help": "Práctico para avisar a un chat o a una herramienta de seguimiento. Cree el secreto NOTIFY_URL con la dirección completa (a menudo contiene un token)."
+        "help": "Avisa a un chat o a una herramienta de seguimiento. Requiere el secreto NOTIFY_URL, con la dirección completa."
       },
       "custom": {
         "title": "Job vacío",
         "summary": "Una imagen ligera y un comando que sustituir.",
-        "help": "Alpine es una pequeña imagen Linux con los comandos básicos. Cambie la imagen y los comandos en el panel del job."
+        "help": "Parte de Alpine, una imagen Linux mínima. Cambie la imagen y los comandos en los ajustes del job."
       },
       "shared": {
         "pathMessage": "Solo letras, cifras y . _ / ~ -, sin espacios ni guion al principio.",
         "k8sMessage": "Minúsculas, cifras, - y .; empieza y termina con una letra o una cifra.",
-        "kubeHelp": "El job instala kubectl, escribe el contenido del secreto KUBE_CONFIG (un archivo kubeconfig) donde la herramienta lo busca, y luego actúa sobre el clúster. Para ello, cree una cuenta de servicio con derechos limitados a lo estrictamente necesario (un namespace, algunos tipos de objetos), no un acceso de administrador.",
+        "kubeHelp": "Se conecta al clúster con el secreto KUBE_CONFIG (un archivo kubeconfig). Use una cuenta de servicio con derechos limitados, nunca un acceso de administrador.",
         "params": {
           "namespace": {
             "label": "Namespace",
@@ -2235,11 +2380,11 @@
       "docker-build": {
         "title": "Construir y publicar una imagen Docker",
         "summary": "docker build y luego docker push a su registro.",
-        "help": "Cuando un administrador ha activado Docker en los jobs, cada job tiene su propio daemon de Docker, eliminado al terminar el job: no se conserva nada de una pipeline a otra. Si no, elija un daemon remoto que usted gestione, indicado por el secreto DOCKER_HOST (tcp://host:2376); si está protegido por TLS, añada los secretos DOCKER_TLS_VERIFY y DOCKER_CERT_PATH. La conexión al registro usa los secretos REGISTRY_USER y REGISTRY_PASSWORD.",
+        "help": "Usa el Docker del job si un administrador lo ha activado; si no, un demonio remoto definido por el secreto DOCKER_HOST (tcp://host:2376), con DOCKER_TLS_VERIFY y DOCKER_CERT_PATH para TLS. La conexión al registro usa los secretos REGISTRY_USER y REGISTRY_PASSWORD.",
         "params": {
           "daemon": {
             "label": "Daemon de Docker",
-            "hint": "El del job requiere que un administrador active Docker en los jobs.",
+            "hint": "El Docker del job debe activarlo un administrador.",
             "options": {
               "job": "El del job",
               "remote": "Un daemon remoto (DOCKER_HOST)"
@@ -2257,7 +2402,7 @@
           },
           "tag": {
             "label": "Versión (tag)",
-            "hint": "FerrisGit no proporciona ni número de commit ni nombre de rama para nombrar la versión: use un nombre fijo, «latest» o un número que cambie a mano.",
+            "hint": "Un nombre fijo como «latest», o un número que usted actualiza.",
             "patternMessage": "Solo letras, cifras y . _ -."
           },
           "dockerfile": {
@@ -2298,14 +2443,14 @@
               "known-hosts": "Sí (recomendado)",
               "skip": "No"
             },
-            "hint": "Recomendado: el secreto SSH_KNOWN_HOSTS contiene la huella del servidor, obtenida una vez con ssh-keyscan -t ed25519 vm.example.com. Sin ella, cualquiera que se hiciera pasar por el servidor recibiría sus archivos."
+            "hint": "Compara el servidor con el secreto SSH_KNOWN_HOSTS, obtenido con ssh-keyscan -t ed25519 vm.example.com. Sin esta comprobación, un servidor suplantado podría recibir sus archivos."
           }
         }
       },
       "ssh-run": {
         "title": "Desplegar en una VM (SSH)",
         "summary": "Se conecta por SSH y ejecuta sus comandos en la máquina.",
-        "help": "El job instala el cliente SSH, deposita la clave del secreto SSH_PRIVATE_KEY y luego ejecuta sus comandos en la máquina: reiniciar un servicio, descargar una nueva imagen con docker compose… Cree un par de claves dedicado, ponga la clave pública en la máquina y la clave privada en el secreto. Una pipeline se lanza en cada push: por tanto, este job se vuelve a ejecutar cada vez.",
+        "help": "Ejecuta sus comandos en la máquina con cada push: reiniciar un servicio, actualizar una imagen. Cree un par de claves específico: la clave pública en la máquina, la privada en el secreto SSH_PRIVATE_KEY.",
         "params": {
           "directory": {
             "label": "Carpeta en el servidor",
@@ -2320,7 +2465,7 @@
       "ssh-copy": {
         "title": "Copiar archivos a una VM (SSH)",
         "summary": "Envía una carpeta del repositorio a la máquina con rsync.",
-        "help": "Práctico para un sitio estático o un programa ya construido: la carpeta se envía con rsync, solo viajan los archivos modificados. Los archivos deben existir en el repositorio: un job no recibe nada de un job anterior, constrúyalos en este mismo job si hace falta. Los mismos secretos que el despliegue SSH.",
+        "help": "Envía una carpeta con rsync y transfiere solo los archivos modificados. Genere los archivos en este mismo job: no recibe nada de los anteriores. Mismos secretos que el despliegue SSH.",
         "params": {
           "source": {
             "label": "Carpeta que enviar",
@@ -2356,7 +2501,7 @@
             "hint": "Opcional: el nombre de un Deployment. El job solo sale bien cuando sus pods están listos, y falla en caso contrario."
           }
         },
-        "help": "{{ kubeHelp }} Los manifiestos son los del repositorio, con las imágenes ya elegidas: kubectl apply crea lo que falta y actualiza el resto."
+        "help": "{{ kubeHelp }} Aplica los manifiestos del repositorio: crea lo que falta y actualiza el resto."
       },
       "k8s-image": {
         "title": "Actualizar un Deployment de Kubernetes",
@@ -2386,7 +2531,7 @@
             "hint": "El job falla si los nuevos pods no están listos en tres minutos."
           }
         },
-        "help": "{{ kubeHelp }} Para desplegar la versión que una etapa anterior acaba de publicar, elija «Cambiar la imagen» con la misma referencia. Con la versión «latest», una referencia sin cambios no reinicia nada: elija entonces «Reiniciar»."
+        "help": "{{ kubeHelp }} «Cambiar la imagen» despliega una versión nueva. Si la versión no cambia, como «latest», elija «Reiniciar»."
       },
       "helm-upgrade": {
         "title": "Desplegar con Helm",
@@ -2411,7 +2556,7 @@
             "hint": "El job falla si la release no está lista en cinco minutos."
           }
         },
-        "help": "{{ kubeHelp }} El chart puede ser una carpeta del repositorio (./chart). Para un chart publicado en otro lugar, añada primero su comando «helm repo add» en el panel del job."
+        "help": "{{ kubeHelp }} Para un chart publicado en otro sitio, añada antes el comando «helm repo add» al job."
       }
     },
     "templates": {
@@ -2443,71 +2588,71 @@
     "help": {
       "pipeline": {
         "title": "Cómo funciona",
-        "body": "Una pipeline es una sucesión de etapas. Cada etapa contiene jobs, las pequeñas tareas que FerrisGit ejecuta en cada push: compilar, probar, publicar. Los jobs de una misma etapa arrancan a la vez; una etapa solo empieza cuando la anterior ha salido bien."
+        "body": "Una pipeline es una secuencia de etapas. Cada etapa contiene jobs: compilar, probar, publicar. Los jobs de una etapa se ejecutan en paralelo y la siguiente empieza cuando todos han terminado bien."
       },
       "stage": {
         "title": "Una etapa",
-        "body": "Un escalón de la pipeline. Los jobs que contiene se ejecutan en paralelo, y la siguiente espera a que todos hayan salido bien. Si un job falla, las etapas posteriores no arrancan. Arrastre las tarjetas de una columna a otra para cambiar el orden."
+        "body": "Los jobs de una etapa se ejecutan en paralelo. Si uno falla, las siguientes no empiezan. Arrastre las tarjetas para cambiar el orden."
       },
       "newStage": {
         "title": "Añadir una etapa",
-        "body": "Póngale un nombre corto (test, build, deploy). Se coloca después de las demás; el menú ⋮ de una etapa permite desplazarla. Una etapa vacía se puede eliminar."
+        "body": "Elija un nombre corto (test, build, deploy). La etapa se añade al final; muévala con su menú ⋮."
       },
       "job": {
         "title": "Un job",
-        "body": "Una tarea, ejecutada en un contenedor: una imagen y luego comandos. Haga clic en la tarjeta para ajustarla. Un job que falla detiene la pipeline."
+        "body": "Un job ejecuta comandos en un contenedor. Si falla, la pipeline se detiene. Haga clic en su tarjeta para configurarlo."
       },
       "tiles": {
-        "title": "Los bloques",
-        "body": "Jobs listos para usar para las necesidades habituales. Elija uno: llega a la etapa con una imagen y unos comandos sensatos, que luego puede modificar."
+        "title": "Jobs predefinidos",
+        "body": "Jobs preconfigurados para las necesidades habituales, con una imagen y comandos adaptables."
       },
       "name": {
         "title": "Nombre del job",
-        "body": "Aparece en la lista de pipelines y sirve a los demás jobs para esperarlo. Debe ser único."
+        "body": "Un nombre único, visible en la lista de pipelines y usado para las dependencias."
       },
       "image": {
         "title": "Imagen",
-        "body": "El contenedor en el que se ejecutan los comandos: aporta las herramientas (rust:1 para Cargo, node:24 para npm, alpine para comandos sencillos). Una imagen de Docker Hub se escribe nombre:versión. Sin imagen, un job con etiquetas se ejecuta directamente en la máquina de un runner preparado para ello, por ejemplo un Mac."
+        "body": "El contenedor que aporta las herramientas: rust:1 para Cargo, node:24 para npm, alpine para comandos sencillos. Sin imagen, un job con tags se ejecuta directamente en la máquina del runner, por ejemplo un Mac."
       },
       "script": {
         "title": "Comandos",
-        "body": "Lo que ejecuta el job, en orden, como si los escribiera en un terminal en la raíz del repositorio. Si un comando falla, el job se detiene y se marca como fallido."
+        "body": "Los comandos se ejecutan en orden, en la raíz del repositorio. El job se detiene en el primer error."
       },
       "insert": {
         "title": "Insertar una variable",
-        "body": "Coloca el nombre de una variable o de un secreto en el comando, con la forma $NOMBRE: se sustituye por su valor en el momento de la ejecución."
+        "body": "Inserta $NOMBRE en el comando. El valor se sustituye al ejecutarlo."
       },
       "variables": {
         "title": "Variables del job",
-        "body": "Valores que los comandos leen por su nombre ($NOMBRE). Se escriben en el archivo del repositorio: cualquiera puede leerlas. Para una contraseña o un token, use un secreto."
+        "body": "Valores que los comandos leen con $NOMBRE. Son visibles en el archivo del repositorio: use un secreto para una contraseña o un token."
       },
       "secrets": {
         "title": "Secretos",
-        "body": "Valores confidenciales (token, contraseña) guardados cifrados para el repositorio, fuera del archivo. Todos los jobs los reciben como variables, y su valor se enmascara en los registros. Basta con nombrarlos en un comando: $NOMBRE."
+        "body": "Valores confidenciales, cifrados y ocultos en los registros. Léalos con $NOMBRE en un comando."
       },
       "needs": {
         "title": "Espera a que termine",
-        "body": "Por defecto, un job espera a toda la etapa anterior. Marque jobs para que arranque en cuanto solo esos hayan salido bien, o para ordenar dos jobs de una misma etapa."
+        "body": "Por defecto, un job espera a toda la etapa anterior. Seleccione jobs para esperar solo a esos."
       },
       "tags": {
-        "title": "Etiquetas del runner",
-        "body": "Un runner es la máquina que ejecuta el job. Si indica una etiqueta, solo un runner que la tenga lo toma: práctico para reservar un despliegue a una máquina concreta. Déjelo vacío para cualquier runner, o para Kubernetes cuando la instancia usa ambos."
+        "title": "Tags del runner",
+        "body": "Reserva el job a los runners que tienen todos estos tags, por ejemplo para desplegar desde una máquina concreta. Déjelo vacío para usar cualquier runner, o Kubernetes."
       },
       "cache": {
         "title": "Cachés",
-        "body": "Carpetas conservadas de una pipeline a otra para ganar tiempo (los paquetes descargados, por ejemplo). Indique una clave: el mismo nombre comparte la misma caché. Solo el motor Kubernetes las aplica; con runners Docker no tienen efecto."
+        "body": "Carpetas que se conservan entre pipelines para ahorrar tiempo, como los paquetes descargados. Una misma clave comparte la misma caché. Solo disponible con Kubernetes."
       },
       "rules": {
         "title": "Cuándo se ejecuta el job",
-        "body": "Por defecto, un job se ejecuta en todas las pipelines. Indique las ramas, las etiquetas o las solicitudes de fusión a las que pertenece, y solo se ejecutará en ellas. Indique archivos para exigir además que uno de ellos haya cambiado: src/** es todo lo que hay bajo src. Un job descartado arrastra a los jobs que lo esperan. Marca «Iniciar a mano» para que espere a que alguien lo inicie desde la página de la pipeline: las etapas siguientes no lo esperan, solo los jobs que dependen de él."
+        "body": "Limite el job a ramas, tags o solicitudes de fusión, y a cambios en ciertos archivos (src/** abarca toda la carpeta src). Los jobs que dependen de él siguen la misma regla. Un job manual espera a que se lance, sin bloquear las etapas siguientes."
       },
       "yaml": {
         "title": "El YAML",
-        "body": "El archivo que FerrisGit lee de verdad. Las tarjetas y el YAML describen lo mismo: modifique uno y el otro le sigue. En la vista YAML, sus comentarios se conservan."
+        "body": "El archivo que lee FerrisGit. Las tarjetas y el YAML se mantienen sincronizados. Sus comentarios se conservan en la vista YAML."
       },
       "propose": {
         "title": "Proponer el cambio",
-        "body": "No se escribe nada en la rama principal: el archivo va a una rama nueva con una solicitud de fusión, que alguien revisa y luego fusiona."
+        "body": "Crea una rama y una solicitud de fusión con el archivo modificado. La rama principal no cambia hasta la fusión."
       }
     },
     "editor": {
@@ -2542,7 +2687,9 @@
         "renameJob": "cambio de nombre del job {{ name }}",
         "editJob": "modificación del job {{ name }}",
         "removeJob": "eliminación del job {{ name }}",
-        "copyJob": "copia del job {{ name }}"
+        "copyJob": "copia del job {{ name }}",
+        "link": "{{ to }} espera a {{ from }}",
+        "unlink": "{{ to }} ya no espera a {{ from }}"
       },
       "announce": {
         "jobMoved": "Job {{ name }} movido a la etapa {{ stage }}",
@@ -2553,7 +2700,9 @@
         "predictionApplied": "Pipeline propuesta aplicada: {{ summary }}",
         "templateApplied": "Plantilla {{ name }} aplicada",
         "jobRemoved": "Job {{ name }} eliminado",
-        "jobCopied": "Job {{ name }} copiado como {{ copy }}"
+        "jobCopied": "Job {{ name }} copiado como {{ copy }}",
+        "linked": "{{ to }} espera ahora a {{ from }}",
+        "unlinked": "{{ to }} ya no espera a {{ from }}"
       },
       "nowSecret": "«{{ name }}» es ahora un secreto del repositorio.",
       "secretFailed": "No se ha podido guardar el secreto.",
@@ -2566,7 +2715,6 @@
       "newFileBefore": "Este repositorio todavía no tiene el archivo",
       "newFileAfter": "— parte de una pipeline vacía.",
       "toCreate": "{{ count }} por crear",
-      "stageNumber": "Etapa {{ number }}",
       "stageNamed": "Etapa {{ name }}",
       "stageName": "Nombre de la etapa {{ name }}",
       "stageActions": "Acciones de la etapa {{ name }}",
@@ -2582,19 +2730,19 @@
       "changedBefore": "El archivo ha cambiado en",
       "changedAfter": "desde que se abrió el editor. Vuelva a abrirlo para partir de la última versión y rehaga el cambio.",
       "refused": "El servidor rechaza este cambio: {{ detail }}",
-      "description": "Mueva los jobs entre las etapas, o escriba el YAML: ambas vistas describen el mismo archivo.",
+      "description": "Una los jobs o escriba el YAML: ambos se mantienen sincronizados.",
       "backToList": "Volver a las pipelines",
       "loading": "Cargando la pipeline",
       "loadFailed": "No se ha podido cargar el archivo",
       "loadFailedMessage": "No se ha podido leer el archivo .ferrisgit-ci.yml del repositorio. Inténtelo de nuevo en un momento.",
       "contributorsOnly": "Reservado a los colaboradores",
-      "contributorsOnlyMessage": "El editor prepara un cambio del archivo de CI: necesita el rol de Colaborador, o superior, en este repositorio.",
-      "noCommit": "Este repositorio todavía no tiene ningún commit: hay que enviar uno antes de poder proponer un cambio. Mientras tanto, puede componer el archivo y copiarlo.",
+      "contributorsOnlyMessage": "Se requiere el rol de colaborador para modificar la pipeline de este repositorio.",
+      "noCommit": "Este repositorio no tiene commits. Envíe el primero para proponer un cambio, o copie el archivo.",
       "switchRewrote": "Pasar a las tarjetas ha reescrito el archivo.",
       "commentsGone": "Sus comentarios ya no están.",
       "fieldsGone": "Estos campos, que el servidor no lee, tampoco están ya:",
       "notRestored": "Volver al YAML no los recupera.",
-      "hasComments": "El archivo del repositorio contiene comentarios. El archivo producido aquí no tiene: se perderían si lo sustituyera tal cual.",
+      "hasComments": "Los comentarios del archivo original no se incluyen en este archivo.",
       "ignoredFields": "El servidor no lee estos campos del archivo del repositorio, así que faltan en el archivo producido aquí:",
       "modeLabel": "Forma de modificar la pipeline",
       "history": "Historial de cambios",
@@ -2622,10 +2770,23 @@
       "resetConfirm": "Volver al archivo",
       "keepChanges": "Conservar mis cambios",
       "leaveTitle": "¿Salir del editor?",
-      "leaveMessage": "Sus cambios no se han propuesto: se perderán. Para conservarlos, quédese y use «Proponer el cambio».",
+      "leaveMessage": "Los cambios que no haya propuesto se perderán.",
       "leaveConfirm": "Salir sin proponer",
       "stay": "Quedarse en el editor",
-      "propose": "Proponer el cambio"
+      "propose": "Proponer el cambio",
+      "problems_one": "{{ count }} problema",
+      "problems_other": "{{ count }} problemas",
+      "producedFile": "El archivo generado",
+      "pullLink": "Arrastre hasta el job que debe esperar a este",
+      "unlink": "Que {{ to }} deje de esperar a {{ from }}",
+      "when": {
+        "branches": "en {{ names }}",
+        "tags": "tags {{ names }}",
+        "mergeRequests": "solicitudes de fusión",
+        "schedules": "programado",
+        "changes": "si cambian archivos",
+        "manual": "a mano"
+      }
     },
     "problems": {
       "invalidYaml": "El archivo no es un YAML válido: {{ detail }}",
@@ -2702,12 +2863,12 @@
       "removeVariable": "Quitar la variable {{ number }}",
       "looksSecret": "«{{ name }}» parece un secreto: escrito aquí, cualquiera puede leerlo en el repositorio.",
       "name": "Nombre del job",
-      "nameHint": "Único en la pipeline. Los jobs que lo esperan siguen su nuevo nombre.",
-      "imageHint": "La imagen del contenedor en el que se ejecutan los comandos. Opcional si el job tiene etiquetas: se ejecuta entonces directamente en la máquina de un runner.",
+      "nameHint": "Único en la pipeline. Las dependencias siguen el nuevo nombre.",
+      "imageHint": "El contenedor del job. Opcional con tags: el job se ejecuta entonces en la máquina del runner.",
       "commonImages": "Imágenes habituales",
-      "noCommand": "Ningún comando: el job no haría nada.",
+      "noCommand": "Añada al menos un comando.",
       "addCommand": "Añadir un comando",
-      "variablesLede": "Visibles para cualquiera que lea el repositorio. Nada de contraseñas aquí: vea los secretos.",
+      "variablesLede": "Visibles en el repositorio. Para una contraseña, use un secreto.",
       "makeSecret": "Convertirlo en secreto",
       "askMaintainer": "Pida a un responsable que lo cree como secreto del repositorio.",
       "addVariable": "Añadir una variable",
@@ -2716,23 +2877,27 @@
       "noOtherJob": "Ningún otro job en esta etapa o en una anterior.",
       "cacheHint": "Una clave de caché: minúsculas, cifras y guiones.",
       "commonCaches": "Cachés habituales",
-      "cachesIgnored": "Su instancia usa runners Docker: las cachés no tienen efecto en ellos. Sirven con el motor Kubernetes.",
-      "cachesIgnoredWithTags": "Este job tiene etiquetas: va a un runner, donde las cachés no tienen efecto.",
-      "rulesLede": "Deje todo vacío para que el job se ejecute en todas las pipelines.",
+      "cachesIgnored": "Sin efecto en los runners Docker de esta instancia. La caché requiere Kubernetes.",
+      "cachesIgnoredWithTags": "Sin efecto: este job tiene tags y se ejecuta en un runner. La caché requiere Kubernetes.",
+      "rulesLede": "Déjelo vacío para ejecutarlo en todas las pipelines.",
       "rulesBranches": "Ramas",
       "rulesTags": "Etiquetas Git",
       "rulesMergeRequests": "En las pipelines de solicitudes de fusión",
-      "rulesSchedules": "En los pipelines programados",
+      "rulesSchedules": "En las pipelines programadas",
       "rulesChanges": "Archivos modificados",
       "rulesManual": "Iniciar a mano",
       "remove": "Eliminar el job",
       "valuePlaceholder": "valor",
-      "namePlaceholder": "NOMBRE"
+      "namePlaceholder": "NOMBRE",
+      "waitsForStage": "Sin selección: espera a las etapas anteriores.",
+      "always": "en cada pipeline",
+      "anyRunner": "cualquiera",
+      "noneSet": "ninguna"
     },
     "secrets": {
-      "intro": "Un secreto es un valor confidencial (un token, una contraseña) guardado cifrado para el repositorio, fuera del archivo de pipeline. Los jobs lo leen como una variable: basta con escribir <code>$NOMBRE</code> en un comando.",
+      "intro": "Valores confidenciales, cifrados y guardados fuera del archivo de pipeline. Léalos con <code>$NOMBRE</code> en un comando.",
       "readBy": "leído por {{ jobs }}",
-      "maintainerOnly": "Solo un responsable del repositorio puede ver y crear los secretos. Aun así puede usarlos en sus comandos con <code>$NOMBRE</code>: pídale los nombres disponibles.",
+      "maintainerOnly": "Solo un responsable puede ver y crear secretos. Pídale los nombres que puede usar con <code>$NOMBRE</code>.",
       "toCreate": "Por crear",
       "missingHint": "Sus jobs leen estos secretos, que todavía no existen.",
       "whereUsed": "Dónde se usan",
@@ -2740,25 +2905,25 @@
     },
     "starters": {
       "forRepository": "Para este repositorio: {{ title }}",
-      "fromBranch": "Según los archivos de la rama {{ branch }}. Cada job retoma las versiones, las herramientas y los scripts del proyecto; podrá cambiarlo todo después.",
+      "fromBranch": "Propuesta a partir de la rama {{ branch }}: versiones, herramientas y scripts de su proyecto. Todo se puede modificar.",
       "defaultBranch": "predeterminada",
       "orTemplate": "O partir de una plantilla",
       "template": "Partir de una plantilla",
       "reading": "Leyendo el repositorio",
       "proposedStages": "Etapas propuestas, en orden",
       "use": "Usar esta pipeline",
-      "summary": "Una pipeline completa para su tipo de proyecto. Podrá cambiarlo todo después, o añadir sus propios jobs."
+      "summary": "Una pipeline completa para su tipo de proyecto, totalmente modificable."
     },
     "tileForm": {
       "leadBefore": "Responda a unas preguntas: el job llega a la etapa",
       "leadAfter": "con los comandos que se derivan de ellas.",
       "imageBefore": "En una imagen",
       "imageAfter": ". Podrá modificarlo todo después.",
-      "allTiles": "Todos los bloques",
+      "allTiles": "Todos los jobs",
       "preview": "Lo que ejecutará el job",
       "commands": "Comandos del job",
       "secrets": "Secretos necesarios",
-      "secretsHint": "Valores confidenciales que lee el job: se introducen una vez en «Variables y secretos», nunca en el archivo.",
+      "secretsHint": "Indíquelos en «Variables y secretos», nunca en el archivo.",
       "created": "Ya creado",
       "add": "Añadir el job"
     },
@@ -2766,22 +2931,21 @@
       "leadBefore": "Elija lo que debe hacer el job: llega a la etapa",
       "leadAfter": "con una imagen y unos comandos listos, que ajustará después.",
       "forRepository": "Para este repositorio",
-      "forRepositoryHint": "Los jobs que piden sus proyectos y que la pipeline todavía no tiene, con sus versiones y sus scripts.",
+      "forRepositoryHint": "Jobs detectados en sus proyectos que faltan en la pipeline.",
       "noDocker": "Docker desactivado",
-      "noDockerReason": "Los jobs no tienen Docker en esta instancia: pídaselo a un administrador o elija un daemon remoto.",
+      "noDockerReason": "Docker está desactivado en esta instancia. Contacte con un administrador o use un demonio remoto.",
       "secretsToCreate": "Secretos por crear:"
     },
     "mergeRequest": "Solicitud de fusión",
     "onBranch": "Rama",
     "onTag": "Etiqueta",
-    "rerun": "Volver a ejecutar la pipeline",
     "rerunJob": "Volver a ejecutar este job",
     "rerunOf": "nueva ejecución de",
     "rerunStarted": "Pipeline iniciada de nuevo.",
     "rerunFailed": "No se ha podido volver a ejecutar la pipeline.",
     "rerunProtected": "En una rama protegida, solo un Mantenedor puede volver a ejecutar una pipeline.",
     "rerunAlreadyRunning": "Esta solicitud de fusión ya tiene una pipeline en curso.",
-    "rerunOutdated": "Esta solicitud de fusión está cerrada, o su rama de origen ha avanzado desde esta pipeline.",
+    "rerunOutdated": "No se puede relanzar: la solicitud de fusión está cerrada o su rama ha cambiado.",
     "startedByHand": "iniciada a mano",
     "play": {
       "button": "Iniciar este job",
@@ -2789,10 +2953,10 @@
       "starting": "Iniciando…",
       "started": "Job iniciado.",
       "startedBy": "Iniciado por {{ name }}",
-      "waiting": "{{ count }} job(s) esperan a ser iniciados",
       "protected": "Esta rama está protegida: solo un Maintainer puede iniciar sus jobs.",
       "alreadyStarted": "Este job ya se ha iniciado.",
-      "failed": "No se ha podido iniciar este job."
+      "failed": "No se ha podido iniciar este job.",
+      "short": "Iniciar"
     },
     "run": {
       "open": "Iniciar una pipeline",
@@ -2802,7 +2966,7 @@
       "tag": "Etiqueta",
       "noTag": "Este repositorio no tiene etiquetas.",
       "variables": "Variables",
-      "variablesHint": "Los jobs las reciben además de las variables del repositorio. Quien lea la pipeline las ve: no pongas ningún secreto.",
+      "variablesHint": "Se añaden a las variables del repositorio y son visibles en la pipeline: no ponga secretos.",
       "badName": "Nombre no válido: {{ names }}. Un nombre lleva letras, cifras y _, y no empieza por una cifra.",
       "submit": "Iniciar",
       "starting": "Iniciando…",
@@ -2812,9 +2976,9 @@
       "failed": "No se ha podido iniciar la pipeline.",
       "workflow": "Pipeline que lanzar",
       "mainFile": "Archivo principal ({{ path }})",
-      "nothingByHand": "Nada se lanza a mano en esta referencia: ningún archivo de pipeline incluye manual en su on.",
+      "nothingByHand": "No hay inicio manual aquí: ningún archivo de pipeline declara manual en on.",
       "inputs": "Entradas",
-      "inputsHint": "El workflow las recibe como variables. Quien lea la pipeline las ve: no ponga secretos."
+      "inputsHint": "Se pasan al workflow como variables y son visibles en la pipeline: no ponga secretos."
     },
     "scheduled": "Programado",
     "scheduledFrom": "iniciado por la programación «{{ description }}»",
@@ -2824,7 +2988,7 @@
       "download": "Descargar los artefactos ({{ size }})",
       "downloading": "Descargando…",
       "expires": "Se conservan hasta el {{ date }}",
-      "none": "No hay artefactos: ningún archivo coincidía, el job no los conservó o han caducado.",
+      "none": "No se ha conservado ningún artefacto.",
       "expired": "Estos artefactos han caducado.",
       "failed": "No se han podido descargar los artefactos."
     },
@@ -2835,6 +2999,45 @@
       "downloadFor": "Descargar el informe {{ format }} {{ name }}",
       "downloading": "Descargando…",
       "failed": "No se pudo descargar el informe."
+    },
+    "headline": {
+      "success": "Pipeline correcta",
+      "canceled": "Cancelado",
+      "pending": "En espera",
+      "failed": "Fallido",
+      "running_one": "{{ name }} está en curso",
+      "running_other": "{{ count }} jobs en curso",
+      "jobsFailed_one": "{{ name }} ha fallado",
+      "jobsFailed_other": "{{ count }} jobs han fallado",
+      "testsFailed_one": "{{ count }} prueba fallida de {{ total }}",
+      "testsFailed_other": "{{ count }} pruebas fallidas de {{ total }}"
+    },
+    "views": {
+      "label": "Vista de los jobs",
+      "time": "Duración",
+      "dependencies": "Dependencias"
+    },
+    "kept": "reutilizado, {{ duration }}",
+    "blockedBy": "Bloqueado por {{ jobs }}",
+    "remaining": "Quedan unos {{ duration }}",
+    "then": "y luego",
+    "longestChain_one": "{{ jobs }} determina la duración total. Optimice primero este job.",
+    "longestChain_other": "{{ jobs }} determinan la duración total. Optimice primero estos jobs.",
+    "rerunAll": "Volver a ejecutar todo",
+    "rerunNamed": "Volver a ejecutar {{ name }}",
+    "passage": "Líneas {{ from }} a {{ to }} de {{ total }}",
+    "fullLog": "Registro completo",
+    "emptyLog": "Sin salida.",
+    "cause": {
+      "tests": "Pruebas fallidas",
+      "moreTests_one": "y {{ count }} más",
+      "moreTests_other": "y {{ count }} más",
+      "title": "Origen del fallo",
+      "since": "La rama funcionaba antes de este commit.",
+      "sameCommit": "Este commit ya ha pasado antes: el fallo puede deberse al entorno.",
+      "branch": "{{ branch }} funciona, pero esta rama falla desde este commit.",
+      "defaultToo": "{{ branch }} también falla: el problema puede ser anterior a esta rama.",
+      "first": "Ver el primer pipeline fallido"
     }
   }
 }

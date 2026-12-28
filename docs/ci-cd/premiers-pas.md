@@ -4,14 +4,14 @@ Une pipeline FerrisGit est décrite par un fichier `.ferrisgit-ci.yml` à la rac
 
 ## Ce qu'il faut avoir avant
 
-- Un dépôt sur lequel vous avez au moins le rôle Contributeur (pour pousser).
+- Un dépôt sur lequel vous avez au moins le rôle Contributeur·rice (pour pousser).
 - La CI activée sur le dépôt. Elle l'est par défaut : l'option **CI activée pour ce dépôt** se trouve dans **Réglages > Pipeline** du dépôt.
-- Un moteur d'exécution prêt, choisi par un administrateur dans **Admin > Réglages > Exécution** :
+- Un moteur d'exécution prêt, choisi par un·e administrateur·rice dans **Admin > Réglages > Exécution** :
   - **Docker / runners** : au moins un runner enregistré et en ligne, voir [Runners Docker](/docs/ci-cd/runners-docker) ;
   - **Kubernetes** : un cluster configuré, voir [Moteur Kubernetes](/docs/ci-cd/kubernetes) ;
   - **Kubernetes et runners** : [les deux à la fois](/docs/ci-cd/kubernetes#kubernetes-et-runners-à-la-fois).
 
-> **Note** : par défaut, un fichier de pipeline n'est lu que s'il est à la racine du dépôt sous le nom `.ferrisgit-ci.yml`. Un Mainteneur peut changer ce chemin dans **Réglages > Pipeline > Chemin du fichier pipeline** (chemin relatif à la racine du dépôt).
+> **Note** : par défaut, un fichier de pipeline n'est lu que s'il est à la racine du dépôt sous le nom `.ferrisgit-ci.yml`. Un·e Mainteneur·euse peut changer ce chemin dans **Réglages > Pipeline > Chemin du fichier pipeline** (chemin relatif à la racine du dépôt).
 
 ## Écrire une pipeline minimale
 
@@ -49,7 +49,7 @@ FerrisGit crée une pipeline dans cinq cas :
 - **Pour une demande de fusion ouverte**, à sa création puis à chaque nouveau commit de sa branche source : voir [Pipelines des demandes de fusion](#pipelines-des-demandes-de-fusion).
 - **Après la fusion d'une demande de fusion**, sur le nouveau commit de la branche cible. Voir [Demandes de fusion](/docs/utilisation/merge-requests).
 - **Quand une release crée son tag**, depuis l'interface ou par l'API, brouillon compris : une pipeline pour ce tag, comme s'il avait été poussé. Une release sur un tag qui existe déjà ne déclenche rien. Voir [Releases et tags](/docs/utilisation/releases).
-- **À l'heure d'une programmation** : voir [Programmer une pipeline](#programmer-une-pipeline).
+- **À l'heure d'une planification** : voir [Planifier une pipeline](#planifier-une-pipeline).
 
 Aucune pipeline n'est créée, sans message, quand :
 
@@ -83,8 +83,8 @@ Le commit de fusion est gardé sous la référence cachée `refs/merge-requests/
 
 Ouvrez le dépôt, puis l'entrée **Pipelines** du menu.
 
-- La liste affiche chaque pipeline avec son numéro (`#` suivi des 8 premiers caractères de son identifiant), le message du commit, le SHA court, l'auteur du déclenchement et la durée. Les onglets **Toutes**, **En cours**, **Réussies** et **Échouées** filtrent par statut ; le champ **Rechercher une pipeline** cherche par SHA ou message ; le bouton **Actualiser** recharge la liste.
-- Un clic sur une pipeline ouvre **Pipeline #xxxxxxxx**. Le menu de gauche liste le **Résumé**, puis chaque étape avec ses jobs et leur durée.
+- La liste affiche chaque pipeline avec son numéro (`#` suivi des 8 premiers caractères de son identifiant), le message du commit, le SHA court, l'auteur·rice du déclenchement et la durée. Les onglets **Toutes**, **En cours**, **Réussies** et **Échouées** filtrent par statut ; le champ **Rechercher une pipeline** cherche par SHA ou message ; le bouton **Actualiser** recharge la liste.
+- Un clic sur une pipeline ouvre sa page. Le titre dit où elle en est, par exemple « 1 essai sur 12 a échoué ». Dessous, chaque job a sa barre : quand il a tourné et combien de temps. **Dépendances** montre à la place quel job attend lequel. Quand un job échoue, la page donne le passage utile de son journal, les essais en échec (si le job a joint un rapport JUnit) et le commit depuis lequel la branche échoue.
 - Le statut d'une pipeline est l'un de : **En attente**, **En cours**, **Réussie**, **Échouée**, **Annulée**. Celui d'un job peut aussi être **Ignoré** : le job n'a pas démarré parce qu'un job dont il dépend a échoué.
 - Une pipeline dont le fichier est invalide s'affiche **Échouée**, avec le libellé « Fichier de pipeline invalide » dans la liste. Son détail montre le message d'erreur à la place des jobs.
 
@@ -100,7 +100,7 @@ Les étapes (`stages`) s'exécutent l'une après l'autre : les jobs d'une étape
 
 ## Lire les journaux d'un job
 
-Cliquez sur un job dans le menu de gauche. La page affiche son nom, son statut, sa durée, les jobs dont il dépend (**Dépend de**) et ses journaux. Tant que rien n'est arrivé, la zone affiche « (pas encore de logs) ».
+Cliquez sur un job dans le menu de gauche. La page affiche son nom, son statut, sa durée, les jobs dont il dépend (**Dépend de**) et ses journaux. Tant que rien n'est arrivé, la zone affiche « (aucune sortie pour le moment) ».
 
 - Avec les **runners Docker**, les lignes arrivent au fil de l'exécution. Le dépôt est d'abord cloné par le runner : les erreurs de clonage apparaissent dans ce même journal.
 - Avec **Kubernetes**, le journal complet n'est récupéré qu'à la fin du job, quand son Pod s'arrête.
@@ -115,19 +115,19 @@ Si le dépôt a des [workflows](/docs/ci-cd/workflows) que l'on peut lancer à l
 
 Les variables saisies s'affichent sur la page de la pipeline : n'y mettez pas de secret. Elles ne peuvent pas prendre le nom d'une variable protégée ou masquée du dépôt, ni commencer par `CI_` ou `FERRISGIT_`. Voir [Variables saisies au lancement](/docs/ci-cd/variables-et-secrets#variables-saisies-au-lancement).
 
-## Programmer une pipeline
+## Planifier une pipeline
 
-Une programmation lance une pipeline sur une branche à heures fixes, par exemple des tests complets chaque nuit ou un audit des dépendances chaque lundi. Un Mainteneur les gère dans **Réglages du dépôt → Programmations**, par l'[API](/docs/api/ci-cd#programmations) ou avec [`fgit schedule`](/docs/ligne-de-commande/commandes#schedule). Chacune a :
+Une planification lance une pipeline sur une branche à heures fixes, par exemple des tests complets chaque nuit ou un audit des dépendances chaque lundi. Un·e Mainteneur·euse les gère dans **Réglages du dépôt → Planifications**, par l'[API](/docs/api/ci-cd#planifications) ou avec [`fgit schedule`](/docs/ligne-de-commande/commandes#schedule). Chacune a :
 
 - une **description** ;
-- une **expression cron** de cinq champs : minute, heure, jour du mois, mois, jour de la semaine. `30 2 * * *` tourne chaque nuit à 2 h 30, `0 6 * * MON` chaque lundi à 6 h. Une programmation tourne au plus une fois toutes les 5 minutes ;
+- une **expression cron** de cinq champs : minute, heure, jour du mois, mois, jour de la semaine. `30 2 * * *` tourne chaque nuit à 2 h 30, `0 6 * * MON` chaque lundi à 6 h. Une planification tourne au plus une fois toutes les 5 minutes ;
 - un **fuseau horaire**, comme `Europe/Paris`, dans lequel l'expression est lue. Les changements d'heure sont suivis : `30 2 * * *` tourne toujours à 2 h 30 heure de Paris ;
 - une **branche**, dont elle lance la dernière version ;
 - le **fichier** qu'elle lance : le fichier principal, ou un [workflow](/docs/ci-cd/workflows) dont `on` liste `schedule` ;
 - des **variables** si besoin, reçues par les jobs comme celles d'une pipeline [lancée à la main](#lancer-une-pipeline-à-la-main) ;
 - un interrupteur **Active** : en pause, elle ne lance rien et garde ses réglages.
 
-La pipeline garde les jobs que les [`rules`](/docs/ci-cd/reference-yaml#rules) prévoient pour sa branche, plus ceux marqués `schedules: true`. Elle porte la mention « Programmée » dans la liste des pipelines, et ses jobs reçoivent `CI_PIPELINE_SOURCE=schedule`. Pour un job qui ne doit tourner que la nuit :
+La pipeline garde les jobs que les [`rules`](/docs/ci-cd/reference-yaml#rules) prévoient pour sa branche, plus ceux marqués `schedules: true`. Elle porte la mention « Planifiée » dans la liste des pipelines, et ses jobs reçoivent `CI_PIPELINE_SOURCE=schedule`. Pour un job qui ne doit tourner que la nuit :
 
 ```yaml
 jobs:
@@ -139,21 +139,21 @@ jobs:
       schedules: true
 ```
 
-**Avec quels droits.** Une programmation appartient à la dernière personne qui l'a enregistrée, et ses pipelines tournent avec les droits de celle-ci, vérifiés à chaque exécution. Il faut au moins être Contributeur du dépôt, et Mainteneur si la branche est protégée ; sur une branche protégée, les jobs reçoivent alors les [variables protégées](/docs/ci-cd/variables-et-secrets#variables-protégées). Si le propriétaire perd ce rôle ou que son compte est supprimé, la programmation ne lance plus rien : un Mainteneur l'enregistre pour la reprendre à son nom.
+**Avec quels droits.** Une planification appartient à la dernière personne qui l'a enregistrée, et ses pipelines tournent avec les droits de celle-ci, vérifiés à chaque exécution. Il faut au moins être Contributeur·rice du dépôt, et Mainteneur·euse si la branche est protégée ; sur une branche protégée, les jobs reçoivent alors les [variables protégées](/docs/ci-cd/variables-et-secrets#variables-protégées). Si le propriétaire perd ce rôle ou que son compte est supprimé, la planification ne lance plus rien : un·e Mainteneur·euse l'enregistre pour la reprendre à son nom.
 
-**Quand elle ne lance rien.** Si la branche n'existe plus, si le fichier ne garde aucun job ou si les droits manquent, aucune pipeline n'est créée et la raison s'affiche sous la programmation, dans les réglages. Elle réessaie à l'heure suivante.
+**Quand elle ne lance rien.** Si la branche n'existe plus, si le fichier ne garde aucun job ou si les droits manquent, aucune pipeline n'est créée et la raison s'affiche sous la planification, dans les réglages. Elle réessaie à l'heure suivante.
 
-**Exécutions manquées.** Si le serveur était arrêté à l'heure prévue, la programmation lance **une seule** pipeline à son redémarrage, quel que soit le nombre d'heures manquées, puis reprend son rythme. Avec plusieurs serveurs, une heure ne lance qu'une pipeline.
+**Exécutions manquées.** Si le serveur était arrêté à l'heure prévue, la planification lance **une seule** pipeline à son redémarrage, quel que soit le nombre d'heures manquées, puis reprend son rythme. Avec plusieurs serveurs, une heure ne lance qu'une pipeline.
 
-**Lancer maintenant.** Le bouton ▷ d'une programmation lance sa pipeline tout de suite, avec les droits de la personne qui clique. L'heure suivante ne change pas.
+**Lancer maintenant.** Le bouton ▷ d'une planification lance sa pipeline tout de suite, avec les droits de la personne qui clique. L'heure suivante ne change pas.
 
-Supprimer une programmation garde les pipelines qu'elle a lancées ; elles indiquent alors « lancée par une programmation supprimée ».
+Supprimer une planification garde les pipelines qu'elle a lancées ; elles indiquent alors « lancée par une planification supprimée ».
 
 ## Jobs à lancer à la main
 
 Un job déclaré avec `rules: { manual: true }` ne démarre pas tout seul : il reste **À lancer**. Les étapes suivantes ne l'attendent pas ; seuls les jobs qui le citent dans `needs` attendent qu'il ait réussi. Une fois le reste terminé, la pipeline affiche son résultat, sans attendre ce job.
 
-Sur la page de la pipeline, un encadré liste les jobs qui attendent, chacun avec son bouton **Lancer ce job** ; le même bouton est sur la page du job. La pipeline repart alors jusqu'à la fin de ce job et de ceux qui l'attendaient, et la page du job indique qui l'a lancé.
+Sur la page de la pipeline, chaque job qui attend a son bouton **Lancer**. La page du job a le même, **Lancer ce job**. La pipeline repart alors jusqu'à la fin de ce job et de ceux qui l'attendaient, et la page du job indique qui l'a lancé.
 
 ```yaml
 jobs:
@@ -170,13 +170,13 @@ Ici, `release` n'existe que dans les pipelines de tags `v*`, et y attend qu'on l
 
 ## Annuler, relancer
 
-- **Annuler** : sur une pipeline en attente, le bouton **Annuler la pipeline** apparaît en haut de la page. Il est réservé aux rôles Contributeur et supérieurs (et au propriétaire). Les jobs en attente, en cours ou à lancer passent à **Annulé**. Une pipeline déjà terminée n'est pas modifiée : ses jobs à lancer le restent.
-- **Relancer la pipeline** : le bouton apparaît en haut d'une pipeline terminée. Il crée une nouvelle pipeline sur le même commit, avec les mêmes jobs ; la première garde son résultat et ses journaux.
-- **Relancer ce job** : sur la page d'un job **Échoué**. La nouvelle pipeline ne relance que ce job et ceux qui l'attendaient. Les autres gardent leur résultat et leur journal.
+- **Annuler** : sur une pipeline en attente, le bouton **Annuler la pipeline** apparaît en haut de la page. Il est réservé aux rôles Contributeur·rice et supérieurs (et au propriétaire). Les jobs en attente, en cours ou à lancer passent à **Annulé**. Une pipeline déjà terminée n'est pas modifiée : ses jobs à lancer le restent.
+- **Tout relancer** : le bouton apparaît en haut d'une pipeline terminée. Il crée une nouvelle pipeline sur le même commit, avec les mêmes jobs ; la première garde son résultat et ses journaux.
+- **Relancer** suivi du nom du job : en haut de la page quand un seul job a échoué. Quand il y en a plusieurs, chacun a **Relancer ce job** sur sa page. La nouvelle pipeline ne relance que ce job et ceux qui l'attendaient. Les autres gardent leur résultat et leur journal.
 
 Dans une pipeline relancée, les jobs à lancer à la main attendent de nouveau qu'on les lance, sauf le job échoué que l'on relance.
 
-Lancer une pipeline, lancer un job à la main et relancer demandent le rôle Contributeur. Sur une [branche protégée](/docs/utilisation/cloner-et-pousser#branches-protégées), il faut être Mainteneur : les jobs y reçoivent les variables protégées, et relancer une ancienne pipeline peut remettre en ligne une ancienne version. Une pipeline de demande de fusion se relance tant que la demande est ouverte et que sa branche source n'a pas avancé.
+Lancer une pipeline, lancer un job à la main et relancer demandent le rôle Contributeur·rice. Sur une [branche protégée](/docs/utilisation/cloner-et-pousser#branches-protégées), il faut être Mainteneur·euse : les jobs y reçoivent les variables protégées, et relancer une ancienne pipeline peut remettre en ligne une ancienne version. Une pipeline de demande de fusion se relance tant que la demande est ouverte et que sa branche source n'a pas avancé.
 
 > **Attention** : avec les runners Docker, annuler une pipeline marque les jobs comme annulés mais n'arrête pas un conteneur déjà lancé : il va au bout, et son résultat est ignoré. Avec Kubernetes, le Pod du job est supprimé.
 

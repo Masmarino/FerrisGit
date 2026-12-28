@@ -1,4 +1,4 @@
-<gbt-card variant="outlined" icon="plus" [heading]="'repositories.webhooks.add' | transloco" [description]="'repositories.webhooks.addHelp' | transloco">
+<gbt-card icon="plus" [heading]="'repositories.webhooks.add' | transloco" [description]="'repositories.webhooks.addHelp' | transloco">
   <form class="repository-webhooks__form" (submit)="$event.preventDefault(); addWebhook()">
     <div class="repository-webhooks__fields">
       <gbt-input name="url" [label]="'repositories.webhooks.url' | transloco" mono [placeholder]="'repositories.webhooks.urlPlaceholder' | transloco" autocomplete="off" [ngModel]="newWebhookUrl()" (ngModelChange)="newWebhookUrl.set($event)" />
@@ -30,7 +30,7 @@
   </form>
 </gbt-card>
 
-<gbt-card variant="outlined" icon="globe" [heading]="'repositories.sections.webhooks' | transloco" [description]="'repositories.webhooks.listHelp' | transloco" [count]="list.state() === 'loaded' ? list.items().length : null" [flush]="list.state() !== 'failed'">
+<gbt-card icon="globe" [heading]="'repositories.sections.webhooks' | transloco" [description]="'repositories.webhooks.listHelp' | transloco" [count]="list.state() === 'loaded' ? list.items().length : null" [flush]="list.state() !== 'failed'">
   @switch (list.state()) {
     @case ('loading') {
       <gbt-skeleton-list [rows]="2" leadingSize="1rem" [loadingLabel]="'repositories.webhooks.loading' | transloco" />
@@ -56,7 +56,7 @@
               <gbt-list-row>
                 <gbt-icon row-leading name="globe" aria-hidden="true" />
                 <span class="repository-webhooks__url" [title]="row.webhook.url">{{ row.webhook.url }}</span>
-                <gbt-badge [variant]="row.webhook.active ? 'success' : 'neutral'" [icon]="row.webhook.active ? 'circle-check' : 'circle-slash'">{{ row.webhook.active ? 'Actif' : 'Inactif' }}</gbt-badge>
+                <gbt-badge [variant]="row.webhook.active ? 'success' : 'neutral'" [icon]="row.webhook.active ? 'circle-check' : 'circle-slash'">{{ (row.webhook.active ? 'repositories.webhooks.active' : 'repositories.webhooks.inactive') | transloco }}</gbt-badge>
                 <span row-meta class="repository-webhooks__meta">
                   <!-- Gabarit gap: gbt-badge's inner box can't shrink, so it can't truncate with an ellipsis in a row. Hence this outline chip. -->
                   <span class="repository-webhooks__events">
@@ -111,7 +111,7 @@
         <ul class="repository-webhooks__webhook-deliveries" [attr.aria-label]="'repositories.webhooks.deliveries' | transloco">
           @for (delivery of deliveries; track delivery.id) {
             <li class="repository-webhooks__delivery">
-              <gbt-badge [variant]="delivery.success ? 'success' : 'error'" [icon]="delivery.success ? 'circle-check' : 'circle-x'">{{ delivery.success ? 'Succès' : 'Échec' }}</gbt-badge>
+              <gbt-badge [variant]="delivery.success ? 'success' : 'error'" [icon]="delivery.success ? 'circle-check' : 'circle-x'">{{ (delivery.success ? 'repositories.webhooks.succeeded' : 'repositories.webhooks.failed') | transloco }}</gbt-badge>
               <div class="repository-webhooks__delivery-text">
                 <span class="repository-webhooks__delivery-event">{{ eventLabel(delivery.eventKind) }}</span>
                 <span class="repository-webhooks__delivery-meta">

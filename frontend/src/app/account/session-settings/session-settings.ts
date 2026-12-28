@@ -19,7 +19,6 @@ import { t } from '../../shared/i18n/translator';
   imports: [TranslocoPipe, Button, Card, ConfirmDangerModal],
   template: `
     <gbt-card
-      variant="outlined"
       icon="log-out"
       [heading]="'account.sessions.title' | transloco"
       [description]="'account.sessions.description' | transloco"

@@ -73,7 +73,7 @@ Les autres variables sont [celles des runners Docker](/docs/ci-cd/runners-docker
 
 ### Au démarrage de la machine, sous macOS
 
-Un agent `launchd` tourne dans la session de l'utilisateur, ce qu'il faut pour accéder à son trousseau et signer. Dans `~/Library/LaunchAgents/ferrisgit-runner.plist` :
+Un agent `launchd` tourne dans la session du compte, ce qu'il faut pour accéder à son trousseau et signer. Dans `~/Library/LaunchAgents/ferrisgit-runner.plist` :
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -96,7 +96,7 @@ Un agent `launchd` tourne dans la session de l'utilisateur, ce qu'il faut pour a
 </plist>
 ```
 
-Le fichier contient le jeton : retirez-en la lecture aux autres utilisateurs avec `chmod 600`, puis chargez-le avec `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/ferrisgit-runner.plist`.
+Le fichier contient le jeton : retirez-en la lecture aux autres utilisateur·rices avec `chmod 600`, puis chargez-le avec `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/ferrisgit-runner.plist`.
 
 ### Au démarrage de la machine, sous Windows
 
@@ -141,7 +141,7 @@ Il reçoit :
 | `FERRISGIT_JOB_DIR` | Le dossier du job, encore vide avant. |
 | `FERRISGIT_JOB_STATUS` | Après seulement : `success`, `failed` ou `canceled`. |
 
-- Ses messages vont dans le journal du job, que voient les lecteurs du dépôt.
+- Ses messages vont dans le journal du job, que voient les lecteur·rices du dépôt.
 - S'il échoue avant le job, le script n'est pas lancé et le job échoue. S'il échoue après, le job échoue aussi.
 - Celui d'après est toujours lancé, même après un échec ou une annulation.
 - Il est arrêté au bout de 10 minutes, avec tout ce qu'il a lancé.
@@ -149,16 +149,16 @@ Il reçoit :
 
 ## Ce qu'un job peut atteindre
 
-Un job tourne avec **tous les droits de l'utilisateur qui lance le runner**. Il peut :
+Un job tourne avec **tous les droits de l'utilisateur·rice qui lance le runner**. Il peut :
 
-- lire et modifier les fichiers de cet utilisateur : clés SSH, trousseau déverrouillé, autres projets ;
+- lire et modifier les fichiers de cet·te utilisateur·rice : clés SSH, trousseau déverrouillé, autres projets ;
 - lire le jeton du runner, dans son fichier de configuration ou dans la mémoire de son processus, et donc cloner tous les dépôts que ce runner sert ;
 - joindre tout ce que la machine joint sur le réseau ;
 - laisser des fichiers hors de son dossier, y compris pour piéger le job suivant : un `~/.gitconfig` ou un programme du `PATH` modifié.
 
 Quiconque peut pousser une branche dans un dépôt que le runner sert peut donc faire tout cela. Pour limiter les dégâts :
 
-- enregistrez le runner pour [un dépôt ou un groupe](/docs/ci-cd/runners-docker#à-qui-sert-un-runner) dont vous connaissez tous les Contributeurs, plutôt que pour l'instance ;
-- donnez-lui un utilisateur à part, sans droits d'administrateur, qui ne sert qu'à cela ;
+- enregistrez le runner pour [un dépôt ou un groupe](/docs/ci-cd/runners-docker#à-qui-sert-un-runner) dont vous connaissez tous·tes les Contributeur·rices, plutôt que pour l'instance ;
+- donnez-lui un·e utilisateur·rice à part, sans droits d'administrateur·rice, qui ne sert qu'à cela ;
 - réservez-lui une machine, ou une machine virtuelle que vous remettez à zéro ;
 - gardez les clés de signature dans des [variables protégées](/docs/ci-cd/variables-et-secrets), que seules les branches protégées reçoivent.

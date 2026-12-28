@@ -8,7 +8,8 @@ import { Card } from '@masmarino/gabarit/card';
 import { ConfirmDangerModal } from '@masmarino/gabarit/confirm-danger-modal';
 import { DescriptionList, DescriptionListEntry } from '@masmarino/gabarit/description-list';
 import { EmptyState } from '@masmarino/gabarit/empty-state';
-import { formatBytes, GbtDateTimePipe, GbtRelativeTimePipe } from '@masmarino/gabarit/format';
+import { GbtDateTimePipe, GbtRelativeTimePipe } from '@masmarino/gabarit/format';
+import { formatBytes } from '../../../shared/format-bytes';
 import { Icon } from '@masmarino/gabarit/icon';
 import { ListCard, ListCardState } from '@masmarino/gabarit/list-card';
 import { ListRow } from '@masmarino/gabarit/list-row';
@@ -59,7 +60,7 @@ type LoadState = 'loading' | 'loaded' | 'failed';
 type View = 'loading' | 'failed' | 'not-found' | 'self' | 'ready';
 
 const USERS_LINK = '/admin/users';
-const bytes = (value: number) => formatBytes(value, activeLocale(), { binaryUnits: 'legacy' });
+const bytes = (value: number) => formatBytes(value, activeLocale());
 
 /** Sum of the known sizes, so a lower bound when some couldn't be computed. */
 export function totalSize(repositories: AdminUserRepository[]): { label: string; complete: boolean } | null {

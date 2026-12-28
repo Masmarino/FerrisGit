@@ -1,9 +1,13 @@
-<fg-repository-header [repo]="repo()" [ref]="ref()" (starChange)="onStarChange($event)" />
+<fg-repository-header [repo]="repo()" [ref]="ref()" [overview]="showsFiles()" (starChange)="onStarChange($event)" />
+
+@if (isRoot() && repo(); as r) {
+  <fg-branch-graph class="repository-tree-view__graph" [repositoryId]="r.id" [path]="r.path" />
+}
 
 <gbt-page-layout width="wide">
   @if (isEmptyRepository()) {
     <section class="repository-tree-view__empty-repo" aria-labelledby="repository-empty-title">
-      <gbt-card variant="outlined" [flush]="true">
+      <gbt-card [flush]="true">
         <gbt-empty-state
           icon="folder-git-2"
           [headingLevel]="2"
@@ -41,7 +45,7 @@ git push -u origin main</code></pre>
       </gbt-card>
     </section>
   } @else if (isNotFound()) {
-    <gbt-card class="repository-tree-view__not-found" variant="outlined" [flush]="true">
+    <gbt-card class="repository-tree-view__not-found" [flush]="true">
       <gbt-empty-state illustration="folder" [heading]="'repositories.pathNotFound' | transloco" [message]="'repositories.pathNotFoundMessage' | transloco">
         @if (rootLink(); as link) {
           <a gbtButton variant="secondary" size="small" iconName="arrow-left" [routerLink]="link">{{ 'repositories.backToRoot' | transloco }}</a>
@@ -62,8 +66,11 @@ git push -u origin main</code></pre>
       }
 
       @if (entries() !== null) {
-        <gbt-card class="repository-tree-view__files" variant="outlined" [flush]="true">
+        <gbt-card class="repository-tree-view__files" [flush]="true">
           <div card-header class="repository-tree-view__files-header">
+            @if (repo(); as r) {
+              <fg-branch-switcher class="repository-tree-view__ref" size="sm" [repositoryId]="r.id" [path]="r.path" [currentRef]="ref()" />
+            }
             @if (latestCommit(); as commit) {
               <div class="repository-tree-view__latest">
                 <span class="sr-only">{{ 'repositories.lastCommitColon' | transloco }}</span>
@@ -141,7 +148,7 @@ git push -u origin main</code></pre>
         </gbt-card>
 
         @if (readme(); as readmeContent) {
-          <gbt-card class="repository-tree-view__readme" variant="outlined" icon="book-open" heading="README.md" [flush]="true">
+          <gbt-card class="repository-tree-view__readme" icon="book-open" heading="README.md" [flush]="true">
             <div class="repository-tree-view__readme-body">
               <fg-markdown-view [content]="readmeContent" />
             </div>
@@ -150,7 +157,7 @@ git push -u origin main</code></pre>
       } @else if (loadFailed()) {
         <gbt-alert variant="error" appearance="subtle" live="off">{{ 'repositories.filesFailed' | transloco }}</gbt-alert>
       } @else {
-        <gbt-card class="repository-tree-view__files repository-tree-view__files--loading" variant="outlined" [flush]="true" aria-busy="true">
+        <gbt-card class="repository-tree-view__files repository-tree-view__files--loading" [flush]="true" aria-busy="true">
           <span class="sr-only" role="status">{{ 'repositories.loadingFiles' | transloco }}</span>
           <div card-header class="repository-tree-view__files-header" aria-hidden="true">
             <gbt-skeleton variant="circle" width="24px" />
@@ -172,11 +179,6 @@ git push -u origin main</code></pre>
   <div page-aside class="repository-tree-view__sidebar">
     <gbt-panel class="repository-tree-view__about" [heading]="'common.about' | transloco" [headingLevel]="2">
       @if (repo(); as r) {
-        @if (r.description) {
-          <p class="repository-tree-view__description">{{ r.description }}</p>
-        } @else {
-          <p class="repository-tree-view__description repository-tree-view__description--none">{{ 'repositories.noDescription' | transloco }}</p>
-        }
         <gbt-description-list class="repository-tree-view__facts" layout="inline" valueAlign="end" [items]="facts()" />
       } @else {
         <div class="repository-tree-view__panel-loading" aria-hidden="true">

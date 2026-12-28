@@ -9,7 +9,7 @@ import { Button } from '@masmarino/gabarit/button';
 import { Card, CardHeader } from '@masmarino/gabarit/card';
 import { CopyButton, selectContents } from '@masmarino/gabarit/copy-button';
 import { EmptyState } from '@masmarino/gabarit/empty-state';
-import { formatBytes } from '@masmarino/gabarit/format';
+import { formatBytes } from '../../shared/format-bytes';
 import { Icon } from '@masmarino/gabarit/icon';
 import { PageLayout } from '@masmarino/gabarit/page-layout';
 import { Panel } from '@masmarino/gabarit/panel';
@@ -85,7 +85,7 @@ export class RepositoryBlobView implements OnInit {
   protected hasText = computed(() => !!this.content());
   protected showsSource = computed(() => this.hasText() && (!this.isMarkdown() || this.markdownMode() === 'source'));
 
-  protected sizeLabel = computed(() => formatBytes(this.size(), activeLocale(), { binaryUnits: 'legacy' }));
+  protected sizeLabel = computed(() => formatBytes(this.size(), activeLocale()));
   protected lineCountLabel = computed(() => {
     const content = this.content();
     if (content === null) return '';

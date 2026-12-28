@@ -64,4 +64,4 @@ Un rapport refusé l'est avec la raison : `this is not a valid JUnit report: its
 - **`fgit` :** `fgit pipeline reports` liste les rapports de la dernière pipeline, et `fgit pipeline reports --download junit/unit` en télécharge un. Voir [Commandes](/docs/ligne-de-commande/commandes).
 - **API :** `GET /api/pipelines/{id}/reports` et `GET /api/pipelines/{id}/reports/{report_id}`. Voir [Pipelines et runners (API)](/docs/api/ci-cd#rapports).
 
-Il faut pouvoir lire la pipeline, donc être au moins Lecteur du dépôt. Un rapport se télécharge toujours comme un fichier, jamais affiché dans le navigateur. Les rapports d'un dépôt sont gardés sous `STORAGE_ROOT/job-reports/<dépôt>/` et supprimés avec lui.
+Il faut pouvoir lire la pipeline, donc être au moins Lecteur·rice du dépôt. Un rapport se télécharge toujours comme un fichier, jamais affiché dans le navigateur. Les rapports d'un dépôt sont gardés sous `STORAGE_ROOT/job-reports/<dépôt>/` et supprimés avec lui.

@@ -37,7 +37,7 @@ describe('PipelineSecrets', () => {
   it('only explains, to someone who is not a maintainer, and never asks the server for the list', () => {
     const { el } = setup({ canManage: false });
 
-    expect(text(el)).toContain('Seul un mainteneur');
+    expect(text(el)).toContain('Seul·e un·e mainteneur·euse');
     expect(el.querySelector('fg-repository-ci-variables')).toBeNull();
   });
 

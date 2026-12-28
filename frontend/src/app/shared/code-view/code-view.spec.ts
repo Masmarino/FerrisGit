@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { CodeView, languageForFileName } from './code-view';
+import { CodeView } from './code-view';
+import { languageForFileName } from './highlight';
 
 describe('languageForFileName', () => {
   it('maps common extensions to their highlight.js language name', () => {

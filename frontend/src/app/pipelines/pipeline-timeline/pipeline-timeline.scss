@@ -1,0 +1,168 @@
+:host {
+  display: block;
+  container: pipeline-timeline / inline-size;
+}
+
+.pipeline-timeline {
+  display: grid;
+  grid-template-columns: fit-content(8rem) fit-content(16rem) minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pipeline-timeline__row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  column-gap: 1rem;
+  min-height: 2.5rem;
+  padding-inline: 0.75rem;
+  border-radius: 6px;
+}
+
+.pipeline-timeline__row--selected {
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+
+.pipeline-timeline__stage {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pipeline-timeline__job {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover .pipeline-timeline__name {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  &:focus-visible {
+    border-radius: 4px;
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  [data-status='failed'] & {
+    color: var(--fg-ko);
+  }
+
+  [data-status='skipped'] &,
+  [data-status='canceled'] & {
+    color: var(--fg-text-quiet);
+  }
+}
+
+.pipeline-timeline__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pipeline-timeline__track {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+  border-left: 1px solid var(--fg-line);
+}
+
+.pipeline-timeline__bar {
+  flex: none;
+  box-sizing: border-box;
+  min-width: 4px;
+  height: 1.5rem;
+  border-radius: 6px;
+  background: var(--text-secondary);
+
+  [data-status='success'] & {
+    background: var(--fg-ok);
+  }
+
+  [data-status='failed'] & {
+    background: var(--fg-ko);
+  }
+
+  [data-status='running'] & {
+    background: var(--color-info-vivid-base);
+  }
+}
+
+.pipeline-timeline__bar.pipeline-timeline__bar--waiting {
+  border: 1px dashed var(--gbt-line-hover);
+  background: none;
+}
+
+.pipeline-timeline__label {
+  min-width: 0;
+  overflow: hidden;
+  padding-left: 0.625rem;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pipeline-timeline__play {
+  flex: none;
+  margin-left: 0.625rem;
+}
+
+// Narrower: names and bars only, one line each.
+@container pipeline-timeline (max-width: 559px) {
+  .pipeline-timeline {
+    grid-template-columns: fit-content(40%) minmax(0, 1fr);
+  }
+
+  .pipeline-timeline__row {
+    column-gap: 0.75rem;
+    min-height: 2.625rem;
+    padding: 0;
+  }
+
+  .pipeline-timeline__stage {
+    display: none;
+  }
+
+  .pipeline-timeline__job {
+    font-weight: 500;
+
+    [data-status='failed'] & {
+      font-weight: 600;
+    }
+
+    // The colour of the bar says it; assistive technology keeps the words.
+    gbt-job-status {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+
+  .pipeline-timeline__track {
+    min-height: 2.625rem;
+  }
+
+  .pipeline-timeline__bar--waiting {
+    display: none;
+  }
+
+  .pipeline-timeline__bar--waiting + * {
+    margin-left: auto;
+  }
+}

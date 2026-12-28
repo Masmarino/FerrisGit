@@ -4,19 +4,19 @@
   <gbt-button header-actions variant="primary" [text]="'pipelines.editor.propose' | transloco" [disabled]="!canSave()" (clicked)="openSave()" />
 </gbt-page-header>
 
-<gbt-page-layout width="wide">
+<gbt-page-layout width="full">
   @if (doc.status() === 'loading') {
-    <div class="pipeline-editor__board" aria-hidden="true">
+    <div class="pipeline-editor__workspace" aria-hidden="true"><div class="pipeline-editor__board">
       @for (lane of [0, 1, 2]; track lane) {
         <div class="pipeline-editor__lane">
           <div class="pipeline-editor__skeleton">
-            <gbt-skeleton width="40%" height="1.25rem" />
+            <gbt-skeleton width="40%" height="1rem" />
             <gbt-skeleton width="100%" height="3.5rem" />
             <gbt-skeleton width="100%" height="3.5rem" />
           </div>
         </div>
       }
-    </div>
+    </div></div>
     <span class="sr-only" role="status">{{ 'pipelines.editor.loading' | transloco }}</span>
   } @else if (doc.status() === 'failed') {
     <gbt-empty-state icon="file" [heading]="'pipelines.editor.loadFailed' | transloco" [message]="'pipelines.editor.loadFailedMessage' | transloco">
@@ -62,141 +62,239 @@
       }
     </div>
 
-    <div class="pipeline-editor__toolbar">
-      <gbt-segmented-control [ariaLabel]="'pipelines.editor.modeLabel' | transloco" size="sm" tinted [options]="doc.modeOptions()" [value]="doc.mode()" (valueChange)="setMode($event)" />
-      <fg-help-tip [help]="doc.mode() === 'yaml' ? help.yaml : help.pipeline" />
-      @if (doc.mode() === 'cards') {
-        <p class="pipeline-editor__summary">{{ summary() }}</p>
-      }
-      <div class="pipeline-editor__toolbar-actions">
-        @if (doc.mode() === 'cards') {
-          <div class="pipeline-editor__history" role="group" [attr.aria-label]="'pipelines.editor.history' | transloco">
-            <gbt-tooltip [text]="undoTip()">
-              <gbt-button variant="ghost" size="small" [iconOnly]="true" iconName="undo-2" [ariaLabel]="undoTip()" [attr.aria-keyshortcuts]="'Meta+Z Control+Z'" [disabled]="!canUndo()" (clicked)="undo()" />
-            </gbt-tooltip>
-            <gbt-tooltip [text]="redoTip()">
-              <gbt-button variant="ghost" size="small" [iconOnly]="true" iconName="redo-2" [ariaLabel]="redoTip()" [attr.aria-keyshortcuts]="'Shift+Meta+Z Control+Y'" [disabled]="!canRedo()" (clicked)="redo()" />
-            </gbt-tooltip>
-          </div>
-        }
-        <gbt-button variant="secondary" size="small" iconName="key" [text]="'pipelines.editor.variablesAndSecrets' | transloco" (clicked)="openSecrets()" />
-        @if (missingSecretUses().length > 0) {
-          <gbt-badge variant="warning" class="pipeline-editor__secrets-badge">{{ 'pipelines.editor.toCreate' | transloco: { count: missingSecretUses().length } }}</gbt-badge>
-        }
-        <gbt-button variant="ghost" size="small" [text]="'pipelines.editor.resetToFile' | transloco" [disabled]="!doc.edited()" (clicked)="askReset()" />
-      </div>
-    </div>
-
     @if (showStarters()) {
       <fg-pipeline-starters [prediction]="prediction()" [predicting]="profileState() === 'loading'" [branch]="doc.file()?.branch ?? null" (chosen)="chooseTemplate($event)" (usePrediction)="usePrediction()" />
     }
 
-    @if (doc.mode() === 'cards') {
-    <div class="pipeline-editor__board" cdkScrollable>
-      @if (!dragging()) {
-        <fg-pipeline-links [links]="links()" />
-      }
-      @for (lane of lanes(); track lane.stage) {
-        <section class="pipeline-editor__lane" [attr.aria-labelledby]="lane.headingId">
-          <!-- The number is visual only (the hidden heading gives the stage's name), but the help bubble is there for everyone. -->
-          <p class="pipeline-editor__lane-label">
-            <span aria-hidden="true">{{ 'pipelines.editor.stageNumber' | transloco: { number: lane.index + 1 } }}</span>
-            <fg-help-tip [help]="help.stage" />
-          </p>
-          <header class="pipeline-editor__lane-header">
-            <h2 class="sr-only" [id]="lane.headingId">{{ 'pipelines.editor.stageNamed' | transloco: { name: lane.stage } }}</h2>
-            <gbt-input class="pipeline-editor__stage-name" [label]="'pipelines.editor.stageName' | transloco: { name: lane.stage }" hideLabel size="sm" [ngModel]="lane.stage" (committed)="rename(lane.stage, $event)" />
-            <gbt-badge [value]="lane.cards.length" />
-            <gbt-menu [label]="'pipelines.editor.stageActions' | transloco: { name: lane.stage }" triggerIcon="ellipsis-vertical" align="end">
-              @if (lane.canMoveBefore) {
-                <button gbtMenuItem (click)="shiftStage(lane, -1)">{{ 'pipelines.editor.moveLeft' | transloco }}</button>
-              }
-              @if (lane.canMoveAfter) {
-                <button gbtMenuItem (click)="shiftStage(lane, 1)">{{ 'pipelines.editor.moveRight' | transloco }}</button>
-              }
-              @if (lane.removable) {
-                <button gbtMenuItem (click)="deleteStage(lane.stage)">{{ 'pipelines.editor.deleteStage' | transloco }}</button>
-              }
-            </gbt-menu>
-          </header>
+    <div class="pipeline-editor__workspace">
+      <div class="pipeline-editor__toolbar">
+        <gbt-segmented-control [ariaLabel]="'pipelines.editor.modeLabel' | transloco" size="sm" tinted [options]="doc.modeOptions()" [value]="doc.mode()" (valueChange)="setMode($event)" />
+        <fg-help-tip [help]="doc.mode() === 'yaml' ? help.yaml : help.pipeline" />
+        @if (doc.mode() === 'cards') {
+          <p class="pipeline-editor__summary">{{ summary() }}</p>
+          @if (doc.problems().length > 0) {
+            <gbt-badge variant="error">{{ 'pipelines.editor.problems' | translocoCount: doc.problems().length }}</gbt-badge>
+          }
+        }
+        <div class="pipeline-editor__toolbar-actions">
+          @if (doc.mode() === 'cards') {
+            <div class="pipeline-editor__history" role="group" [attr.aria-label]="'pipelines.editor.history' | transloco">
+              <gbt-tooltip [text]="undoTip()">
+                <gbt-button variant="ghost" size="small" [iconOnly]="true" iconName="undo-2" [ariaLabel]="undoTip()" [attr.aria-keyshortcuts]="'Meta+Z Control+Z'" [disabled]="!canUndo()" (clicked)="undo()" />
+              </gbt-tooltip>
+              <gbt-tooltip [text]="redoTip()">
+                <gbt-button variant="ghost" size="small" [iconOnly]="true" iconName="redo-2" [ariaLabel]="redoTip()" [attr.aria-keyshortcuts]="'Shift+Meta+Z Control+Y'" [disabled]="!canRedo()" (clicked)="redo()" />
+              </gbt-tooltip>
+            </div>
+          }
+          <gbt-button variant="secondary" size="small" iconName="key" [text]="'pipelines.editor.variablesAndSecrets' | transloco" (clicked)="openSecrets()" />
+          @if (missingSecretUses().length > 0) {
+            <gbt-badge variant="warning" class="pipeline-editor__secrets-badge">{{ 'pipelines.editor.toCreate' | transloco: { count: missingSecretUses().length } }}</gbt-badge>
+          }
+          <gbt-button variant="ghost" size="small" [text]="'pipelines.editor.resetToFile' | transloco" [disabled]="!doc.edited()" (clicked)="askReset()" />
+        </div>
+      </div>
 
-          <ul class="pipeline-editor__cards" cdkDropList [id]="lane.id" [cdkDropListData]="lane.cards" [cdkDropListConnectedTo]="laneIds()" [cdkDropListAutoScrollStep]="6" (cdkDropListDropped)="drop($event, lane.stage)">
-            @for (card of lane.cards; track card.job.name) {
-              <li
-                class="pipeline-editor__card"
-                cdkDrag
-                [cdkDragData]="card.job.name"
-                [cdkDragStartDelay]="dragStartDelay"
-                [class.pipeline-editor__card--problem]="card.problemCount > 0"
-                [class.pipeline-editor__card--pointed]="pointedJob() === card.job.name"
-                [attr.data-relation]="card.relation"
-                [attr.data-job]="card.job.name"
-                (cdkDragStarted)="dragging.set(true)"
-                (cdkDragEnded)="dragging.set(false)"
-                (mouseenter)="pointedJob.set(card.job.name)"
-                (mouseleave)="pointedJob.set(null)"
-                (focusin)="pointedJob.set(card.job.name)"
-                (focusout)="pointedJob.set(null)"
-              >
-                <div class="pipeline-editor__card-head">
-                  <button type="button" class="pipeline-editor__card-open" (click)="openJob(card.job.name)">
-                    <span class="pipeline-editor__card-name">{{ card.job.name }}</span>
-                    <span class="pipeline-editor__card-image">{{ card.job.image || ((card.job.tags.length > 0 ? 'pipelines.editor.onMachine' : 'pipelines.editor.noImage') | transloco) }}</span>
-                    @if (card.mainCommand; as command) {
-                      <span class="pipeline-editor__card-command" [attr.title]="card.setupCommands > 0 ? card.setupCommands + ' ' + (card.setupCommands === 1 ? 'commande avant' : 'commandes avant') : null">
-                        @if (card.setupCommands > 0) {
-                          <span class="pipeline-editor__card-more" aria-hidden="true">+{{ card.setupCommands }}</span>
-                        }
-                        <span class="pipeline-editor__card-command-text">{{ command }}</span>
-                      </span>
-                    }
-                  </button>
-                  <!-- Dragging has no keyboard equivalent: this menu is also how to move a job without a mouse. -->
-                  <gbt-menu class="pipeline-editor__actions" [label]="card.menuLabel" triggerIcon="ellipsis-vertical" align="end">
-                    <button gbtMenuItem (click)="openJob(card.job.name)">{{ 'common.edit' | transloco }}</button>
-                    <button gbtMenuItem (click)="duplicate(card.job.name)">{{ 'pipelines.editor.duplicate' | transloco }}</button>
-                    @for (target of card.moveTargets; track target) {
-                      <button gbtMenuItem class="pipeline-editor__move" (click)="moveTo(card.job, target)">{{ 'pipelines.editor.moveTo' | transloco: { stage: target } }}</button>
-                    }
-                    <button gbtMenuItem variant="danger" (click)="deleteJob(card.job.name)">{{ 'common.delete' | transloco }}</button>
-                  </gbt-menu>
-                </div>
-                @if (card.job.needs.length > 0 || card.problemCount > 0) {
-                  <div class="pipeline-editor__card-meta">
-                    @if (card.job.needs.length > 0) {
-                      <span class="pipeline-editor__needs">{{ 'pipelines.editor.after' | transloco: { jobs: card.job.needs.join(', ') } }}</span>
-                    }
-                    @if (card.problemCount > 0) {
-                      <gbt-badge variant="error">{{ card.problemCount }} {{ card.problemCount === 1 ? 'problème' : 'problèmes' }}</gbt-badge>
-                    }
-                  </div>
-                }
-              </li>
-            } @empty {
-              <li class="pipeline-editor__empty">{{ 'pipelines.editor.noJob' | transloco }}</li>
+      <div class="pipeline-editor__area" [class.pipeline-editor__area--file]="doc.mode() === 'yaml'">
+        @if (doc.mode() === 'cards') {
+          <div class="pipeline-editor__board" data-board [class.pipeline-editor__board--drawing]="drawing.draft() !== null" cdkScrollable>
+            @if (!dragging()) {
+              <fg-pipeline-links [links]="links()" [draft]="drawing.draft()?.d ?? null" (removed)="unlinkJobs($event.from, $event.to)" />
             }
-          </ul>
+            @for (lane of lanes(); track lane.stage) {
+              <section class="pipeline-editor__lane" [attr.aria-labelledby]="lane.headingId">
+                <header class="pipeline-editor__lane-header">
+                  <h2 class="sr-only" [id]="lane.headingId">{{ 'pipelines.editor.stageNamed' | transloco: { name: lane.stage } }}</h2>
+                  <div class="pipeline-editor__stage-name">
+                    <input
+                      #stageName
+                      type="text"
+                      spellcheck="false"
+                      [attr.aria-label]="'pipelines.editor.stageName' | transloco: { name: lane.stage }"
+                      [value]="lane.stage"
+                      (change)="renameFrom(stageName, lane.stage)"
+                      (keydown.enter)="stageName.blur()"
+                    />
+                  </div>
+                  @if ($first) {
+                    <fg-help-tip [help]="help.stage" />
+                  }
+                  <gbt-menu [label]="'pipelines.editor.stageActions' | transloco: { name: lane.stage }" triggerIcon="ellipsis-vertical" align="end">
+                    @if (lane.canMoveBefore) {
+                      <button gbtMenuItem (click)="shiftStage(lane, -1)">{{ 'pipelines.editor.moveLeft' | transloco }}</button>
+                    }
+                    @if (lane.canMoveAfter) {
+                      <button gbtMenuItem (click)="shiftStage(lane, 1)">{{ 'pipelines.editor.moveRight' | transloco }}</button>
+                    }
+                    @if (lane.removable) {
+                      <button gbtMenuItem (click)="deleteStage(lane.stage)">{{ 'pipelines.editor.deleteStage' | transloco }}</button>
+                    }
+                  </gbt-menu>
+                </header>
 
-          <gbt-button class="pipeline-editor__add-job" variant="ghost" size="small" iconName="plus" [text]="'pipelines.editor.addJob' | transloco" (clicked)="addJobTo(lane.stage)" />
-        </section>
-      }
+                <ul class="pipeline-editor__cards" cdkDropList [id]="lane.id" [cdkDropListData]="lane.cards" [cdkDropListConnectedTo]="laneIds()" [cdkDropListAutoScrollStep]="6" (cdkDropListDropped)="drop($event, lane.stage)">
+                  @for (card of lane.cards; track card.job.name) {
+                    <li
+                      class="pipeline-editor__card"
+                      cdkDrag
+                      [cdkDragData]="card.job.name"
+                      [cdkDragStartDelay]="dragStartDelay"
+                      [class.pipeline-editor__card--problem]="card.problemCount > 0"
+                      [class.pipeline-editor__card--open]="selected() === card.job.name"
+                      [class.pipeline-editor__card--linked-in]="card.hasLinksIn"
+                      [class.pipeline-editor__card--target]="drawing.draft()?.to === card.job.name"
+                      [class.pipeline-editor__card--out-of-reach]="drawing.draft() !== null && drawing.draft()!.from !== card.job.name && !drawing.draft()!.allowed.includes(card.job.name)"
+                      [class.pipeline-editor__card--pointed]="pointedJob() === card.job.name"
+                      [attr.data-relation]="card.relation"
+                      [attr.data-job]="card.job.name"
+                      (cdkDragStarted)="dragging.set(true)"
+                      (cdkDragEnded)="dragging.set(false)"
+                      (mouseenter)="pointedJob.set(card.job.name)"
+                      (mouseleave)="pointedJob.set(null)"
+                      (focusin)="pointedJob.set(card.job.name)"
+                      (focusout)="pointedJob.set(null)"
+                    >
+                      <div class="pipeline-editor__card-head">
+                        <button type="button" class="pipeline-editor__card-open" (click)="openJob(card.job.name)">
+                          <span class="pipeline-editor__card-name">{{ card.job.name }}</span>
+                          @if (card.mainCommand; as command) {
+                            <span class="pipeline-editor__card-command" [attr.title]="card.setupCommands > 0 ? card.setupCommands + ' ' + (card.setupCommands === 1 ? 'commande avant' : 'commandes avant') : null">
+                              <span class="pipeline-editor__card-command-text">{{ command }}</span>
+                              @if (card.setupCommands > 0) {
+                                <span class="pipeline-editor__card-more" aria-hidden="true">+{{ card.setupCommands }}</span>
+                              }
+                            </span>
+                          }
+                            <span class="pipeline-editor__card-image">{{ card.job.image || ((card.job.tags.length > 0 ? 'pipelines.editor.onMachine' : 'pipelines.editor.noImage') | transloco) }}</span>
+                            @if (card.conditions) {
+                              <span class="pipeline-editor__card-conditions" [title]="card.conditions">{{ card.conditions }}</span>
+                            }
+                        </button>
+                        <!-- Dragging has no keyboard equivalent: this menu is also how to move a job without a mouse. -->
+                        <gbt-menu class="pipeline-editor__actions" [label]="card.menuLabel" triggerIcon="ellipsis-vertical" align="end">
+                          <button gbtMenuItem (click)="openJob(card.job.name)">{{ 'common.edit' | transloco }}</button>
+                          <button gbtMenuItem (click)="duplicate(card.job.name)">{{ 'pipelines.editor.duplicate' | transloco }}</button>
+                          @for (target of card.moveTargets; track target) {
+                            <button gbtMenuItem class="pipeline-editor__move" (click)="moveTo(card.job, target)">{{ 'pipelines.editor.moveTo' | transloco: { stage: target } }}</button>
+                          }
+                          <button gbtMenuItem variant="danger" (click)="deleteJob(card.job.name)">{{ 'common.delete' | transloco }}</button>
+                        </gbt-menu>
+                      </div>
+                      @if (card.problemCount > 0) {
+                        <gbt-badge class="pipeline-editor__card-problems" variant="error">{{ 'pipelines.editor.problems' | translocoCount: card.problemCount }}</gbt-badge>
+                      }
+                      <!-- The links say it to who sees them. -->
+                      @if (card.job.needs.length > 0) {
+                        <span class="pipeline-editor__needs sr-only">{{ 'pipelines.editor.after' | transloco: { jobs: card.job.needs.join(', ') } }}</span>
+                      }
+                      <!-- For the mouse only: the job's settings do the same with a keyboard. -->
+                      <span
+                        class="pipeline-editor__port"
+                        [class.pipeline-editor__port--used]="card.hasLinksOut"
+                        aria-hidden="true"
+                        [title]="'pipelines.editor.pullLink' | transloco"
+                        (pointerdown)="drawing.start($event, card.job.name)"
+                        (mousedown)="$event.stopPropagation()"
+                        (touchstart)="$event.stopPropagation()"
+                      ></span>
+                    </li>
+                  } @empty {
+                    <li class="pipeline-editor__empty">{{ 'pipelines.editor.noJob' | transloco }}</li>
+                  }
+                </ul>
 
-      <section class="pipeline-editor__lane pipeline-editor__lane--new" [attr.aria-label]="'pipelines.editor.newStage' | transloco">
-        <p class="pipeline-editor__lane-label">
-          {{ 'pipelines.editor.stageNumber' | transloco: { number: lanes().length + 1 } }}
-          <fg-help-tip [help]="help.newStage" align="end" />
-        </p>
-        <form class="pipeline-editor__new-stage" (submit)="$event.preventDefault(); addNewStage()">
-          <gbt-input [label]="'pipelines.editor.newStage' | transloco" placeholder="deploy" [ngModel]="newStageName()" (ngModelChange)="newStageName.set($event)" [ngModelOptions]="{ standalone: true }" />
-          <gbt-button type="submit" variant="secondary" iconName="plus" [text]="'pipelines.editor.addStage' | transloco" />
-        </form>
-      </section>
+                <gbt-button class="pipeline-editor__add-job" variant="ghost" size="small" iconName="plus" [text]="'pipelines.editor.addJob' | transloco" (clicked)="addJobTo(lane.stage)" />
+              </section>
+            }
+
+            <section class="pipeline-editor__lane pipeline-editor__lane--new" [attr.aria-label]="'pipelines.editor.newStage' | transloco">
+              <form class="pipeline-editor__new-stage" (submit)="$event.preventDefault(); newStageName().trim() ? addNewStage() : newStage.focus()">
+                <gbt-button type="submit" variant="ghost" size="small" [iconOnly]="true" iconName="plus" [ariaLabel]="'pipelines.editor.addStage' | transloco" />
+                <div class="pipeline-editor__stage-name">
+                  <input
+                    #newStage
+                    type="text"
+                    spellcheck="false"
+                    [attr.aria-label]="'pipelines.editor.newStage' | transloco"
+                    [placeholder]="'pipelines.editor.newStage' | transloco"
+                    [value]="newStageName()"
+                    (input)="newStageName.set(newStage.value)"
+                  />
+                </div>
+                <fg-help-tip [help]="help.newStage" align="end" />
+              </form>
+            </section>
+          </div>
+        } @else {
+          <div class="pipeline-editor__written">
+            <ng-container *ngTemplateOutlet="fileNotes" />
+            <gbt-textarea class="pipeline-editor__yaml-input" [label]="'pipelines.editor.yamlContent' | transloco" hideLabel mono autosize [rows]="18" [ngModel]="doc.yamlText()" (ngModelChange)="typeYaml($event)" />
+            <ng-container *ngTemplateOutlet="fileHint" />
+          </div>
+        }
+
+        @if (doc.mode() === 'cards' || panelView() !== 'file') {
+          <div class="pipeline-editor__panel" [class.pipeline-editor__panel--file]="panelView() === 'file'">
+            @switch (panelView()) {
+              @case ('file') {
+                <div class="pipeline-editor__yaml-head">
+                  <h2 class="sr-only">{{ 'pipelines.editor.producedFile' | transloco }}</h2>
+                  <code>{{ doc.filePath() }}</code>
+                  <gbt-copy-button [value]="doc.yaml()" [text]="'pipelines.editor.copyYaml' | transloco" [copiedText]="'common.copied' | transloco" [failedText]="'pipelines.editor.copyFailed' | transloco" variant="secondary" size="small" [disabled]="doc.yaml() === ''" />
+                </div>
+                <div class="pipeline-editor__file">
+                  <ng-container *ngTemplateOutlet="fileNotes" />
+                  <!-- The same colours as the repository's code browser, with line numbers for when the server names a line. -->
+                  <div class="pipeline-editor__yaml" role="region" [attr.aria-label]="'pipelines.editor.yamlProduced' | transloco">
+                    @if (pointedLines(); as lines) {
+                      <span class="pipeline-editor__pointed-lines" aria-hidden="true" [style.--from]="lines.from" [style.--count]="lines.to - lines.from"></span>
+                    }
+                    <fg-code-view [content]="doc.yaml()" fileName="pipeline.yml" [lineNumbers]="true" />
+                  </div>
+                  <ng-container *ngTemplateOutlet="fileHint" />
+                </div>
+              }
+              @case ('tiles') {
+                <fg-editor-panel [heading]="'pipelines.editor.addJob' | transloco" (closed)="closePicker()">
+                  <fg-pipeline-tile-picker [stage]="pickerStage()!" [secrets]="secrets()" [dockerInJobs]="dockerInJobs()" [suggestions]="suggestions()" (chosen)="chooseTile($event.tile, $event.values)" (chosenJob)="chooseSuggested($event)" />
+                </fg-editor-panel>
+              }
+              @case ('secrets') {
+                <fg-editor-panel [heading]="'pipelines.editor.variablesAndSecrets' | transloco" (closed)="secretsOpen.set(false)">
+                  <fg-pipeline-secrets
+                    [repositoryId]="repositoryId()"
+                    [canManage]="canManageSecrets()"
+                    [missing]="missingSecretUses()"
+                    [existing]="existingSecretUses()"
+                    [suggestion]="secretSuggestion()"
+                    (changed)="refreshSecrets()"
+                  />
+                </fg-editor-panel>
+              }
+              @case ('job') {
+                @let job = selectedJob()!;
+                <fg-editor-panel [heading]="job.name" (closed)="closeJob()">
+                  <fg-pipeline-job-form
+                    [job]="job"
+                    [needOptions]="selectedNeeds()"
+                    [problems]="selectedNotes()"
+                    [secrets]="secrets()"
+                    [canManageSecrets]="canManageSecrets()"
+                    [engine]="engine()"
+                    (patch)="patchJob(job.name, $event)"
+                    (remove)="deleteJob(job.name)"
+                    (makeSecret)="convertToSecret(job.name, $event)"
+                    (createSecret)="openSecrets($event)"
+                  />
+                </fg-editor-panel>
+              }
+            }
+          </div>
+        }
+      </div>
     </div>
-    }
 
-    <section class="pipeline-editor__output" aria-labelledby="pipeline-editor-output">
-      <h2 id="pipeline-editor-output">{{ doc.mode() === 'yaml' ? 'Le fichier' : 'Le fichier produit' }}</h2>
-
+    <ng-template #fileNotes>
       @if (doc.renderFailed()) {
         <gbt-alert variant="error" appearance="subtle" iconAlign="start">{{ 'pipelines.editor.renderFailed' | transloco }}</gbt-alert>
       }
@@ -212,34 +310,24 @@
           <ng-container *ngTemplateOutlet="issueList; context: { $implicit: doc.warnings() }" />
         </gbt-alert>
       }
+    </ng-template>
 
-      <!-- What the server reports. Each item leads to its job when it names one. -->
-      <ng-template #issueList let-issues>
-        <ul class="pipeline-editor__issues">
-          @for (issue of issues; track issue.message) {
-            <li>
-              @if (issue.job) {
-                <button type="button" class="pipeline-editor__issue-link" (click)="openJob(issue.job)">{{ issue.message }}</button>
-              } @else {
-                {{ issue.message }}
-              }
-            </li>
-          }
-        </ul>
-      </ng-template>
+    <!-- What the server reports. Each item leads to its job when it names one. -->
+    <ng-template #issueList let-issues>
+      <ul class="pipeline-editor__issues">
+        @for (issue of issues; track issue.message) {
+          <li>
+            @if (issue.job) {
+              <button type="button" class="pipeline-editor__issue-link" (click)="openJob(issue.job)">{{ issue.message }}</button>
+            } @else {
+              {{ issue.message }}
+            }
+          </li>
+        }
+      </ul>
+    </ng-template>
 
-      <div class="pipeline-editor__yaml-head">
-        <code>{{ doc.filePath() }}</code>
-        <gbt-copy-button [value]="doc.yaml()" [text]="'pipelines.editor.copyYaml' | transloco" [copiedText]="'common.copied' | transloco" [failedText]="'pipelines.editor.copyFailed' | transloco" variant="secondary" size="small" [disabled]="doc.yaml() === ''" />
-      </div>
-      @if (doc.mode() === 'yaml') {
-        <gbt-textarea class="pipeline-editor__yaml-input" [label]="'pipelines.editor.yamlContent' | transloco" hideLabel mono autosize [rows]="18" [ngModel]="doc.yamlText()" (ngModelChange)="typeYaml($event)" />
-      } @else {
-        <!-- The same colours as the repository's code browser, with line numbers for when the server names a line. -->
-        <div class="pipeline-editor__yaml" role="region" [attr.aria-label]="'pipelines.editor.yamlProduced' | transloco">
-          <fg-code-view [content]="doc.yaml()" fileName="pipeline.yml" [lineNumbers]="true" />
-        </div>
-      }
+    <ng-template #fileHint>
       <p class="pipeline-editor__hint">
         @if (doc.hasBranch()) {
           <fg-help-tip [help]="help.propose" />
@@ -249,7 +337,7 @@
           {{ 'pipelines.editor.copyBefore' | transloco }} <code>{{ doc.filePath() }}</code> {{ 'pipelines.editor.copyAfter' | transloco }}
         }
       </p>
-    </section>
+    </ng-template>
   }
 </gbt-page-layout>
 
@@ -284,42 +372,6 @@
     </div>
   </form>
 </gbt-modal>
-
-<gbt-drawer [isOpen]="pickerStage() !== null" [heading]="'pipelines.editor.addJob' | transloco" [closeLabel]="'common.close' | transloco" (closed)="closePicker()">
-  @if (pickerStage(); as stage) {
-    <fg-pipeline-tile-picker [stage]="stage" [secrets]="secrets()" [dockerInJobs]="dockerInJobs()" [suggestions]="suggestions()" (chosen)="chooseTile($event.tile, $event.values)" (chosenJob)="chooseSuggested($event)" />
-  }
-</gbt-drawer>
-
-<gbt-drawer [isOpen]="secretsOpen()" [heading]="'pipelines.editor.variablesAndSecrets' | transloco" [closeLabel]="'common.close' | transloco" (closed)="secretsOpen.set(false)">
-  @if (secretsOpen()) {
-    <fg-pipeline-secrets
-      [repositoryId]="repositoryId()"
-      [canManage]="canManageSecrets()"
-      [missing]="missingSecretUses()"
-      [existing]="existingSecretUses()"
-      [suggestion]="secretSuggestion()"
-      (changed)="refreshSecrets()"
-    />
-  }
-</gbt-drawer>
-
-<gbt-drawer [isOpen]="selectedJob() !== null" [heading]="selectedJob()?.name ?? ''" [closeLabel]="'common.close' | transloco" (closed)="closeJob()">
-  @if (selectedJob(); as job) {
-    <fg-pipeline-job-form
-      [job]="job"
-      [needOptions]="selectedNeeds()"
-      [problems]="selectedNotes()"
-      [secrets]="secrets()"
-      [canManageSecrets]="canManageSecrets()"
-      [engine]="engine()"
-      (patch)="patchJob(job.name, $event)"
-      (remove)="deleteJob(job.name)"
-      (makeSecret)="convertToSecret(job.name, $event)"
-      (createSecret)="openSecrets($event)"
-    />
-  }
-</gbt-drawer>
 
 <gbt-confirm-danger-modal
   [isOpen]="resetOpen()"

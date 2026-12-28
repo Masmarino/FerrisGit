@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { FileDiffView } from './file-diff-view';
-import { FileDiff } from '../merge-requests.service';
+import { FileDiffView, unifiedRows } from './file-diff-view';
+import { FileDiff, SplitDiffRow } from '../merge-requests.service';
 
 describe('FileDiffView', () => {
   function setup(file: FileDiff) {
@@ -98,7 +98,7 @@ describe('FileDiffView', () => {
     };
     const fixture = setup(file);
     fixture.componentRef.setInput('comments', [
-      { id: 'root', authorId: 'u1', body: 'why remove this?', createdAt: '2026-01-01', replyToId: null, filePath: 'src/old.rs', lineNumber: 1, side: 'old', outdated: false, resolved: false, endLine: null, suggestedContent: null, appliedAt: null, appliedCommitSha: null },
+      { id: 'root', authorId: 'u1', body: 'why **remove** this?', createdAt: '2026-01-01', replyToId: null, filePath: 'src/old.rs', lineNumber: 1, side: 'old', outdated: false, resolved: false, endLine: null, suggestedContent: null, appliedAt: null, appliedCommitSha: null },
     ]);
     fixture.detectChanges();
 
@@ -106,6 +106,7 @@ describe('FileDiffView', () => {
     expect(Array.from(table.querySelectorAll('thead th')).map((th) => th.textContent?.trim())).toEqual(['Ligne (ancienne version)', 'Ancienne version']);
     expect(table.querySelector('.file-diff-view__row')!.querySelectorAll('td').length).toBe(2);
     expect(table.querySelector('.file-diff-view__thread-row > td')!.getAttribute('colspan')).toBe('2');
+    expect(table.querySelector('.file-diff-view__comment strong')?.textContent).toBe('remove');
   });
 
   it('tints each half on its own: a modified line is a removal on the old side and an addition on the new side', () => {
@@ -300,7 +301,7 @@ describe('FileDiffView', () => {
     expect(fixture.nativeElement.textContent).not.toContain('settled now');
     const summaryButton: HTMLButtonElement = fixture.nativeElement.querySelector('.file-diff-view__thread-summary button');
     expect(summaryButton).not.toBeNull();
-    expect(summaryButton.textContent?.trim()).toBe('Résolu — afficher');
+    expect(summaryButton.textContent?.trim()).toBe('Résolu, afficher');
 
     summaryButton.click();
     fixture.detectChanges();
@@ -486,6 +487,33 @@ describe('FileDiffView', () => {
     expect(built()).toBe(450);
     expect(rest()).toBeNull();
     vi.unstubAllGlobals();
+  });
+
+  it('shows one column with the lines removed together, then those that replace them', () => {
+    const row = (line: number, oldContent: string, newContent: string, kind: SplitDiffRow['kind'] = 'modified'): SplitDiffRow => ({ oldLine: line, oldContent, newLine: line, newContent, kind });
+
+    const rows = unifiedRows([row(1, 'a', 'a', 'context'), row(2, 'b', 'B'), row(3, 'c', 'C'), row(4, 'd', 'd', 'context')]);
+
+    expect(rows.map(({ kind, oldContent, newContent }) => `${kind} ${oldContent ?? ''}|${newContent ?? ''}`)).toEqual(['context a|a', 'removed b|', 'removed c|', 'added |B', 'added |C', 'context d|d']);
+  });
+
+  it('marks the lines an open discussion is about, on its side, and says who wrote', () => {
+    const fixture = TestBed.createComponent(FileDiffView);
+    fixture.componentRef.setInput('file', { path: 'a.rs', change: 'modified', hiddenRows: 0, hunks: [{ rows: [1, 2, 3].map((n) => ({ oldLine: n, oldContent: 'x', newLine: n, newContent: 'x', kind: 'context' })) }] });
+    const comment = { id: 'c1', authorId: 'u1', author: { id: 'u1', username: 'alice' }, body: 'Hm', createdAt: '2026-01-02T00:00:00Z', replyToId: null, filePath: 'a.rs', lineNumber: 2, endLine: 3, side: 'new', outdated: false, resolved: false, suggestedContent: '    a\n      b\n', appliedAt: null, appliedCommitSha: null };
+    fixture.componentRef.setInput('comments', [comment]);
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    const marked = () => Array.from(host.querySelectorAll<HTMLElement>('.file-diff-view__row--discussed-new')).map((row) => row.dataset['newLine']);
+
+    expect(marked()).toEqual(['2', '3']);
+    expect(host.querySelector('.file-diff-view__row--discussed-old')).toBeNull();
+    expect(host.querySelector('.file-diff-view__byline strong')?.textContent).toBe('alice');
+    expect(host.querySelector('.file-diff-view__suggestion')?.textContent).toBe('a\n  b');
+
+    fixture.componentRef.setInput('comments', [{ ...comment, resolved: true }]);
+    fixture.detectChanges();
+    expect(marked()).toEqual([]);
   });
 
   describe('selecting lines', () => {

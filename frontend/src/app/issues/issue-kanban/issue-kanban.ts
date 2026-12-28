@@ -24,6 +24,7 @@ import { StatusPresentation, statusPresentation } from '../../shared/layout/stat
 import { PageTitleService } from '../../shell/page-title.service';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { t, tn } from '../../shared/i18n/translator';
+import { PersonHue } from '../../shared/person/person-hue';
 
 const STATUSES = ['todo', 'in_progress', 'in_review', 'done'] as const;
 type Status = (typeof STATUSES)[number];
@@ -72,7 +73,7 @@ function insertionIndex(full: Issue[], shown: Issue[], index: number): number {
 @Component({
   selector: 'fg-issue-kanban',
   standalone: true,
-  imports: [TranslocoPipe, FormsModule, RouterLink, DragDropModule, CdkScrollable, PageLayout, PageHeader, UserChip, Alert, Badge, Button, GbtInput, Icon, Menu, MenuItem, Select, Skeleton, Tag],
+  imports: [PersonHue, TranslocoPipe, FormsModule, RouterLink, DragDropModule, CdkScrollable, PageLayout, PageHeader, UserChip, Alert, Badge, Button, GbtInput, Icon, Menu, MenuItem, Select, Skeleton, Tag],
   templateUrl: './issue-kanban.html',
   styleUrl: './issue-kanban.scss',
 })

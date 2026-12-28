@@ -1,10 +1,10 @@
 # Rôles et permissions
 
-FerrisGit a trois rôles, du moins au plus puissant : **Lecteur**, **Contributeur** et **Mainteneur**. Chacun inclut les droits du précédent. Un rôle s'accorde sur un dépôt (on parle alors de collaborateur) ou sur un groupe (on parle de membre).
+FerrisGit a trois rôles, du moins au plus puissant : **Lecteur·rice**, **Contributeur·rice** et **Mainteneur·euse**. Chacun inclut les droits du précédent. Un rôle s'accorde sur un dépôt (on parle alors de collaborateur·rice) ou sur un groupe (on parle de membre).
 
 ## Ce que permet chaque rôle sur un dépôt
 
-| Action | Lecteur | Contributeur | Mainteneur |
+| Action | Lecteur·rice | Contributeur·rice | Mainteneur·euse |
 |---|---|---|---|
 | Parcourir les fichiers, les commits, les branches, les tags | oui | oui | oui |
 | Cloner et récupérer (`git clone`, `git fetch`) | oui | oui | oui |
@@ -22,44 +22,44 @@ FerrisGit a trois rôles, du moins au plus puissant : **Lecteur**, **Contributeu
 | **Fusionner** une demande de fusion | non | non | oui |
 | Supprimer une page du wiki | non | non | oui |
 | Créer, modifier et supprimer des releases, y compris leurs fichiers joints ; supprimer un tag ; voir les brouillons | non | non | oui |
-| Réglages du dépôt : pipeline, approbations requises, méthode de fusion par défaut, variables CI/CD, programmations, branches protégées | non | non | oui |
+| Réglages du dépôt : pipeline, approbations requises, méthode de fusion par défaut, variables CI/CD, planifications, branches protégées | non | non | oui |
 | Créer une branche protégée qui n'existe pas encore | non | non | oui |
 | Webhooks | non | non | oui |
 | [Runners](/docs/ci-cd/runners-docker#à-qui-sert-un-runner) du dépôt, et refus de ceux de l'instance | non | non | oui |
-| Gérer les collaborateurs | non | non | oui |
+| Gérer les collaborateur·rices | non | non | oui |
 | Renommer le dépôt, le transférer vers son espace ou un groupe qu'on maintient | non | non | oui |
 | Supprimer le dépôt | non | non | oui |
 
 Quelques précisions :
 
-- L'onglet **Réglages** du dépôt n'apparaît que pour les propriétaires et les Mainteneurs.
-- Un Lecteur lit les tickets et leurs commentaires, mais ne peut ni ouvrir un ticket ni commenter : l'interface et l'API demandent toutes deux le rôle Contributeur. Sur un dépôt public, c'est aussi le cas des utilisateurs connectés qui n'ont pas de rôle.
-- Une personne ne peut être assignée à un ticket que si elle est au moins Contributeur sur le dépôt, directement ou par un groupe.
-- L'interface n'affiche que les boutons que le serveur accepterait : par exemple, **Fusionner** n'apparaît que pour les propriétaires et les Mainteneurs.
-- Un Contributeur peut pousser sur n'importe quelle branche qui n'est pas protégée. Pour imposer une relecture sur la branche principale, protégez-la (voir [Branches protégées](/docs/utilisation/cloner-et-pousser#branches-protégées)) : plus personne n'y pousse directement, Mainteneurs compris, et ses changements passent par une demande de fusion. Réglez aussi **Approbations requises avant fusion** et ne donnez le rôle Mainteneur qu'aux personnes qui fusionnent.
+- L'onglet **Réglages** du dépôt n'apparaît que pour les propriétaires et les Mainteneur·euses.
+- Un·e Lecteur·rice lit les tickets et leurs commentaires, mais ne peut ni ouvrir un ticket ni commenter : l'interface et l'API demandent toutes deux le rôle Contributeur·rice. Sur un dépôt public, c'est aussi le cas des utilisateur·rices connecté·es qui n'ont pas de rôle.
+- Une personne ne peut être assignée à un ticket que si elle est au moins Contributeur·rice sur le dépôt, directement ou par un groupe.
+- L'interface n'affiche que les boutons que le serveur accepterait : par exemple, **Fusionner** n'apparaît que pour les propriétaires et les Mainteneur·euses.
+- Un·e Contributeur·rice peut pousser sur n'importe quelle branche qui n'est pas protégée. Pour imposer une relecture sur la branche principale, protégez-la (voir [Branches protégées](/docs/utilisation/cloner-et-pousser#branches-protégées)) : plus personne n'y pousse directement, Mainteneur·euses compris, et ses changements passent par une demande de fusion. Réglez aussi **Approbations requises avant fusion** et ne donnez le rôle Mainteneur·euse qu'aux personnes qui fusionnent.
 
 ## Le propriétaire d'un dépôt personnel
 
-Sur un dépôt personnel, la personne qui l'a créé est « Propriétaire ». Elle a tous les droits d'un Mainteneur, sans qu'on ait à les lui accorder, et ne peut pas être ajoutée comme collaborateur de son propre dépôt.
+Sur un dépôt personnel, la personne qui l'a créé est « Propriétaire ». Elle a tous les droits d'un·e Mainteneur·euse, sans qu'on ait à les lui accorder, et ne peut pas être ajoutée comme collaborateur·rice de son propre dépôt.
 
 Sur un dépôt de groupe, la personne qui l'a créé n'a aucun droit de plus : seuls comptent les rôles du groupe et ceux accordés directement sur le dépôt.
 
 ## Dépôts publics
 
-Un dépôt public donne le rôle Lecteur à tout utilisateur connecté de l'instance, sans qu'il soit collaborateur. Les visiteurs sans compte peuvent aussi le lire si les [pages publiques](/docs/utilisation/pages-publiques) sont activées. La liste des collaborateurs d'un dépôt public reste visible des seuls membres qui ont un rôle explicite.
+Un dépôt public donne le rôle Lecteur·rice à tout·e utilisateur·rice connecté·e de l'instance, sans être collaborateur·rice. Les visiteur·euses sans compte peuvent aussi le lire si les [pages publiques](/docs/utilisation/pages-publiques) sont activées. La liste des collaborateur·rices d'un dépôt public reste visible des seuls membres qui ont un rôle explicite.
 
 ## Rôles de groupe
 
 Un rôle donné sur un groupe vaut pour le groupe, ses sous-groupes et tous leurs dépôts.
 
-| Action | Lecteur | Contributeur | Mainteneur |
+| Action | Lecteur·rice | Contributeur·rice | Mainteneur·euse |
 |---|---|---|---|
 | Voir le groupe, ses sous-groupes, ses dépôts et ses membres | oui | oui | oui |
-| Droits sur les dépôts du groupe | ceux d'un Lecteur | ceux d'un Contributeur | ceux d'un Mainteneur |
+| Droits sur les dépôts du groupe | ceux d'un·e Lecteur·rice | ceux d'un·e Contributeur·rice | ceux d'un·e Mainteneur·euse |
 | Créer des étiquettes et des jalons au niveau du groupe | non | oui | oui |
 | Créer un sous-groupe ou un dépôt dans le groupe | non | non | oui |
 | Ajouter, retirer, changer le rôle d'un membre | non | non | oui |
-| Gérer les collaborateurs des dépôts du groupe | non | non | oui |
+| Gérer les collaborateur·rices des dépôts du groupe | non | non | oui |
 | Gérer les [runners](/docs/ci-cd/runners-docker#à-qui-sert-un-runner) du groupe | non | non | oui |
 | Supprimer le groupe (s'il est vide) | non | non | oui |
 
@@ -67,15 +67,15 @@ Un rôle donné sur un groupe vaut pour le groupe, ses sous-groupes et tous leur
 
 - Le rôle effectif est **le plus élevé** de tous ceux que vous avez : sur le groupe, sur ses groupes parents, et directement sur le dépôt.
 - Un rôle plus bas sur un sous-groupe ne réduit jamais un rôle hérité d'un groupe parent.
-- Un groupe garde toujours au moins un Mainteneur dans sa hiérarchie : le dernier ne peut être ni retiré ni rétrogradé.
-- Quand vous créez un groupe, vous en devenez Mainteneur.
+- Un groupe garde toujours au moins un·e Mainteneur·euse dans sa hiérarchie : le dernier ne peut être ni retiré ni rétrogradé.
+- Quand vous créez un groupe, vous en devenez Mainteneur·euse.
 
 ## Donner un rôle
 
 ### Sur un dépôt
 
-1. Ouvrez le dépôt, puis **Réglages**, puis **Collaborateurs**.
-2. Dans **Ajouter un collaborateur**, saisissez le nom d'utilisateur (il doit déjà avoir un compte), choisissez le rôle (Contributeur par défaut) et validez.
+1. Ouvrez le dépôt, puis **Réglages**, puis **Collaborateur·rices**.
+2. Dans **Ajouter un·e collaborateur·rice**, saisissez le nom d'utilisateur·rice (cette personne doit déjà avoir un compte), choisissez le rôle (Contributeur·rice par défaut) et validez.
 3. Pour changer un rôle, utilisez la liste déroulante de la ligne. **Retirer** (icône corbeille) supprime l'accès, sauf si le dépôt est public ou si la personne a un rôle par un groupe.
 
 La personne reçoit une notification dans l'application quand elle est ajoutée, quand son rôle change et quand elle est retirée. Ces changements déclenchent aussi les [webhooks](/docs/utilisation/webhooks) du dépôt.
@@ -84,8 +84,8 @@ Pour un dépôt de groupe, le plus simple est de gérer les accès par les membr
 
 ### Sur un groupe
 
-Ouvrez le groupe, puis **Membres**, et utilisez **Ajouter un membre** (nom d'utilisateur et rôle). Voir [Dépôts et groupes](/docs/utilisation/depots-et-groupes#groupes).
+Ouvrez le groupe, puis **Membres**, et utilisez **Ajouter un·e membre** (nom d'utilisateur·rice et rôle). Voir [Dépôts et groupes](/docs/utilisation/depots-et-groupes#groupes).
 
-## Administrateurs
+## Administrateur·rices
 
-Le rôle de **Super-administrateur** gère l'instance (utilisateurs, réglages, runners), mais ne donne aucun accès au contenu des dépôts : un administrateur lit un dépôt privé seulement s'il y a un rôle comme n'importe qui. Voir [Utilisateurs et invitations](/docs/administration/utilisateurs).
+Le rôle de **Super-administrateur·rice** gère l'instance (utilisateur·rices, réglages, runners), mais ne donne aucun accès au contenu des dépôts : un·e administrateur·rice lit un dépôt privé seulement avec un rôle sur ce dépôt. Voir [Utilisateur·rices et invitations](/docs/administration/utilisateurs).

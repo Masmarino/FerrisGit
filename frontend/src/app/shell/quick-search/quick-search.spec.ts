@@ -101,7 +101,7 @@ describe('QuickSearch', () => {
     vi.useFakeTimers();
     const { fixture, http } = setup({ admin: false });
     openPalette(fixture);
-    const administration = ['Tableau de bord', 'Utilisateurs', 'Santé', "Réglages de l'instance"];
+    const administration = ['Tableau de bord', 'Utilisateur·rices', 'Santé', "Réglages de l'instance"];
 
     for (const query of ['admin', 'tableau', 'utilisateur', 'santé', 'réglages', 'smtp', 'inviter', 'widgetfan']) {
       type(fixture, query);
@@ -111,7 +111,7 @@ describe('QuickSearch', () => {
       fixture.detectChanges();
       const shown = groups(fixture);
       expect(Object.values(shown).flat().filter((label) => administration.includes(label))).toEqual([]);
-      expect(Object.keys(shown)).not.toContain('Utilisateurs');
+      expect(Object.keys(shown)).not.toContain('Utilisateur·rices');
     }
   });
 
@@ -137,7 +137,7 @@ describe('QuickSearch', () => {
       'Mon compte',
       'Documentation',
       'Tableau de bord',
-      'Utilisateurs',
+      'Utilisateur·rices',
       "Journal d'audit",
       'Santé',
       "Réglages de l'instance",
@@ -262,7 +262,7 @@ describe('QuickSearch', () => {
     http.expectOne((req) => req.url === '/api/search').flush({ ...NOTHING, users: [{ id: 'u9', username: 'widgetfan' }] });
     fixture.detectChanges();
 
-    expect(groups(fixture)['Utilisateurs']).toEqual(['widgetfan']);
+    expect(groups(fixture)['Utilisateur·rices']).toEqual(['widgetfan']);
     press(fixture, 'Enter');
     expect(navigate).toHaveBeenCalledWith(['/admin/users', 'u9'], { queryParams: undefined });
   });

@@ -1,12 +1,12 @@
 # API publique
 
-Les routes `/api/public/*` donnent un accès en lecture seule aux dépôts publics, sans compte et sans en-tête `Authorization`. L'interface les utilise pour les pages que voient les visiteurs (voir [Pages publiques](/docs/utilisation/pages-publiques)).
+Les routes `/api/public/*` donnent un accès en lecture seule aux dépôts publics, sans compte et sans en-tête `Authorization`. L'interface les utilise pour les pages que voient les visiteur·euses (voir [Pages publiques](/docs/utilisation/pages-publiques)).
 
 ## Règles communes
 
 - **Seuls les dépôts publics sont lisibles.** Les groupes ne sont jamais publics : seul un dépôt public se résout.
-- **Un refus ne dit pas pourquoi.** Un dépôt privé, un dépôt inconnu et un dépôt public dont l'administrateur a désactivé les pages publiques répondent exactement la même chose : `404` avec `{ "error": "repository" }` (ou `{ "error": "path" }` pour la résolution de chemin). La réponse ne dépend pas non plus du temps de calcul, pour ne pas servir à deviner.
-- **Les pages publiques peuvent être coupées.** Quand l'administrateur les désactive (réglage `publicPagesEnabled`, voir [Réglages de l'instance](/docs/administration/reglages)), toutes ces routes répondent 404. `GET /api/auth/config` le dit d'avance.
+- **Un refus ne dit pas pourquoi.** Un dépôt privé, un dépôt inconnu et un dépôt public dont l'administrateur·rice a désactivé les pages publiques répondent exactement la même chose : `404` avec `{ "error": "repository" }` (ou `{ "error": "path" }` pour la résolution de chemin). La réponse ne dépend pas non plus du temps de calcul, pour ne pas servir à deviner.
+- **Les pages publiques peuvent être coupées.** Quand l'administrateur·rice les désactive (réglage `publicPagesEnabled`, voir [Réglages de l'instance](/docs/administration/reglages)), toutes ces routes répondent 404. `GET /api/auth/config` le dit d'avance.
 - **Limite par adresse IP : 120 requêtes par minute** pour l'ensemble des routes `/api/public/*`. Au-delà, la réponse est `429` avec `{ "error": "too many requests, try again later" }` et un en-tête `Retry-After` en secondes. Voir [Limitation de débit](/docs/api/introduction).
 - **Pas de cache.** Toutes les réponses portent `Cache-Control: no-cache`, y compris les 429.
 - Les corps de réponse sont les mêmes que ceux des routes authentifiées équivalentes, décrites dans [Dépôts et groupes](/docs/api/depots) et [Releases et wikis](/docs/api/releases-et-wikis). Le champ `role` d'un dépôt vaut `null`, et `isStarred` vaut `false`.
@@ -88,11 +88,15 @@ Renvoie le `README.md` de la racine. Réponse 200 : `{ "content": "…" }` (`nul
 
 ### `GET /api/public/repositories/by-id/{id}/contributors/{ref}`
 
-Liste les 20 contributeurs les plus actifs d'après les 1000 derniers commits, par nombre de commits décroissant. Réponse 200 : `[ { "name", "email", "commitCount" } ]`.
+Liste les 20 contributeur·rices les plus actif·ves d'après les 1000 derniers commits, par nombre de commits décroissant. Réponse 200 : `[ { "name", "email", "commitCount" } ]`.
 
 ### `GET /api/public/repositories/by-id/{id}/languages/{ref}`
 
 Répartition des langages. Réponse 200 : `{ "languages": [ { "name", "bytes", "percentage" } ] }`.
+
+### `GET /api/public/repositories/by-id/{id}/graph`
+
+L'historique récent et ses branches. Réponse 200 : `{ "defaultBranch", "commits", "branches", "openBranchCount" }`, comme `GET /api/repositories/by-id/{id}/graph`, ou `null` pour un dépôt sans commit.
 
 ### `GET /api/public/repositories/by-id/{id}/commits`
 

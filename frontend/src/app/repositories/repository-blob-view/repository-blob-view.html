@@ -38,7 +38,7 @@
   }
 
   @if (isNotFound()) {
-    <gbt-card class="repository-blob-view__card repository-blob-view__not-found" variant="outlined" [flush]="true">
+    <gbt-card class="repository-blob-view__card repository-blob-view__not-found" [flush]="true">
       <gbt-empty-state illustration="folder" [heading]="'repositories.pathNotFound' | transloco" [message]="'repositories.pathNotFoundMessage' | transloco">
         @if (rootLink(); as link) {
           <a gbtButton variant="secondary" size="small" iconName="arrow-left" [routerLink]="link">{{ 'repositories.backToRoot' | transloco }}</a>
@@ -48,7 +48,7 @@
   } @else {
     <section class="repository-blob-view__file" aria-labelledby="repository-blob-view-title">
       <h2 id="repository-blob-view-title" class="sr-only">{{ fileName() }}</h2>
-      <gbt-card class="repository-blob-view__card" variant="outlined" [flush]="true">
+      <gbt-card class="repository-blob-view__card" [flush]="true">
         <div card-header class="repository-blob-view__file-header">
           <div class="repository-blob-view__path">
             @if (repo()) {

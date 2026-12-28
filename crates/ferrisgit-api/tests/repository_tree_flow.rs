@@ -490,6 +490,35 @@ async fn contributors_returns_an_empty_list_when_the_ref_does_not_exist(pool: Pg
 }
 
 #[sqlx::test]
+async fn graph_gives_the_default_branch_and_the_ones_that_leave_it(pool: PgPool) {
+    let addr = common::spawn_app(pool).await.addr;
+    let client = reqwest::Client::new();
+    let owner_jwt = login(&client, addr, "admin", "adminpassword123").await;
+    let (repository_id, repo_path) = create_repo(&client, addr, &owner_jwt, "hello").await;
+    let token = mint_api_token(&client, addr, &owner_jwt, "push").await;
+    let graph = async || {
+        let url = format!("/repositories/by-id/{repository_id}/graph");
+        let response = get(&client, addr, &owner_jwt, &url).await;
+        assert_eq!(response.status(), 200);
+        response.json::<serde_json::Value>().await.unwrap()
+    };
+    assert_eq!(graph().await, json!(null));
+
+    for branch in ["main", "draft"] {
+        let files: &[(&str, &[u8])] = &[("a.txt", branch.as_bytes())];
+        assert!(push_files(addr, &token, &repo_path, branch, files).await);
+    }
+
+    let body = graph().await;
+    assert_eq!(body["defaultBranch"], "main");
+    assert_eq!(body["commits"][0]["message"], "seed");
+    assert_eq!(body["commits"][0]["tags"], json!([]));
+    assert_eq!(body["openBranchCount"], 1);
+    assert_eq!(body["branches"][0]["name"], "draft");
+    assert_eq!(body["branches"][0]["mergeSha"], json!(null));
+}
+
+#[sqlx::test]
 async fn languages_reports_a_byte_breakdown(pool: PgPool) {
     let addr = common::spawn_app(pool).await.addr;
     let client = reqwest::Client::new();

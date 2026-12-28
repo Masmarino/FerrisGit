@@ -1,4 +1,4 @@
-<gbt-card variant="outlined" [icon]="editing() ? 'pencil' : 'plus'" [heading]="(editing() ? 'repositories.protectedBranches.edit' : 'repositories.protectedBranches.add') | transloco" [description]="'repositories.protectedBranches.addHelp' | transloco">
+<gbt-card [icon]="editing() ? 'pencil' : 'plus'" [heading]="(editing() ? 'repositories.protectedBranches.edit' : 'repositories.protectedBranches.add') | transloco" [description]="'repositories.protectedBranches.addHelp' | transloco">
   <form class="repository-protected-branches__form" (submit)="$event.preventDefault(); protect()">
     <gbt-input
       name="pattern"
@@ -27,7 +27,7 @@
   </form>
 </gbt-card>
 
-<gbt-card variant="outlined" icon="lock" [heading]="'repositories.protectedBranches.title' | transloco" [description]="'repositories.protectedBranches.listHelp' | transloco" [count]="list.state() === 'loaded' ? list.items().length : null" [flush]="list.state() !== 'failed'">
+<gbt-card icon="lock" [heading]="'repositories.protectedBranches.title' | transloco" [description]="'repositories.protectedBranches.listHelp' | transloco" [count]="list.state() === 'loaded' ? list.items().length : null" [flush]="list.state() !== 'failed'">
   @switch (list.state()) {
     @case ('loading') {
       <gbt-skeleton-list [rows]="2" leadingSize="1rem" [lines]="1" [loadingLabel]="'repositories.protectedBranches.loading' | transloco" />

@@ -23,7 +23,6 @@
         @for (card of cards(); track card.key) {
           <gbt-card
             class="admin-health__card"
-            variant="outlined"
             [icon]="card.icon"
             [heading]="card.heading"
             [tone]="card.status.variant === 'error' ? 'error' : 'default'"
@@ -59,7 +58,7 @@
       <span class="sr-only" role="status">{{ 'admin.health.checkingServices' | transloco }}</span>
       <div class="admin-health__cards" aria-hidden="true">
         @for (i of skeletonCards; track i) {
-          <gbt-card class="admin-health__skeleton" variant="outlined">
+          <gbt-card class="admin-health__skeleton">
             <div card-header class="admin-health__skeleton-header">
               <gbt-skeleton width="2rem" height="2rem" variant="rect" />
               <gbt-skeleton width="8rem" height="0.875rem" />

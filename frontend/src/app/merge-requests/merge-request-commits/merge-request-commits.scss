@@ -1,0 +1,26 @@
+@use '../../shared/layout/list-page';
+
+.merge-request-commits {
+  @include list-page.row-list;
+}
+
+.merge-request-commits__title {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  @media (max-width: 768px) {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
+
+.merge-request-commits__meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}

@@ -19,6 +19,11 @@ export interface CardView {
   mainCommand: string | null;
   /** How many commands come before the main one. */
   setupCommands: number;
+  /** When it runs, for a job that doesn't run in every pipeline. */
+  conditions: string;
+  /** Whether links arrive on its left, and leave from its right. */
+  hasLinksIn: boolean;
+  hasLinksOut: boolean;
   /** Its link to the pointed job: a job the pointed one waits for, or one that waits for it. */
   relation: 'waited' | 'waiting' | null;
 }
@@ -41,6 +46,19 @@ function relationTo(pointed: BuilderJob | null, job: BuilderJob): CardView['rela
     return null;
   }
   return pointed.needs.includes(job.name) ? 'waited' : job.needs.includes(pointed.name) ? 'waiting' : null;
+}
+
+/** When a job runs, in a few words. Nothing for one that runs in every pipeline. */
+export function conditionsOf(job: BuilderJob): string[] {
+  const { branches = [], tags = [], changes = [], mergeRequests, schedules, manual } = job.rules ?? {};
+  return [
+    ...(branches.length > 0 ? [t('pipelines.editor.when.branches', { names: branches.join(', ') })] : []),
+    ...(tags.length > 0 ? [t('pipelines.editor.when.tags', { names: tags.join(', ') })] : []),
+    ...(mergeRequests ? [t('pipelines.editor.when.mergeRequests')] : []),
+    ...(schedules ? [t('pipelines.editor.when.schedules')] : []),
+    ...(changes.length > 0 ? [t('pipelines.editor.when.changes')] : []),
+    ...(manual ? [t('pipelines.editor.when.manual')] : []),
+  ];
 }
 
 /**
@@ -71,6 +89,9 @@ export function boardLanes(state: BuilderState, problemJobs: readonly (string | 
           moveTargets: state.stages.filter((other) => other !== stage),
           mainCommand: commands.at(-1) ?? null,
           setupCommands: Math.max(0, commands.length - 1),
+          conditions: conditionsOf(job).join(', '),
+          hasLinksIn: job.needs.some((need) => state.jobs.some((other) => other.name === need)),
+          hasLinksOut: state.jobs.some((other) => other.needs.includes(job.name)),
           relation: relationTo(pointedJob, job),
         };
       }),

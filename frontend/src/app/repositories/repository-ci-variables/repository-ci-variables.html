@@ -1,4 +1,4 @@
-<gbt-card variant="outlined" icon="plus" [heading]="'repositories.variables.add' | transloco" [description]="'repositories.variables.addHelp' | transloco">
+<gbt-card icon="plus" [heading]="'repositories.variables.add' | transloco" [description]="'repositories.variables.addHelp' | transloco">
   <form class="repository-ci-variables__form" (submit)="$event.preventDefault(); addVariable()">
     <div class="repository-ci-variables__fields">
       <gbt-input name="key" [label]="'common.name' | transloco" mono placeholder="API_KEY" autocomplete="off" [errorMessage]="keyProblem()" [ngModel]="newVariableKey()" (ngModelChange)="newVariableKey.set($event)" />
@@ -26,7 +26,7 @@
   <gbt-alert class="repository-ci-variables__out-of-reach" variant="warning" appearance="subtle" live="off">{{ 'repositories.variables.noProtectedBranch' | transloco }}</gbt-alert>
 }
 
-<gbt-card variant="outlined" icon="key" [heading]="'repositories.variables.title' | transloco" [description]="'repositories.variables.listHelp' | transloco" [count]="list.state() === 'loaded' ? list.items().length : null" [flush]="list.state() !== 'failed'">
+<gbt-card icon="key" [heading]="'repositories.variables.title' | transloco" [description]="'repositories.variables.listHelp' | transloco" [count]="list.state() === 'loaded' ? list.items().length : null" [flush]="list.state() !== 'failed'">
   @switch (list.state()) {
     @case ('loading') {
       <gbt-skeleton-list [rows]="3" leadingSize="1rem" [lines]="1" [loadingLabel]="'repositories.variables.loading' | transloco" />

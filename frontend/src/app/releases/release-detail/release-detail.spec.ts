@@ -97,7 +97,7 @@ describe('ReleaseDetail', () => {
       const layout = el.querySelector('gbt-page-layout')!;
       expect(layout.getAttribute('data-width')).toBe('wide');
       expect(layout.getAttribute('data-aside-width')).toBe('md');
-      expect(Array.from(el.querySelectorAll('.gbt-page-layout__aside .gbt-panel__heading')).map(text)).toEqual(['Tag', 'Commit cible', 'Auteur', 'Publication', 'Téléchargements']);
+      expect(Array.from(el.querySelectorAll('.gbt-page-layout__aside .gbt-panel__heading')).map(text)).toEqual(['Tag', 'Commit cible', 'Auteur·rice', 'Publication', 'Téléchargements']);
     });
 
     it('titles the page with the release title (the h1), the tag chip and the status beside it, and sets the tab title', () => {
@@ -118,10 +118,10 @@ describe('ReleaseDetail', () => {
       expect(meta.querySelector('time')!.getAttribute('title')).toBe(absoluteDateTime(baseRelease.publishedAt!));
     });
 
-    it('dates a draft by its creation, and names a deleted author "Utilisateur supprimé"', () => {
+    it('dates a draft by its creation, and names a deleted author "Compte supprimé"', () => {
       const createdAt = '2026-02-02T00:00:00Z';
       const { el } = setup('maintainer', { ...baseRelease, draft: true, publishedAt: null, createdAt, author: null });
-      expect(text(el.querySelector('.release-detail__meta'))).toBe(`créée ${relativeTime(createdAt)} par Utilisateur supprimé`);
+      expect(text(el.querySelector('.release-detail__meta'))).toBe(`créée ${relativeTime(createdAt)} par Compte supprimé`);
       expect(text(el.querySelector('.gbt-page-header__badges fg-status-badge'))).toBe('Brouillon');
     });
 
@@ -249,12 +249,12 @@ describe('ReleaseDetail', () => {
       expect(card.querySelector('fg-markdown-view h1')).toBeNull();
     });
 
-    it('draws its cards as outlined cards under their heading: the notes and the files, then the edit form in place of the notes', () => {
+    it('draws its cards as cards under their heading: the notes and the files, then the edit form in place of the notes', () => {
       const { el, fixture } = setup('maintainer');
       const inner = (card: Element) => card.querySelector(':scope > .gbt-card')!;
       expect(el.querySelectorAll('.release-detail__main gbt-card').length).toBe(2);
       for (const card of Array.from(el.querySelectorAll('.release-detail__main gbt-card'))) {
-        expect(inner(card).getAttribute('data-variant')).toBe('outlined');
+        expect(inner(card)).toBeTruthy();
         expect(Array.from(card.children)).toEqual([card.querySelector(':scope > .gbt-card__header'), inner(card)]);
       }
       expect(inner(el.querySelector('.release-detail__assets')!).hasAttribute('data-flush')).toBe(true);
@@ -384,7 +384,7 @@ describe('ReleaseDetail', () => {
       expect(text(first.querySelector('.release-detail__asset-meta'))).toBe(`12,4 Mo · ajouté ${relativeTime('2026-01-02T00:00:00Z')} par bob`);
       expect(text(first.querySelector('gbt-user-chip'))).toBe('bob');
       expect(first.querySelector('time')!.getAttribute('title')).toBe(absoluteDateTime('2026-01-02T00:00:00Z'));
-      expect(text(second.querySelector('.release-detail__asset-meta'))).toBe(`812 o · ajouté ${relativeTime('2026-01-01T00:00:00Z')} par Utilisateur supprimé`);
+      expect(text(second.querySelector('.release-detail__asset-meta'))).toBe(`812 o · ajouté ${relativeTime('2026-01-01T00:00:00Z')} par Compte supprimé`);
       expect(second.querySelector('gbt-user-chip')).toBeNull();
     });
 
@@ -461,7 +461,7 @@ describe('ReleaseDetail', () => {
       expect(() => component.download(asset)).not.toThrow();
       fixture.detectChanges();
 
-      expect(showSpy).toHaveBeenCalledWith('Le fichier n\'a pas pu être téléchargé. Réessayez plus tard.', 'error');
+      expect(showSpy).toHaveBeenCalledWith('Impossible de télécharger le fichier. Réessayez plus tard.', 'error');
     });
 
     it('deletes a file after a light confirmation (no native confirm, no typed name), then drops its row', () => {
@@ -596,13 +596,13 @@ describe('ReleaseDetail', () => {
 
     it('shows the author as a user chip', () => {
       const { el } = setup('reader', { ...baseRelease, author: { id: 'a', username: 'alice' } });
-      expect(text(panel(el, 'Auteur').querySelector('gbt-user-chip'))).toBe('alice');
+      expect(text(panel(el, 'Auteur·rice').querySelector('gbt-user-chip'))).toBe('alice');
     });
 
     it('says the author was deleted when the user no longer resolves', () => {
       const { el } = setup('reader');
-      expect(panel(el, 'Auteur').querySelector('gbt-user-chip')).toBeNull();
-      expect(text(panel(el, 'Auteur').querySelector('.release-detail__empty'))).toBe('Utilisateur supprimé');
+      expect(panel(el, 'Auteur·rice').querySelector('gbt-user-chip')).toBeNull();
+      expect(text(panel(el, 'Auteur·rice').querySelector('.release-detail__empty'))).toBe('Compte supprimé');
     });
 
     it('dates the creation and the publication', () => {

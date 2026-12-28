@@ -142,7 +142,7 @@ describe('PipelineEditor saving', () => {
 
       const answer = TestBed.inject(PendingChanges).canLeave() as Promise<boolean>;
       ctx.fixture.detectChanges();
-      expect(Array.from(document.querySelectorAll('gbt-confirm-danger-modal'), text).join(' ')).toContain("Vos modifications n'ont pas été proposées");
+      expect(Array.from(document.querySelectorAll('gbt-confirm-danger-modal'), text).join(' ')).toContain("Vos modifications non proposées seront perdues");
 
       buttonNamed(document.body, "Rester dans l'éditeur").click();
       await expect(answer).resolves.toBe(false);

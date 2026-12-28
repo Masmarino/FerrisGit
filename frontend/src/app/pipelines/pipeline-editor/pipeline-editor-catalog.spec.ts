@@ -98,14 +98,14 @@ describe('PipelineEditor catalogue', () => {
       expect(bubbles.filter((button) => button.closest('[aria-hidden="true"]'))).toEqual([]);
     });
 
-    it('explains the pipeline, each stage and the new-stage form in bubbles', async () => {
+    it('explains the pipeline, a stage and the new-stage form in bubbles', async () => {
       const ctx = opened();
       await answerRender(ctx);
 
       const labels = Array.from(ctx.el.querySelectorAll('fg-help-tip button')).map((b) => b.getAttribute('aria-label'));
 
       expect(labels).toEqual(expect.arrayContaining(['Aide : Comment ça marche', 'Aide : Une étape', 'Aide : Ajouter une étape']));
-      expect(labels.filter((label) => label === 'Aide : Une étape')).toHaveLength(2);
+      expect(labels.filter((label) => label === 'Aide : Une étape')).toHaveLength(1);
     });
 
     it('explains the YAML instead when the YAML is shown', async () => {
@@ -146,7 +146,7 @@ describe('PipelineEditor catalogue', () => {
 
       const proposal = ctx.el.querySelector('[data-prediction]')!;
       expect(text(proposal.querySelector('h2'))).toBe('Pour ce dépôt : Rust et Angular');
-      expect(text(proposal)).toContain("D'après les fichiers de la branche main");
+      expect(text(proposal)).toContain("Proposée d'après la branche main");
       expect(Array.from(proposal.querySelectorAll('.starters__evidence code'), text)).toEqual(['Cargo.toml', 'web/package.json', 'web/package-lock.json']);
       expect(Array.from(proposal.querySelectorAll('.starters__stage'), text)).toEqual(['check', 'test', 'build']);
       expect(text(proposal.querySelector('.starters__notes'))).toContain('Un Dockerfile à la racine');

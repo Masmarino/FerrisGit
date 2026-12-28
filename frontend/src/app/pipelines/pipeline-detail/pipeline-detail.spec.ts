@@ -82,12 +82,11 @@ describe('PipelineDetail', () => {
       return fixture.nativeElement as HTMLElement;
     }
 
-    it('titles the page "Pipeline #<short id>" in the page header (the page h1), with its status badge', () => {
-      const el = load({ id: '3f2a9c1e-7b4d-4e21-9a0b-5c6d7e8f9a0b', status: 'failed', finishedAt: '2026-01-01T00:00:10Z' });
+    it('says in its title what became of the pipeline, and gives its number under it', () => {
+      const el = load({ id: '3f2a9c1e-7b4d-4e21-9a0b-5c6d7e8f9a0b', status: 'failed', finishedAt: '2026-01-01T00:00:10Z', jobs: [makeJob({ name: 'unit', status: 'failed' })] });
 
-      expect(text(el.querySelector('gbt-page-header h1'))).toBe('Pipeline #3f2a9c1e');
-      const badge = el.querySelector('gbt-page-header .gbt-page-header__badges fg-status-badge');
-      expect(text(badge)).toBe('Échouée');
+      expect(text(el.querySelector('gbt-page-header h1'))).toBe('unit a échoué');
+      expect(text(el.querySelector('.pipeline-detail__number'))).toBe('Pipeline #3f2a9c1e');
     });
 
     it('shows the same title in the shell header once the pipeline is loaded', () => {
@@ -121,16 +120,17 @@ describe('PipelineDetail', () => {
       const time = meta.querySelector('time')!;
       expect(time.getAttribute('datetime')).toBe(createdAt);
       expect(time.getAttribute('title')).toBe(absoluteDateTime(createdAt));
-      expect(text(meta)).toBe(`abcdef12 Paginer la liste des tickets · déclenchée ${relativeTime(createdAt)} par alice · durée 10s`);
+      expect(text(meta)).toContain('alice');
+      expect(text(time)).toBe(relativeTime(createdAt));
+      expect(text(meta.querySelector('.pipeline-detail__timing'))).toBe('durée 10 s');
     });
 
-    it('leaves out the commit message and "par …" when they are unknown', () => {
+    it('leaves out the commit message and the author when they are unknown', () => {
       const el = load({ status: 'success', finishedAt: '2026-01-01T00:00:10Z', commitMessage: null, triggeredBy: null });
 
       const meta = el.querySelector('gbt-page-header .pipeline-detail__meta')!;
       expect(meta.querySelector('.pipeline-detail__message')).toBeNull();
-      expect(text(meta)).toMatch(/^abcdef12 · déclenchée .+ · durée 10s$/);
-      expect(text(meta)).not.toContain('par');
+      expect(meta.querySelector('.pipeline-detail__author')).toBeNull();
     });
 
     it('offers "Annuler la pipeline" in the header actions to a writer while the pipeline runs, not to a reader', () => {
@@ -168,7 +168,7 @@ describe('PipelineDetail', () => {
 
     it('is offered on a finished pipeline with jobs, to who can write', () => {
       const offered = (options: Parameters<typeof load>[0]) => {
-        const found = load(options).button('Relancer la pipeline') !== undefined;
+        const found = load(options).button('Tout relancer') !== undefined;
         TestBed.resetTestingModule();
         return found;
       };
@@ -182,8 +182,8 @@ describe('PipelineDetail', () => {
     it('starts a new pipeline, once, and opens it', () => {
       const { http, button, navigate, fixture } = load();
 
-      button('Relancer la pipeline')!.click();
-      button('Relancer la pipeline')!.click();
+      button('Tout relancer')!.click();
+      button('Tout relancer')!.click();
       const request = http.expectOne('/api/pipelines/pipeline-1/rerun');
       expect(request.request.method).toBe('POST');
       request.flush(makePipeline({ id: 'pipeline-2' }));
@@ -198,32 +198,41 @@ describe('PipelineDetail', () => {
       expect(original.getAttribute('href')).toBe('/repositories/admin/my-repo/-/pipelines/3f2a9c1e-7b4d');
     });
 
-    it('is offered for one failed job on its page, and not for one that succeeded', () => {
-      const succeeded = load({ jobId: 'j1' });
+    it('is offered for the one job that failed, from any page of the pipeline', () => {
+      const { button, http, navigate } = load();
+      button('Relancer unit')!.click();
+      http.expectOne('/api/pipelines/pipeline-1/jobs/j2/rerun').flush(makePipeline({ id: 'pipeline-2' }));
+      expect(navigate).toHaveBeenCalledOnce();
+    });
+
+    it('is offered on the page of each job when several failed', () => {
+      const jobs = [makeJob({ id: 'j1', status: 'success' }), makeJob({ id: 'j2', name: 'unit', status: 'failed' }), makeJob({ id: 'j3', name: 'lint', status: 'failed' })];
+      const succeeded = load({ jobId: 'j1', pipeline: { jobs } });
+      expect(succeeded.button('Relancer unit')).toBeUndefined();
       expect(succeeded.button('Relancer ce job')).toBeUndefined();
       TestBed.resetTestingModule();
 
-      const failed = load({ jobId: 'j2' });
+      const failed = load({ jobId: 'j3', pipeline: { jobs } });
       failed.button('Relancer ce job')!.click();
-      failed.http.expectOne('/api/pipelines/pipeline-1/jobs/j2/rerun').flush(makePipeline({ id: 'pipeline-2' }));
+      failed.http.expectOne('/api/pipelines/pipeline-1/jobs/j3/rerun').flush(makePipeline({ id: 'pipeline-2' }));
       expect(failed.navigate).toHaveBeenCalledOnce();
     });
 
     it.each([
-      [403, null, "Sur une branche protégée, seul un Mainteneur peut relancer une pipeline."],
+      [403, null, 'Sur une branche protégée, seul·e un·e mainteneur·euse peut relancer une pipeline.'],
       [409, 'mr-1', 'Une pipeline de cette demande de fusion est déjà en cours.'],
-      [400, 'mr-1', 'Cette demande de fusion est fermée, ou sa branche source a avancé depuis cette pipeline.'],
+      [400, 'mr-1', 'Relance impossible : la demande de fusion est fermée ou sa branche a changé.'],
       [400, null, 'Impossible de relancer la pipeline.'],
     ])('says why it was refused (%s, merge request %s)', (status, mergeRequestId, message) => {
       const { http, button, toasts, navigate, fixture } = load({ pipeline: { mergeRequestId } });
 
-      button('Relancer la pipeline')!.click();
+      button('Tout relancer')!.click();
       http.expectOne('/api/pipelines/pipeline-1/rerun').flush({ error: 'no' }, { status, statusText: 'Refused' });
       fixture.detectChanges();
 
       expect(toasts()).toContain(message);
       expect(navigate).not.toHaveBeenCalled();
-      expect(button('Relancer la pipeline')!.disabled).toBe(false);
+      expect(button('Tout relancer')!.disabled).toBe(false);
     });
   });
 
@@ -337,7 +346,7 @@ describe('PipelineDetail', () => {
       http.expectOne(REPORTS_URL).flush('no', { status: 500, statusText: 'Error' });
       fixture.detectChanges();
       const el = fixture.nativeElement as HTMLElement;
-      expect(el.querySelector('fg-pipeline-summary')).not.toBeNull();
+      expect(el.querySelector('gbt-page-header')).not.toBeNull();
       expect(el.querySelector('.pipeline-reports')).toBeNull();
       expect(TestBed.inject(GbtToastService).toasts()).toHaveLength(0);
     });
@@ -398,33 +407,32 @@ describe('PipelineDetail', () => {
     it('lists the jobs no runner can take, to everyone who reads the pipeline', () => {
       const jobs = [makeJob({ id: 'j1', status: 'success' }), makeJob({ id: 'j2', name: 'mac', status: 'pending', tags: ['macos'], noMatchingRunner: true })];
       const banner = load({ role: 'reader', pipeline: { status: 'running', finishedAt: null, jobs } }).el.querySelector('.pipeline-detail__no-runner')!;
-      expect(banner.textContent).toContain('Aucun runner ne peut prendre ces jobs');
+      expect(banner.textContent).toContain('Aucun runner disponible pour ces jobs');
       expect(banner.querySelectorAll('li').length).toBe(1);
       expect(banner.querySelector('li')!.textContent).toMatch(/mac\s*macos/);
       expect(banner.textContent).not.toContain('Un job sans image');
       TestBed.resetTestingModule();
 
       const onMachine = [makeJob({ id: 'j1', name: 'sign', status: 'pending', tags: ['macos'], image: null, noMatchingRunner: true })];
-      expect(load({ pipeline: { status: 'running', finishedAt: null, jobs: onMachine } }).el.querySelector('.pipeline-detail__no-runner')!.textContent).toContain('Un job sans image a besoin d\'un runner');
+      expect(load({ pipeline: { status: 'running', finishedAt: null, jobs: onMachine } }).el.querySelector('.pipeline-detail__no-runner')!.textContent).toContain('Un job sans image demande un runner');
       TestBed.resetTestingModule();
 
       expect(load().el.querySelector('.pipeline-detail__no-runner')).toBeNull();
     });
 
-    it('lists the jobs that wait to be started, to who can write', () => {
-      const { el } = load();
-      const banner = el.querySelector('.pipeline-detail__manual')!;
-      expect(banner.textContent).toContain('1 job(s) attendent d\'être lancés');
-      expect(banner.textContent).toContain('release');
+    it('offers to start a job that waits for it, to who can write', () => {
+      expect(load().buttons('Lancer')).toHaveLength(1);
       TestBed.resetTestingModule();
 
-      expect(load({ role: 'reader' }).el.querySelector('.pipeline-detail__manual')).toBeNull();
+      const reader = load({ role: 'reader' });
+      expect(reader.buttons('Lancer')).toHaveLength(0);
+      expect(reader.el.querySelector('fg-pipeline-timeline')!.textContent).toContain('À lancer');
     });
 
     it('starts one, then follows the pipeline it reopens', () => {
       const { http, buttons, fixture, el, toasts } = load();
 
-      buttons('Lancer ce job')[0].click();
+      buttons('Lancer')[0].click();
       const request = http.expectOne('/api/pipelines/pipeline-1/jobs/j2/play');
       expect(request.request.method).toBe('POST');
       request.flush(makeJob({ id: 'j2', name: 'release', status: 'pending', manual: true, startedBy: { id: 'u1', username: 'alice' } }));
@@ -434,13 +442,13 @@ describe('PipelineDetail', () => {
       );
       fixture.detectChanges();
 
-      expect(el.querySelector('.pipeline-detail__manual')).toBeNull();
+      expect(buttons('Lancer')).toHaveLength(0);
     });
 
     it('offers it on the page of the job, which says who started it once started', () => {
       const manual = load({ jobId: 'j2' });
-      expect(manual.buttons('Lancer ce job').length).toBe(2);
-      expect(manual.el.querySelector('.pipeline-job__logs')!.textContent).toContain('Ce job attend d\'être lancé.');
+      expect(manual.buttons('Lancer ce job').length).toBe(1);
+      expect(manual.el.querySelector('.pipeline-job__logs')!.textContent).toContain('Ce job se lance manuellement.');
       TestBed.resetTestingModule();
 
       const started = load({
@@ -452,13 +460,13 @@ describe('PipelineDetail', () => {
     });
 
     it.each([
-      [403, 'Cette branche est protégée : seul un Mainteneur peut lancer ses jobs.'],
+      [403, 'Cette branche est protégée : seul·e un·e mainteneur·euse peut lancer ses jobs.'],
       [409, 'Ce job a déjà été lancé.'],
       [500, 'Impossible de lancer ce job.'],
     ])('says why it was refused (%s)', (status, message) => {
       const { http, buttons, toasts } = load();
 
-      buttons('Lancer ce job')[0].click();
+      buttons('Lancer')[0].click();
       http.expectOne('/api/pipelines/pipeline-1/jobs/j2/play').flush({ error: 'no' }, { status, statusText: 'Refused' });
 
       expect(toasts()).toContain(message);
@@ -476,12 +484,12 @@ describe('PipelineDetail', () => {
 
     it('says which schedule started a scheduled pipeline, or that it was deleted since', () => {
       const named = load({ pipeline: { source: 'schedule', schedule: { id: 's1', description: 'Tests de la nuit' } } });
-      expect(named.el.querySelector('.pipeline-detail__scheduled')!.textContent).toContain('lancée par la programmation « Tests de la nuit »');
+      expect(named.el.querySelector('.pipeline-detail__scheduled')!.textContent).toContain('lancée par la planification « Tests de la nuit »');
     });
 
     it('says a scheduled pipeline comes from a deleted schedule once it is gone', () => {
       const gone = load({ pipeline: { source: 'schedule', schedule: null } });
-      expect(gone.el.querySelector('.pipeline-detail__scheduled')!.textContent).toContain('lancée par une programmation supprimée');
+      expect(gone.el.querySelector('.pipeline-detail__scheduled')!.textContent).toContain('lancée par une planification supprimée');
     });
   });
 
@@ -498,17 +506,19 @@ describe('PipelineDetail', () => {
       return fixture.nativeElement as HTMLElement;
     }
 
-    it('renders the sidebar and the summary when no job is selected', () => {
+    it('shows the jobs over time and the log of the one that failed', () => {
       const el = load(null);
-      expect(el.querySelector('fg-pipeline-sidebar')).not.toBeNull();
-      expect(el.querySelector('fg-pipeline-summary')).not.toBeNull();
+      expect(el.querySelector('fg-pipeline-overview')).not.toBeNull();
+      expect(el.querySelector('fg-pipeline-failure h2')?.textContent).toBe('app-health');
+      expect(el.querySelector('fg-pipeline-failure a')?.getAttribute('href')).toBe('/repositories/admin/my-repo/-/pipelines/pipeline-1/jobs/j2');
       expect(el.querySelector('fg-pipeline-job')).toBeNull();
     });
 
     it('renders the job view for the selected job', () => {
       const el = load('j2');
       expect(el.querySelector('fg-pipeline-job')).not.toBeNull();
-      expect(el.querySelector('fg-pipeline-summary')).toBeNull();
+      expect(el.querySelector('fg-pipeline-failure')).toBeNull();
+      expect(el.querySelector('fg-pipeline-timeline a[aria-current]')?.textContent).toContain('app-health');
       expect(el.querySelector('.pipeline-job__logs')?.textContent).toContain('boom');
     });
 
@@ -521,7 +531,7 @@ describe('PipelineDetail', () => {
 
     it('shows the pipeline duration in the header', () => {
       const el = load(null);
-      expect(el.querySelector('.pipeline-detail__duration')?.textContent).toContain('10s');
+      expect(el.querySelector('.pipeline-detail__duration')?.textContent).toContain('10\u00a0s');
     });
   });
 
@@ -539,17 +549,15 @@ describe('PipelineDetail', () => {
       const el = loadFailed();
 
       const alert = el.querySelector('gbt-alert.pipeline-detail__error')!;
-      expect(alert.textContent).toContain('Fichier de pipeline invalide');
       const message = alert.querySelector('pre.pipeline-detail__error-message')!;
       expect(message.textContent).toBe("job 'a' needs 'ghost', which is not a declared job");
     });
 
-    it('shows the failed badge and no job navigation, since the pipeline has no job', () => {
+    it('says so in the title and shows no job, since the pipeline has none', () => {
       const el = loadFailed();
 
-      expect(el.querySelector('gbt-page-header fg-status-badge')?.textContent?.trim()).toBe('Échouée');
-      expect(el.querySelector('fg-pipeline-sidebar')).toBeNull();
-      expect(el.querySelector('fg-pipeline-summary')).toBeNull();
+      expect(el.querySelector('gbt-page-header h1')?.textContent).toBe('Fichier de pipeline invalide');
+      expect(el.querySelector('fg-pipeline-overview')).toBeNull();
     });
 
     it('does not show the alert for a pipeline whose file was fine', () => {
@@ -559,7 +567,7 @@ describe('PipelineDetail', () => {
 
       const el = fixture.nativeElement as HTMLElement;
       expect(el.querySelector('gbt-alert')).toBeNull();
-      expect(el.querySelector('fg-pipeline-sidebar')).not.toBeNull();
+      expect(el.querySelector('fg-pipeline-overview')).not.toBeNull();
     });
 
     it('stops polling: an invalid pipeline is final from the start', () => {
@@ -579,7 +587,7 @@ describe('PipelineDetail', () => {
   });
 
   describe('skipped jobs', () => {
-    it('shows them as "Ignoré" next to the failed job and keeps the pipeline failed', () => {
+    it('says which job kept them from running', () => {
       const { fixture } = setup();
       TestBed.inject(HttpTestingController).expectOne(DETAIL_URL).flush(
         makePipeline({
@@ -594,21 +602,20 @@ describe('PipelineDetail', () => {
       fixture.detectChanges();
 
       const el = fixture.nativeElement as HTMLElement;
-      const sidebarLink = [...el.querySelectorAll('fg-pipeline-sidebar a')].find((a) => a.textContent?.includes('unit'))!;
-      expect(sidebarLink.querySelector('.sr-only')?.textContent?.trim()).toBe('Ignoré');
-      expect(el.querySelector('gbt-page-header fg-status-badge')?.textContent?.trim()).toBe('Échouée');
+      const row = [...el.querySelectorAll('fg-pipeline-timeline li')].find((item) => item.textContent?.includes('unit'))!;
+      expect(row.querySelector('.sr-only')?.textContent?.trim()).toBe('Ignoré');
+      expect(row.textContent).toContain('Bloqué par compile');
+      expect(el.querySelector('gbt-page-header h1')?.textContent).toBe('compile a échoué');
     });
   });
 
   describe('running pipeline', () => {
-    it('shows the "En cours" badge and offers to cancel it', () => {
+    it('names the job that runs', () => {
       const { fixture } = setup();
       TestBed.inject(HttpTestingController).expectOne(DETAIL_URL).flush(makePipeline({ status: 'running', jobs: [makeJob({ status: 'running', startedAt: '2026-01-01T00:00:00Z' })] }));
       fixture.detectChanges();
 
-      const status = fixture.nativeElement.querySelector('.pipeline-detail__status') as HTMLElement;
-      expect(status.textContent?.trim()).toBe('En cours');
-      expect(status.classList).toContain('pipeline-detail__status--running');
+      expect(fixture.nativeElement.querySelector('h1').textContent).toBe('compile est en cours');
     });
   });
 
@@ -627,37 +634,63 @@ describe('PipelineDetail', () => {
 
     it('shows the real duration of a finished pipeline', () => {
       const el = header({ status: 'success', finishedAt: '2026-01-01T00:00:10Z' });
-      expect(el.querySelector('.pipeline-detail__duration')?.textContent?.trim()).toBe('10s');
+      expect(el.querySelector('.pipeline-detail__duration')?.textContent?.trim()).toBe('10\u00a0s');
     });
 
     it('shows a live duration for a running pipeline', () => {
       const el = header({ status: 'running', createdAt: new Date(Date.now() - 65_000).toISOString() });
-      expect(el.querySelector('.pipeline-detail__duration')?.textContent?.trim()).toMatch(/^1m \d+s$/);
-    });
-
-    it('shows the French status label while keeping the raw status as CSS modifier', () => {
-      const el = header({ status: 'failed', finishedAt: '2026-01-01T00:00:10Z' });
-      const status = el.querySelector('.pipeline-detail__status') as HTMLElement;
-      expect(status.textContent?.trim()).toBe('Échouée');
-      expect(status.classList).toContain('pipeline-detail__status--failed');
+      expect(el.querySelector('.pipeline-detail__duration')?.textContent?.trim()).toMatch(/^1\s+min\s+\d+$/);
     });
   });
 
-  it('selects the stage named in the ?stage query parameter', async () => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: LOCALE_ID, useValue: 'fr' }] });
-    await TestBed.inject(Router).navigateByUrl('/?stage=check');
-    const fixture = TestBed.createComponent(PipelineDetail);
-    fixture.componentRef.setInput('repositoryId', 'repo-1');
-    fixture.componentRef.setInput('pipelineId', 'pipeline-1');
-    fixture.componentRef.setInput('path', ['admin', 'my-repo']);
-    fixture.detectChanges();
-    TestBed.inject(HttpTestingController)
-      .expectOne(DETAIL_URL)
-      .flush(makePipeline({ jobs: [makeJob({ id: 'j1', stage: 'prepare', name: 'hello' }), makeJob({ id: 'j2', stage: 'check', name: 'a' })] }));
-    fixture.detectChanges();
+  describe('why it failed', () => {
+    const PIPELINES_URL = '/api/repositories/repo-1/pipelines';
+    const failed = makePipeline({ status: 'failed', branch: 'theme', createdAt: '2026-01-02T00:00:00Z', finishedAt: '2026-01-02T00:00:10Z', jobs: [makeJob({ name: 'unit', status: 'failed' })] });
 
-    const steps = fixture.nativeElement.querySelectorAll('.gbt-stepper__step');
-    expect(steps[1].hasAttribute('data-selected')).toBe(true);
+    function load() {
+      const { fixture } = setup();
+      const http = TestBed.inject(HttpTestingController);
+      http.expectOne(DETAIL_URL).flush(failed);
+      return { fixture, http, el: fixture.nativeElement as HTMLElement };
+    }
+
+    it('names the tests that failed, from the JUnit report', () => {
+      const { fixture, http, el } = load();
+      http.expectOne(REPORTS_URL).flush([{ id: 'r1', jobId: 'job-1', jobName: 'unit', format: 'junit', name: 'junit', sizeBytes: 10, createdAt: '2026-01-02T00:00:10Z', fileName: 'a.xml' }]);
+      http.expectOne('/api/pipelines/pipeline-1/reports/r1').flush('<testsuite><testcase name="vent"><failure message="vent inconnu"/></testcase><testcase name="pluie"/></testsuite>');
+      fixture.detectChanges();
+
+      expect(el.querySelector('h1')?.textContent).toBe('1 test en échec sur 2');
+      expect(el.querySelector('fg-pipeline-cause')?.textContent).toContain('ventvent inconnu');
+    });
+
+    it('says since which commit the branch fails', () => {
+      const { fixture, http, el } = load();
+      const { jobs, ...summary } = failed;
+      http.expectOne(PIPELINES_URL).flush([
+        summary,
+        { ...summary, id: 'pipeline-0', commitSha: '2222222222', commitMessage: 'Casse le vent', createdAt: '2026-01-01T12:00:00Z' },
+        { ...summary, id: 'pipeline-00', commitSha: '1111111111', status: 'success', createdAt: '2026-01-01T00:00:00Z' },
+      ]);
+      http.expectOne('/api/repositories/repo-1/branches').flush([{ name: 'main', tipSha: '1', isDefault: true }]);
+      fixture.detectChanges();
+
+      expect(jobs).toHaveLength(1);
+      const cause = el.querySelector('fg-pipeline-cause')!;
+      expect(cause.textContent).toContain('La branche réussissait avant ce commit.');
+      expect(cause.textContent).toContain('Casse le vent');
+      expect(cause.querySelector('a')?.getAttribute('href')).toBe('/repositories/admin/my-repo/-/pipelines/pipeline-0');
+    });
+
+    it('does without either when they fail to load', () => {
+      const { fixture, http, el } = load();
+      http.expectOne(PIPELINES_URL).flush('no', { status: 500, statusText: 'Error' });
+      fixture.detectChanges();
+
+      expect(el.querySelector('h1')?.textContent).toBe('unit a échoué');
+      expect(el.querySelector('fg-pipeline-cause')).toBeNull();
+      expect(TestBed.inject(GbtToastService).toasts()).toHaveLength(0);
+    });
   });
 
   describe('polling', () => {
@@ -686,6 +719,8 @@ describe('PipelineDetail', () => {
 
       // The reports are read again with each poll: a running job attaches them as it goes.
       expect(httpMock.match(REPORTS_URL)).toHaveLength(3);
+      // The past is read once.
+      expect(httpMock.match('/api/repositories/repo-1/pipelines')).toHaveLength(1);
       httpMock.verify();
     });
 

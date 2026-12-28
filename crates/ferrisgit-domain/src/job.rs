@@ -86,6 +86,18 @@ pub struct Job {
     pub secrets: Option<Vec<String>>,
 }
 
+/// A manual job someone can start now, with where it waits.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WaitingJob {
+    pub id: Uuid,
+    pub name: String,
+    pub pipeline_id: Uuid,
+    pub repository_id: Uuid,
+    /// The branch or the tag of the pipeline.
+    pub ref_name: String,
+    pub pipeline_finished_at: DateTime<Utc>,
+}
+
 pub struct NewJob {
     pub pipeline_id: Uuid,
     pub stage: String,
@@ -307,6 +319,14 @@ pub trait JobStorePort: Send + Sync {
     /// The pipeline's jobs that `runnable_jobs` releases, without claiming them. Lets an engine with no polling, like
     /// Kubernetes, move forward. Logs come back empty.
     async fn list_runnable(&self, pipeline_id: Uuid) -> Result<Vec<Job>, DomainError>;
+    /// The manual jobs still to start in the last pipeline of each branch and tag, when it succeeded after `since`, most
+    /// recent first. Those of merge requests don't count.
+    async fn list_waiting_manual(
+        &self,
+        repository_ids: &[Uuid],
+        since: DateTime<Utc>,
+        limit: i64,
+    ) -> Result<Vec<WaitingJob>, DomainError>;
 }
 
 /// Log retention. Kept apart from `JobStorePort` because only a background sweep and the pipeline detail page need it.

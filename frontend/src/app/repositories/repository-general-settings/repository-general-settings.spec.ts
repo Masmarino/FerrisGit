@@ -110,7 +110,7 @@ describe('RepositoryGeneralSettings', () => {
 
       repositoriesStub.update.mockReturnValueOnce(throwError(() => ({ status: 400, error: { error: 'a repository can only be transferred to your own namespace or to a group you maintain' } })));
       component.confirmMove();
-      expect(toastStub.show).toHaveBeenLastCalledWith('Vous ne pouvez transférer un dépôt que vers votre propre espace ou un groupe dont vous êtes Mainteneur.', 'error');
+      expect(toastStub.show).toHaveBeenLastCalledWith('Vous ne pouvez transférer un dépôt que vers votre propre espace ou un groupe dont vous êtes mainteneur·euse.', 'error');
     });
   });
 
@@ -135,7 +135,7 @@ describe('RepositoryGeneralSettings', () => {
     fixture.detectChanges();
 
     expect(toastStub.show).toHaveBeenCalledWith('Impossible de charger les informations du dépôt. Réessayez plus tard.', 'error');
-    expect(text(el.querySelector('gbt-alert'))).toContain("n'ont pas pu être chargées");
+    expect(text(el.querySelector('gbt-alert'))).toContain("Impossible de charger");
 
     repositoriesStub.getById.mockReturnValue(of(REPOSITORY));
     el.querySelector<HTMLButtonElement>('gbt-alert button')!.click();
@@ -214,7 +214,7 @@ describe('RepositoryGeneralSettings', () => {
 
       const modal = el.querySelector('gbt-confirm-danger-modal');
       expect(text(modal)).toContain('Rendre ce dépôt privé');
-      expect(text(modal)).toContain('disparaîtra du catalogue public');
+      expect(text(modal)).toContain('quittera le catalogue public');
       expect(repositoriesStub.update).not.toHaveBeenCalled();
     });
 

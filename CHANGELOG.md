@@ -18,6 +18,41 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
   Postman. It is worked out from the code, so it always matches the version that answers: the parameters, body and answer
   of every route under `/api`, and the scopes an access token needs. It needs no sign-in. The reference in the
   documentation stays, for what the types can't say, and is now checked against it, method by method.
+- The texts of the interface are rewritten in the five languages: shorter, more direct, with one word for each thing
+  (French says *demande de fusion*, *planification*, *tag*). An error says what could not be done and what to do next.
+  French is written inclusively, with the middle dot (*administrateur·rice*), in the interface, the e-mails and the
+  documentation. The number of unread notifications is now announced in the reader's language.
+- Pages made for a phone. A bar at the bottom leads to what awaits you, the repositories, and the merge requests and
+  pipelines of the last repository you were in; the crab opens the menu, which keeps the rest. A merge request opens on
+  a summary: what it brings, its checks, its reviews and whether it is ready, with a line for its files, its discussion
+  and its commits, and the two decisions under it. A pipeline shows its jobs over time, the lines that say why it failed
+  and the button to run that job again. The filters of a list fold above it, and the buttons are taller.
+- A merge request has a *Commits* tab with what its source branch brings, and says how many commits of the target branch
+  it lacks. `GET /api/merge-requests/{id}/commits` gives both.
+- Durations are written the same way everywhere, such as « 1 min 23 ».
+- The home page puts first what only you can move: a merge request to merge, a manual job to start, a review, something
+  to fix, an issue. The quickest comes first and each has its button; merging and starting a job don't leave the page.
+  Below is what you wait for from others, and beside it your repositories over two weeks. The navigation counts what
+  awaits you and lists your starred repositories, and the account menu opens from your avatar. `GET /api/dashboard` says
+  more about each merge request and gives the manual jobs that wait (`waitingJobs`); `GET /api/dashboard/projects` is new.
+- The page of a pipeline says in its title what became of it, down to the number of tests that failed, and shows its jobs
+  over time: what ran together, what waited, and which jobs made it last. A failed one shows the part of the log that says
+  why, the tests that failed, and the commit since which its branch fails. While it runs, it says about how long is left.
+  *Dependencies* draws which job waits for which: jobs that wait for the same ones share a card, and links never run
+  under one. The list of jobs on the side and the numbered stages are gone.
+- The pipeline editor is a workshop in two parts: the board, and beside it the file it writes, or the job being set,
+  which no longer hides the board. A link is drawn by pulling the edge of a card to the job that must wait for it, and
+  removed with the cross that shows on it. The cards and links are those of a pipeline's page, and a card says when its
+  job runs. Pointing at a card marks its lines in the file. A job's settings start with what every job needs; the rest
+  is folded, with its value in sight.
+- The page of a repository opens on its recent life: the default branch with its tags, the branches merged into it, and
+  those still open, each with its author and the state of its merge request. What awaits you is in orange. On a phone the
+  open branches are listed. The choice of a branch is now with the files, and the description under the name. The API
+  gives the same with `GET /api/repositories/by-id/{id}/graph`.
+- A new page to review a merge request. The files come in the order to read them, the code first, then its tests and its
+  documentation, and each one can be marked read, which is remembered in the browser until the file changes. The diff
+  shows in one column with coloured code, or side by side. The discussions stand in the margin, level with their lines,
+  with their authors. A bar says all along what is left before the merge. J and K go from file to file, V marks one read.
 - The e-mails are written in the language of their recipient, in French, English, Spanish, Italian and German, instead of
   French only: the language chosen on the account, else the one of the interface when the person acts, else the one they
   last signed in with. An invitation and its reminders use the language of the administrator who sends it. The date an
@@ -126,6 +161,8 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Changed
 
+- The app and the website move to Gabarit 1.0, with a flatter look, light or dark. Menus and popovers open above their
+  button when there is no room below, and stay inside the window.
 - `GET /api/merge-requests/{id}/diff` sends the changed lines with 3 lines around them, and the commented ones, instead
   of every line of the changed files. `full=true` gives the whole files, `path` a single one, `bounded=true` leaves out
   the rows of the longest, and `hiddenRows` counts what is left out. `fgit mr diff` shows the shorter diff too.
@@ -142,6 +179,12 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Fixed
 
+- The description and the comments of a merge request are shown as the Markdown they are written in, like those of a
+  ticket. A single line break stays one.
+- Some twenty labels stayed in French in the other languages: the links to a group's members, the state of a webhook or
+  of a milestone, the reviews of a merge request, the empty list of tickets, and others.
+- The server answers 200 for the pages of the interface instead of 404, which kept search engines and uptime checks away
+  from them. A missing file and an unknown API route still get a 404, the latter as JSON rather than as a page.
 - The Modifications tab of a large merge request opens and responds without delay. The page built every line of every
   changed file before showing anything, even on the overview. It now shows the changes only, builds files as they come
   near the screen, and opens a very long one, or the unchanged lines of a file, when asked.
@@ -149,6 +192,7 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Security
 
+- `zbus` 5.19.1 in `fgit` (RUSTSEC-2026-0724: on Linux, a local program could cut `fgit` off from the keyring).
 - Since 0.1.9 every pushed branch runs its own pipeline file, so anyone who could push a branch could read every CI
   variable of the repository, by printing or sending it from a job. Protected variables no longer reach those jobs.
   Rotate the sensitive ones if you don't trust everyone who could push.

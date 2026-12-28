@@ -172,7 +172,7 @@ describe('SmtpSettings', () => {
         const header = skeleton.querySelector(':scope > .gbt-card__header');
         const box = skeleton.querySelector(':scope > .gbt-card');
         expect(Array.from(skeleton.children)).toEqual([header, box]);
-        expect(box?.getAttribute('data-variant')).toBe('outlined');
+        expect(box).toBeTruthy();
         expect(header?.querySelector('gbt-skeleton')).toBeTruthy();
       }
 
@@ -200,7 +200,7 @@ describe('SmtpSettings', () => {
       expect(input('Mot de passe').autocomplete).toBe('new-password');
       expect(input("Adresse d'expédition").value).toBe('ferrisgit@example.com');
       expect(input("Adresse d'expédition").type).toBe('email');
-      expect(input("Nom d'expéditeur").value).toBe('Équipe FerrisGit');
+      expect(input('Nom affiché').value).toBe('Équipe FerrisGit');
     });
 
     it('describes the fields that need a word of help by that help (aria-describedby), not the others', async () => {
@@ -218,7 +218,7 @@ describe('SmtpSettings', () => {
       expect(input('Hôte').placeholder).toBe('smtp.example.com');
       expect(input('Port').value).toBe('587');
       expect(security()).toBe('STARTTLS');
-      expect(input("Nom d'expéditeur").value).toBe('FerrisGit');
+      expect(input('Nom affiché').value).toBe('FerrisGit');
       expect(input('Mot de passe').placeholder).toBe('');
       expect(text(el.querySelector('.smtp-settings__summary'))).toContain('Aucun serveur configuré');
     });
@@ -228,7 +228,7 @@ describe('SmtpSettings', () => {
 
       expect(toast.show).toHaveBeenCalledWith('Impossible de charger les réglages e-mail. Réessayez plus tard.', 'error');
       const failed = el.querySelector('gbt-alert .gbt-alert');
-      expect(text(failed)).toContain("n'ont pas pu être chargés");
+      expect(text(failed)).toContain("Impossible de charger");
       expect(failed?.getAttribute('data-variant')).toBe('error');
       expect(failed?.getAttribute('role')).toBeNull();
       expect(failed?.contains(button('Réessayer'))).toBe(true);
@@ -250,10 +250,10 @@ describe('SmtpSettings', () => {
       const { button, type } = await setup();
       expect(button('Enregistrer').disabled).toBe(true);
 
-      await type('Nom d\'expéditeur', 'Autre nom');
+      await type('Nom affiché', 'Autre nom');
       expect(button('Enregistrer').disabled).toBe(false);
 
-      await type('Nom d\'expéditeur', 'Équipe FerrisGit');
+      await type('Nom affiché', 'Équipe FerrisGit');
       expect(button('Enregistrer').disabled).toBe(true);
     });
 
@@ -333,7 +333,7 @@ describe('SmtpSettings', () => {
       await save();
       await answer(fixture, http.expectOne(URL), null, true);
 
-      expect(toast.show).toHaveBeenCalledWith("Les réglages n'ont pas pu être enregistrés. Réessayez.", 'error');
+      expect(toast.show).toHaveBeenCalledWith("Impossible d'enregistrer les réglages. Réessayez.", 'error');
       expect(input('Hôte').value).toBe('smtp.other.org');
       expect(input('Mot de passe').value).toBe('S3cret!');
       expect(button('Enregistrer').disabled).toBe(false);
@@ -348,7 +348,7 @@ describe('SmtpSettings', () => {
       await answer(fixture, http.expectOne(URL), null, 400);
 
       expect(toast.show).toHaveBeenCalledWith('Réglages refusés : vérifiez les champs.', 'error');
-      expect(toast.show).not.toHaveBeenCalledWith("Les réglages n'ont pas pu être enregistrés. Réessayez.", 'error');
+      expect(toast.show).not.toHaveBeenCalledWith("Impossible d'enregistrer les réglages. Réessayez.", 'error');
       expect(input('Hôte').value).toBe('smtp.other.org');
       expect(button('Enregistrer').disabled).toBe(false);
     });
@@ -356,7 +356,7 @@ describe('SmtpSettings', () => {
     it('refuses a host with a space inside and a sender name over 100 characters, without a request', async () => {
       const { http, type, save, errors } = await setup();
       await type('Hôte', 'smtp .example.com');
-      await type("Nom d'expéditeur", 'x'.repeat(101));
+      await type('Nom affiché', 'x'.repeat(101));
 
       await save();
 
@@ -426,7 +426,7 @@ describe('SmtpSettings', () => {
       expect(warning()).toBeNull();
 
       await pick('Aucune');
-      expect(text(warning())).toBe("Sans chiffrement, l'identifiant et le mot de passe transitent en clair. À réserver à un relais interne de confiance.");
+      expect(text(warning())).toBe("Sans chiffrement, l'identifiant et le mot de passe circulent en clair. À réserver à un relais interne de confiance.");
       expect(warning()?.querySelector('[role="alert"]')).not.toBeNull();
       const icon = fixture.debugElement.query(By.css('[data-warning="no-encryption"] gbt-icon')).componentInstance as Icon;
       expect(icon.name()).toBe('alert-triangle');
@@ -501,7 +501,7 @@ describe('SmtpSettings', () => {
       await settle(fixture);
       await answer(fixture, http.expectOne(TEST_URL), { sent: false, error: 'authentication failed' });
 
-      expect(testStatus()).toBe("L'e-mail de test n'a pas pu être envoyé : authentication failed");
+      expect(testStatus()).toBe("Impossible d'envoyer l'e-mail de test : authentication failed");
       expect(el.querySelector('.smtp-settings__test-status')?.getAttribute('role')).toBe('status');
       expect(el.querySelector('.smtp-settings__test-status [role="alert"]')).toBeNull();
       expect(el.querySelector('.smtp-settings__banner')?.getAttribute('data-state')).toBe('failed');
@@ -515,7 +515,7 @@ describe('SmtpSettings', () => {
       await settle(fixture);
       await answer(fixture, http.expectOne(TEST_URL), null, true);
 
-      expect(testStatus()).toContain("L'e-mail de test n'a pas pu être envoyé");
+      expect(testStatus()).toContain("Impossible d'envoyer l'e-mail de test");
       expect(testStatus()).not.toContain('refused');
     });
 

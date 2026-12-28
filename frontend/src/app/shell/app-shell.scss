@@ -1,7 +1,11 @@
 .app-shell__logo {
   display: block;
-  height: 3rem;
-  width: auto;
+
+  ::ng-deep img {
+    display: block;
+    height: 3rem;
+    width: auto;
+  }
 
   // The `display: block` above would beat the browser's `[hidden]` rule and the collapsed toggle couldn't hide the logo.
   &[hidden] {
@@ -73,10 +77,34 @@
   flex-direction: column;
   gap: 0.25rem;
 }
+.app-shell__count {
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.app-shell__nav-heading {
+  margin: 1.5rem 0.75rem 0.5rem;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+.app-shell__favorite {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 // Sits inside Gabarit's flex <header> and takes the remaining width so the grid works.
 // The search sits in the middle of the window, under the palette it opens, not in the middle of this header, which
 // starts after the rail: the first track is shortened by `--app-shell-search-shift`, half of what lies left of the
-// header beyond its right padding (Gabarit's 220px rail, its 64px collapsed rail, or the menu button below 769px).
+// header beyond its right padding (Gabarit's 220px rail or its 64px collapsed rail).
 .app-shell__header {
   --app-shell-search-width: min(26rem, 45%);
   --app-shell-search-shift: 110px;
@@ -96,16 +124,11 @@
     --app-shell-search-shift: 32px;
   }
 
+  // On a phone only the crab, the search, the bell and the account: the menu says where the reader is.
   @media (max-width: 768px) {
-    --app-shell-search-width: min(16rem, 45%);
-    --app-shell-search-shift: 24px;
-    --app-shell-gap: 0.5rem;
-  }
-
-  // On a phone the breadcrumb takes the room left and gives way first; the search is an icon beside the bell. A plain
-  // `auto` or `1fr` track never shrinks below its content, hence `minmax(0, 1fr)`.
-  @media (max-width: 599px) {
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    display: flex;
+    justify-content: flex-end;
+    gap: 0;
   }
 }
 .app-shell__breadcrumb {
@@ -113,6 +136,10 @@
   // search and the menus.
   justify-self: stretch;
   min-width: 0;
+
+  @media (max-width: 768px) {
+    display: none;
+  }
 }
 .app-shell__search {
   min-width: 0;
@@ -124,7 +151,7 @@
   justify-self: end;
 
   @media (max-width: 768px) {
-    gap: 0.25rem;
+    gap: 0;
   }
 }
 

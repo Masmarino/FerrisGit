@@ -14,7 +14,7 @@
 } @else {
   <article class="mr-thread">
     <!-- The warning badge marks a discussion still waiting on someone; a card tone wouldn't colour this custom header. -->
-    <gbt-card variant="outlined" [flush]="true">
+    <gbt-card [flush]="true">
       <div card-header class="mr-thread__header">
         <gbt-icon class="mr-thread__header-icon" name="message-circle" />
         <code class="mr-thread__location">{{ location() }}</code>
@@ -57,7 +57,9 @@
               <strong class="mr-thread__comment-author">{{ authorName(comment) }}</strong>
               <time class="mr-thread__comment-date" [attr.datetime]="comment.createdAt" [title]="comment.createdAt | gbtDateTime : { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }">{{ comment.createdAt | gbtRelativeTime : { style: 'short', maxUnit: 'day', absoluteAfterDays: 30 } }}</time>
             </div>
-            <p class="mr-thread__comment-body">{{ comment.body }}</p>
+            <div class="mr-thread__comment-body">
+              <fg-markdown-view [content]="comment.body" [headingOffset]="2" lineBreaks />
+            </div>
 
             @if (first && comment.suggestedContent !== null) {
               <div class="mr-thread__suggestion-block">

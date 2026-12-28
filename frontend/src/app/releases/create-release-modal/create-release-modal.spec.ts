@@ -138,8 +138,8 @@ describe('CreateReleaseModal', () => {
           .map((id) => text(dialog.querySelector(`#${id}`)));
       };
 
-      expect(described('Brouillon')).toEqual(["Visible des mainteneurs seulement, jusqu'à sa publication"]);
-      expect(described('Pré-version')).toEqual(['Une version de test, pas encore stable']);
+      expect(described('Brouillon')).toEqual(["Visible des mainteneur·euses seulement, jusqu'à sa publication"]);
+      expect(described('Pré-version')).toEqual(['Version de test, non stable']);
     });
 
     it('is titled "Nouvelle release" and asks for the tag, its target, the title, the notes and the flags', () => {

@@ -1,5 +1,5 @@
 import { JobSummary } from './pipelines.service';
-import { STATUS_LABELS, activeStageIndex, durationLabel, formatDuration, groupByStage, isNearBottom, jobDurationLabel, jobGlyphStatus, jobGraphStatus } from './pipeline-helpers';
+import { STATUS_LABELS, durationLabel, formatDuration, groupByStage, isNearBottom, jobDurationLabel, jobGlyphStatus } from './pipeline-helpers';
 
 const job = (id: string, stage: string, status: JobSummary['status']): JobSummary => ({
   id,
@@ -26,24 +26,13 @@ describe('groupByStage', () => {
   });
 });
 
-describe('activeStageIndex', () => {
-  it('is the first stage that is not fully successful', () => {
-    const groups = groupByStage([job('a', 'p', 'success'), job('b', 'c', 'running'), job('d', 'r', 'pending')]);
-    expect(activeStageIndex(groups)).toBe(1);
-  });
-
-  it('is past the last stage when everything succeeded', () => {
-    expect(activeStageIndex(groupByStage([job('a', 'p', 'success'), job('b', 'c', 'success')]))).toBe(2);
-  });
-});
-
 describe('formatDuration', () => {
   it.each([
-    [0, '0s'],
-    [45_000, '45s'],
-    [192_000, '3m 12s'],
-    [3_900_000, '1h 5m'],
-    [-5_000, '0s'],
+    [0, '0\u00a0s'],
+    [45_000, '45\u00a0s'],
+    [192_000, '3\u00a0min\u00a012'],
+    [3_900_000, '1\u00a0h\u00a005'],
+    [-5_000, '0\u00a0s'],
   ])('formats %i ms as %s', (ms, expected) => {
     expect(formatDuration(ms)).toBe(expected);
   });
@@ -57,11 +46,11 @@ describe('durationLabel', () => {
   });
 
   it('measures start to finish when finished', () => {
-    expect(durationLabel('2026-01-01T00:00:00Z', '2026-01-01T00:00:45Z', now)).toBe('45s');
+    expect(durationLabel('2026-01-01T00:00:00Z', '2026-01-01T00:00:45Z', now)).toBe('45\u00a0s');
   });
 
   it('measures start to now while unfinished', () => {
-    expect(durationLabel('2026-01-01T00:00:00Z', null, now)).toBe('1m 0s');
+    expect(durationLabel('2026-01-01T00:00:00Z', null, now)).toBe('1\u00a0min');
   });
 });
 
@@ -86,19 +75,10 @@ describe('skipped jobs', () => {
     expect(jobGlyphStatus('running')).toBe('running');
   });
 
-  it('keep their own status in the job graph, whose screen-reader label comes from it', () => {
-    expect(jobGraphStatus('skipped')).toBe('skipped');
-  });
-
   it('show "ignoré" instead of a duration, others keep theirs', () => {
     const now = Date.parse('2026-01-01T00:01:00Z');
     expect(jobDurationLabel({ status: 'skipped', startedAt: null, finishedAt: null }, now)).toBe('ignoré');
-    expect(jobDurationLabel({ status: 'success', startedAt: '2026-01-01T00:00:00Z', finishedAt: '2026-01-01T00:00:45Z' }, now)).toBe('45s');
+    expect(jobDurationLabel({ status: 'success', startedAt: '2026-01-01T00:00:00Z', finishedAt: '2026-01-01T00:00:45Z' }, now)).toBe('45\u00a0s');
     expect(jobDurationLabel({ status: 'pending', startedAt: null, finishedAt: null }, now)).toBe('—');
-  });
-
-  it('do not count as a success when finding the active stage', () => {
-    const groups = groupByStage([job('a', 'p', 'failed'), job('b', 'c', 'skipped')]);
-    expect(activeStageIndex(groups)).toBe(0);
   });
 });

@@ -53,30 +53,40 @@ describe('MrCommentCard', () => {
     expect(fixture.nativeElement.querySelector('.mr-comment__verb')?.textContent?.trim()).toBe('a ouvert cette demande de fusion');
   });
 
-  it('falls back to "Utilisateur supprimé" when the author\'s account was deleted', () => {
+  it("falls back to \"Compte supprimé\" when the author's account was deleted", () => {
     const fixture = setup({ author: null });
 
-    expect(fixture.nativeElement.textContent).toContain('Utilisateur supprimé');
+    expect(fixture.nativeElement.textContent).toContain('Compte supprimé');
   });
 
   it('shows the badge text when given', () => {
-    const fixture = setup({ badge: 'Auteur' });
+    const fixture = setup({ badge: 'Auteur·rice' });
 
     const badge = fixture.nativeElement.querySelector('.mr-comment__badge');
-    expect(badge?.textContent?.trim()).toBe('Auteur');
+    expect(badge?.textContent?.trim()).toBe('Auteur·rice');
   });
 
-  it('draws the comment as an outlined card: byline and date in its header above the box, the text in the body', () => {
-    const fixture = setup({ badge: 'Auteur' });
+  it('draws the comment as a card: byline and date in its header above the box, the text in the body', () => {
+    const fixture = setup({ badge: 'Auteur·rice' });
 
     const host: HTMLElement = fixture.nativeElement.querySelector('gbt-card');
     const header = host.querySelector(':scope > .gbt-card__header')!;
     const card = host.querySelector(':scope > .gbt-card')!;
     expect(Array.from(host.children)).toEqual([header, card]);
-    expect(card.getAttribute('data-variant')).toBe('outlined');
+    expect(card).toBeTruthy();
     expect(header.querySelector('.mr-comment__author')).not.toBeNull();
     expect(header.querySelector('time.mr-comment__date')).not.toBeNull();
     expect(card.querySelector('.gbt-card__body .mr-comment__body')).not.toBeNull();
+  });
+
+  it('renders the body as markdown, single line breaks kept', () => {
+    const body: HTMLElement = setup({ body: '**Important** :\n`cargo test`\n\n- un\n- deux' }).nativeElement.querySelector('.mr-comment__body');
+
+    expect(body.querySelector('strong')?.textContent).toBe('Important');
+    expect(body.querySelector('code')?.textContent).toBe('cargo test');
+    expect(body.querySelectorAll('br').length).toBe(1);
+    expect(body.querySelectorAll('li').length).toBe(2);
+    expect(body.textContent).not.toContain('**');
   });
 
   it('renders no badge by default', () => {

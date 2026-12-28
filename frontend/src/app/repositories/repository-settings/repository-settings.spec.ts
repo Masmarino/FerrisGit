@@ -140,11 +140,11 @@ describe('RepositorySettings', () => {
       'Branches protégées',
       'Pipeline',
       'Variables CI/CD',
-      'Programmations',
+      'Planifications',
       'Runners',
       'Webhooks',
       'Miroirs',
-      'Collaborateurs',
+      'Collaborateur·rices',
       'Labels',
       'Milestones',
     ]);

@@ -201,7 +201,7 @@ const suggestionComments: Comment[] = [
 // The file card as the merge request page draws it; cardWidth pins it to a phone's content width.
 const inFileCard = componentWrapperDecorator(
   (story) => `<article [style.max-width]="cardWidth" style="margin-inline: auto; min-width: 0;">
-    <gbt-card variant="outlined" [flush]="true">
+    <gbt-card [flush]="true">
       <div card-header style="color: var(--text-primary); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8125rem; font-weight: 600;">{{ file.path }}</div>
       ${story}
     </gbt-card>

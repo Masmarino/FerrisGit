@@ -32,6 +32,7 @@ import { PageTitleService } from '../../shell/page-title.service';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { TranslocoCountPipe } from '../../shared/i18n/transloco-count.pipe';
 import { t } from '../../shared/i18n/translator';
+import { PersonHue } from '../../shared/person/person-hue';
 
 interface DiscussionCard {
   id: string;
@@ -46,7 +47,7 @@ interface DiscussionCard {
 @Component({
   selector: 'fg-issue-detail',
   standalone: true,
-  imports: [TranslocoCountPipe, TranslocoPipe, 
+  imports: [PersonHue, TranslocoCountPipe, TranslocoPipe, 
     FormsModule,
     Alert,
     Avatar,

@@ -57,8 +57,8 @@ describe('ApiTokensList', () => {
       const { el } = setup();
 
       const intro = text(el.querySelector('gbt-card'));
-      expect(intro).toContain('Un jeton remplace votre mot de passe pour Git en HTTPS : cloner, récupérer et pousser.');
-      expect(intro).toContain("Il ne donne pas accès à l'API REST.");
+      expect(intro).toContain('Remplace votre mot de passe pour Git en HTTPS.');
+      expect(intro).toContain("Ne donne pas accès à l'API REST.");
       expect(intro).not.toContain("pour l'API");
     });
 
@@ -133,7 +133,7 @@ describe('ApiTokensList', () => {
       const { fixture, el, tokensStub, toastStub, button } = setup(throwError(() => ({ status: 500 })));
 
       const failed = el.querySelector('gbt-alert .gbt-alert');
-      expect(text(failed)).toContain("Les jetons n'ont pas pu être chargés");
+      expect(text(failed)).toContain("Impossible de charger les jetons");
       expect(failed?.getAttribute('data-variant')).toBe('error');
       // The error toast announces the failure and the inline block stays silent: one live region, not two.
       expect(failed?.getAttribute('role')).toBeNull();
@@ -192,7 +192,7 @@ describe('ApiTokensList', () => {
       expect(revealed.querySelector(':scope > .gbt-card__header')?.getAttribute('data-tone')).toBe('success');
       expect(el.querySelector('gbt-card:not(.api-tokens-list__revealed) > .gbt-card__header')?.hasAttribute('data-tone')).toBe(false);
       expect(text(revealed.querySelector('gbt-copy-field code'))).toBe('fgt_plain-token');
-      expect(text(revealed.querySelector('.api-tokens-list__warning'))).toContain('ne sera plus jamais affiché');
+      expect(text(revealed.querySelector('.api-tokens-list__warning'))).toContain('ne sera plus affiché');
       expect(revealed.querySelector('.api-tokens-list__warning [role="alert"]')).not.toBeNull();
       expect(revealed.querySelector('.api-tokens-list__warning gbt-icon')).not.toBeNull();
       const headings = Array.from(el.querySelectorAll('gbt-card h2')).map(text);

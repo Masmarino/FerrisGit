@@ -4,7 +4,7 @@
 </header>
 
 @if (state().kind === 'closed') {
-  <gbt-card class="explore-page__closed" variant="outlined">
+  <gbt-card class="explore-page__closed">
     <gbt-empty-state
       illustration="server"
       [headingLevel]="2"
@@ -47,7 +47,7 @@
         <div class="explore-page__loading" aria-busy="true">
           <span class="sr-only" role="status">{{ 'common.loadingRepositories' | transloco }}</span>
           @for (width of skeletonCards; track $index) {
-            <gbt-card variant="outlined" aria-hidden="true">
+            <gbt-card aria-hidden="true">
               <div class="explore-page__skeleton">
                 <gbt-skeleton [width]="width" height="1rem" />
                 <gbt-skeleton width="80%" height="0.75rem" />
@@ -72,17 +72,17 @@
       @default {
         @if (result(); as result) {
           @if (result.total === 0 && !query().q) {
-            <gbt-card variant="outlined">
+            <gbt-card>
               <gbt-empty-state illustration="folder" [headingLevel]="3" [heading]="'public.explore.emptyTitle' | transloco" [message]="'public.explore.emptyMessage' | transloco" />
             </gbt-card>
           } @else if (result.total === 0) {
-            <gbt-card variant="outlined">
+            <gbt-card>
               <gbt-empty-state illustration="book" [headingLevel]="3" [heading]="'public.explore.noMatchTitle' | transloco" [message]="'public.explore.noMatchMessage' | transloco">
                 <gbt-button variant="secondary" [text]="'public.explore.clearSearch' | transloco" (clicked)="clearSearch()" />
               </gbt-empty-state>
             </gbt-card>
           } @else if (cards().length === 0) {
-            <gbt-card variant="outlined">
+            <gbt-card>
               <gbt-empty-state illustration="book" [headingLevel]="3" [heading]="'public.explore.noPageTitle' | transloco" [message]="'public.explore.noPageMessage' | transloco">
                 <a gbtButton variant="secondary" [routerLink]="[]" [queryParams]="pageParams(1)" queryParamsHandling="merge">{{ 'public.explore.firstPage' | transloco }}</a>
               </gbt-empty-state>
@@ -91,7 +91,7 @@
             <ol class="explore-page__results">
               @for (card of cards(); track card.repository.id) {
                 <li>
-                  <gbt-card class="explore-page__card" variant="outlined">
+                  <gbt-card class="explore-page__card">
                     <article class="repository-card" [attr.aria-labelledby]="'repository-card-' + card.repository.id">
                       <h3 class="repository-card__name" [id]="'repository-card-' + card.repository.id">
                         <gbt-icon name="folder-git-2" aria-hidden="true" />

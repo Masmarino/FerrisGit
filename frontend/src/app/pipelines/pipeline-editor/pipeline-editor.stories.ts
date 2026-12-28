@@ -204,7 +204,7 @@ export const MoveMenuOpen: Story = {
 export const ReadOnly: Story = {
   decorators: [withData({ role: 'reader' })],
   play: async (context) => {
-    await waitFor(() => expect(context.canvasElement.textContent).toContain('Réservé aux contributeurs'));
+    await waitFor(() => expect(context.canvasElement.textContent).toContain('Réservé aux contributeur·rices'));
     await expect(context.canvasElement.querySelector('.pipeline-editor__board')).toBeNull();
   },
 };
@@ -269,7 +269,7 @@ export const SaveDialog: Story = {
     });
     empty.click();
     await waitFor(() => expect(doc.querySelector('fg-pipeline-job-form')).not.toBeNull());
-    doc.querySelector<HTMLButtonElement>('gbt-drawer button[aria-label="Fermer"]')!.click();
+    doc.querySelector<HTMLButtonElement>('fg-editor-panel button[aria-label="Fermer"]')!.click();
     const save = await waitFor(() => {
       const button = Array.from(doc.querySelectorAll<HTMLButtonElement>('gbt-page-header button')).find((b) => b.textContent?.trim() === 'Proposer la modification');
       if (!button || button.disabled) throw new Error('save not offered yet');
@@ -407,7 +407,7 @@ export const HelpBubble: Story = {
   decorators: [withData()],
   play: async (context) => {
     await expectBoardLayout(context);
-    context.canvasElement.querySelector<HTMLButtonElement>('.pipeline-editor__lane-label fg-help-tip button')!.click();
+    context.canvasElement.querySelector<HTMLButtonElement>('.pipeline-editor__lane-header fg-help-tip button')!.click();
     await waitFor(() => expect(context.canvasElement.ownerDocument.querySelector('.help-tip__panel')?.textContent).toContain('Un palier de la pipeline'));
   },
 };

@@ -9,7 +9,7 @@ Côté technique, c'est un seul binaire Rust qui sert à la fois l'interface web
 | Besoin | Fonctionnalité | Page |
 |---|---|---|
 | Héberger du code | Dépôts personnels ou rangés dans des groupes imbriqués, privés ou publics | [Dépôts et groupes](/docs/utilisation/depots-et-groupes) |
-| Donner accès | Rôles Lecteur, Contributeur et Mainteneur, sur un dépôt ou sur un groupe | [Rôles et permissions](/docs/utilisation/roles-et-permissions) |
+| Donner accès | Rôles Lecteur·rice, Contributeur·rice et Mainteneur·euse, sur un dépôt ou sur un groupe | [Rôles et permissions](/docs/utilisation/roles-et-permissions) |
 | Travailler avec Git | Clone, fetch et push en HTTP, avec un jeton Git | [Cloner et pousser](/docs/utilisation/cloner-et-pousser) |
 | Travailler depuis un terminal | `fgit`, le client en ligne de commande, pour les personnes, les scripts et les agents | [Ligne de commande](/docs/ligne-de-commande/presentation) |
 | Relire le code | Demandes de fusion avec commentaires en ligne, suggestions, approbations | [Demandes de fusion](/docs/utilisation/merge-requests) |
@@ -21,14 +21,14 @@ Côté technique, c'est un seul binaire Rust qui sert à la fois l'interface web
 | Ouvrir un projet | Pages publiques lisibles sans compte | [Pages publiques](/docs/utilisation/pages-publiques) |
 | Automatiser | Pipelines décrites dans `.ferrisgit-ci.yml`, exécutées par des runners Docker ou dans des Pods Kubernetes | [Premiers pas CI/CD](/docs/ci-cd/premiers-pas) |
 
-L'écran **Accueil** regroupe ce qui vous attend (« À traiter ») et votre activité récente. Chaque dépôt a ses onglets : Aperçu, Pipelines, Demandes de fusion, Tickets, Releases, Wiki et, pour les propriétaires et Mainteneurs, Réglages.
+L'écran **Accueil** montre ce qui dépend de vous, le plus rapide d'abord, et la vie récente de vos dépôts. Chaque dépôt a ses onglets : Aperçu, Pipelines, Demandes de fusion, Tickets, Releases, Wiki et, pour les propriétaires et Mainteneur·euses, Réglages.
 
 ## Comment c'est organisé
 
-- Un **utilisateur** possède des dépôts personnels, accessibles à l'adresse `/<nom-d'utilisateur>/<dépôt>`.
+- Un **utilisateur·rice** possède des dépôts personnels, accessibles à l'adresse `/<nom-d'utilisateur>/<dépôt>`.
 - Un **groupe** range des dépôts et d'autres groupes (des sous-groupes). Un dépôt de groupe est accessible à l'adresse `/<groupe>/<sous-groupe>/<dépôt>`.
-- Un **rôle** donne des droits à un utilisateur sur un dépôt ou sur un groupe. Un rôle de groupe vaut pour tout ce qui se trouve en dessous.
-- Les **administrateurs** (« Super-administrateurs ») gèrent l'instance : utilisateurs, invitations, réglages, runners, métriques. Ils ne voient pas le code des dépôts privés des autres, seulement leurs métriques (taille, date de création).
+- Un **rôle** donne des droits à un·e utilisateur·rice sur un dépôt ou sur un groupe. Un rôle de groupe vaut pour tout ce qui se trouve en dessous.
+- Les **administrateur·rices** (« Super-administrateur·rices ») gèrent l'instance : utilisateur·rices, invitations, réglages, runners, métriques. Ils ne voient pas le code des dépôts privés des autres, seulement leurs métriques (taille, date de création).
 
 ## Sécurité du compte
 

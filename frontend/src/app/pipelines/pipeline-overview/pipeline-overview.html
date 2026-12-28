@@ -1,0 +1,28 @@
+<section class="pipeline-overview" [attr.aria-label]="'pipelines.jobsOf' | transloco">
+  @if (!phone()) {
+  <header class="pipeline-overview__header">
+    <gbt-segmented-control size="sm" [ariaLabel]="'pipelines.views.label' | transloco" [options]="views()" [(value)]="view" />
+    @if (view() === 'time' && remark(); as text) {
+      <p class="pipeline-overview__remark">{{ text }}</p>
+    }
+  </header>
+  } @else if (running() && remark(); as text) {
+    <p class="pipeline-overview__remark">{{ text }}</p>
+  }
+  @if (phone() || view() === 'time') {
+    <fg-pipeline-timeline
+      [jobs]="pipeline().jobs"
+      [dependencies]="dependencies()"
+      [path]="path()"
+      [pipelineId]="pipeline().id"
+      [selectedJobId]="selectedJobId()"
+      [now]="now()"
+      [keptBefore]="keptBefore()"
+      [canPlay]="canPlay()"
+      [playing]="playing()"
+      (playRequested)="playRequested.emit($event)"
+    />
+  } @else {
+    <fg-pipeline-graph [jobs]="pipeline().jobs" [dependencies]="dependencies()" [path]="path()" [pipelineId]="pipeline().id" [selectedJobId]="selectedJobId()" [now]="now()" />
+  }
+</section>

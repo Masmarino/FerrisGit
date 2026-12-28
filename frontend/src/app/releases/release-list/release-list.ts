@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { ListFilters } from '../../shared/layout/list-filters/list-filters';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Alert } from '@masmarino/gabarit/alert';
@@ -26,6 +27,7 @@ import { CreateReleaseModal } from '../create-release-modal/create-release-modal
 import { StatusBadge } from '../../shared/layout/status-badge/status-badge';
 import { activeLocale, t, tn } from '../../shared/i18n/translator';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { PersonHue } from '../../shared/person/person-hue';
 
 type SortKey = 'date' | 'title';
 
@@ -60,7 +62,7 @@ function assetLabel(count: number): string | null {
 @Component({
   selector: 'fg-release-list',
   standalone: true,
-  imports: [TranslocoPipe, 
+  imports: [PersonHue, ListFilters, TranslocoPipe, 
     FormsModule,
     RouterLink,
     GbtDateTimePipe,

@@ -1,7 +1,8 @@
 use crate::error::infra;
 use async_trait::async_trait;
+use chrono::{DateTime, Utc};
 use ferrisgit_domain::error::DomainError;
-use ferrisgit_domain::job::{Job, JobStatus, JobStorePort, NewJob, runnable_jobs};
+use ferrisgit_domain::job::{Job, JobStatus, JobStorePort, NewJob, WaitingJob, runnable_jobs};
 use ferrisgit_domain::job_artifacts::{ArtifactsWhen, JobArtifactsSpec};
 use ferrisgit_domain::runner::{RunnerAudience, RunnerExecutor, RunnerScope};
 use sqlx::PgPool;
@@ -441,6 +442,46 @@ impl JobStorePort for PostgresJobStore {
     async fn list_runnable(&self, pipeline_id: Uuid) -> Result<Vec<Job>, DomainError> {
         let jobs = self.pipelines_jobs(&[pipeline_id]).await?;
         Ok(runnable_jobs(&jobs).into_iter().cloned().collect())
+    }
+
+    async fn list_waiting_manual(
+        &self,
+        repository_ids: &[Uuid],
+        since: DateTime<Utc>,
+        limit: i64,
+    ) -> Result<Vec<WaitingJob>, DomainError> {
+        let rows: Vec<(Uuid, String, Uuid, Uuid, String, DateTime<Utc>)> = sqlx::query_as(
+            "WITH last AS ( \
+                 SELECT DISTINCT ON (repository_id, workflow, ref_kind, ref_name) * FROM pipelines \
+                 WHERE repository_id = ANY($1) AND merge_request_id IS NULL AND ref_name IS NOT NULL \
+                 ORDER BY repository_id, workflow, ref_kind, ref_name, created_at DESC, id \
+             ) \
+             SELECT j.id, j.name, last.id, last.repository_id, last.ref_name, last.finished_at \
+             FROM last JOIN jobs j ON j.pipeline_id = last.id \
+             WHERE last.status = 'success' AND last.finished_at >= $2 AND j.status = 'manual' \
+             ORDER BY last.finished_at DESC, j.created_at, j.id LIMIT $3",
+        )
+        .bind(repository_ids)
+        .bind(since)
+        .bind(limit)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(infra)?;
+        Ok(rows
+            .into_iter()
+            .map(
+                |(id, name, pipeline_id, repository_id, ref_name, pipeline_finished_at)| {
+                    WaitingJob {
+                        id,
+                        name,
+                        pipeline_id,
+                        repository_id,
+                        ref_name,
+                        pipeline_finished_at,
+                    }
+                },
+            )
+            .collect())
     }
 }
 

@@ -1,6 +1,4 @@
-import { JobGraphStatus } from '@masmarino/gabarit/job-graph';
 import { JobStatusValue } from '@masmarino/gabarit/job-status';
-import { StepperStep } from '@masmarino/gabarit/stepper';
 import { JobSummary, PipelineSummary } from './pipelines.service';
 import { t } from '../shared/i18n/translator';
 
@@ -44,14 +42,6 @@ export function jobGlyphStatus(status: JobSummary['status']): JobStatusValue {
   return status === 'manual' ? 'pending' : status;
 }
 
-/**
- * The job graph reads its screen-reader label from the status itself, so it gets the real one (the glyph then falls
- * back to Gabarit's neutral ring). "Annulé" would be wrong for a job nobody canceled.
- */
-export function jobGraphStatus(status: JobSummary['status']): JobGraphStatus {
-  return status as JobGraphStatus;
-}
-
 /** Jobs are created and listed in stage order (see CreatePipelineUseCase), so first appearance gives the stage order. */
 export function groupByStage(jobs: JobSummary[]): StageGroup[] {
   const groups = new Map<string, JobSummary[]>();
@@ -66,17 +56,6 @@ export function groupByStage(jobs: JobSummary[]): StageGroup[] {
   return [...groups].map(([name, stageJobs]) => ({ name, jobs: stageJobs }));
 }
 
-/** One stepper step per stage, flagged when one of its jobs failed. */
-export function stageSteps(groups: StageGroup[]): StepperStep[] {
-  return groups.map((group) => ({ label: group.name, hasError: group.jobs.some((job) => job.status === 'failed') }));
-}
-
-/** Position of the stage called `name`, or null when there is none (or no name). */
-export function stageIndexOf(groups: StageGroup[], name: string | null): number | null {
-  const index = groups.findIndex((group) => group.name === name);
-  return index === -1 ? null : index;
-}
-
 export function isTerminal(status: PipelineSummary['status']): boolean {
   return status === 'success' || status === 'failed' || status === 'canceled';
 }
@@ -86,21 +65,21 @@ export function pipelineLink(path: string[], pipelineId: string, ...rest: string
   return ['/repositories', ...path, '-', 'pipelines', pipelineId, ...rest];
 }
 
-export function activeStageIndex(groups: StageGroup[]): number {
-  const index = groups.findIndex((group) => !group.jobs.every((job) => job.status === 'success'));
-  return index === -1 ? groups.length : index;
+/** « 1 min 05 », or « 4 min » when nothing is left. */
+function clock(whole: number, unit: string, rest: number): string {
+  return [whole, unit, ...(rest > 0 ? [String(rest).padStart(2, '0')] : [])].join('\u00a0');
 }
 
 export function formatDuration(ms: number): string {
   const seconds = Math.max(0, Math.floor(ms / 1000));
   if (seconds < 60) {
-    return `${seconds}s`;
+    return `${seconds}\u00a0s`;
   }
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) {
-    return `${minutes}m ${seconds % 60}s`;
+    return clock(minutes, 'min', seconds % 60);
   }
-  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+  return clock(Math.floor(minutes / 60), 'h', minutes % 60);
 }
 
 export function durationLabel(startedAt: string | null, finishedAt: string | null, now: number): string {

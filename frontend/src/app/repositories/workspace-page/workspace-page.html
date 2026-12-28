@@ -22,7 +22,7 @@
   </fg-workspace-grid>
 
   @if (showFilters() || groupShortcuts().length > 0) {
-    <div page-aside class="workspace-page__aside">
+    <fg-list-filters page-aside class="workspace-page__aside">
       @if (showFilters()) {
         <fg-workspace-grid-filters [grid]="grid" />
       }
@@ -40,12 +40,12 @@
           </ul>
           @if (activeTab() !== 'groups') {
             <a class="workspace-page__all-groups" [routerLink]="groupsTabLink" [queryParams]="groupsTabQuery">
-              {{ groupCount() > 1 ? 'Voir les ' + groupCount() + ' groupes' : 'Voir le groupe' }}
+              {{ 'repositories.seeGroups' | translocoCount: groupCount() }}
             </a>
           }
         </gbt-panel>
       }
-    </div>
+    </fg-list-filters>
   }
 </gbt-page-layout>
 

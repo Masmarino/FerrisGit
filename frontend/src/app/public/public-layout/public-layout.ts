@@ -11,6 +11,7 @@ import { RepositoryContextService } from '../../repositories/repository-context.
 import { currentUrl } from '../../shared/current-url';
 import { loginLink } from '../../auth/login-link';
 import { LanguageSelect } from '../../shared/i18n/language-select/language-select';
+import { Logo } from '../../shared/logo/logo';
 import { THEME_ICONS, ThemeItems } from '../../shared/theme/theme-items/theme-items';
 import { ThemeService } from '../../shared/theme/theme.service';
 import { PUBLIC_CATALOG_MAX_QUERY_LENGTH as MAX_QUERY_LENGTH } from '../public-repositories.service';
@@ -23,7 +24,7 @@ const REPOSITORY_URL = 'https://github.com/Masmarino/FerrisGit';
 @Component({
   selector: 'fg-public-layout',
   standalone: true,
-  imports: [TranslocoPipe, FormsModule, RouterLink, RouterLinkActive, RouterOutlet, Button, GbtInput, LanguageSelect, Menu, ThemeItems],
+  imports: [TranslocoPipe, FormsModule, RouterLink, RouterLinkActive, RouterOutlet, Button, GbtInput, LanguageSelect, Logo, Menu, ThemeItems],
   templateUrl: './public-layout.html',
   styleUrl: './public-layout.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

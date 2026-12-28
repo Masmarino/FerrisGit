@@ -11,12 +11,13 @@ import { commitTitle, shortSha } from '../commit-format';
 import { PageTitleService } from '../../shell/page-title.service';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { t } from '../../shared/i18n/translator';
+import { PersonHue } from '../../shared/person/person-hue';
 
 /** The latest commits of a ref, newest first. */
 @Component({
   selector: 'fg-repository-commit-list',
   standalone: true,
-  imports: [TranslocoPipe, Badge, ListCard, ListRow, PageHeader, PageLayout, UserChip, GbtDateTimePipe, GbtRelativeTimePipe],
+  imports: [PersonHue, TranslocoPipe, Badge, ListCard, ListRow, PageHeader, PageLayout, UserChip, GbtDateTimePipe, GbtRelativeTimePipe],
   templateUrl: './repository-commit-list.html',
   styleUrl: './repository-commit-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

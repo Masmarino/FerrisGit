@@ -13,7 +13,7 @@ Les noms ci-dessous supposent une release Helm appelée `ferrisgit`, dans le nam
 | `PersistentVolumeClaim` | `ferrisgit-storage` | Les dépôts Git, les wikis et les fichiers des releases, monté sur `/data` (20 Gio par défaut, `ReadWriteOnce`). |
 | `Deployment`, `Service` | `ferrisgit-postgres` | PostgreSQL 18, une réplique, stratégie `Recreate`, port 5432. Absents avec `postgres.enabled=false` (voir [Une base PostgreSQL externe](/docs/administration/deploiement-kubernetes#une-base-postgresql-externe)). |
 | `PersistentVolumeClaim` | `ferrisgit-postgres-data` | La base de données (10 Gio par défaut, `ReadWriteOnce`). Absent avec `postgres.enabled=false`. |
-| `Secret` | `ferrisgit-secrets` | Le mot de passe de la base, `JWT_SECRET`, `SETTINGS_ENCRYPTION_KEY`, le mot de passe du premier administrateur et `DATABASE_URL`. |
+| `Secret` | `ferrisgit-secrets` | Le mot de passe de la base, `JWT_SECRET`, `SETTINGS_ENCRYPTION_KEY`, le mot de passe du·de la premier·ère administrateur·rice et `DATABASE_URL`. |
 | `ServiceAccount`, `Role`, `RoleBinding` | `ferrisgit-ci` | Les droits du moteur d'exécution Kubernetes (voir plus bas). Absents avec `kubernetesExecutor.enabled=false`. |
 | `ClusterRole`, `ClusterRoleBinding` | `ferrisgit-ferrisgit-storageclasses` | Lecture des `StorageClass`, pour pré-remplir un réglage. Absents avec `kubernetesExecutor.detectStorageClass=false`. |
 | `NetworkPolicy` | `ferrisgit`, `ferrisgit-postgres` | Seul le Pod de FerrisGit joint PostgreSQL ; le Pod de FerrisGit n'accepte que le port 8080. Absentes avec `networkPolicy.enabled=false`. |
@@ -21,7 +21,7 @@ Les noms ci-dessous supposent une release Helm appelée `ferrisgit`, dans le nam
 
 Le Pod du serveur :
 
-- tourne avec l'uid 100 et le gid 101, ceux de l'utilisateur `ferrisgit` de l'image, sans élévation de privilèges, sans capacité Linux, avec le profil seccomp `RuntimeDefault` et un système de fichiers racine en lecture seule. Il n'écrit que dans `/data` (le volume) et `/tmp` (un `emptyDir`). `HOME` vaut `/tmp` : les commandes `git` que le serveur lance (`git init`, `git config`, `git http-backend`) y trouvent un répertoire personnel inscriptible, et leurs fichiers temporaires y vont aussi ;
+- tourne avec l'uid 100 et le gid 101, ceux du compte `ferrisgit` de l'image, sans élévation de privilèges, sans capacité Linux, avec le profil seccomp `RuntimeDefault` et un système de fichiers racine en lecture seule. Il n'écrit que dans `/data` (le volume) et `/tmp` (un `emptyDir`). `HOME` vaut `/tmp` : les commandes `git` que le serveur lance (`git init`, `git config`, `git http-backend`) y trouvent un répertoire personnel inscriptible, et leurs fichiers temporaires y vont aussi ;
 - utilise le `ServiceAccount` `ferrisgit-ci`, ce qui permet au [moteur Kubernetes](/docs/ci-cd/kubernetes) de créer des Pods sans autre configuration ;
 - démarre avec trois sondes. Les migrations de la base s'appliquent avant que le serveur écoute : la sonde de démarrage (`GET /healthz`, toutes les 5 secondes, 60 échecs permis) laisse donc 5 minutes avant le premier succès. Ensuite, la sonde de vivacité appelle `GET /healthz` et la sonde de disponibilité `GET /readyz`. `/healthz` ne dépend pas de la base ; `/readyz` répond `503` quand elle ne répond pas, ce qui retire le Pod du `Service` sans le redémarrer. Voir [Administration](/docs/api/administration) ;
 - demande 100m de CPU et 256 Mio de mémoire, avec une limite mémoire de 2 Gio ;
@@ -33,7 +33,7 @@ Le Pod du serveur :
 
 - **Traefik** comme contrôleur d'entrée, avec dans le namespace `traefik` les `Middleware` `https` (redirection vers HTTPS) et `headers` (en-têtes de sécurité) et le `TLSOption` `mintls13` (TLS 1.3 au minimum). Le chart y fait référence mais ne les crée pas ; s'ils manquent, Traefik ignore la route. Pour ne pas les utiliser, mettez `ingress.middlewares=""` et `ingress.tlsOptions=""`. Le chart n'utilise volontairement pas de middleware de limitation de débit : un clone ou un push est une rafale de requêtes qu'un tel middleware rejetterait.
 - **Le résolveur de certificats `letsencrypt-http`** dans la configuration de Traefik (défaut du chart), ou un `ClusterIssuer` cert-manager (voir [Le certificat](/docs/administration/deploiement-kubernetes#le-certificat)).
-- **Un enregistrement DNS A** de l'hôte public (`ingress.host`) vers l'adresse du load balancer de Traefik. Le défaut de `ingress.host`, `app.ferrisgit.pro`, est celui de l'auteur : remplacez-le.
+- **Un enregistrement DNS A** de l'hôte public (`ingress.host`) vers l'adresse du load balancer de Traefik. Le défaut de `ingress.host`, `app.ferrisgit.pro`, est celui de l'auteur·rice : remplacez-le.
 - **Un CNI qui applique les `NetworkPolicy`.** Sinon elles sont acceptées mais sans effet : PostgreSQL reste joignable depuis tout le cluster.
 - **Le réseau des Pods du contrôleur d'entrée**, pour `ferrisgit.trustedProxyCidrs` (voir [Installer](/docs/administration/deploiement-kubernetes#installer)).
 - **Une `StorageClass` par défaut**, ou `storage.storageClassName` et `postgres.storage.storageClassName`.
@@ -52,7 +52,7 @@ helm upgrade --install ferrisgit ./helm/ferrisgit \
 kubectl -n ferrisgit rollout status deployment/ferrisgit
 ```
 
-Au premier déploiement, le serveur peut redémarrer une ou deux fois le temps que PostgreSQL soit prêt : s'il ne parvient pas à se connecter à la base au démarrage, il s'arrête et Kubernetes le relance. À la fin, `helm` affiche des notes qui reprennent l'adresse, l'état du certificat, les ressources Traefik attendues et la commande qui donne le mot de passe de l'administrateur.
+Au premier déploiement, le serveur peut redémarrer une ou deux fois le temps que PostgreSQL soit prêt : s'il ne parvient pas à se connecter à la base au démarrage, il s'arrête et Kubernetes le relance. À la fin, `helm` affiche des notes qui reprennent l'adresse, l'état du certificat, les ressources Traefik attendues et la commande qui donne le mot de passe de l'administrateur·rice.
 
 Les valeurs que vous avez le plus souvent à régler (la liste complète, commentée, est dans `helm/ferrisgit/values.yaml`) :
 
@@ -64,16 +64,16 @@ Les valeurs que vous avez le plus souvent à régler (la liste complète, commen
 | `ingress.host` | `app.ferrisgit.pro` | L'hôte public. |
 | `ferrisgit.publicUrl` | vide | L'adresse publique (schéma et hôte, sans chemin). Vide : `https://<ingress.host>`. Les passkeys exigent qu'elle soit l'origine du navigateur. |
 | `ferrisgit.trustedProxyCidrs` | vide | Le réseau des Pods du contrôleur d'entrée, plages CIDR séparées par des virgules. |
-| `ferrisgit.bootstrapAdminUsername` | `admin` | Le nom du premier administrateur. Vide : pas de compte créé. |
+| `ferrisgit.bootstrapAdminUsername` | `admin` | Le nom du·de la premier·ère administrateur·rice. Vide : pas de compte créé. |
 | `storage.size`, `postgres.storage.size` | `20Gi`, `10Gi` | Taille des volumes. |
 | `kubernetesExecutor.enabled` | `true` | Le `ServiceAccount` et le `Role` du moteur d'exécution. Désactivé, le Pod n'a pas de jeton d'API et seuls les runners Docker fonctionnent. |
 | `kubernetesExecutor.namespace` | vide | Le namespace des Pods de jobs. Vide : celui de la release. Un autre namespace doit exister, et le réglage `k8s_namespace` doit recevoir la même valeur. |
 | `persistence.keepOnUninstall` | `true` | Garde les deux volumes quand vous désinstallez. |
 | `terminationGracePeriodSeconds` | `30` | Le délai laissé à l'arrêt. |
 
-**`ferrisgit.trustedProxyCidrs`.** Les limites de débit par adresse IP (connexion, inscription, activation) s'appuient sur l'en-tête `X-Forwarded-For` quand la connexion vient d'une adresse listée ici. Mettez-y uniquement le réseau des Pods de votre contrôleur d'entrée, jamais un réseau depuis lequel des clients ou des charges de travail non fiables peuvent se connecter. Vide, tous les visiteurs partagent un seul quota, celui de l'adresse du contrôleur : avec l'`Ingress`, le chart refuse alors de s'afficher, sauf si `ferrisgit.allowSharedRateLimit=true`. Pour plusieurs plages en ligne de commande : `--set-string ferrisgit.trustedProxyCidrs='10.42.0.0/16\,10.43.0.0/16'`, ou un fichier de valeurs. Voir [Configuration](/docs/administration/configuration).
+**`ferrisgit.trustedProxyCidrs`.** Les limites de débit par adresse IP (connexion, inscription, activation) s'appuient sur l'en-tête `X-Forwarded-For` quand la connexion vient d'une adresse listée ici. Mettez-y uniquement le réseau des Pods de votre contrôleur d'entrée, jamais un réseau depuis lequel des clients ou des charges de travail non fiables peuvent se connecter. Vide, tous·tes les visiteur·euses partagent un seul quota, celui de l'adresse du contrôleur : avec l'`Ingress`, le chart refuse alors de s'afficher, sauf si `ferrisgit.allowSharedRateLimit=true`. Pour plusieurs plages en ligne de commande : `--set-string ferrisgit.trustedProxyCidrs='10.42.0.0/16\,10.43.0.0/16'`, ou un fichier de valeurs. Voir [Configuration](/docs/administration/configuration).
 
-**Le premier administrateur.** Le serveur le crée au démarrage, seulement tant que la table des utilisateurs est vide, avec `FERRISGIT_BOOTSTRAP_ADMIN_USERNAME` (`ferrisgit.bootstrapAdminUsername`) et le mot de passe de la clé `BOOTSTRAP_ADMIN_PASSWORD` du Secret :
+**Le·la premier·ère administrateur·rice.** Le serveur le crée au démarrage, seulement tant que la table des utilisateur·rices est vide, avec `FERRISGIT_BOOTSTRAP_ADMIN_USERNAME` (`ferrisgit.bootstrapAdminUsername`) et le mot de passe de la clé `BOOTSTRAP_ADMIN_PASSWORD` du Secret :
 
 ```bash
 kubectl -n ferrisgit get secret ferrisgit-secrets -o jsonpath='{.data.BOOTSTRAP_ADMIN_PASSWORD}' | base64 -d
@@ -236,7 +236,7 @@ subjects:
 roleRef: { kind: Role, name: ferrisgit-deployer, apiGroup: rbac.authorization.k8s.io }
 ```
 
-Avec `kubernetesExecutor.detectStorageClass=true` (le défaut), le chart crée aussi un `ClusterRole` et un `ClusterRoleBinding`, ressources du cluster entier, et pour la même raison de non-escalade le compte doit pouvoir lire les `StorageClass`. Soit vous ajoutez ceci, soit vous mettez `detectStorageClass: false` dans `values.yaml` (le réglage de la classe de cache n'est alors plus pré-rempli) :
+Avec `kubernetesExecutor.detectStorageClass=true` (le défaut), le chart crée aussi un `ClusterRole` et un `ClusterRoleBinding`, ressources du cluster entier, et pour la même raison de non-escaladu compte doit pouvoir lire les `StorageClass`. Soit vous ajoutez ceci, soit vous mettez `detectStorageClass: false` dans `values.yaml` (le réglage de la classe de cache n'est alors plus pré-rempli) :
 
 ```yaml
 apiVersion: rbac.authorization.k8s.io/v1
@@ -260,7 +260,7 @@ roleRef: { kind: ClusterRole, name: ferrisgit-deployer, apiGroup: rbac.authoriza
 
 Trois précisions :
 
-- Le namespace `ferrisgit` doit exister avant le premier déploiement. L'option `--create-namespace` de la CI demande de créer un namespace, un droit du cluster entier que ce compte n'a pas : faites la première installation vous-même, avec un compte administrateur. Les mises à jour suivantes n'ont pas besoin de ce droit.
+- Le namespace `ferrisgit` doit exister avant le premier déploiement. L'option `--create-namespace` de la CI demande de créer un namespace, un droit du cluster entier que ce compte n'a pas : faites la première installation vous-même, avec un compte d'administration. Les mises à jour suivantes n'ont pas besoin de ce droit.
 - Si `kubernetesExecutor.namespace` désigne un autre namespace, le compte doit aussi pouvoir gérer les `Role` et `RoleBinding` dans celui-ci, avec les droits sur les Pods et les PVC ci-dessus.
 - Ces droits sont déduits des modèles du chart et du comportement de Helm ; ils n'ont pas été éprouvés sur un cluster. Au premier déploiement, un message `forbidden` de Helm indique le verbe manquant : ajoutez-le.
 
@@ -349,7 +349,7 @@ La procédure coupe le service entre l'étape 4 et la fin. Les données ne sont 
      --atomic --timeout 10m
    ```
 
-   Le chart retrouve les valeurs du Secret adopté avec `lookup` et n'y ajoute que `DATABASE_URL`. Si une clé manque dans l'ancien Secret, le chart en génère une ; si `BOOTSTRAP_ADMIN_PASSWORD` fait moins de 8 caractères, il refuse : passez `--set secrets.bootstrapAdminPassword=…` (le serveur n'en tient compte que sur une base sans utilisateur). L'ancienne image venait d'un registre privé : le chart utilise `masmarino/ferrisgit` sur Docker Hub ; pour un autre registre, ajoutez `--set image.repository=…` et `imagePullSecrets`.
+   Le chart retrouve les valeurs du Secret adopté avec `lookup` et n'y ajoute que `DATABASE_URL`. Si une clé manque dans l'ancien Secret, le chart en génère une ; si `BOOTSTRAP_ADMIN_PASSWORD` fait moins de 8 caractères, il refuse : passez `--set secrets.bootstrapAdminPassword=…` (le serveur n'en tient compte que sur une base sans utilisateur·rice). L'ancienne image venait d'un registre privé : le chart utilise `masmarino/ferrisgit` sur Docker Hub ; pour un autre registre, ajoutez `--set image.repository=…` et `imagePullSecrets`.
 
 7. **Vérifiez que le Secret n'a pas changé**, en comparant avec la sauvegarde de l'étape 1 :
 
@@ -362,7 +362,7 @@ La procédure coupe le service entre l'étape 4 et la fin. Les données ne sont 
 
    Les trois lignes doivent dire « identique ». Sinon, ne laissez pas l'application tourner : remettez le Secret d'origine (`kubectl apply -f ferrisgit-secrets.yaml`, après avoir retiré les champs `resourceVersion` et `uid`) et relancez le déploiement.
 
-8. **Contrôlez le service** : `kubectl -n ferrisgit rollout status deployment/ferrisgit`, connexion avec un compte existant, clone d'un dépôt, et la page **Admin**, **Santé**. Le compte administrateur de départ n'est pas recréé : le serveur l'ignore dès que la table des utilisateurs n'est plus vide.
+8. **Contrôlez le service** : `kubectl -n ferrisgit rollout status deployment/ferrisgit`, connexion avec un compte existant, clone d'un dépôt, et la page **Admin**, **Santé**. Le compte d'administration de départ n'est pas recréé : le serveur l'ignore dès que la table des utilisateur·rices n'est plus vide.
 
 Si l'installation échoue avant que les données aient été touchées, revenez en arrière sans perte : `helm uninstall ferrisgit -n ferrisgit` laisse le Secret et les volumes en place, puis réappliquez les anciens manifestes depuis l'historique git du dépôt (avant la suppression de `k8s/`).
 

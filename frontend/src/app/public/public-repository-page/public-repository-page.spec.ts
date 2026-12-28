@@ -28,6 +28,7 @@ function answerFor(request: TestRequest): unknown {
   if (url.endsWith('/repositories/by-id/repo-1')) return REPO;
   if (url.includes('/readme/')) return { content: null };
   if (url.includes('/languages/')) return { languages: [] };
+  if (url.endsWith('/graph')) return null;
   if (url.includes('/blob/')) return { sha: 'abc', size: 5, isBinary: false, content: 'hello' };
   if (url.endsWith('/releases/v1.0')) return { id: 'r1', tagName: 'v1.0', title: 'Version 1', notes: '', draft: false, prerelease: false, authorId: null, author: null, createdAt: '2026-01-01T00:00:00Z', publishedAt: '2026-01-01T00:00:00Z', targetCommitSha: null, assets: [] };
   return [];
@@ -190,7 +191,7 @@ describe('PublicRepositoryPage', () => {
     await refresh();
 
     const alert = el().querySelector('gbt-alert')!;
-    expect(text(alert)).toContain('Trop de requêtes en peu de temps');
+    expect(text(alert)).toContain('Trop de requêtes.');
     Array.from(alert.querySelectorAll('button')).find((b) => text(b) === 'Réessayer')!.click();
     await refresh();
 
@@ -203,7 +204,7 @@ describe('PublicRepositoryPage', () => {
     http.expectOne('/api/public/resolve/alice/hello').flush('', { status: 500, statusText: 'Server Error' });
     await refresh();
 
-    expect(text(el().querySelector('gbt-alert'))).toContain("Ce dépôt n'a pas pu être chargé.");
+    expect(text(el().querySelector('gbt-alert'))).toContain('Impossible de charger ce dépôt.');
   });
 
   it('resolves again when the visitor moves to another sub-page', async () => {

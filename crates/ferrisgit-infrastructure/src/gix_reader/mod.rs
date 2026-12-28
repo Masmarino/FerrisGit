@@ -1,6 +1,7 @@
 //! Read-only access to bare repositories through `gix`, split by what is read.
 
 mod diff;
+mod graph;
 mod history;
 mod languages;
 mod refs;
@@ -11,10 +12,11 @@ mod wiki;
 mod tests;
 
 use schemars::JsonSchema;
+use std::collections::BTreeSet;
 use std::fmt::Display;
 use std::path::Path;
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use serde::Serialize;
 
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
@@ -25,6 +27,14 @@ pub struct CommitInfo {
     pub author_name: String,
     pub author_email: String,
     pub committed_at: DateTime<Utc>,
+}
+
+/// What a branch has over another.
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
+pub struct BranchComparison {
+    pub commits: Vec<CommitInfo>,
+    /// Commits of the other branch it doesn't have.
+    pub behind: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
@@ -64,6 +74,37 @@ pub struct BranchInfoRaw {
 pub struct TagInfoRaw {
     pub name: String,
     pub target_sha: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct BranchGraph {
+    pub default_branch: String,
+    /// Newest first, along the first parents.
+    pub commits: Vec<GraphCommit>,
+    pub branches: Vec<BranchLane>,
+    /// Branches with commits of their own, `branches` only has the latest ones.
+    pub open_branch_count: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct GraphCommit {
+    #[serde(flatten)]
+    pub commit: CommitInfo,
+    pub tags: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct BranchLane {
+    /// `null` for a branch deleted once merged.
+    pub name: Option<String>,
+    /// Newest first.
+    pub commits: Vec<CommitInfo>,
+    pub fork_sha: Option<String>,
+    /// The commit of the default branch that merged it.
+    pub merge_sha: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -135,6 +176,13 @@ pub struct FileDiffRaw {
     pub hunks: Vec<HunkRaw>,
 }
 
+/// When a repository was last worked on.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Activity {
+    pub days: BTreeSet<NaiveDate>,
+    pub last_commit_at: Option<DateTime<Utc>>,
+}
+
 pub struct GixRepositoryReader;
 
 fn open(disk_path: &Path) -> Result<gix::Repository, GitReadError> {
@@ -150,9 +198,24 @@ fn commit_by_sha<'repo>(repo: &'repo gix::Repository, sha: &str) -> Option<gix::
 
 fn newest_first_walk(
     repo: &gix::Repository,
-    start: gix::ObjectId,
+    starts: impl IntoIterator<Item = gix::ObjectId>,
 ) -> Result<gix::revision::Walk<'_>, GitReadError> {
-    repo.rev_walk([start])
+    repo.rev_walk(starts)
+        .sorting(gix::revision::walk::Sorting::ByCommitTime(
+            gix::traverse::commit::simple::CommitTimeOrder::NewestFirst,
+        ))
+        .all()
+        .map_err(GitReadError::other)
+}
+
+/// The history of `tip` without what `other` already has.
+fn commits_missing_from(
+    repo: &gix::Repository,
+    tip: gix::ObjectId,
+    other: gix::ObjectId,
+) -> Result<gix::revision::Walk<'_>, GitReadError> {
+    repo.rev_walk([tip])
+        .with_hidden([other])
         .sorting(gix::revision::walk::Sorting::ByCommitTime(
             gix::traverse::commit::simple::CommitTimeOrder::NewestFirst,
         ))

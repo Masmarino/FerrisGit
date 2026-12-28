@@ -147,17 +147,17 @@ describe('AdminUsers', () => {
       const { fixture } = create();
       fixture.detectChanges();
 
-      expect(pageTitleStub.set).toHaveBeenCalledWith('Utilisateurs');
+      expect(pageTitleStub.set).toHaveBeenCalledWith('Utilisateur·rices');
       expect(usersStub.list).toHaveBeenCalledTimes(1);
     });
 
     it('is a "Utilisateurs" page whose one primary action invites a user', async () => {
       const { el } = await loaded();
 
-      expect(text(el.querySelector('gbt-page-header h1'))).toBe('Utilisateurs');
+      expect(text(el.querySelector('gbt-page-header h1'))).toBe('Utilisateur·rices');
       expect(el.querySelector('gbt-page-layout')!.getAttribute('data-width')).toBe('wide');
       const primary = Array.from(el.querySelectorAll('.gbt-button--primary'));
-      expect(primary.map((b) => text(b))).toEqual(['Inviter un utilisateur']);
+      expect(primary.map((b) => text(b))).toEqual(['Inviter un·e utilisateur·rice']);
     });
 
     it('counts the accounts and the pending invitations in the header', async () => {
@@ -222,9 +222,9 @@ describe('AdminUsers', () => {
     it('marks administrators, and the signed-in account as "Vous"', async () => {
       const { el } = await loaded();
 
-      expect(badges(rowOf(el, 'alice'))).toContain('Super-administrateur');
+      expect(badges(rowOf(el, 'alice'))).toContain('Super-administrateur·rice');
       expect(badges(rowOf(el, 'alice'))).toContain('Vous');
-      expect(badges(rowOf(el, 'bob'))).not.toContain('Super-administrateur');
+      expect(badges(rowOf(el, 'bob'))).not.toContain('Super-administrateur·rice');
       expect(badges(rowOf(el, 'bob'))).not.toContain('Vous');
     });
 
@@ -304,7 +304,7 @@ describe('AdminUsers', () => {
       await typeSearch(context, 'zzz');
 
       expect(rows(context.el)).toHaveLength(0);
-      expect(text(context.el.querySelector('[list-card-message]'))).toBe('Aucun utilisateur ne correspond à cette recherche');
+      expect(text(context.el.querySelector('[list-card-message]'))).toBe('Aucun·e utilisateur·rice ne correspond à cette recherche');
     });
 
     it('filters on the pending invitations (expired ones included), with the counts on the tabs', async () => {
@@ -367,11 +367,11 @@ describe('AdminUsers', () => {
     it('offers "Renvoyer l\'invitation" to the invited, the password reset to the active accounts but the signed-in one, the MFA reset to accounts that have one, and the administrator flag to all', async () => {
       const context = await loaded();
       for (const [username, expected] of [
-        ['dave', ["Renvoyer l'invitation", 'Nommer super-administrateur']],
-        ['erin', ["Renvoyer l'invitation", 'Nommer super-administrateur']],
-        ['bob', ['Réinitialiser le mot de passe', 'Réinitialiser la double authentification', 'Nommer super-administrateur']],
-        ['carol', ['Réinitialiser le mot de passe', 'Nommer super-administrateur']],
-        ['alice', ['Réinitialiser la double authentification', "Retirer les droits de super-administrateur"]],
+        ['dave', ["Renvoyer l'invitation", 'Nommer super-administrateur·rice']],
+        ['erin', ["Renvoyer l'invitation", 'Nommer super-administrateur·rice']],
+        ['bob', ['Réinitialiser le mot de passe', 'Réinitialiser la double authentification', 'Nommer super-administrateur·rice']],
+        ['carol', ['Réinitialiser le mot de passe', 'Nommer super-administrateur·rice']],
+        ['alice', ['Réinitialiser la double authentification', 'Retirer les droits de super-administrateur·rice']],
       ] as const) {
         const row = rowOf(context.el, username);
         menuTrigger(row)!.click();
@@ -435,7 +435,7 @@ describe('AdminUsers', () => {
       await context.settle();
 
       const panel = context.el.querySelector('.admin-users__mail-failed')!;
-      expect(text(panel)).toContain("Le mail n'a pas pu être envoyé");
+      expect(text(panel)).toContain("Impossible d'envoyer l'e-mail");
       expect(text(panel)).toContain('connection refused');
       expect(text(panel.querySelector('code'))).toBe('http://localhost:4200/activate#token=abc');
       expect(text(panel)).toContain('dave');
@@ -456,7 +456,7 @@ describe('AdminUsers', () => {
       resendRequests[0].error(failure(500));
       await context.settle();
 
-      expect(toastStub.show).toHaveBeenCalledWith("L'invitation n'a pas pu être renvoyée. Réessayez plus tard.", 'error');
+      expect(toastStub.show).toHaveBeenCalledWith("Impossible de renvoyer l'invitation. Réessayez plus tard.", 'error');
       expect(rowOf(context.el, 'dave').getAttribute('aria-busy')).toBeNull();
       expect(usersStub.list).toHaveBeenCalledTimes(1);
     });
@@ -488,7 +488,7 @@ describe('AdminUsers', () => {
       const message = text(dialog.querySelector('.gbt-confirm-danger-modal__message'))!;
       expect(message).toContain('bob');
       expect(message).toContain('déconnecté');
-      expect(message).toContain('configurer à nouveau la double authentification');
+      expect(message).toContain('la double authentification devra être reconfigurée');
       expect(message).not.toContain('votre propre compte');
       expect(usersStub.resetMfa).not.toHaveBeenCalled();
     });
@@ -536,7 +536,7 @@ describe('AdminUsers', () => {
       resetRequests[0].error(failure(500));
       await context.settle();
 
-      expect(toastStub.show).toHaveBeenCalledWith("La double authentification n'a pas pu être réinitialisée. Réessayez plus tard.", 'error');
+      expect(toastStub.show).toHaveBeenCalledWith('Impossible de réinitialiser la double authentification. Réessayez plus tard.', 'error');
       expect(context.el.querySelector('gbt-confirm-danger-modal')).toBeNull();
       expect(badge(rowOf(context.el, 'bob'), 'Double authentification active')).toBeDefined();
     });
@@ -593,7 +593,7 @@ describe('AdminUsers', () => {
 
       expect(text(dialog(context.el).querySelector('h2'))).toBe('Réinitialiser le mot de passe');
       expect(message(context.el)).toBe(
-        "Le mot de passe actuel de bob cessera de fonctionner immédiatement, et bob sera déconnecté de tous ses appareils. Il recevra par e-mail un lien valable 1 heure pour en choisir un nouveau : il ne pourra pas se connecter avant de l'avoir utilisé.",
+        'Le mot de passe de bob sera désactivé et ses sessions fermées. bob recevra par e-mail un lien valable 1 heure pour en choisir un nouveau.',
       );
       expect(usersStub.resetPassword).not.toHaveBeenCalled();
     });
@@ -634,10 +634,10 @@ describe('AdminUsers', () => {
 
       expect(context.el.querySelector('gbt-confirm-danger-modal')).toBeNull();
       const panel = context.el.querySelector('.admin-users__mail-failed')!;
-      expect(text(panel)).toContain("Le mail n'a pas pu être envoyé");
+      expect(text(panel)).toContain("Impossible d'envoyer l'e-mail");
       expect(text(panel)).toContain('the user has no deliverable e-mail address');
       expect(text(panel.querySelector('code'))).toBe(RESET_URL);
-      expect(text(panel)).toContain('Transmettez ce lien à bob : il est valable 1 heure.');
+      expect(text(panel)).toContain('Transmettez ce lien à bob. Il est valable 1 heure');
       expect(panel.querySelector('button[aria-label="Copier le lien de réinitialisation"]')).not.toBeNull();
       expect(toastStub.show).not.toHaveBeenCalled();
       expect(document.activeElement).toBe(panel.querySelector('.link-mail-failed'));
@@ -701,7 +701,7 @@ describe('AdminUsers', () => {
       await context.settle();
 
       expect(context.el.querySelector('gbt-confirm-danger-modal')).toBeNull();
-      expect(toastStub.show).toHaveBeenCalledWith("Le mot de passe n'a pas pu être réinitialisé. Réessayez plus tard.", 'error');
+      expect(toastStub.show).toHaveBeenCalledWith('Impossible de réinitialiser le mot de passe. Réessayez plus tard.', 'error');
       expect(document.activeElement).toBe(menuTrigger(rowOf(context.el, 'bob')));
     });
   });
@@ -715,7 +715,7 @@ describe('AdminUsers', () => {
       it('is immediate: no dialog, the row busy meanwhile', async () => {
         const context = await loaded();
 
-        await pick(context, 'carol', 'Nommer super-administrateur');
+        await pick(context, 'carol', 'Nommer super-administrateur·rice');
 
         expect(dialog(context.el)).toBeNull();
         expect(usersStub.setAdmin).toHaveBeenCalledExactlyOnceWith('u3', true);
@@ -725,38 +725,38 @@ describe('AdminUsers', () => {
 
       it('marks the row as an administrator, says so, and turns the item into the removal', async () => {
         const context = await loaded();
-        await pick(context, 'carol', 'Nommer super-administrateur');
+        await pick(context, 'carol', 'Nommer super-administrateur·rice');
 
         setAdminRequests[0].next();
         setAdminRequests[0].complete();
         await context.settle();
 
-        expect(badges(rowOf(context.el, 'carol'))).toContain('Super-administrateur');
-        expect(toastStub.show).toHaveBeenCalledWith('carol est maintenant super-administrateur.');
+        expect(badges(rowOf(context.el, 'carol'))).toContain('Super-administrateur·rice');
+        expect(toastStub.show).toHaveBeenCalledWith('carol est maintenant super-administrateur·rice.');
         expect(document.activeElement).toBe(menuTrigger(rowOf(context.el, 'carol')));
         menuTrigger(rowOf(context.el, 'carol'))!.click();
         await context.settle();
-        expect(menuItems(rowOf(context.el, 'carol'))).toContain("Retirer les droits de super-administrateur");
+        expect(menuItems(rowOf(context.el, 'carol'))).toContain('Retirer les droits de super-administrateur·rice');
         expect(usersStub.list).toHaveBeenCalledTimes(1);
       });
 
       it('keeps the row as it was, and says so, when it fails', async () => {
         const context = await loaded();
-        await pick(context, 'carol', 'Nommer super-administrateur');
+        await pick(context, 'carol', 'Nommer super-administrateur·rice');
 
         setAdminRequests[0].error(failure(500));
         await context.settle();
 
-        expect(badges(rowOf(context.el, 'carol'))).not.toContain('Super-administrateur');
+        expect(badges(rowOf(context.el, 'carol'))).not.toContain('Super-administrateur·rice');
         expect(rowOf(context.el, 'carol').getAttribute('aria-busy')).toBeNull();
-        expect(toastStub.show).toHaveBeenCalledWith("Les droits de super-administrateur n'ont pas pu être accordés. Réessayez plus tard.", 'error');
+        expect(toastStub.show).toHaveBeenCalledWith("Impossible d'accorder les droits de super-administrateur·rice. Réessayez plus tard.", 'error');
       });
     });
 
     describe('removing it', () => {
       async function confirmed(username: string) {
         const context = await loaded([...USERS, OTHER_ADMIN]);
-        await pick(context, username, "Retirer les droits de super-administrateur");
+        await pick(context, username, 'Retirer les droits de super-administrateur·rice');
         button(dialog(context.el)!, 'Retirer les droits')!.click();
         await context.settle();
         return context;
@@ -765,16 +765,16 @@ describe('AdminUsers', () => {
       it('asks first, saying what the administrator will lose', async () => {
         const context = await loaded([...USERS, OTHER_ADMIN]);
 
-        await pick(context, 'frank', "Retirer les droits de super-administrateur");
+        await pick(context, 'frank', 'Retirer les droits de super-administrateur·rice');
 
-        expect(text(dialog(context.el)!.querySelector('h2'))).toBe("Retirer les droits de super-administrateur");
-        expect(message(context.el)).toBe("frank ne pourra plus gérer les utilisateurs, les réglages de l'instance ni les runners. Vous pourrez lui rendre ces droits plus tard.");
+        expect(text(dialog(context.el)!.querySelector('h2'))).toBe('Retirer les droits de super-administrateur·rice');
+        expect(message(context.el)).toBe("frank ne pourra plus gérer les utilisateur·rices, les réglages de l'instance ni les runners. Vous pourrez lui rendre ces droits plus tard.");
         expect(usersStub.setAdmin).not.toHaveBeenCalled();
       });
 
       it('does nothing when cancelled', async () => {
         const context = await loaded([...USERS, OTHER_ADMIN]);
-        await pick(context, 'frank', "Retirer les droits de super-administrateur");
+        await pick(context, 'frank', 'Retirer les droits de super-administrateur·rice');
 
         button(dialog(context.el)!, 'Annuler')!.click();
         await context.settle();
@@ -794,8 +794,8 @@ describe('AdminUsers', () => {
         await context.settle();
 
         expect(dialog(context.el)).toBeNull();
-        expect(badges(rowOf(context.el, 'frank'))).not.toContain('Super-administrateur');
-        expect(toastStub.show).toHaveBeenCalledWith("frank n'est plus super-administrateur.");
+        expect(badges(rowOf(context.el, 'frank'))).not.toContain('Super-administrateur·rice');
+        expect(toastStub.show).toHaveBeenCalledWith("frank n'est plus super-administrateur·rice.");
         expect(meStub.load).not.toHaveBeenCalled();
         expect(context.navigate).not.toHaveBeenCalled();
       });
@@ -807,8 +807,8 @@ describe('AdminUsers', () => {
         await context.settle();
 
         expect(dialog(context.el)).toBeNull();
-        expect(toastStub.show).toHaveBeenCalledExactlyOnceWith("Impossible de retirer les droits de super-administrateur : l'instance n'aurait plus aucun super-administrateur actif.", 'error');
-        expect(badges(rowOf(context.el, 'frank'))).toContain('Super-administrateur');
+        expect(toastStub.show).toHaveBeenCalledExactlyOnceWith("Impossible de retirer les droits de super-administrateur·rice : l'instance n'en aurait plus en activité.", 'error');
+        expect(badges(rowOf(context.el, 'frank'))).toContain('Super-administrateur·rice');
       });
 
       it('says the account is gone, and reloads, on a 404', async () => {
@@ -827,16 +827,16 @@ describe('AdminUsers', () => {
         setAdminRequests[0].error(failure(500));
         await context.settle();
 
-        expect(toastStub.show).toHaveBeenCalledWith("Les droits de super-administrateur n'ont pas pu être retirés. Réessayez plus tard.", 'error');
-        expect(badges(rowOf(context.el, 'frank'))).toContain('Super-administrateur');
+        expect(toastStub.show).toHaveBeenCalledWith('Impossible de retirer les droits de super-administrateur·rice. Réessayez plus tard.', 'error');
+        expect(badges(rowOf(context.el, 'frank'))).toContain('Super-administrateur·rice');
       });
 
       it('warns an administrator removing their own flag, then refreshes their profile and takes them out of the administration', async () => {
         const context = await loaded([...USERS, OTHER_ADMIN]);
-        await pick(context, 'alice', "Retirer les droits de super-administrateur");
+        await pick(context, 'alice', 'Retirer les droits de super-administrateur·rice');
 
         expect(message(context.el)).toBe(
-          "Vous allez vous retirer vous-même des super-administrateurs : vous perdrez aussitôt l'accès à l'administration (utilisateurs, réglages de l'instance, runners). Seul un autre super-administrateur pourra vous rendre ces droits.",
+          "Vous perdrez immédiatement l'accès à l'administration. Seul·e un·e autre super-administrateur·rice pourra vous le rendre.",
         );
 
         button(dialog(context.el)!, 'Retirer les droits')!.click();
@@ -848,7 +848,7 @@ describe('AdminUsers', () => {
 
         expect(meStub.isAdmin()).toBe(false);
         expect(meStub.load).toHaveBeenCalledTimes(1);
-        expect(toastStub.show).toHaveBeenCalledWith("Vous n'êtes plus super-administrateur.");
+        expect(toastStub.show).toHaveBeenCalledWith("Vous n'êtes plus super-administrateur·rice.");
         expect(context.navigate).toHaveBeenCalledWith('/home');
         expect(authStub.logout).not.toHaveBeenCalled();
       });
@@ -859,10 +859,10 @@ describe('AdminUsers', () => {
         setAdminRequests[0].error(failure(409, 'cannot remove the last administrator'));
         await context.settle();
 
-        expect(toastStub.show).toHaveBeenCalledWith("Impossible de retirer les droits de super-administrateur : l'instance n'aurait plus aucun super-administrateur actif.", 'error');
+        expect(toastStub.show).toHaveBeenCalledWith("Impossible de retirer les droits de super-administrateur·rice : l'instance n'en aurait plus en activité.", 'error');
         expect(meStub.load).not.toHaveBeenCalled();
         expect(context.navigate).not.toHaveBeenCalled();
-        expect(badges(rowOf(context.el, 'alice'))).toContain('Super-administrateur');
+        expect(badges(rowOf(context.el, 'alice'))).toContain('Super-administrateur·rice');
       });
     });
   });
@@ -921,7 +921,7 @@ describe('AdminUsers', () => {
 
     it('falls back to the header button when the dialog was opened from the empty state and that button is gone', async () => {
       const context = await loaded([]);
-      button(context.el.querySelector('gbt-empty-state')!, 'Inviter un utilisateur')!.click();
+      button(context.el.querySelector('gbt-empty-state')!, 'Inviter un·e utilisateur·rice')!.click();
       await context.settle();
       context.component.refresh();
       listRequests[1].next([ADMIN]);
@@ -931,7 +931,7 @@ describe('AdminUsers', () => {
       button(context.el, 'Annuler')!.click();
       await context.settle();
 
-      expect(document.activeElement).toBe(button(context.el.querySelector('gbt-page-header')!, 'Inviter un utilisateur'));
+      expect(document.activeElement).toBe(button(context.el.querySelector('gbt-page-header')!, 'Inviter un·e utilisateur·rice'));
     });
   });
 
@@ -940,7 +940,7 @@ describe('AdminUsers', () => {
       const context = await loaded();
       expect(context.el.querySelector('fg-invite-user-modal')).toBeNull();
 
-      button(context.el.querySelector('gbt-page-header')!, 'Inviter un utilisateur')!.click();
+      button(context.el.querySelector('gbt-page-header')!, 'Inviter un·e utilisateur·rice')!.click();
       await context.settle();
       expect(context.el.querySelector('fg-invite-user-modal [role="dialog"]')).not.toBeNull();
 
@@ -952,7 +952,7 @@ describe('AdminUsers', () => {
     it('rebuilds the dialog empty on each opening', async () => {
       const context = await loaded();
       const open = async () => {
-        button(context.el.querySelector('gbt-page-header')!, 'Inviter un utilisateur')!.click();
+        button(context.el.querySelector('gbt-page-header')!, 'Inviter un·e utilisateur·rice')!.click();
         await context.settle();
       };
       await open();
@@ -967,7 +967,7 @@ describe('AdminUsers', () => {
 
     it('reloads the list once an invitation is created, and leaves the dialog open on its result', async () => {
       const context = await loaded();
-      button(context.el.querySelector('gbt-page-header')!, 'Inviter un utilisateur')!.click();
+      button(context.el.querySelector('gbt-page-header')!, 'Inviter un·e utilisateur·rice')!.click();
       await context.settle();
       const modal = context.fixture.debugElement.query((d) => d.nativeElement.tagName === 'FG-INVITE-USER-MODAL').componentInstance as { invited: { emit(r: InviteResult): void } };
 
@@ -989,7 +989,7 @@ describe('AdminUsers', () => {
 
       expect(el.querySelector('gbt-list-card .gbt-list-card')!.getAttribute('data-state')).toBe('empty');
       expect(el.querySelector('gbt-empty-state')).not.toBeNull();
-      expect(text(el.querySelector('gbt-empty-state'))).toContain('Aucun utilisateur');
+      expect(text(el.querySelector('gbt-empty-state'))).toContain('Aucun·e utilisateur·rice');
       expect(rows(el)).toHaveLength(0);
       expect(el.querySelector('gbt-list-toolbar')).toBeNull();
     });
@@ -1006,7 +1006,7 @@ describe('AdminUsers', () => {
       const alerts = el.querySelectorAll('[role="alert"]');
       expect(alerts).toHaveLength(1);
       expect(card.contains(alerts[0])).toBe(true);
-      expect(text(alerts[0])).toContain('Impossible de charger les utilisateurs');
+      expect(text(alerts[0])).toContain('Impossible de charger les utilisateur·rices');
       expect(alerts[0].querySelector('.gbt-empty-state')!.getAttribute('data-tone')).toBe('error');
       expect(card.querySelector('[aria-live]')).toBeNull();
       expect(card.querySelector('.gbt-empty-state__illustration')).toBeNull();
@@ -1017,7 +1017,7 @@ describe('AdminUsers', () => {
       expect(usersStub.list).toHaveBeenCalledTimes(2);
       expect(card.querySelector('.gbt-list-card')!.getAttribute('data-state')).toBe('loading');
       expect(el.querySelector('[aria-busy="true"]')).not.toBeNull();
-      expect(text(card.querySelector('[role="status"]'))).toBe('Chargement des utilisateurs…');
+      expect(text(card.querySelector('[role="status"]'))).toBe('Chargement des utilisateur·rices…');
 
       listRequests[1].next(USERS);
       await settle();
@@ -1033,7 +1033,7 @@ describe('AdminUsers', () => {
 
       expect(rows(context.el)).toHaveLength(5);
       expect(context.el.querySelector('[role="alert"]')).toBeNull();
-      expect(toastStub.show).toHaveBeenCalledWith('Impossible de charger les utilisateurs. Réessayez plus tard.', 'error');
+      expect(toastStub.show).toHaveBeenCalledWith('Impossible de charger les utilisateur·rices. Réessayez plus tard.', 'error');
     });
   });
 });

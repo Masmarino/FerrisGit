@@ -1,4 +1,4 @@
-<gbt-card variant="outlined" icon="plus" [heading]="'accessTokens.newTitle' | transloco" [description]="'accessTokens.newDescription' | transloco">
+<gbt-card icon="plus" [heading]="'accessTokens.newTitle' | transloco" [description]="'accessTokens.newDescription' | transloco">
   <!-- ngNoForm keeps this a plain form so Enter submits. Its fields are standalone ngModels. -->
   <form ngNoForm class="access-tokens-list__form" (submit)="$event.preventDefault(); create()">
     <gbt-input
@@ -58,7 +58,6 @@
   <gbt-card
     #revealCard
     class="access-tokens-list__revealed"
-    variant="outlined"
     tone="success"
     icon="check"
     [heading]="'apiTokens.list.generatedTitle' | transloco: { name: token.name }"
@@ -76,7 +75,6 @@
 
 <gbt-card
   #listCard
-  variant="outlined"
   icon="terminal"
   [heading]="'accessTokens.listTitle' | transloco"
   [description]="'accessTokens.listDescription' | transloco"

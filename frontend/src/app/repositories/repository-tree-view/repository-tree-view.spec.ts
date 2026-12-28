@@ -42,7 +42,7 @@ describe('RepositoryTreeView', () => {
 
   // Catch-all for requests a test ignores. getLanguages answers `{ languages: [...] }`, every other endpoint a bare array.
   function sweep(http: HttpTestingController) {
-    http.match(() => true).forEach((req) => req.flush(req.request.url.includes('/languages/') ? { languages: [] } : []));
+    http.match(() => true).forEach((req) => req.flush(req.request.url.includes('/languages/') ? { languages: [] } : req.request.url.endsWith('/graph') ? null : []));
   }
 
   // Flushes every open request. Call it after the detectChanges() that follows the getById flush: only
@@ -256,7 +256,7 @@ describe('RepositoryTreeView', () => {
     const header = card!.querySelector(':scope > .gbt-card__header')!;
     const inner = card!.querySelector(':scope > .gbt-card')!;
     expect(Array.from(card!.children)).toEqual([header, inner]);
-    expect(inner.getAttribute('data-variant')).toBe('outlined');
+    expect(inner).toBeTruthy();
     expect(inner.hasAttribute('data-flush')).toBe(true);
     expect(header.querySelector('.repository-tree-view__files-header')).toBeTruthy();
   });
@@ -386,14 +386,14 @@ describe('RepositoryTreeView', () => {
     const { fixture } = renderRoot([]);
 
     const headings = Array.from(fixture.nativeElement.querySelectorAll('.repository-tree-view__sidebar .gbt-panel__heading')).map((el) => (el as Element).textContent?.trim());
-    expect(headings).toEqual(['À propos', 'Cloner', 'Langages', 'Contributeurs']);
+    expect(headings).toEqual(['À propos', 'Cloner', 'Langages', 'Contributeur·rices']);
   });
 
-  it('shows the description, owner, visibility, creation date, size and star count in the À propos panel', () => {
+  it('shows the owner, visibility, creation date, size and star count in the À propos panel', () => {
     const { fixture } = renderRoot([], [], { ...REPO, description: 'A test repo' });
 
     const about = query(fixture, '.repository-tree-view__about')!;
-    expect(about.textContent).toContain('A test repo');
+    expect(query(fixture, '.repository-header__description')!.textContent?.trim()).toBe('A test repo');
     expect(about.textContent).toContain('alice');
     expect(about.textContent).toContain('Public');
     expect(about.textContent).toContain('1 janvier 2026');
@@ -409,12 +409,19 @@ describe('RepositoryTreeView', () => {
     expect(about.querySelector('dl')!.getAttribute('data-value-align')).toBe('end');
   });
 
-  it('falls back to "Aucune description" and leaves the size out when unknown', () => {
+  it('leaves the description and the size out when there are none', () => {
     const { fixture } = renderRoot([], [], { ...REPO, description: '', sizeBytes: undefined });
 
     const about = query(fixture, '.repository-tree-view__about')!;
-    expect(about.textContent).toContain('Aucune description');
+    expect(query(fixture, '.repository-header__description')).toBeNull();
     expect(about.textContent).not.toContain('Taille');
+  });
+
+  it('puts the branch switcher with the files, not in the header', () => {
+    const { fixture } = renderRoot([]);
+
+    expect(query(fixture, '.repository-tree-view__files-header fg-branch-switcher')).toBeTruthy();
+    expect(query(fixture, 'fg-repository-header fg-branch-switcher')).toBeNull();
   });
 
   it('mirrors a star toggle from the header in the À propos star count', () => {
@@ -546,7 +553,7 @@ describe('RepositoryTreeView', () => {
     expect(showSpy).toHaveBeenCalledWith('Impossible de charger ce dépôt. Réessayez plus tard.', 'error');
     // The toast announces it, so the message in the page stays silent.
     const failed = (fixture.nativeElement as HTMLElement).querySelector('gbt-alert .gbt-alert');
-    expect(failed?.textContent?.trim()).toBe("Les fichiers n'ont pas pu être chargés.");
+    expect(failed?.textContent?.trim()).toBe('Impossible de charger les fichiers.');
     expect(failed?.getAttribute('data-variant')).toBe('error');
     expect(failed?.getAttribute('role')).toBeNull();
     expect(failed?.getAttribute('aria-live')).toBeNull();

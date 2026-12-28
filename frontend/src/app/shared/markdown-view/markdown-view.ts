@@ -1,4 +1,4 @@
-import { afterRenderEffect, Component, computed, ElementRef, inject, input, output, viewChild } from '@angular/core';
+import { afterRenderEffect, booleanAttribute, Component, computed, ElementRef, inject, input, output, viewChild } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { marked, Token } from 'marked';
@@ -165,6 +165,8 @@ export class MarkdownView {
   content = input.required<string>();
   /** Levels added to every markdown heading (up to h6), so a `# Titre` under the page's own headings keeps the outline. */
   headingOffset = input(0);
+  /** A single line break stays one, for text typed in a comment box rather than written as a document. */
+  lineBreaks = input(false, { transform: booleanAttribute });
   /**
    * Links under this prefix (`/docs` → `/docs/ci-cd/reference-yaml#variables`) go through the router instead of
    * reloading the app. Off by default: a README link is left to the browser.
@@ -245,7 +247,7 @@ export class MarkdownView {
             }
           }
         : null;
-    const rawHtml = marked.parse(this.content(), { async: false, walkTokens }) as string;
+    const rawHtml = marked.parse(this.content(), { async: false, breaks: this.lineBreaks(), walkTokens }) as string;
     const cleanHtml = purify.sanitize(rawHtml, SANITIZE_CONFIG);
     return this.sanitizer.bypassSecurityTrustHtml(cleanHtml);
   });

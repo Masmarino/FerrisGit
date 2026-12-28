@@ -41,7 +41,7 @@ pub fn required_access(method: &Method, template: &str) -> TokenAccess {
         ["admin", ..] => scoped(ScopeArea::Admin, level),
 
         // Their answers mix repositories, issues and merge requests, so a token must be able to read all three.
-        ["search"] | ["dashboard"] | ["notifications", ..] => TokenAccess::Requires(vec![
+        ["search"] | ["dashboard", ..] | ["notifications", ..] => TokenAccess::Requires(vec![
             TokenScope::new(ScopeArea::Repositories, level),
             TokenScope::new(ScopeArea::Issues, level),
             TokenScope::new(ScopeArea::MergeRequests, level),

@@ -109,7 +109,7 @@ describe('SearchResults', () => {
   it('shows a hint and does not call the search service when there is no query', () => {
     const { fixture, searchServiceStub } = setup(null);
     expect(searchServiceStub.search).not.toHaveBeenCalled();
-    expect(text(el(fixture).querySelector('gbt-empty-state'))).toContain('Saisissez un terme');
+    expect(text(el(fixture).querySelector('gbt-empty-state'))).toContain('Rechercher dans FerrisGit');
     expect(text(el(fixture).querySelector('gbt-page-header h1'))).toBe('Recherche');
     expect(el(fixture).querySelector('.search-results__tabs')).toBeNull();
   });
@@ -117,7 +117,7 @@ describe('SearchResults', () => {
   it('treats a blank query like no query', () => {
     const { fixture, searchServiceStub } = setup('   ');
     expect(searchServiceStub.search).not.toHaveBeenCalled();
-    expect(text(el(fixture).querySelector('gbt-empty-state'))).toContain('Saisissez un terme');
+    expect(text(el(fixture).querySelector('gbt-empty-state'))).toContain('Rechercher dans FerrisGit');
   });
 
   it('shows a no-results message naming the query, with suggestions, when every section is empty', () => {
@@ -125,7 +125,7 @@ describe('SearchResults', () => {
     const message = el(fixture).querySelector('gbt-empty-state');
     expect(text(message?.querySelector('h2'))).toBe('Aucun résultat pour « nonexistent »');
     expect(message?.closest('section')?.getAttribute('aria-labelledby')).toBe(message?.querySelector('h2')?.id);
-    expect(message?.closest('gbt-card')?.querySelector('.gbt-card')?.getAttribute('data-variant')).toBe('outlined');
+    expect(message?.closest('gbt-card')?.querySelector('.gbt-card')).toBeTruthy();
     expect(message?.querySelectorAll('.search-results__suggestions li').length).toBeGreaterThanOrEqual(2);
     expect(el(fixture).querySelector('.search-results__tabs')).toBeNull();
     expect(el(fixture).querySelector('.search-results__section')).toBeNull();
@@ -133,7 +133,7 @@ describe('SearchResults', () => {
 
   it('offers a tab per category with its count, "Tout" first and selected', () => {
     const { fixture } = searchFor('widget', FULL);
-    expect(tabs(fixture).map((tab) => text(tab))).toEqual(['Tout (7)', 'Dépôts (2)', 'Tickets (2)', 'Demandes de fusion (2)', 'Utilisateurs (1)']);
+    expect(tabs(fixture).map((tab) => text(tab))).toEqual(['Tout (7)', 'Dépôts (2)', 'Tickets (2)', 'Demandes de fusion (2)', 'Utilisateur·rices (1)']);
     expect(tabs(fixture)[0].getAttribute('aria-checked')).toBe('true');
     expect(el(fixture).querySelector('.search-results__tabs [role="radiogroup"]')?.getAttribute('aria-label')).toBe('Catégorie de résultats');
   });
@@ -143,12 +143,12 @@ describe('SearchResults', () => {
     const byLabel = new Map(tabs(fixture).map((tab) => [text(tab), tab.disabled]));
     expect(byLabel.get('Tout (1)')).toBe(false);
     expect(byLabel.get('Dépôts (0)')).toBe(true);
-    expect(byLabel.get('Utilisateurs (1)')).toBe(false);
+    expect(byLabel.get('Utilisateur·rices (1)')).toBe(false);
   });
 
   it('shows every non-empty category under "Tout", and only the chosen one under a category tab', () => {
     const { fixture } = searchFor('widget', FULL);
-    expect(sectionTitles(fixture)).toEqual(['Dépôts', 'Tickets', 'Demandes de fusion', 'Utilisateurs']);
+    expect(sectionTitles(fixture)).toEqual(['Dépôts', 'Tickets', 'Demandes de fusion', 'Utilisateur·rices']);
 
     tabs(fixture)[2].click();
     fixture.detectChanges();
@@ -164,7 +164,7 @@ describe('SearchResults', () => {
     const { fixture, searchServiceStub, queryParamMap } = searchFor('widget', FULL);
     tabs(fixture)[4].click();
     fixture.detectChanges();
-    expect(sectionTitles(fixture)).toEqual(['Utilisateurs']);
+    expect(sectionTitles(fixture)).toEqual(['Utilisateur·rices']);
 
     searchServiceStub.search.mockReturnValue(of(FULL));
     queryParamMap.next(convertToParamMap({ q: 'runner' }));
@@ -179,13 +179,13 @@ describe('SearchResults', () => {
     expect(tabs(fixture).map((tab) => text(tab)).slice(0, 2)).toEqual(['Tout (9+)', 'Dépôts (8+)']);
     expect(text(el(fixture).querySelector('.gbt-page-header__meta'))).toBe('9+ résultats');
     expect(text(section(fixture, 'Dépôts')?.querySelector('.search-results__count'))).toBe('8+');
-    expect(text(section(fixture, 'Dépôts')?.querySelector('.search-results__capped'))).toContain('8 résultats les plus pertinents');
-    expect(section(fixture, 'Utilisateurs')?.querySelector('.search-results__capped')).toBeNull();
+    expect(text(section(fixture, 'Dépôts')?.querySelector('.search-results__capped'))).toContain('8 premiers résultats');
+    expect(section(fixture, 'Utilisateur·rices')?.querySelector('.search-results__capped')).toBeNull();
   });
 
   it('renders each non-empty section and hides empty ones', () => {
     const { fixture } = searchFor('widget', response({ repositories: [repository()], users: [{ id: 'u1', username: 'alice' }] }));
-    expect(sectionTitles(fixture)).toEqual(['Dépôts', 'Utilisateurs']);
+    expect(sectionTitles(fixture)).toEqual(['Dépôts', 'Utilisateur·rices']);
     expect(el(fixture).textContent).toContain('alice/widget');
   });
 
@@ -206,7 +206,7 @@ describe('SearchResults', () => {
       const header = host.querySelector(':scope > .gbt-card__header');
       const box = host.querySelector(':scope > .gbt-card');
       expect(Array.from(host.children)).toEqual([header, box]);
-      expect(box?.getAttribute('data-variant')).toBe('outlined');
+      expect(box).toBeTruthy();
       expect(box?.hasAttribute('data-flush')).toBe(true);
       expect(header?.querySelector('h2')).toBe(s.querySelector('h2'));
     }
@@ -280,7 +280,7 @@ describe('SearchResults', () => {
 
   it('shows each user as a user chip, without a link (there is no profile page)', () => {
     const { fixture } = searchFor('widget', FULL);
-    const users = section(fixture, 'Utilisateurs')!;
+    const users = section(fixture, 'Utilisateur·rices')!;
     const chips = fixture.debugElement.queryAll(By.directive(UserChip));
     expect(chips.map((de) => (de.componentInstance as UserChip).name())).toEqual(['alice']);
     expect(users.querySelector('ul.search-results__rows > li > gbt-list-row')).toBeTruthy();
@@ -311,7 +311,7 @@ describe('SearchResults', () => {
     expect(loading?.getAttribute('aria-busy')).toBe('true');
     expect(loading?.querySelectorAll('gbt-skeleton').length).toBeGreaterThan(0);
     expect(loading?.querySelector('gbt-card[aria-hidden="true"] > .gbt-card__header gbt-skeleton')).toBeTruthy();
-    expect(loading?.querySelector('gbt-card[aria-hidden="true"] > .gbt-card')?.getAttribute('data-variant')).toBe('outlined');
+    expect(loading?.querySelector('gbt-card[aria-hidden="true"] > .gbt-card')).toBeTruthy();
     // Its rows are silent: the page's status region is the only announcement.
     expect(loading?.querySelectorAll('gbt-card gbt-skeleton-list .gbt-skeleton-list__row').length).toBe(4);
     expect(text(loading?.querySelector('gbt-skeleton-list [role="status"]'))).toBe('');
@@ -378,7 +378,7 @@ describe('SearchResults', () => {
 
     expect(searchServiceStub.search).toHaveBeenLastCalledWith('test-query');
     expect(searchServiceStub.search).toHaveBeenCalledTimes(2);
-    expect(sectionTitles(fixture)).toEqual(['Utilisateurs']);
+    expect(sectionTitles(fixture)).toEqual(['Utilisateur·rices']);
   });
 
   it('uses a secondary button to retry (no primary action on the page)', () => {

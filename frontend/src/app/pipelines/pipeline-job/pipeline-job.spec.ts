@@ -1,6 +1,5 @@
 import { TestBed } from '@angular/core/testing';
 import { PipelineJob } from './pipeline-job';
-import { activeStageIndex, groupByStage } from '../pipeline-helpers';
 import { JobSummary } from '../pipelines.service';
 
 const job = (id: string, stage: string, status: JobSummary['status'], extra: Partial<JobSummary> = {}): JobSummary => ({
@@ -18,12 +17,8 @@ const job = (id: string, stage: string, status: JobSummary['status'], extra: Par
 });
 
 function setup(target: JobSummary) {
-  const jobs = [job('hello', 'prepare', 'success'), target];
-  const groups = groupByStage(jobs);
   const fixture = TestBed.createComponent(PipelineJob);
   fixture.componentRef.setInput('job', target);
-  fixture.componentRef.setInput('groups', groups);
-  fixture.componentRef.setInput('activeStageIndex', activeStageIndex(groups));
   fixture.componentRef.setInput('now', Date.parse('2026-01-01T00:01:00Z'));
   fixture.detectChanges();
   return fixture;
@@ -34,7 +29,7 @@ describe('PipelineJob', () => {
     const el = setup(job('app-health', 'check', 'running', { startedAt: '2026-01-01T00:00:00Z' })).nativeElement as HTMLElement;
     expect(el.querySelector('h2')?.textContent).toContain('app-health');
     expect(el.textContent).toContain('En cours');
-    expect(el.querySelector('.pipeline-job__duration')?.textContent).toContain('1m 0s');
+    expect(el.querySelector('.pipeline-job__duration')?.textContent).toContain('1\u00a0min');
   });
 
   it.each([
@@ -62,7 +57,7 @@ describe('PipelineJob', () => {
 
   it('keeps the usual placeholder for a job that has no logs yet', () => {
     const el = setup(job('app-health', 'check', 'pending')).nativeElement as HTMLElement;
-    expect(el.querySelector('.pipeline-job__logs')?.textContent).toContain('(pas encore de logs)');
+    expect(el.querySelector('.pipeline-job__logs')?.textContent).toContain('(aucune sortie pour le moment)');
   });
 
   it('says that the log was deleted by the retention, with the date, instead of "no logs yet"', () => {
@@ -71,7 +66,7 @@ describe('PipelineJob', () => {
     const text = el.querySelector('.pipeline-job__logs')?.textContent ?? '';
     expect(text).toContain('Journal supprimé le 12 mars 2026');
     expect(text).toContain('rétention');
-    expect(text).not.toContain('(pas encore de logs)');
+    expect(text).not.toContain('(aucune sortie pour le moment)');
   });
 
   it('keeps showing the log when there is one, even if a purge date is set', () => {
@@ -115,33 +110,31 @@ describe('PipelineJob', () => {
     expect(el.querySelector('.pipeline-job__needs')?.textContent).toContain('a, b');
   });
 
-  it('selects the stepper step of the job stage and emits the stage on click', () => {
-    const fixture = setup(job('app-health', 'check', 'running'));
-    const steps = fixture.nativeElement.querySelectorAll('.gbt-stepper__step');
-    expect(steps[1].hasAttribute('data-selected')).toBe(true);
-    const emitted: string[] = [];
-    fixture.componentInstance.stageSelected.subscribe((s) => emitted.push(s));
-    (fixture.nativeElement.querySelectorAll('.gbt-stepper__button')[0] as HTMLButtonElement).click();
-    expect(emitted).toEqual(['prepare']);
+  it('numbers the lines, and marks those that say why the job failed', () => {
+    const logs = 'running 2 tests\ntest vent ... FAILED\n';
+    const el = setup(job('a', 'check', 'failed', { logs })).nativeElement as HTMLElement;
+    expect(el.querySelector('.pipeline-log__numbers')?.textContent?.trim()).toBe('1\n2');
+    expect(el.querySelectorAll('.pipeline-log__text .pipeline-log__mark')).toHaveLength(1);
+    expect(setup(job('a', 'check', 'success', { logs })).nativeElement.querySelectorAll('.pipeline-log__text .pipeline-log__mark')).toHaveLength(0);
   });
 
   it('renders the logs, or a placeholder when empty', () => {
     expect(setup(job('a', 'check', 'success', { logs: 'hello\nworld' })).nativeElement.querySelector('.pipeline-job__logs').textContent).toContain('hello');
-    expect(setup(job('b', 'check', 'pending')).nativeElement.querySelector('.pipeline-job__logs').textContent).toContain('(pas encore de logs)');
+    expect(setup(job('b', 'check', 'pending')).nativeElement.querySelector('.pipeline-job__logs').textContent).toContain('(aucune sortie pour le moment)');
   });
 
   it('says why the job stays pending when no runner can take it', () => {
     const logs = (tags: string[]) => setup(job('b', 'check', 'pending', { tags, noMatchingRunner: true })).nativeElement.querySelector('.pipeline-job__logs').textContent;
-    expect(logs(['macos', 'arm'])).toContain('ne porte toutes les étiquettes de ce job : macos, arm.');
-    expect(logs([])).toContain('Aucun runner ne sert ce dépôt.');
+    expect(logs(['macos', 'arm'])).toContain('avec les tags : macos, arm.');
+    expect(logs([])).toContain('aucun n\'est enregistré pour ce dépôt.');
     const withoutImage = setup(job('c', 'check', 'pending', { tags: ['macos'], image: null, noMatchingRunner: true }));
-    expect(withoutImage.nativeElement.querySelector('.pipeline-job__logs').textContent).toContain('un runner qui exécute les jobs sur sa machine et porte toutes ses étiquettes : macos.');
+    expect(withoutImage.nativeElement.querySelector('.pipeline-job__logs').textContent).toContain('un runner sans conteneur avec les tags : macos.');
   });
 
   it('exposes the logs as a named, focusable region', () => {
     const logs = setup(job('app-health', 'check', 'running', { logs: 'x' })).nativeElement.querySelector('.pipeline-job__logs') as HTMLElement;
     expect(logs.getAttribute('role')).toBe('region');
-    expect(logs.getAttribute('aria-label')).toBe('Logs de app-health');
+    expect(logs.getAttribute('aria-label')).toBe('Journal de app-health');
     expect(logs.getAttribute('tabindex')).toBe('0');
   });
 

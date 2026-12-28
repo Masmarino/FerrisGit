@@ -1,4 +1,4 @@
-<gbt-card variant="outlined" icon="clock" [heading]="'repositories.schedules.title' | transloco" [description]="'repositories.schedules.help' | transloco" [count]="list.state() === 'loaded' ? list.items().length : null" [flush]="list.state() !== 'failed'">
+<gbt-card icon="clock" [heading]="'repositories.schedules.title' | transloco" [description]="'repositories.schedules.help' | transloco" [count]="list.state() === 'loaded' ? list.items().length : null" [flush]="list.state() !== 'failed'">
   <gbt-button card-header-actions iconName="plus" size="small" [text]="'repositories.schedules.new' | transloco" (clicked)="editing.set('new')" />
   @switch (list.state()) {
     @case ('loading') {

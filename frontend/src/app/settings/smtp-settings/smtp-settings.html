@@ -3,7 +3,7 @@
     <div class="smtp-settings__loading" aria-busy="true">
       <span class="sr-only" role="status">{{ 'settings.smtp.loading' | transloco }}</span>
       @for (help of skeletonCards; track $index) {
-        <gbt-card class="smtp-settings__skeleton" variant="outlined" aria-hidden="true">
+        <gbt-card class="smtp-settings__skeleton" aria-hidden="true">
           <div card-header class="smtp-settings__skeleton-header">
             <gbt-skeleton width="2rem" height="2rem" variant="rect" />
             <div class="smtp-settings__skeleton-lines">
@@ -20,7 +20,7 @@
     </div>
   }
   @case ('failed') {
-    <gbt-card variant="outlined" icon="mail" [heading]="'settings.smtp.server' | transloco">
+    <gbt-card icon="mail" [heading]="'settings.smtp.server' | transloco">
       <gbt-alert variant="error" appearance="subtle" live="off">
         {{ 'settings.smtp.failed' | transloco }}
         <gbt-button alert-actions variant="secondary" size="small" [text]="'common.retry' | transloco" (clicked)="load()" />
@@ -28,7 +28,7 @@
     </gbt-card>
   }
   @default {
-    <gbt-card variant="outlined" icon="mail" [heading]="'settings.smtp.server' | transloco" [description]="'settings.smtp.serverHelp' | transloco">
+    <gbt-card icon="mail" [heading]="'settings.smtp.server' | transloco" [description]="'settings.smtp.serverHelp' | transloco">
       <!-- ngNoForm keeps this a plain form so Enter submits from any field. Its fields are standalone ngModels. -->
       <form ngNoForm class="smtp-settings__form" novalidate (submit)="$event.preventDefault(); save()">
         <div class="smtp-settings__group" role="group" aria-labelledby="smtp-group-connection">
@@ -113,7 +113,7 @@
       </form>
     </gbt-card>
 
-    <gbt-card variant="outlined" icon="send" [heading]="'settings.smtp.test' | transloco" [description]="'settings.smtp.testHelp' | transloco">
+    <gbt-card icon="send" [heading]="'settings.smtp.test' | transloco" [description]="'settings.smtp.testHelp' | transloco">
       <form ngNoForm class="smtp-settings__form" novalidate (submit)="$event.preventDefault(); sendTest()">
         <div class="smtp-settings__field smtp-settings__recipient" data-field="testRecipient">
           <gbt-input

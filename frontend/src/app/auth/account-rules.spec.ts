@@ -11,8 +11,8 @@ describe('account rules (client mirror of the server)', () => {
     });
 
     it('asks for a name when it is empty', () => {
-      expect(usernameError('')).toBe("Saisissez un nom d'utilisateur");
-      expect(usernameError('   ')).toBe("Saisissez un nom d'utilisateur");
+      expect(usernameError('')).toBe("Saisissez un nom d'utilisateur·rice");
+      expect(usernameError('   ')).toBe("Saisissez un nom d'utilisateur·rice");
     });
 
     it.each(['ab', 'a'.repeat(33), '1abc', '_abc', 'a b', 'a.git', 'é'.repeat(3), 'ali ce', 'a@b'])('refuses %s with the rule, not a vague message', (username) => {

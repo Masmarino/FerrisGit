@@ -162,7 +162,7 @@ describe('DocsPage', () => {
       page: (key) => (failing ? FAILING_DOCS() : fakeDocsService().page(...(key.split('/') as [string, string]))),
     });
 
-    expect(text(el().querySelector('gbt-alert'))).toContain('La documentation n\'a pas pu être chargée.');
+    expect(text(el().querySelector('gbt-alert'))).toContain('Impossible de charger la documentation.');
     failing = false;
     el().querySelector<HTMLButtonElement>('gbt-alert button')!.click();
     await settle();
@@ -178,7 +178,7 @@ describe('DocsPage', () => {
     setActiveLanguage('de');
     await settle();
 
-    expect(text(el().querySelector('gbt-alert'))).toBe("La documentation n'existe qu'en français pour le moment.");
+    expect(text(el().querySelector('gbt-alert'))).toBe('Documentation disponible en français uniquement.');
     for (const written of ['.docs-page__article', '.docs-nav__body', '.docs-page__breadcrumb li:last-child span']) {
       expect(el().querySelector(written)?.getAttribute('lang'), written).toBe('fr');
     }

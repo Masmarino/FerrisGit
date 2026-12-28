@@ -8,7 +8,7 @@ Cette page suit les symptômes : une pipeline n'apparaît pas, un job reste en a
 
 Le push réussit toujours, même quand aucune pipeline n'est créée. Vérifiez dans l'ordre :
 
-1. **La CI est-elle activée ?** **Réglages > Pipeline > CI activée pour ce dépôt** (rôle Mainteneur).
+1. **La CI est-elle activée ?** **Réglages > Pipeline > CI activée pour ce dépôt** (rôle Mainteneur·euse).
 2. **Le fichier existe-t-il où FerrisGit le cherche ?** Par défaut `.ferrisgit-ci.yml` à la racine ; le chemin se règle dans **Chemin du fichier pipeline**. Un fichier absent ne produit aucun message.
 3. **Le fichier est-il présent sur le commit poussé ?** FerrisGit lit le fichier sur le commit de la branche ou du tag que vous venez de pousser, ou que votre release vient de créer. Une branche partie d'avant l'ajout du fichier ne le voit pas.
 4. **Le fichier est-il valide ?** Un fichier invalide donne une pipeline **Échouée** visible dans la liste, pas une absence de pipeline : voir la section suivante.
@@ -17,7 +17,7 @@ Le push réussit toujours, même quand aucune pipeline n'est créée. Vérifiez 
 
 ## Le fichier est invalide
 
-Un fichier de pipeline présent mais invalide ne bloque pas le push : FerrisGit crée une pipeline **Échouée**, sans job, rattachée au commit. Ouvrez-la dans **Pipelines** : la liste la marque « Fichier de pipeline invalide », et son détail affiche l'encadré **Fichier de pipeline invalide** avec le message de l'analyseur, en police à chasse fixe. Vous êtes aussi notifié comme pour toute pipeline échouée. L'erreur n'apparaît pas dans la sortie de `git push`, qui ne la connaît pas : elle est écrite dans l'interface (et renvoyée par l'API dans le champ `error`, voir [Pipelines et runners (API)](/docs/api/ci-cd)).
+Un fichier de pipeline présent mais invalide ne bloque pas le push : FerrisGit crée une pipeline **Échouée**, sans job, rattachée au commit. Ouvrez-la dans **Pipelines** : la liste la marque « Fichier de pipeline invalide », et son détail affiche l'encadré **Fichier de pipeline invalide** avec le message de l'analyseur, en police à chasse fixe. Vous êtes aussi notifié·e comme pour toute pipeline échouée. L'erreur n'apparaît pas dans la sortie de `git push`, qui ne la connaît pas : elle est écrite dans l'interface (et renvoyée par l'API dans le champ `error`, voir [Pipelines et runners (API)](/docs/api/ci-cd)).
 
 Corrigez le fichier et poussez à nouveau : une nouvelle pipeline est créée. Les messages possibles et leur remède :
 
@@ -41,14 +41,14 @@ Une pipeline est **En attente** jusqu'à ce que son premier job démarre, puis *
 
 ### Aucun runner ne convient (runners Docker)
 
-Quand aucun runner enregistré ne peut prendre un job, la page de la pipeline affiche « Aucun runner ne peut prendre ces jobs », avec les étiquettes demandées. Un runner éteint ou occupé ne déclenche pas ce message.
+Quand aucun runner enregistré ne peut prendre un job, la page de la pipeline affiche « Aucun runner disponible pour ces jobs », avec les étiquettes demandées. Un runner éteint ou occupé ne déclenche pas ce message.
 
 - **Aucun runner en ligne.** Ouvrez **Runners** : l'état doit être **En ligne** (signal de moins de 2 minutes). **Hors ligne** ou **Jamais connecté** : le processus `ferrisgit-runner` ne tourne pas ou ne joint pas le serveur (voir plus bas).
 - **Le job déclare `tags` et aucun runner ne les porte tous.** Comparez les `tags` du job aux étiquettes affichées sur chaque runner : toutes celles du job doivent être présentes, orthographe et casse exactes. Un runner enregistré sans étiquette ne prend aucun job qui en déclare. Rappel : les étiquettes d'un runner sont celles de son enregistrement, pas celles de `FERRISGIT_RUNNER_TAGS`.
 - **Le job n'a pas d'`image`.** Seul un [runner sur la machine](/docs/ci-cd/runners-machine) peut le prendre, un runner Docker jamais, même avec les bonnes étiquettes. À l'inverse, un runner sur la machine ne prend jamais un job qui a une `image`.
-- **Le moteur de l'instance est Kubernetes seul.** Dans ce cas, le menu **Runners** n'apparaît pas, et aucun runner ne reçoit de job. Avec **Kubernetes et runners**, un runner ne prend que [les jobs qui déclarent des `tags`](/docs/ci-cd/kubernetes#kubernetes-et-runners-à-la-fois). Un administrateur règle le moteur dans **Admin > Réglages > Exécution**.
-- **Le runner sert d'autres dépôts.** Un runner de dépôt, de groupe ou d'utilisateur ne prend que [les jobs de sa portée](/docs/ci-cd/runners-docker#à-qui-sert-un-runner). Et si le dépôt refuse les runners de l'instance (**Réglages > Runners**), il lui en faut un plus proche.
-- **Le plafond de jobs simultanés est atteint.** Un administrateur peut limiter le nombre de jobs en cours sur les runners de l'instance (réglage **Jobs simultanés (runners Docker)** dans **Admin > Réglages > Exécution**) ; ces runners reçoivent alors « aucun job » jusqu'à ce qu'un job se termine.
+- **Le moteur de l'instance est Kubernetes seul.** Dans ce cas, le menu **Runners** n'apparaît pas, et aucun runner ne reçoit de job. Avec **Kubernetes et runners**, un runner ne prend que [les jobs qui déclarent des `tags`](/docs/ci-cd/kubernetes#kubernetes-et-runners-à-la-fois). Un·e administrateur·rice règle le moteur dans **Admin > Réglages > Exécution**.
+- **Le runner sert d'autres dépôts.** Un runner de dépôt, de groupe ou d'utilisateur·rice ne prend que [les jobs de sa portée](/docs/ci-cd/runners-docker#à-qui-sert-un-runner). Et si le dépôt refuse les runners de l'instance (**Réglages > Runners**), il lui en faut un plus proche.
+- **Le plafond de jobs simultanés est atteint.** Un·e administrateur·rice peut limiter le nombre de jobs en cours sur les runners de l'instance (réglage **Jobs simultanés (runners Docker)** dans **Admin > Réglages > Exécution**) ; ces runners reçoivent alors « aucun job » jusqu'à ce qu'un job se termine.
 - **Tous les runners sont occupés.** Un runner exécute un seul job à la fois.
 
 ### Le job attend les jobs qui le précèdent
@@ -71,7 +71,7 @@ Ouvrez le job : la cause est presque toujours dans son journal.
 - **`syntax error near unexpected token '&&'`** : une ligne se termine par `&` ou `;`. Retirez-le.
 - **Le dépôt est absent** (Kubernetes) : le Pod ne contient pas le code. Voir [Moteur Kubernetes](/docs/ci-cd/kubernetes#limites).
 - **`git` ne fonctionne pas dans le job** (Docker) : le dossier `.git` est supprimé du clone. Il y a les fichiers, pas l'historique.
-- **Une variable CI est vide** : elle est sans doute protégée, et le job tourne pour une branche non protégée, une demande de fusion ou un tag créé par un Contributeur. `echo "$CI_COMMIT_REF_PROTECTED"` le confirme avec `false`. Protégez la branche, ou donnez la variable à toutes les branches. Voir [Variables protégées](/docs/ci-cd/variables-et-secrets#variables-protégées).
+- **Une variable CI est vide** : elle est sans doute protégée, et le job tourne pour une branche non protégée, une demande de fusion ou un tag créé par un·e Contributeur·rice. `echo "$CI_COMMIT_REF_PROTECTED"` le confirme avec `false`. Protégez la branche, ou donnez la variable à toutes les branches. Voir [Variables protégées](/docs/ci-cd/variables-et-secrets#variables-protégées).
 - **Un secret apparaît comme `***`** : c'est le masquage des variables CI dans les journaux ; ce n'est pas une erreur.
 - **L'image ne se télécharge pas** : le message vient de Docker (runner) ou du cluster (Pod) ; l'image est introuvable, privée, ou le registre est injoignable depuis la machine ou le cluster.
 - **Le job s'arrête sur une erreur du runner**, par exemple `failed to create workdir: …` ou `failed to strip git metadata from the workdir: …` : problème de droits ou d'espace disque dans `FERRISGIT_WORKDIR_ROOT`.
@@ -80,7 +80,7 @@ Ouvrez le job : la cause est presque toujours dans son journal.
 
 - **Avec les runners Docker**, `cache` est ignoré : rien n'est conservé. Aucun message n'est affiché.
 - **Sur Kubernetes**, le cache est monté dans `/ferrisgit-cache/<clé>`. Un outil qui écrit ailleurs ne l'utilise pas : vérifiez les variables (`CARGO_HOME`, `npm_config_cache`…) et les chemins.
-- **Le job échoue sans journal** alors qu'il déclare `cache` : la `StorageClass` n'est pas réglée. Le serveur journalise `validation error: job declares cache: keys but k8s_cache_storage_class is not configured`. Un administrateur la renseigne dans **Admin > Réglages > Exécution**, voir [Caches](/docs/ci-cd/caches#régler-la-storageclass).
+- **Le job échoue sans journal** alors qu'il déclare `cache` : la `StorageClass` n'est pas réglée. Le serveur journalise `validation error: job declares cache: keys but k8s_cache_storage_class is not configured`. Un·e administrateur·rice la renseigne dans **Admin > Réglages > Exécution**, voir [Caches](/docs/ci-cd/caches#régler-la-storageclass).
 - **Le job reste « En cours » sans journal** : la PVC de cache ne se lie pas. Lancez `kubectl get pvc -n <namespace>` : une PVC `Pending` indique que la `StorageClass` ne fournit pas de `ReadWriteMany`. Voir plus bas.
 - **Le cache est vide après un renommage de clé** : une nouvelle clé crée un nouveau volume. Les caches sont par dépôt : un autre dépôt ne partage rien.
 - **La clé est refusée** : seules les minuscules, chiffres et tirets sont acceptés.
@@ -90,7 +90,7 @@ Ouvrez le job : la cause est presque toujours dans son journal.
 Les messages arrivent dans le journal du job (c'est lui qui s'affiche dans l'interface) :
 
 - `failed to start docker: No such file or directory (os error 2)` : la commande `docker` n'est pas installée ou pas dans le `PATH` du runner. Même forme pour `failed to start git: …`.
-- `permission denied while trying to connect to the Docker daemon socket …` (message de Docker) : l'utilisateur du runner n'a pas accès au démon, par exemple parce qu'il n'est pas membre du groupe `docker`.
+- `permission denied while trying to connect to the Docker daemon socket …` (message de Docker) : le compte du runner n'a pas accès au démon, par exemple parce qu'il n'est pas membre du groupe `docker`.
 - `Cannot connect to the Docker daemon …` : le démon n'est pas démarré.
 
 Le job passe alors à **Échoué**. Corrigez la machine du runner, puis poussez à nouveau.

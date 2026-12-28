@@ -71,12 +71,21 @@
 .job-form__command {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.25rem;
   align-items: start;
 }
 
+// Only for the command at hand: three buttons on each line hide the commands themselves.
 .job-form__command-actions {
   display: flex;
+  margin-left: 0.25rem;
+
+  @media (hover: hover) {
+    display: none;
+
+    .job-form__command:is(:hover, :focus-within) & {
+      display: flex;
+    }
+  }
 }
 
 .job-form__row-actions {
@@ -138,4 +147,66 @@
   margin: 0 0 0.25rem;
   color: var(--text-secondary);
   font-size: 0.8125rem;
+}
+
+// What few jobs need, folded, with its value in sight.
+.job-form__more {
+  border-top: 1px solid var(--gbt-hairline);
+
+  & + & {
+    margin-top: -1rem;
+  }
+
+  summary {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.75rem 0;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::after {
+      flex: none;
+      width: 6px;
+      height: 6px;
+      border: solid var(--text-secondary);
+      border-width: 0 2px 2px 0;
+      content: '';
+      transform: translateY(-3px) rotate(45deg);
+      transition: transform 120ms;
+    }
+
+    &:focus-visible {
+      border-radius: 4px;
+      outline: 2px solid var(--focus-ring);
+    }
+  }
+
+  &[open] {
+    padding-bottom: 1rem;
+
+    > summary::after {
+      transform: rotate(-135deg);
+    }
+  }
+
+  .job-form__title {
+    flex: none;
+    margin: 0;
+  }
+}
+
+.job-form__value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

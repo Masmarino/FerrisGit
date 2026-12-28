@@ -56,6 +56,7 @@ describe('PublicRepositoriesService', () => {
     service.readmeAt('repo-1', 'HEAD').subscribe();
     service.listContributors('repo-1', 'main').subscribe();
     service.getLanguages('repo-1', 'main').subscribe();
+    service.branchGraph('repo-1').subscribe();
 
     http.expectOne('/api/public/repositories/by-id/repo-1').flush({});
     http.expectOne('/api/public/repositories/by-id/repo-1/tree/main').flush([]);
@@ -66,6 +67,7 @@ describe('PublicRepositoriesService', () => {
     http.expectOne('/api/public/repositories/by-id/repo-1/readme/HEAD').flush({ content: null });
     http.expectOne('/api/public/repositories/by-id/repo-1/contributors/main').flush([]);
     http.expectOne('/api/public/repositories/by-id/repo-1/languages/main').flush({ languages: [] });
+    http.expectOne('/api/public/repositories/by-id/repo-1/graph').flush(null);
   });
 
   it('lists commits, at a ref when one is given', () => {

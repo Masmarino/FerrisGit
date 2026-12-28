@@ -209,7 +209,7 @@ describe('IssueDetail', () => {
       expect(toasts()).toContainEqual(['error', 'Impossible de charger ce ticket.']);
       expect(el.querySelector('[aria-busy="true"]')).toBeNull();
       const failed = el.querySelector('gbt-alert .gbt-alert');
-      expect(text(failed)).toBe("Ce ticket n'a pas pu être chargé.");
+      expect(text(failed)).toBe('Impossible de charger ce ticket.');
       // The toast announces it, so the inline message stays silent: one live region, not two.
       expect(failed?.getAttribute('data-variant')).toBe('error');
       expect(failed?.getAttribute('role')).toBeNull();
@@ -226,7 +226,7 @@ describe('IssueDetail', () => {
       expect(card.classList).toContain('issue-comment--description');
       expect(text(card.querySelector('.issue-comment__author'))).toBe('alice');
       expect(text(card.querySelector('.issue-comment__verb'))).toBe('a ouvert ce ticket');
-      expect(text(card.querySelector('.issue-comment__badge'))).toBe('Auteur');
+      expect(text(card.querySelector('.issue-comment__badge'))).toBe('Auteur·rice');
       expect(card.querySelector('gbt-avatar')).toBeTruthy();
       const time = card.querySelector('time')!;
       expect(time.getAttribute('datetime')).toBe(createdAt);
@@ -234,7 +234,7 @@ describe('IssueDetail', () => {
       expect(text(time)).toBe(relativeTime(createdAt));
     });
 
-    it('draws each card of the rail as an outlined card: author, verb and date in its header above the box, the text in the body', () => {
+    it('draws each card of the rail as a card: author, verb and date in its header above the box, the text in the body', () => {
       const { el } = loaded({ issue: {} });
 
       const [card] = timelineCards(el);
@@ -242,7 +242,7 @@ describe('IssueDetail', () => {
       const header = host.querySelector(':scope > .gbt-card__header')!;
       const inner = host.querySelector(':scope > .gbt-card')!;
       expect(Array.from(host.children)).toEqual([header, inner]);
-      expect(inner.getAttribute('data-variant')).toBe('outlined');
+      expect(inner).toBeTruthy();
       expect(header.querySelector('.issue-comment__author')).toBeTruthy();
       expect(header.querySelector('time')).toBeTruthy();
       expect(inner.querySelector('.gbt-card__body .issue-comment__body')).toBeTruthy();
@@ -276,10 +276,10 @@ describe('IssueDetail', () => {
       expect(body.querySelector('fg-markdown-view')).toBeNull();
     });
 
-    it('names an author who no longer resolves "Utilisateur inconnu"', () => {
+    it('names an author who no longer resolves "Compte inconnu"', () => {
       const { el } = loaded({ issue: { author: null } });
 
-      expect(text(timelineCards(el)[0].querySelector('.issue-comment__author'))).toBe('Utilisateur inconnu');
+      expect(text(timelineCards(el)[0].querySelector('.issue-comment__author'))).toBe('Compte inconnu');
     });
   });
 
@@ -310,7 +310,7 @@ describe('IssueDetail', () => {
 
       const [, bobCard, aliceCard] = timelineCards(el);
       expect(bobCard.querySelector('.issue-comment__badge')).toBeNull();
-      expect(text(aliceCard.querySelector('.issue-comment__badge'))).toBe('Auteur');
+      expect(text(aliceCard.querySelector('.issue-comment__badge'))).toBe('Auteur·rice');
     });
 
     it('renders comment bodies as sanitised markdown', () => {
@@ -331,10 +331,10 @@ describe('IssueDetail', () => {
       expect(text(body.querySelector('h4'))).toBe('Sous-titre');
     });
 
-    it('names a comment author who no longer resolves "Utilisateur inconnu"', () => {
+    it('names a comment author who no longer resolves "Compte inconnu"', () => {
       const { el } = loaded({ comments: [comment({ author: null })] });
 
-      expect(text(timelineCards(el)[1].querySelector('.issue-comment__author'))).toBe('Utilisateur inconnu');
+      expect(text(timelineCards(el)[1].querySelector('.issue-comment__author'))).toBe('Compte inconnu');
     });
   });
 
@@ -510,7 +510,7 @@ describe('IssueDetail', () => {
       const { el } = loaded({ role: 'contributor' });
 
       const headings = Array.from(el.querySelectorAll('.gbt-page-layout__aside .gbt-panel__heading'));
-      expect(headings.map((h) => text(h))).toEqual(['Statut', 'Assigné', 'Labels', 'Milestone', 'Dates', 'Participants']);
+      expect(headings.map((h) => text(h))).toEqual(['Statut', 'Assigné·e', 'Labels', 'Milestone', 'Dates', 'Participant·es']);
       expect(headings.every((h) => h.tagName === 'H2')).toBe(true);
     });
 
@@ -522,11 +522,11 @@ describe('IssueDetail', () => {
 
     it('shows the assignee as a user chip, or "Personne"', () => {
       const { el } = loaded({ issue: { assignee: BOB, assigneeId: BOB.id } });
-      expect(text(panel(el, 'Assigné')!.querySelector('gbt-user-chip .gbt-user-chip__name'))).toBe('bob');
+      expect(text(panel(el, 'Assigné·e')!.querySelector('gbt-user-chip .gbt-user-chip__name'))).toBe('bob');
 
       TestBed.resetTestingModule();
       const unassigned = loaded();
-      const assigned = panel(unassigned.el, 'Assigné')!;
+      const assigned = panel(unassigned.el, 'Assigné·e')!;
       expect(assigned.querySelector('gbt-user-chip')).toBeNull();
       expect(text(assigned.querySelector('.issue-detail__empty'))).toBe('Personne');
     });
@@ -534,7 +534,7 @@ describe('IssueDetail', () => {
     it('assigns the issue to the current user from the Assigné panel', () => {
       const { fixture, httpMock, el } = loaded({ role: 'contributor', meId: ME.id });
 
-      buttonByText(panel(el, 'Assigné')!, "M'assigner")!.click();
+      buttonByText(panel(el, 'Assigné·e')!, "M'assigner")!.click();
       fixture.detectChanges();
 
       const req = httpMock.expectOne(`${ISSUE_URL}/assign`);
@@ -544,25 +544,25 @@ describe('IssueDetail', () => {
       fixture.detectChanges();
 
       expect(toasts()).toContainEqual(['success', 'Ticket assigné.']);
-      expect(text(panel(el, 'Assigné')!.querySelector('gbt-user-chip .gbt-user-chip__name'))).toBe('florian');
-      expect(buttonByText(panel(el, 'Assigné')!, "M'assigner")).toBeUndefined();
+      expect(text(panel(el, 'Assigné·e')!.querySelector('gbt-user-chip .gbt-user-chip__name'))).toBe('florian');
+      expect(buttonByText(panel(el, 'Assigné·e')!, "M'assigner")).toBeUndefined();
     });
 
     it('toasts when the assignment fails', () => {
       const { fixture, httpMock, el } = loaded({ role: 'contributor', meId: ME.id });
 
-      buttonByText(panel(el, 'Assigné')!, "M'assigner")!.click();
+      buttonByText(panel(el, 'Assigné·e')!, "M'assigner")!.click();
       httpMock.expectOne(`${ISSUE_URL}/assign`).flush('boom', { status: 500, statusText: 'Server Error' });
       fixture.detectChanges();
 
       expect(toasts()).toContainEqual(['error', 'Impossible de vous assigner le ticket. Réessayez plus tard.']);
-      expect(panel(el, 'Assigné')!.querySelector('gbt-user-chip')).toBeNull();
+      expect(panel(el, 'Assigné·e')!.querySelector('gbt-user-chip')).toBeNull();
     });
 
     it('still offers "M\'assigner" when someone else is assigned', () => {
       const { el } = loaded({ role: 'contributor', meId: ME.id, issue: { assignee: BOB, assigneeId: BOB.id } });
 
-      expect(buttonByText(panel(el, 'Assigné')!, "M'assigner")).toBeTruthy();
+      expect(buttonByText(panel(el, 'Assigné·e')!, "M'assigner")).toBeTruthy();
     });
 
     it('shows the dates: created, and closed once closed', () => {
@@ -594,14 +594,14 @@ describe('IssueDetail', () => {
         comments: [comment({ id: 'c1', author: BOB }), comment({ id: 'c2', author: ALICE }), comment({ id: 'c3', author: BOB }), comment({ id: 'c4', author: null })],
       });
 
-      const names = Array.from(panel(el, 'Participants')!.querySelectorAll('li gbt-user-chip .gbt-user-chip__name')).map((chip) => text(chip));
+      const names = Array.from(panel(el, 'Participant·es')!.querySelectorAll('li gbt-user-chip .gbt-user-chip__name')).map((chip) => text(chip));
       expect(names).toEqual(['alice', 'carol', 'bob']);
     });
 
     it('hides the Participants panel when nobody resolves', () => {
       const { el } = loaded({ issue: { author: null } });
 
-      expect(panel(el, 'Participants')).toBeUndefined();
+      expect(panel(el, 'Participant·es')).toBeUndefined();
     });
   });
 

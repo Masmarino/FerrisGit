@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { ListFilters } from '../../shared/layout/list-filters/list-filters';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Badge } from '@masmarino/gabarit/badge';
@@ -32,6 +33,7 @@ import { openWhenAsked } from '../../shared/open-when-asked';
 import { activeLocale, t } from '../../shared/i18n/translator';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { TranslocoCountPipe } from '../../shared/i18n/transloco-count.pipe';
+import { PersonHue } from '../../shared/person/person-hue';
 
 type SortKey = 'date' | 'title';
 type StateTab = 'open' | 'closed';
@@ -61,7 +63,7 @@ interface IssueRow {
 @Component({
   selector: 'fg-issue-list',
   standalone: true,
-  imports: [TranslocoCountPipe, TranslocoPipe, 
+  imports: [PersonHue, ListFilters, TranslocoCountPipe, TranslocoPipe, 
     FormsModule,
     RouterLink,
     GbtDateTimePipe,

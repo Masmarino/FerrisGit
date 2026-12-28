@@ -59,7 +59,7 @@ describe('RepositoryCommitList', () => {
 
     http.expectOne((r) => r.url === '/api/repositories/by-id/repo-1/commits').flush('boom', { status: 500, statusText: 'Server Error' });
     fixture.detectChanges();
-    expect(text(el.querySelector('gbt-list-card'))).toContain("Les commits n'ont pas pu être chargés");
+    expect(text(el.querySelector('gbt-list-card'))).toContain('Impossible de charger les commits');
 
     Array.from(el.querySelectorAll<HTMLButtonElement>('gbt-list-card button')).find((b) => text(b) === 'Réessayer')!.click();
     http.expectOne((r) => r.url === '/api/repositories/by-id/repo-1/commits').flush(COMMITS);

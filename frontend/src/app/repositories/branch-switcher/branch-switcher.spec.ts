@@ -39,7 +39,7 @@ describe('BranchSwitcher', () => {
     expect(select).toBeTruthy();
   });
 
-  it('is a compact select whose accessible name says it picks a branch or a tag', () => {
+  it('is a select whose accessible name says it picks a branch or a tag', () => {
     const { fixture, http } = setup();
     fixture.detectChanges();
     http.expectOne('/api/repositories/repo-1/branches').flush([{ name: 'main', tipSha: 'a', isDefault: true }]);
@@ -47,7 +47,6 @@ describe('BranchSwitcher', () => {
     fixture.detectChanges();
 
     const select: HTMLElement = fixture.nativeElement.querySelector('gbt-select');
-    expect(select.classList).toContain('gbt-select--sm');
     const trigger = select.querySelector('[role="combobox"]') as HTMLElement;
     const labelledBy = (trigger.getAttribute('aria-labelledby') ?? '').split(' ');
     const label = labelledBy.map((id) => fixture.nativeElement.querySelector(`#${id}`)).find((el: Element | null) => el?.tagName === 'LABEL');

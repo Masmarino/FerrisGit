@@ -1,4 +1,4 @@
-<gbt-card variant="outlined" icon="plus" [heading]="'repositories.labels.new' | transloco" [description]="'repositories.labels.newHelp' | transloco">
+<gbt-card icon="plus" [heading]="'repositories.labels.new' | transloco" [description]="'repositories.labels.newHelp' | transloco">
   <form class="repository-labels-settings__form" (submit)="$event.preventDefault(); addLabel()">
     <div class="repository-labels-settings__fields">
       <gbt-input name="name" [label]="'repositories.labels.name' | transloco" [placeholder]="'repositories.labels.namePlaceholder' | transloco" autocomplete="off" [ngModel]="newLabelName()" (ngModelChange)="newLabelName.set($event)" />
@@ -33,7 +33,7 @@
   </form>
 </gbt-card>
 
-<gbt-card variant="outlined" icon="tag" [heading]="'common.labels' | transloco" [description]="'repositories.labels.listHelp' | transloco" [count]="list.state() === 'loaded' ? list.items().length : null" [flush]="list.state() !== 'failed'">
+<gbt-card icon="tag" [heading]="'common.labels' | transloco" [description]="'repositories.labels.listHelp' | transloco" [count]="list.state() === 'loaded' ? list.items().length : null" [flush]="list.state() !== 'failed'">
   @switch (list.state()) {
     @case ('loading') {
       <div class="repository-labels-settings__loading" aria-busy="true">

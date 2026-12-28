@@ -9,16 +9,192 @@
 
 @include tokens.document-base;
 
+// What is read stands on a surface of its own, a step above the ground of the page.
+:root {
+  --fg-surface: light-dark(#fff, #222225);
+  --fg-line: light-dark(#e2e3e6, #323237);
+  --fg-line-strong: light-dark(#cfd2d8, #46464d);
+  --fg-text-quiet: light-dark(#6d7580, #8f95a0);
+
+  // What awaits the reader, what went well, what failed.
+  --fg-rust: light-dark(#c2410c, #f08150);
+  --fg-rust-soft: light-dark(#fdeee6, #3a261d);
+  --fg-ok: light-dark(#15805d, #3fbf95);
+  --fg-ko: light-dark(#c23a32, #f2857d);
+  --fg-ko-soft: light-dark(#fbeae9, #3a2323);
+
+  // The people of a repository. None is orange, which says what awaits the reader.
+  --fg-person-1: light-dark(#0f766e, #5eead4);
+  --fg-person-2: light-dark(#7c3aed, #c4b5fd);
+  --fg-person-3: light-dark(#be185d, #f9a8d4);
+  --fg-person-4: light-dark(#1d4ed8, #93c5fd);
+  --fg-person-5: light-dark(#4d7c0f, #bef264);
+  --fg-person-6: light-dark(#475569, #cbd5e1);
+}
+
+// Past the specificity of `[data-theme]`, where Gabarit sets its own: thin edges, and a softer second text colour.
+:root:root:root {
+  --gbt-card-border: var(--fg-line);
+  --text-secondary: light-dark(#4b535e, #b0b6c0);
+}
+
+// Gabarit gap: the outline of a select stands inside an invisible border, so it looks shorter than the buttons beside it.
+:root gbt-select .gbt-select__trigger {
+  border: 0;
+
+  &--open {
+    box-shadow: inset 0 0 0 1.5px var(--primary);
+  }
+}
+
+// Gabarit gap: its secondary button is a grey glass; here it is a white one with a thin edge.
+:root .gbt-button--secondary.gbt-button--secondary,
+:root [gbtButton].gbt-button--secondary {
+  background-color: var(--fg-surface);
+  box-shadow: inset 0 0 0 1px var(--fg-line-strong);
+}
+
+// The one action a page leads to: merging, approving.
+:root .fg-button-rust {
+  --primary: var(--fg-rust);
+  --primary-hover: var(--fg-rust);
+  --text-on-primary: var(--fg-surface);
+}
+
+// A person keeps one colour on every page (PersonHue).
+:root [style*='--person'] {
+  &.gbt-avatar,
+  .gbt-avatar,
+  &:is(gbt-avatar),
+  gbt-avatar {
+    background: var(--person);
+    color: var(--fg-surface);
+  }
+}
+
+// Gabarit gap: its lists and cards are a grey glass over the ground; here what is read stands on the surface.
+:root .gbt-list-card__box.gbt-list-card__box,
+:root .gbt-stat-tile.gbt-stat-tile,
+:root .gbt-card.gbt-card {
+  background: var(--fg-surface);
+}
+
+// On a phone: larger targets for the thumb, room for the bar at the bottom, and the filters of a list above it.
+@media (max-width: 768px) {
+  :root {
+    --gbt-control-height-md: 2.75rem;
+    --gbt-control-height-sm: 2.25rem;
+    --fg-phone-nav-height: calc(4rem + env(safe-area-inset-bottom));
+    --gbt-shell-content-padding: 1.125rem;
+  }
+
+  body:has(fg-phone-nav) {
+    padding-bottom: var(--fg-phone-nav-height);
+
+    .gbt-toaster {
+      margin-bottom: var(--fg-phone-nav-height);
+    }
+  }
+
+  .gbt-page-layout.gbt-page-layout:has(> .gbt-page-layout__aside > fg-list-filters) {
+    gap: 1rem;
+
+    > .gbt-page-layout__aside {
+      order: -1;
+    }
+  }
+
+  :root .gbt-button.gbt-button {
+    font-size: 0.84375rem;
+    font-weight: 500;
+  }
+
+  :root .gbt-page-header.gbt-page-header .gbt-page-header__title {
+    font-size: 1.75rem;
+    line-height: 1.15;
+  }
+
+  // The crab opens the menu.
+  :root .gbt-app-shell__toggle.gbt-app-shell__toggle {
+    width: 2.25rem;
+    height: 2.25rem;
+    margin-left: -0.1875rem;
+    background: url('/logo-128.png') center / 1.875rem no-repeat;
+    box-shadow: none;
+  }
+
+  :root .gbt-app-shell__burger.gbt-app-shell__burger {
+    display: none;
+  }
+
+  :root .app-shell__search .gbt-cp-trigger.gbt-cp-trigger {
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--text-secondary);
+  }
+
+  :root .notification-bell .gbt-button.gbt-button {
+    color: var(--text-secondary);
+  }
+
+  // Unread notifications: a dot, the menu tells how many.
+  :root .notification-bell .gbt-notification-dot__badge.gbt-notification-dot__badge {
+    top: 0.5rem;
+    right: 0.5rem;
+    min-width: 0;
+    width: 0.5rem;
+    height: 0.5rem;
+    padding: 0;
+    border: 0;
+    background: var(--fg-rust);
+    font-size: 0;
+  }
+
+  :root .app-shell__search .gbt-cp-trigger__icon.gbt-cp-trigger__icon,
+  :root .notification-bell .gbt-button.gbt-button gbt-icon {
+    font-size: 0.8125rem;
+  }
+
+  // The avatar ends where the page does.
+  .app-shell__header-end > gbt-menu:last-child {
+    margin-right: -0.5625rem;
+  }
+
+  :root .app-shell__avatar.app-shell__avatar {
+    width: 1.5rem;
+    height: 1.5rem;
+    font-size: 0.65625rem;
+  }
+
+  :root .gbt-app-shell__content.gbt-app-shell__content {
+    padding-top: 0.25rem;
+  }
+
+  :root gbt-page-header:not(:last-child) {
+    margin-bottom: 1rem;
+  }
+
+  :root .gbt-page-header.gbt-page-header {
+    margin-bottom: 0;
+    padding-block: 0;
+  }
+
+  :root .gbt-page-header.gbt-page-header .gbt-page-header__title-row {
+    min-height: 0;
+  }
+
+  // The actions of a page take the whole line.
+  .gbt-page-header.gbt-page-header .gbt-page-header__actions {
+    flex: 1 1 100%;
+  }
+}
+
 // Gabarit follows the system and has `data-theme='dark'`; this is the light theme chosen on a dark system. The choice is
 // ThemeService's.
 :root[data-theme='light'] {
   color-scheme: light;
   @include tokens.light-tokens;
-}
-
-// The public pages open on the graphite of the shell's frame.
-.public-layout__header {
-  @include tokens.frame-tokens;
 }
 
 // The breadcrumb stays on one line in the bar, which has a fixed height: the current page is cut short with an ellipsis
@@ -98,28 +274,10 @@
   }
 }
 
-// On a phone, inside a repository, the bar keeps only the repository's switcher; the groups above it are in the
-// switcher's menu.
-@media (max-width: 768px) {
-  .app-shell__breadcrumb .gbt-breadcrumb__list:has(> li gbt-menu) {
-    > li:has(> a.gbt-breadcrumb__item) {
-      display: none;
-    }
-
-    > li:has(gbt-menu)::after {
-      content: none;
-    }
-  }
-}
-
 // Sign-in pages (login, register, activate, reset): Gabarit's auth panel, with the family's commit graph
 // (gbt-git-field) in its [auth-backdrop] slot. The panel keeps the current theme, so it stays a white card in light
-// mode; what the page draws beside it, on the graphite (the login page's docs link), takes the frame's colours.
+// mode.
 .fg-auth-page {
   position: relative;
   display: block;
-
-  > footer {
-    @include tokens.frame-tokens;
-  }
 }

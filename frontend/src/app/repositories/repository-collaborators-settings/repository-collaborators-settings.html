@@ -1,4 +1,4 @@
-<gbt-card variant="outlined" icon="plus" [heading]="'repositories.collaborators.add' | transloco" [description]="'repositories.collaborators.addHelp' | transloco">
+<gbt-card icon="plus" [heading]="'repositories.collaborators.add' | transloco" [description]="'repositories.collaborators.addHelp' | transloco">
   <form class="repository-collaborators-settings__form" (submit)="$event.preventDefault(); addCollaborator()">
     <div class="repository-collaborators-settings__fields">
       <gbt-input name="username" [label]="'common.username' | transloco" placeholder="alice" autocomplete="off" [ngModel]="newCollaboratorUsername()" (ngModelChange)="newCollaboratorUsername.set($event)" />
@@ -11,7 +11,7 @@
   </form>
 </gbt-card>
 
-<gbt-card variant="outlined" icon="user" [heading]="'repositories.sections.collaborators' | transloco" [description]="'repositories.collaborators.listHelp' | transloco" [count]="list.state() === 'loaded' ? list.items().length : null" [flush]="list.state() !== 'failed'">
+<gbt-card icon="user" [heading]="'repositories.sections.collaborators' | transloco" [description]="'repositories.collaborators.listHelp' | transloco" [count]="list.state() === 'loaded' ? list.items().length : null" [flush]="list.state() !== 'failed'">
   @switch (list.state()) {
     @case ('loading') {
       <gbt-skeleton-list [rows]="3" leadingSize="1.5rem" [loadingLabel]="'repositories.collaborators.loading' | transloco" />

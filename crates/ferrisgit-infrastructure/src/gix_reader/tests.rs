@@ -1225,3 +1225,137 @@ fn compute_language_stats_returns_none_for_a_nonexistent_revision() {
         None
     );
 }
+
+#[test]
+fn branch_graph_gives_the_trunk_the_merged_branches_and_those_with_commits_of_their_own() {
+    let dir = tempfile::tempdir().unwrap();
+    init_repo_with_merge_commit(dir.path());
+    let run = |args: &[&str]| git(dir.path(), args);
+    run(&["tag", "v1.0.0"]);
+    let merge = rev_parse(dir.path(), "main");
+    let root = rev_parse(dir.path(), "main~2");
+    run(&["branch", "same-as-main"]);
+    run(&["checkout", "-q", "-b", "draft"]);
+    commit_on_current_branch(dir.path(), "draft one");
+    commit_on_current_branch(dir.path(), "draft two");
+    run(&["checkout", "-q", "main"]);
+
+    let graph = GixRepositoryReader
+        .branch_graph(dir.path())
+        .unwrap()
+        .unwrap();
+
+    assert_eq!(graph.default_branch, "main");
+    let trunk: Vec<_> = graph
+        .commits
+        .iter()
+        .map(|c| (c.commit.message.as_str(), c.tags.len()))
+        .collect();
+    assert_eq!(
+        trunk,
+        [("merge feature", 1), ("main commit", 0), ("root", 0)]
+    );
+    assert_eq!(graph.commits[0].tags, ["v1.0.0"]);
+
+    assert_eq!(graph.open_branch_count, 1);
+    let [merged, open] = graph.branches.as_slice() else {
+        panic!("{:?}", graph.branches)
+    };
+    assert_eq!(merged.name.as_deref(), Some("feature"));
+    assert_eq!(messages(&merged.commits), ["feature commit"]);
+    assert_eq!(merged.fork_sha.as_ref(), Some(&root));
+    assert_eq!(merged.merge_sha.as_ref(), Some(&merge));
+    assert_eq!(open.name.as_deref(), Some("draft"));
+    assert_eq!(messages(&open.commits), ["draft two", "draft one"]);
+    assert_eq!(open.fork_sha.as_ref(), Some(&merge));
+    assert_eq!(open.merge_sha, None);
+}
+
+#[test]
+fn branch_graph_leaves_a_merged_branch_without_a_name_once_deleted() {
+    let dir = tempfile::tempdir().unwrap();
+    init_repo_with_merge_commit(dir.path());
+    git(dir.path(), &["branch", "-q", "-D", "feature"]);
+
+    let graph = GixRepositoryReader
+        .branch_graph(dir.path())
+        .unwrap()
+        .unwrap();
+
+    assert_eq!(graph.branches.len(), 1);
+    assert_eq!(graph.branches[0].name, None);
+}
+
+#[test]
+fn branch_graph_shows_a_branch_with_no_common_history_without_a_fork() {
+    let dir = tempfile::tempdir().unwrap();
+    init_repo_with_one_commit(dir.path());
+    let run = |args: &[&str]| git(dir.path(), args);
+    run(&["checkout", "-q", "--orphan", "pages"]);
+    commit_on_current_branch(dir.path(), "pages");
+    run(&["checkout", "-q", "main"]);
+
+    let graph = GixRepositoryReader
+        .branch_graph(dir.path())
+        .unwrap()
+        .unwrap();
+
+    assert_eq!(messages(&graph.branches[0].commits), ["pages"]);
+    assert_eq!(graph.branches[0].fork_sha, None);
+}
+
+#[test]
+fn branch_graph_of_an_empty_repository_is_none() {
+    let dir = tempfile::tempdir().unwrap();
+    git(dir.path(), &["init", "-q", "-b", "main"]);
+
+    assert_eq!(GixRepositoryReader.branch_graph(dir.path()).unwrap(), None);
+}
+
+#[test]
+fn activity_since_gives_the_days_with_commits_on_any_branch_and_the_last_commit() {
+    let dir = tempfile::tempdir().unwrap();
+    let run = |args: &[&str]| git(dir.path(), args);
+    let commit = |date: &str| {
+        let mut command = git_command(dir.path());
+        command
+            .args(["commit", "--allow-empty", "-q", "-m", "work"])
+            .env("GIT_AUTHOR_DATE", date)
+            .env("GIT_COMMITTER_DATE", date);
+        run_checked(command);
+    };
+    run(&["init", "-q", "-b", "main"]);
+    commit("2024-01-05T10:00:00+00:00");
+    commit("2024-02-02T10:00:00+00:00");
+    run(&["checkout", "-q", "-b", "draft"]);
+    commit("2024-02-03T10:00:00+00:00");
+    let since = |date: &str| {
+        let activity = GixRepositoryReader
+            .activity_since(dir.path(), date.parse().unwrap())
+            .unwrap();
+        let days: Vec<String> = activity.days.iter().map(ToString::to_string).collect();
+        (days, activity.last_commit_at.unwrap().to_rfc3339())
+    };
+
+    let last = "2024-02-03T10:00:00+00:00".to_string();
+    assert_eq!(
+        since("2024-02-01T00:00:00Z"),
+        (
+            vec!["2024-02-02".to_string(), "2024-02-03".to_string()],
+            last.clone()
+        )
+    );
+    assert_eq!(since("2024-03-01T00:00:00Z"), (vec![], last));
+}
+
+#[test]
+fn activity_since_of_an_empty_repository_is_empty() {
+    let dir = tempfile::tempdir().unwrap();
+    git(dir.path(), &["init", "-q", "-b", "main"]);
+
+    let activity = GixRepositoryReader
+        .activity_since(dir.path(), chrono::DateTime::UNIX_EPOCH)
+        .unwrap();
+
+    assert_eq!(activity, super::Activity::default());
+}

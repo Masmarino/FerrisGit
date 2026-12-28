@@ -17,6 +17,9 @@ const DYNAMIC_PREFIXES: string[] = [
   'runners.scoped.help.',
   // theme-items.html and account-page.ts: each theme.
   'theme.',
+  // home-page.ts: what the reader does next. home-page.html: how far each step is.
+  'home.actions.',
+  'home.stepState.',
   // audit-events.ts: what happened.
   'admin.audit.type.',
 ];

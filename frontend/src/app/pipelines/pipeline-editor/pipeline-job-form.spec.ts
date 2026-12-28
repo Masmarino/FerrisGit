@@ -111,7 +111,7 @@ describe('PipelineJobForm', () => {
 
     it('runs a job in scheduled pipelines when ticked, and leaves the key out when unticked', async () => {
       const { fixture, patches } = await setup({ ...JOB, rules: { tags: ['v*'] } });
-      expect(schedules(fixture).label()).toBe('Dans les pipelines programmées');
+      expect(schedules(fixture).label()).toBe('Dans les pipelines planifiées');
 
       schedules(fixture).checked.set(true);
       fixture.detectChanges();
@@ -259,9 +259,27 @@ describe('PipelineJobForm', () => {
     expect(text(el)).toContain('Aucun autre job dans cette étape ou une étape précédente.');
   });
 
+  it('folds what few jobs need, with its value in sight', async () => {
+    const { el } = await setup({ ...JOB, rules: { branches: ['main'], manual: true } });
+    const values = Array.from(el.querySelectorAll('details'), (d) => [d.dataset['section'], d.open, text(d.querySelector('.job-form__value'))]);
+
+    expect(values).toEqual([
+      ['variables', false, '1'],
+      ['rules', false, 'sur main, à la main'],
+      ['cache', false, 'cargo'],
+      ['tags', false, 'docker'],
+    ]);
+  });
+
+  it('opens the variables when one of them looks like a secret', async () => {
+    const { el } = await setup({ ...JOB, variables: [{ key: 'API_TOKEN', value: 'abc' }] });
+
+    expect(el.querySelector<HTMLDetailsElement>('[data-section="variables"]')!.open).toBe(true);
+  });
+
   it('sends the runner tags and the caches', async () => {
     const { fixture, patches } = await setup();
-    const [tags, cache] = fixture.debugElement.queryAll(By.directive(TagInput));
+    const [cache, tags] = fixture.debugElement.queryAll(By.directive(TagInput)).slice(-2);
 
     tags.componentInstance.writeValue?.(['docker']);
     tags.triggerEventHandler('ngModelChange', ['docker', 'gpu']);
@@ -289,13 +307,13 @@ describe('PipelineJobForm', () => {
       const { el } = await setup();
       const tips = Array.from(el.querySelectorAll<HTMLButtonElement>('fg-help-tip button')).map((b) => b.getAttribute('aria-label'));
 
-      expect(tips).toEqual(expect.arrayContaining(['Aide : Nom du job', 'Aide : Image', 'Aide : Commandes', 'Aide : Variables du job', 'Aide : Attend la fin de', 'Aide : Étiquettes du runner', 'Aide : Caches']));
+      expect(tips).toEqual(expect.arrayContaining(['Aide : Nom du job', 'Aide : Image', 'Aide : Commandes', 'Aide : Variables du job', 'Aide : Attend la fin de', 'Aide : Tags du runner', 'Aide : Caches']));
     });
   });
 
   describe('images and caches', () => {
     it('fills the image from a suggestion', async () => {
-      const { el, patches } = await setup();
+      const { el, patches } = await setup({ ...JOB, image: '' });
 
       el.querySelector<HTMLButtonElement>('[data-image="node:24"] button, button[data-image="node:24"]')!.click();
 
@@ -319,7 +337,7 @@ describe('PipelineJobForm', () => {
 
     it('with both engines, says caches do nothing only for a job its tags send to a runner', async () => {
       const onRunner = await setup({ ...JOB, cache: ['cargo'], tags: ['macos'] }, { engine: 'kubernetes-and-runners' });
-      expect(text(onRunner.el.querySelector('[data-note="cache"]'))).toContain('Ce job a des étiquettes');
+      expect(text(onRunner.el.querySelector('[data-note="cache"]'))).toContain('ce job a des tags');
 
       TestBed.resetTestingModule();
       const inCluster = await setup({ ...JOB, cache: ['cargo'], tags: [] }, { engine: 'kubernetes-and-runners' });
@@ -388,7 +406,7 @@ describe('PipelineJobForm', () => {
     it('only says whom to ask when this person cannot create secrets', async () => {
       const ctx = await setup({ ...JOB, variables: [{ key: 'API_TOKEN', value: 'abc' }] });
 
-      expect(text(ctx.el.querySelector('[data-secret-warning="0"]'))).toContain('Demandez à un mainteneur');
+      expect(text(ctx.el.querySelector('[data-secret-warning="0"]'))).toContain('Demandez à un·e mainteneur·euse');
       expect(Array.from(ctx.el.querySelectorAll('button')).some((b) => text(b) === 'En faire un secret')).toBe(false);
     });
 

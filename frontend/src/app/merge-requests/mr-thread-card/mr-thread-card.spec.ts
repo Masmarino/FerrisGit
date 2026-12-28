@@ -121,8 +121,16 @@ describe('MrThreadCard', () => {
     expect(text).toContain('Pourquoi ce changement ?');
     expect(text).toContain('bob');
     expect(text).toContain('Pour corriger un bug');
-    expect(text).toContain('Utilisateur supprimé');
+    expect(text).toContain('Compte supprimé');
     expect(text).toContain('Merci');
+  });
+
+  it('renders the root and the replies as markdown', () => {
+    const fixture = setup(makeThread({ replies: [makeComment({ id: 'r1', replyToId: 'root', body: 'Voir `main.rs`' })] }));
+
+    const bodies = el(fixture).querySelectorAll('.mr-thread__comment-body');
+    expect(bodies.length).toBe(2);
+    expect(bodies[1].querySelector('code')?.textContent).toBe('main.rs');
   });
 
   it('renders each date as a relative <time> carrying the exact date-time on hover', () => {
@@ -151,13 +159,13 @@ describe('MrThreadCard', () => {
     expect(el(resolved).querySelector('.mr-thread__avatar')).toBeNull();
   });
 
-  it('draws an open discussion as an outlined card under its header, flagged by a warning "Ouverte" badge; a resolved one by a success "Résolue" badge', () => {
+  it('draws an open discussion as a card under its header, flagged by a warning "Ouverte" badge; a resolved one by a success "Résolue" badge', () => {
     const open = setup(makeThread());
     const openCard = el(open).querySelector('gbt-card')!;
     const header = openCard.querySelector(':scope > .gbt-card__header')!;
     const box = openCard.querySelector(':scope > .gbt-card')!;
     expect(Array.from(openCard.children)).toEqual([header, box]);
-    expect(box.getAttribute('data-variant')).toBe('outlined');
+    expect(box).toBeTruthy();
     expect(header.querySelector('.mr-thread__location')?.textContent?.trim()).toBe('src/lib.rs:12');
     const openBadge = header.querySelector('.mr-thread__badge--open .gbt-badge');
     expect(openBadge?.textContent?.trim()).toBe('Ouverte');

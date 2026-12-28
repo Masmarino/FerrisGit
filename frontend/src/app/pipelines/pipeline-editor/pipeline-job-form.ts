@@ -11,6 +11,7 @@ import { Textarea } from '@masmarino/gabarit/textarea';
 import { HelpTip } from './help-tip';
 import { BuilderJob, BuilderVariable } from './pipeline-builder-model';
 import { JobRulesDto } from './pipeline-definitions.service';
+import { conditionsOf } from './pipeline-board';
 import { help } from './pipeline-help';
 import { ProblemView } from './pipeline-problems';
 import { knownTileSecrets } from './pipeline-catalog';
@@ -27,7 +28,7 @@ const NO_PATTERNS: string[] = [];
 type RuleList = 'branches' | 'tags' | 'changes';
 
 /**
- * The fields of one job, in the drawer. It holds no state of its own: every change goes out as a patch that the editor
+ * The fields of one job, in the panel beside the board. It holds no state of its own: every change goes out as a patch that the editor
  * applies, so what is shown is always the editor's job.
  */
 @Component({
@@ -67,6 +68,10 @@ export class PipelineJobForm {
     const options = this.needOptions();
     return [...options, ...this.job().needs.filter((need) => !options.includes(need))];
   });
+
+  protected readonly conditions = computed(() => conditionsOf(this.job()).join(', '));
+  /** Shows the variables at once when one of them needs a look. */
+  protected readonly hasExposedSecret = computed(() => this.job().variables.some((row) => this.looksSecret(row)));
 
   /** What can be inserted into a command: the job's own variables, then the repository's secrets. */
   protected readonly insertable = computed(() => {

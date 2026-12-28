@@ -4,13 +4,14 @@ import { UserChip } from '@masmarino/gabarit/user-chip';
 import { Contributor, RepositoriesService } from '../repositories.service';
 import { TranslocoCountPipe } from '../../shared/i18n/transloco-count.pipe';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { PersonHue } from '../../shared/person/person-hue';
 
 const MAX_VISIBLE_CONTRIBUTORS = 8;
 
 @Component({
   selector: 'fg-contributor-avatars',
   standalone: true,
-  imports: [TranslocoPipe, TranslocoCountPipe, Skeleton, UserChip],
+  imports: [PersonHue, TranslocoPipe, TranslocoCountPipe, Skeleton, UserChip],
   templateUrl: './contributor-avatars.html',
   styleUrl: './contributor-avatars.scss',
 })
@@ -24,6 +25,7 @@ export class ContributorAvatars implements OnInit {
 
   protected visible = computed(() => (this.contributors() ?? []).slice(0, MAX_VISIBLE_CONTRIBUTORS));
   protected hiddenCount = computed(() => Math.max(0, (this.contributors() ?? []).length - MAX_VISIBLE_CONTRIBUTORS));
+
 
   protected readonly skeletonWidths = ['7rem', '5.5rem', '6.5rem'];
 

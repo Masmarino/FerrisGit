@@ -12,11 +12,13 @@
   <div class="job-form__field">
     <gbt-input [id]="'job-image'" [label]="'pipelines.help.image.title' | transloco" mono placeholder="rust:1" [hint]="'pipelines.jobForm.imageHint' | transloco" [ngModel]="job().image" (ngModelChange)="patch.emit({ image: $event })" />
     <fg-help-tip class="job-form__help" [help]="help.image" align="end" />
-    <div class="job-form__chips" role="group" [attr.aria-label]="'pipelines.jobForm.commonImages' | transloco">
-      @for (image of imageSuggestions; track image) {
-        <gbt-button variant="secondary" size="small" [text]="image" [attr.data-image]="image" (clicked)="patch.emit({ image })" />
-      }
-    </div>
+    @if (job().image === '') {
+      <div class="job-form__chips" role="group" [attr.aria-label]="'pipelines.jobForm.commonImages' | transloco">
+        @for (image of imageSuggestions; track image) {
+          <gbt-button variant="secondary" size="small" [text]="image" [attr.data-image]="image" (clicked)="patch.emit({ image })" />
+        }
+      </div>
+    }
   </div>
 
   <section class="job-form__group" role="group" aria-labelledby="job-commands-title">
@@ -74,31 +76,48 @@
     }
   </section>
 
-  <section class="job-form__group" role="group" aria-labelledby="job-variables-title">
+  <section class="job-form__group" role="group" aria-labelledby="job-needs-title">
     <div class="job-form__head">
-      <h3 id="job-variables-title" class="job-form__title">{{ 'common.variables' | transloco }}</h3>
-      <fg-help-tip [help]="help.variables" />
+      <h3 id="job-needs-title" class="job-form__title">{{ 'pipelines.help.needs.title' | transloco }}</h3>
+      <fg-help-tip [help]="help.needs" />
     </div>
-    <p class="job-form__lede">{{ 'pipelines.jobForm.variablesLede' | transloco }}</p>
-    @for (row of job().variables; track $index) {
-      <div class="job-form__variable">
-        <gbt-input [id]="'job-variable-key-' + $index" [label]="'pipelines.jobForm.variableName' | transloco: { number: $index + 1 }" hideLabel mono [placeholder]="'pipelines.jobForm.namePlaceholder' | transloco" [errorMessage]="variableProblem(row)" [ngModel]="row.key" (ngModelChange)="setVariable($index, { key: $event })" />
-        <gbt-input [id]="'job-variable-value-' + $index" [label]="'pipelines.jobForm.variableValue' | transloco: { number: $index + 1 }" hideLabel mono [placeholder]="'pipelines.jobForm.valuePlaceholder' | transloco" [ngModel]="row.value" (ngModelChange)="setVariable($index, { value: $event })" />
-        <gbt-button variant="ghost" size="small" [iconOnly]="true" iconName="trash-2" [ariaLabel]="'pipelines.jobForm.removeVariable' | transloco: { number: $index + 1 }" (clicked)="removeVariable($index)" />
-        @if (looksSecret(row)) {
-          <gbt-alert class="job-form__secret-warning" variant="warning" appearance="subtle" iconAlign="start" [attr.data-secret-warning]="$index">
-            {{ 'pipelines.jobForm.looksSecret' | transloco: { name: row.key } }}
-            @if (canManageSecrets()) {
-              <gbt-button alert-actions variant="secondary" size="small" [text]="'pipelines.jobForm.makeSecret' | transloco" (clicked)="makeSecret.emit($index)" />
-            } @else {
-              {{ 'pipelines.jobForm.askMaintainer' | transloco }}
-            }
-          </gbt-alert>
-        }
-      </div>
+    @for (name of needChoices(); track name) {
+      <gbt-checkbox [label]="name" [checked]="job().needs.includes(name)" (checkedChange)="toggleNeed(name, $event)" />
+    } @empty {
+      <p class="job-form__empty">{{ 'pipelines.jobForm.noOtherJob' | transloco }}</p>
     }
-    <gbt-button variant="secondary" size="small" iconName="plus" [text]="'pipelines.jobForm.addVariable' | transloco" (clicked)="addVariable()" />
+    @if (needChoices().length > 0 && job().needs.length === 0) {
+      <p class="job-form__hint">{{ 'pipelines.jobForm.waitsForStage' | transloco }}</p>
+    }
   </section>
+
+  <details class="job-form__more" data-section="variables" [open]="hasExposedSecret()">
+    <summary>
+      <span class="job-form__title">{{ 'common.variables' | transloco }}</span>
+      <span class="job-form__value">{{ job().variables.length || ('pipelines.jobForm.noneSet' | transloco) }}</span>
+    </summary>
+    <div class="job-form__group">
+      <p class="job-form__lede">{{ 'pipelines.jobForm.variablesLede' | transloco }} <fg-help-tip [help]="help.variables" align="end" /></p>
+      @for (row of job().variables; track $index) {
+        <div class="job-form__variable">
+          <gbt-input [id]="'job-variable-key-' + $index" [label]="'pipelines.jobForm.variableName' | transloco: { number: $index + 1 }" hideLabel mono [placeholder]="'pipelines.jobForm.namePlaceholder' | transloco" [errorMessage]="variableProblem(row)" [ngModel]="row.key" (ngModelChange)="setVariable($index, { key: $event })" />
+          <gbt-input [id]="'job-variable-value-' + $index" [label]="'pipelines.jobForm.variableValue' | transloco: { number: $index + 1 }" hideLabel mono [placeholder]="'pipelines.jobForm.valuePlaceholder' | transloco" [ngModel]="row.value" (ngModelChange)="setVariable($index, { value: $event })" />
+          <gbt-button variant="ghost" size="small" [iconOnly]="true" iconName="trash-2" [ariaLabel]="'pipelines.jobForm.removeVariable' | transloco: { number: $index + 1 }" (clicked)="removeVariable($index)" />
+          @if (looksSecret(row)) {
+            <gbt-alert class="job-form__secret-warning" variant="warning" appearance="subtle" iconAlign="start" [attr.data-secret-warning]="$index">
+              {{ 'pipelines.jobForm.looksSecret' | transloco: { name: row.key } }}
+              @if (canManageSecrets()) {
+                <gbt-button alert-actions variant="secondary" size="small" [text]="'pipelines.jobForm.makeSecret' | transloco" (clicked)="makeSecret.emit($index)" />
+              } @else {
+                {{ 'pipelines.jobForm.askMaintainer' | transloco }}
+              }
+            </gbt-alert>
+          }
+        </div>
+      }
+      <gbt-button variant="secondary" size="small" iconName="plus" [text]="'pipelines.jobForm.addVariable' | transloco" (clicked)="addVariable()" />
+    </div>
+  </details>
 
   @if (secrets() !== null) {
     <section class="job-form__group" role="group" aria-labelledby="job-secrets-title">
@@ -118,52 +137,58 @@
     </section>
   }
 
-  <section class="job-form__group" role="group" aria-labelledby="job-needs-title">
-    <div class="job-form__head">
-      <h3 id="job-needs-title" class="job-form__title">{{ 'pipelines.help.needs.title' | transloco }}</h3>
-      <fg-help-tip [help]="help.needs" />
+  <details class="job-form__more" data-section="rules">
+    <summary>
+      <span class="job-form__title">{{ 'pipelines.help.rules.title' | transloco }}</span>
+      <span class="job-form__value">{{ conditions() || ('pipelines.jobForm.always' | transloco) }}</span>
+    </summary>
+    <div class="job-form__group">
+      <p class="job-form__lede">{{ 'pipelines.jobForm.rulesLede' | transloco }} <fg-help-tip [help]="help.rules" align="end" /></p>
+      <gbt-tag-input [id]="'job-rules-branches'" [label]="'pipelines.jobForm.rulesBranches' | transloco" placeholder="main" [ngModel]="ruleList('branches')" (ngModelChange)="setRuleList('branches', $event)" />
+      <gbt-tag-input [id]="'job-rules-tags'" [label]="'pipelines.jobForm.rulesTags' | transloco" placeholder="v*" [ngModel]="ruleList('tags')" (ngModelChange)="setRuleList('tags', $event)" />
+      <gbt-checkbox [label]="'pipelines.jobForm.rulesMergeRequests' | transloco" [checked]="job().rules?.mergeRequests === true" (checkedChange)="setRuleMergeRequests($event)" />
+      <gbt-checkbox [label]="'pipelines.jobForm.rulesSchedules' | transloco" [checked]="job().rules?.schedules === true" (checkedChange)="setRuleSchedules($event)" />
+      <gbt-tag-input [id]="'job-rules-changes'" [label]="'pipelines.jobForm.rulesChanges' | transloco" placeholder="src/**" [ngModel]="ruleList('changes')" (ngModelChange)="setRuleList('changes', $event)" />
+      <gbt-checkbox [label]="'pipelines.jobForm.rulesManual' | transloco" [checked]="job().rules?.manual === true" (checkedChange)="setRuleManual($event)" />
     </div>
-    @for (name of needChoices(); track name) {
-      <gbt-checkbox [label]="name" [checked]="job().needs.includes(name)" (checkedChange)="toggleNeed(name, $event)" />
-    } @empty {
-      <p class="job-form__empty">{{ 'pipelines.jobForm.noOtherJob' | transloco }}</p>
-    }
-  </section>
+  </details>
 
-  <div class="job-form__field">
-    <gbt-tag-input [id]="'job-tags'" [label]="'pipelines.help.tags.title' | transloco" placeholder="docker" [ngModel]="job().tags" (ngModelChange)="patch.emit({ tags: $event })" />
-    <fg-help-tip class="job-form__help" [help]="help.tags" align="end" />
-  </div>
-
-  <div class="job-form__field">
-    <gbt-tag-input [id]="'job-cache'" [label]="'pipelines.help.cache.title' | transloco" placeholder="cargo-registry" [ngModel]="job().cache" (ngModelChange)="patch.emit({ cache: $event })" />
-    <fg-help-tip class="job-form__help" [help]="help.cache" align="end" />
-    <p class="job-form__hint">{{ 'pipelines.jobForm.cacheHint' | transloco }}</p>
-    @if (cacheSuggestions().length > 0) {
-      <div class="job-form__chips" role="group" [attr.aria-label]="'pipelines.jobForm.commonCaches' | transloco">
-        @for (key of cacheSuggestions(); track key) {
-          <gbt-button variant="secondary" size="small" iconName="plus" [text]="key" [attr.data-cache]="key" (clicked)="addCache(key)" />
+  <details class="job-form__more" data-section="cache">
+    <summary>
+      <span class="job-form__title">{{ 'pipelines.help.cache.title' | transloco }}</span>
+      <span class="job-form__value">{{ job().cache.join(', ') || ('pipelines.jobForm.noneSet' | transloco) }}</span>
+    </summary>
+    <div class="job-form__group">
+      <div class="job-form__field">
+        <gbt-tag-input [id]="'job-cache'" [label]="'pipelines.help.cache.title' | transloco" placeholder="cargo-registry" [ngModel]="job().cache" (ngModelChange)="patch.emit({ cache: $event })" />
+        <fg-help-tip class="job-form__help" [help]="help.cache" align="end" />
+        <p class="job-form__hint">{{ 'pipelines.jobForm.cacheHint' | transloco }}</p>
+        @if (cacheSuggestions().length > 0) {
+          <div class="job-form__chips" role="group" [attr.aria-label]="'pipelines.jobForm.commonCaches' | transloco">
+            @for (key of cacheSuggestions(); track key) {
+              <gbt-button variant="secondary" size="small" iconName="plus" [text]="key" [attr.data-cache]="key" (clicked)="addCache(key)" />
+            }
+          </div>
+        }
+        @if (cachesIgnored(); as reason) {
+          <p class="job-form__note" data-note="cache">{{ reason | transloco }}</p>
         }
       </div>
-    }
-    @if (cachesIgnored(); as reason) {
-      <p class="job-form__note" data-note="cache">{{ reason | transloco }}</p>
-    }
-  </div>
-
-  <section class="job-form__group" role="group" aria-labelledby="job-rules-title">
-    <div class="job-form__head">
-      <h3 id="job-rules-title" class="job-form__title">{{ 'pipelines.help.rules.title' | transloco }}</h3>
-      <fg-help-tip [help]="help.rules" />
     </div>
-    <p class="job-form__lede">{{ 'pipelines.jobForm.rulesLede' | transloco }}</p>
-    <gbt-tag-input [id]="'job-rules-branches'" [label]="'pipelines.jobForm.rulesBranches' | transloco" placeholder="main" [ngModel]="ruleList('branches')" (ngModelChange)="setRuleList('branches', $event)" />
-    <gbt-tag-input [id]="'job-rules-tags'" [label]="'pipelines.jobForm.rulesTags' | transloco" placeholder="v*" [ngModel]="ruleList('tags')" (ngModelChange)="setRuleList('tags', $event)" />
-    <gbt-checkbox [label]="'pipelines.jobForm.rulesMergeRequests' | transloco" [checked]="job().rules?.mergeRequests === true" (checkedChange)="setRuleMergeRequests($event)" />
-    <gbt-checkbox [label]="'pipelines.jobForm.rulesSchedules' | transloco" [checked]="job().rules?.schedules === true" (checkedChange)="setRuleSchedules($event)" />
-    <gbt-tag-input [id]="'job-rules-changes'" [label]="'pipelines.jobForm.rulesChanges' | transloco" placeholder="src/**" [ngModel]="ruleList('changes')" (ngModelChange)="setRuleList('changes', $event)" />
-    <gbt-checkbox [label]="'pipelines.jobForm.rulesManual' | transloco" [checked]="job().rules?.manual === true" (checkedChange)="setRuleManual($event)" />
-  </section>
+  </details>
+
+  <details class="job-form__more" data-section="tags">
+    <summary>
+      <span class="job-form__title">{{ 'pipelines.help.tags.title' | transloco }}</span>
+      <span class="job-form__value">{{ job().tags.join(', ') || ('pipelines.jobForm.anyRunner' | transloco) }}</span>
+    </summary>
+    <div class="job-form__group">
+      <div class="job-form__field">
+        <gbt-tag-input [id]="'job-tags'" [label]="'pipelines.help.tags.title' | transloco" placeholder="docker" [ngModel]="job().tags" (ngModelChange)="patch.emit({ tags: $event })" />
+        <fg-help-tip class="job-form__help" [help]="help.tags" align="end" />
+      </div>
+    </div>
+  </details>
 
   <gbt-button class="job-form__remove" variant="danger" [text]="'pipelines.jobForm.remove' | transloco" (clicked)="remove.emit()" />
 </div>

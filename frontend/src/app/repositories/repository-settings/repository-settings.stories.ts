@@ -186,7 +186,7 @@ export const Webhooks: Story = {
 
 export const Collaborators: Story = {
   decorators: [startAt('/?section=collaborators')],
-  play: ({ canvasElement }) => expectSettingsPage(canvasElement, 'Collaborateurs'),
+  play: ({ canvasElement }) => expectSettingsPage(canvasElement, 'Collaborateur·rices'),
 };
 
 export const Labels: Story = {

@@ -49,7 +49,7 @@ describe('PipelineEditor', () => {
     const ctx = opened(parsed({ definition: null, problems: [{ code: 'invalid_yaml', message: 'invalid YAML: did not find expected node' }] }));
     await answerRender(ctx);
 
-    expect(text(ctx.el.querySelector('.pipeline-editor__notes'))).toContain("Le fichier du dépôt n'a pas pu être lu.");
+    expect(text(ctx.el.querySelector('.pipeline-editor__notes'))).toContain("Impossible de lire le fichier du dépôt.");
     expect(text(ctx.el.querySelector('.pipeline-editor__notes'))).toContain('did not find expected node');
     expect(stageNames(ctx.el)).toEqual(['build', 'test']);
   });
@@ -59,7 +59,7 @@ describe('PipelineEditor', () => {
     await answerRender(ctx);
 
     const notes = text(ctx.el.querySelector('.pipeline-editor__notes'));
-    expect(notes).toContain('contient des commentaires');
+    expect(notes).toContain('Les commentaires du fichier d\'origine');
     expect(notes).toContain('include, jobs.compile.when.');
   });
 
@@ -69,7 +69,7 @@ describe('PipelineEditor', () => {
     ctx.http.expectOne(FILE_URL).flush(null, { status: 500, statusText: 'Server Error' });
     ctx.fixture.detectChanges();
 
-    expect(text(ctx.el)).toContain("Le fichier n'a pas pu être chargé");
+    expect(text(ctx.el)).toContain('Impossible de charger le fichier');
     const retry = Array.from(ctx.el.querySelectorAll('button')).find((b) => text(b) === 'Réessayer')!;
     retry.click();
     ctx.http.expectOne(FILE_URL).flush(fileBody(null));
@@ -81,7 +81,7 @@ describe('PipelineEditor', () => {
     ctx.http.expectOne(FILE_URL).flush(fileBody(null));
     ctx.fixture.detectChanges();
 
-    expect(text(ctx.el)).toContain('Réservé aux contributeurs');
+    expect(text(ctx.el)).toContain('Réservé aux contributeur·rices');
     expect(ctx.el.querySelector('.pipeline-editor__board')).toBeNull();
   });
 

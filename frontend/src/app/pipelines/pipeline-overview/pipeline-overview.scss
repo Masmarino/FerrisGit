@@ -1,0 +1,31 @@
+.pipeline-overview {
+  padding: 0.875rem 1rem 1rem;
+  border: 1px solid var(--gbt-card-border);
+  border-radius: 12px;
+  background: var(--fg-surface);
+
+  @media (max-width: 768px) {
+    padding: 0.625rem 0.875rem;
+  }
+}
+
+.pipeline-overview__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 0.875rem;
+}
+
+.pipeline-overview__remark {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+// The graph's own background goes to the edges of the card.
+fg-pipeline-graph {
+  display: block;
+  margin: 0 -1rem -1rem;
+}

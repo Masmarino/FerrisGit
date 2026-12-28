@@ -4,18 +4,18 @@
       <span>{{ 'groups.members.group' | transloco }} <code class="group-members__path">{{ group.path }}</code></span>
     }
     @if (listState() === 'loaded') {
-      <span class="group-members__count">{{ members().length }} {{ members().length > 1 ? 'membres' : 'membre' }}</span>
+      <span class="group-members__count">{{ 'groups.members.count' | translocoCount: members().length }}</span>
     }
   </p>
   <a header-actions gbtButton variant="secondary" class="group-members__back" iconName="arrow-left" [routerLink]="backLink()" [queryParams]="backQuery()">
-    <span>{{ membership() ? 'Retour à ' + membership()!.path : 'Retour aux groupes' }}</span>
+    <span>{{ membership() ? ('groups.members.backTo' | transloco: { path: membership()!.path }) : ('groups.members.backToGroups' | transloco) }}</span>
   </a>
 </gbt-page-header>
 
 <gbt-page-layout width="wide" asideWidth="sm">
   <div class="group-members__cards">
     @if (showControls()) {
-      <gbt-card variant="outlined" class="group-members__add" icon="plus" [heading]="'groups.members.add' | transloco" [description]="'groups.members.addHelp' | transloco">
+      <gbt-card class="group-members__add" icon="plus" [heading]="'groups.members.add' | transloco" [description]="'groups.members.addHelp' | transloco">
         <form class="group-members__form" (submit)="$event.preventDefault(); addMember()">
           <div class="group-members__fields">
             <gbt-input name="username" [label]="'common.username' | transloco" placeholder="alice" autocomplete="off" [ngModel]="newMemberUsername()" (ngModelChange)="newMemberUsername.set($event)" />
@@ -30,7 +30,7 @@
       <div class="group-members__add-loading" aria-hidden="true"><gbt-skeleton width="100%" height="9rem" /></div>
     }
 
-    <gbt-card variant="outlined" icon="user" [heading]="'common.members' | transloco" [description]="'groups.members.listHelp' | transloco" [count]="listState() === 'loaded' ? members().length : null" [flush]="listState() !== 'failed'">
+    <gbt-card icon="user" [heading]="'common.members' | transloco" [description]="'groups.members.listHelp' | transloco" [count]="listState() === 'loaded' ? members().length : null" [flush]="listState() !== 'failed'">
       @switch (listState()) {
         @case ('loading') {
           <gbt-skeleton-list [rows]="3" leadingSize="1.5rem" [loadingLabel]="'common.loadingMembers' | transloco" />
@@ -56,7 +56,7 @@
                   <gbt-list-row>
                     <gbt-user-chip [name]="member.username" />
                     <span row-meta>
-                      membre depuis <time [attr.datetime]="member.createdAt" [title]="member.createdAt | gbtDateTime : { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }">{{ member.createdAt | gbtRelativeTime : { style: 'short', maxUnit: 'day', absoluteAfterDays: 30 } }}</time>
+                      {{ 'groups.members.joinedVerb' | transloco }} <time [attr.datetime]="member.createdAt" [title]="member.createdAt | gbtDateTime : { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }">{{ member.createdAt | gbtRelativeTime : { style: 'short', maxUnit: 'day', absoluteAfterDays: 30 } }}</time>
                     </span>
                     <!-- One root per branch: a conditional block is only projected through a single root element. -->
                     @if (showControls()) {

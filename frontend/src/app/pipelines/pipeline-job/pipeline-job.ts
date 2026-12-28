@@ -2,9 +2,10 @@ import { Component, ElementRef, afterRenderEffect, computed, input, linkedSignal
 import { Button } from '@masmarino/gabarit/button';
 import { GbtBytesPipe, GbtDateTimePipe } from '@masmarino/gabarit/format';
 import { JobStatus } from '@masmarino/gabarit/job-status';
-import { Stepper } from '@masmarino/gabarit/stepper';
 import { JobSummary } from '../pipelines.service';
-import { STATUS_LABELS, StageGroup, isNearBottom, jobDurationLabel, jobGlyphStatus, stageIndexOf, stageSteps } from '../pipeline-helpers';
+import { failurePassage, logLines } from '../log-passage';
+import { STATUS_LABELS, isNearBottom, jobDurationLabel, jobGlyphStatus } from '../pipeline-helpers';
+import { PipelineLog } from '../pipeline-log/pipeline-log';
 import { activeLocale, t } from '../../shared/i18n/translator';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -13,14 +14,12 @@ const purgeDate = () => new Intl.DateTimeFormat(activeLocale(), { day: 'numeric'
 @Component({
   selector: 'fg-pipeline-job',
   standalone: true,
-  imports: [TranslocoPipe, Button, Stepper, JobStatus, GbtBytesPipe, GbtDateTimePipe],
+  imports: [TranslocoPipe, Button, JobStatus, PipelineLog, GbtBytesPipe, GbtDateTimePipe],
   templateUrl: './pipeline-job.html',
   styleUrl: './pipeline-job.scss',
 })
 export class PipelineJob {
   job = input.required<JobSummary>();
-  groups = input.required<StageGroup[]>();
-  activeStageIndex = input.required<number>();
   now = input.required<number>();
 
   /** Whether this pipeline can run again, which a failed job then offers on its own. */
@@ -31,7 +30,6 @@ export class PipelineJob {
   playing = input(false);
   downloading = input(false);
 
-  stageSelected = output<string>();
   rerunRequested = output<void>();
   playRequested = output<void>();
   artifactsRequested = output<void>();
@@ -43,6 +41,8 @@ export class PipelineJob {
   protected statusLabel = computed(() => STATUS_LABELS[this.job().status]);
   protected glyph = computed(() => jobGlyphStatus(this.job().status));
   protected duration = computed(() => jobDurationLabel(this.job(), this.now()));
+  protected lines = computed(() => logLines(this.job().logs));
+  protected errors = computed(() => (this.job().status === 'failed' ? failurePassage(this.lines()).errors : []));
   protected logPlaceholder = computed(() => {
     const { status, logsPurgedAt, noMatchingRunner, tags, image } = this.job();
     if (logsPurgedAt) {
@@ -67,9 +67,6 @@ export class PipelineJob {
     return (artifactPaths?.length ?? 0) > 0 && !artifacts && finishedAt !== null;
   });
 
-  protected steps = computed(() => stageSteps(this.groups()));
-  protected selectedIndex = computed(() => stageIndexOf(this.groups(), this.job().stage));
-
   constructor() {
     afterRenderEffect(() => {
       const { logs, status } = this.job();
@@ -79,13 +76,6 @@ export class PipelineJob {
         element.scrollTop = element.scrollHeight;
       }
     });
-  }
-
-  protected onStepSelected(index: number | null): void {
-    const group = index === null ? undefined : this.groups()[index];
-    if (group) {
-      this.stageSelected.emit(group.name);
-    }
   }
 
   protected onScroll(element: { scrollHeight: number; scrollTop: number; clientHeight: number }): void {

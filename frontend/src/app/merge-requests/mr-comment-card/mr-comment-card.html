@@ -1,5 +1,5 @@
 <article class="mr-comment">
-  <gbt-card variant="outlined" [flush]="true">
+  <gbt-card [flush]="true">
     <div card-header class="mr-comment__header">
       <p class="mr-comment__byline">
         <strong class="mr-comment__author">{{ authorName() }}</strong>&ngsp;
@@ -12,6 +12,8 @@
       <!-- Hung on the rail beside the byline. Last in the DOM so screen readers get the byline first. -->
       <gbt-avatar class="mr-comment__avatar" [name]="authorName()" />
     </div>
-    <p class="mr-comment__body">{{ body() }}</p>
+    <div class="mr-comment__body">
+      <fg-markdown-view [content]="body()" [headingOffset]="2" lineBreaks />
+    </div>
   </gbt-card>
 </article>

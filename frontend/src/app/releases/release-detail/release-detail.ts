@@ -8,7 +8,8 @@ import { ConfirmDangerModal } from '@masmarino/gabarit/confirm-danger-modal';
 import { DescriptionList, DescriptionListEntry } from '@masmarino/gabarit/description-list';
 import { EmptyState } from '@masmarino/gabarit/empty-state';
 import { FileUpload } from '@masmarino/gabarit/file-upload';
-import { GbtDateTimePipe, GbtRelativeTimePipe, formatBytes as formatBytesFn } from '@masmarino/gabarit/format';
+import { GbtDateTimePipe, GbtRelativeTimePipe } from '@masmarino/gabarit/format';
+import { formatBytes as formatBytesFn } from '../../shared/format-bytes';
 import { Icon } from '@masmarino/gabarit/icon';
 import { IconMarker } from '@masmarino/gabarit/icon-marker';
 import { GbtInput } from '@masmarino/gabarit/input';
@@ -27,11 +28,12 @@ import { MarkdownView } from '../../shared/markdown-view/markdown-view';
 import { StatusBadge } from '../../shared/layout/status-badge/status-badge';
 import { activeLocale, t } from '../../shared/i18n/translator';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { PersonHue } from '../../shared/person/person-hue';
 
 @Component({
   selector: 'fg-release-detail',
   standalone: true,
-  imports: [TranslocoPipe, 
+  imports: [PersonHue, TranslocoPipe, 
     FormsModule,
     RouterLink,
     GbtDateTimePipe,
@@ -90,7 +92,7 @@ export class ReleaseDetail implements OnInit {
   protected treeLink = computed(() => ['/repositories', ...this.path(), '-', 'tree', this.tagName()]);
   protected shortSha = computed(() => this.release()?.targetCommitSha?.slice(0, 7) ?? null);
   protected totalSize = computed(() => this.formatBytes((this.release()?.assets ?? []).reduce((sum, asset) => sum + asset.sizeBytes, 0)));
-  protected readonly formatBytes = (bytes: number) => formatBytesFn(bytes, activeLocale(), { binaryUnits: 'legacy' });
+  protected readonly formatBytes = (bytes: number) => formatBytesFn(bytes, activeLocale());
 
   private createdTemplate = viewChild.required<TemplateRef<unknown>>('createdTemplate');
   private publishedTemplate = viewChild.required<TemplateRef<unknown>>('publishedTemplate');

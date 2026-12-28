@@ -84,7 +84,7 @@ describe('WikiPageList', () => {
     expect(fixture.nativeElement.querySelector('gbt-list-card .gbt-list-card').getAttribute('data-state')).toBe('empty');
     expect(fixture.debugElement.query(By.directive(EmptyState)).componentInstance.illustration()).toBe('book');
     expect(fixture.nativeElement.querySelector('gbt-empty-state')).toBeTruthy();
-    expect(fixture.nativeElement.textContent).toContain('Aucune page pour l\'instant');
+    expect(fixture.nativeElement.textContent).toContain('Aucune page');
     expect(fixture.nativeElement.querySelector('.wiki-page-list__new-page-link')).toBeTruthy();
   });
 
@@ -138,7 +138,7 @@ describe('WikiPageList', () => {
     expect(el.querySelector('gbt-list-card')).toBeNull();
     // The wiki nav announces the same failed request, so the page's own notice stays silent.
     const notice = el.querySelector('.wiki-page-list__load-error .gbt-alert');
-    expect(text(notice)).toBe('Le wiki n\'a pas pu être chargé.');
+    expect(text(notice)).toBe('Impossible de charger le wiki.');
     expect(notice?.getAttribute('role')).toBeNull();
     expect(notice?.getAttribute('aria-live')).toBeNull();
   });

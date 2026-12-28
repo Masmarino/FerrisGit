@@ -79,21 +79,21 @@ describe('GroupMembers', () => {
     const [alice, bob] = rows(el);
     expect(text(alice.querySelector('gbt-user-chip .gbt-user-chip__name'))).toBe('alice');
     expect(alice.querySelector('.gbt-list-row__meta time')?.getAttribute('datetime')).toBe('2026-01-01T00:00:00Z');
-    expect(text(bob.querySelector('.gbt-list-row__meta'))).toContain('membre depuis');
+    expect(text(bob.querySelector('.gbt-list-row__meta'))).toContain('a rejoint le groupe');
   });
 
   it('explains the roles in the aside', () => {
     const { el } = setup();
     const legend = el.querySelector('[page-aside] gbt-panel')!;
     expect(text(legend.querySelector('h2'))).toBe('Rôles');
-    expect(text(legend)).toContain('Lecteur');
-    expect(text(legend)).toContain('Contributeur');
-    expect(text(legend)).toContain('Mainteneur');
+    expect(text(legend)).toContain('Lecteur·rice');
+    expect(text(legend)).toContain('Contributeur·rice');
+    expect(text(legend)).toContain('Mainteneur·euse');
     const terms = Array.from(legend.querySelectorAll('dt')).map((term) => [text(term), text(term.nextElementSibling)]);
     expect(terms).toEqual([
-      ['Lecteur', 'Consulte le groupe et ses dépôts.'],
-      ['Contributeur', 'Pousse des branches, ouvre des tickets et des demandes de fusion.'],
-      ['Mainteneur', 'Administre aussi le groupe : membres, sous-groupes et dépôts.'],
+      ['Lecteur·rice', 'Consulte le groupe et ses dépôts.'],
+      ['Contributeur·rice', 'Pousse des branches, ouvre des tickets et des demandes de fusion.'],
+      ['Mainteneur·euse', 'Administre aussi le groupe : membres, sous-groupes et dépôts.'],
     ]);
   });
 
@@ -106,11 +106,11 @@ describe('GroupMembers', () => {
       input.value = 'carol';
       input.dispatchEvent(new Event('input'));
       fixture.detectChanges();
-      button(el.querySelector('.group-members__add')!, 'Ajouter le membre')!.click();
+      button(el.querySelector('.group-members__add')!, 'Ajouter')!.click();
       fixture.detectChanges();
 
       expect(groupsStub.addMember).toHaveBeenCalledWith('group-1', 'carol', 'contributor');
-      expect(toastStub.show).toHaveBeenCalledWith('Membre ajouté.');
+      expect(toastStub.show).toHaveBeenCalledWith('Membre ajouté·e.');
       expect(groupsStub.listMembers).toHaveBeenCalledTimes(2);
       expect(fixture.componentInstance['newMemberUsername']()).toBe('');
     });
@@ -119,7 +119,7 @@ describe('GroupMembers', () => {
       const { fixture, el, groupsStub } = setup();
       fixture.componentInstance['newMemberUsername'].set('   ');
       fixture.detectChanges();
-      expect(button(el.querySelector('.group-members__add')!, 'Ajouter le membre')!.disabled).toBe(true);
+      expect(button(el.querySelector('.group-members__add')!, 'Ajouter')!.disabled).toBe(true);
       fixture.componentInstance.addMember();
       expect(groupsStub.addMember).not.toHaveBeenCalled();
     });
@@ -128,13 +128,13 @@ describe('GroupMembers', () => {
       const { fixture, el, groupsStub, toastStub } = setup();
       button(rows(el)[1], 'Retirer bob')!.click();
       fixture.detectChanges();
-      expect(text(dialog()!.querySelector('h2'))).toBe('Retirer le membre');
+      expect(text(dialog()!.querySelector('h2'))).toBe('Retirer cette personne du groupe');
 
       button(dialog()!, 'Retirer')!.click();
       fixture.detectChanges();
       expect(groupsStub.removeMember).toHaveBeenCalledWith('group-1', 'bob');
       expect(dialog()).toBeNull();
-      expect(toastStub.show).toHaveBeenCalledWith('Membre retiré.');
+      expect(toastStub.show).toHaveBeenCalledWith('Membre retiré·e.');
     });
 
     it('does nothing when the removal is cancelled', () => {
@@ -169,10 +169,10 @@ describe('GroupMembers', () => {
         await settle(fixture);
         const bob = rows(el)[1];
 
-        await pick(fixture, bob, 'Contributeur');
+        await pick(fixture, bob, 'Contributeur·rice');
 
         expect(groupsStub.setMemberRole).toHaveBeenCalledExactlyOnceWith('group-1', 'bob', 'contributor');
-        expect(text(trigger(bob))).toContain('Contributeur');
+        expect(text(trigger(bob))).toContain('Contributeur·rice');
         expect(toastStub.show).toHaveBeenCalledWith('Rôle mis à jour.');
         expect(groupsStub.listMembers).toHaveBeenCalledTimes(1);
       });
@@ -184,19 +184,19 @@ describe('GroupMembers', () => {
         const refused = new Subject<void>();
         groupsStub.setMemberRole.mockReturnValue(refused);
 
-        await pick(fixture, bob, 'Mainteneur');
-        expect(text(trigger(bob))).toContain('Mainteneur');
+        await pick(fixture, bob, 'Mainteneur·euse');
+        expect(text(trigger(bob))).toContain('Mainteneur·euse');
 
         refused.error({ status: 403 });
         await settle(fixture);
 
-        expect(toastStub.show).toHaveBeenCalledWith("Impossible de modifier le rôle de ce membre (vous n'êtes peut-être pas mainteneur de ce groupe).", 'error');
-        expect(text(trigger(bob))).toContain('Lecteur');
+        expect(toastStub.show).toHaveBeenCalledWith('Impossible de modifier ce rôle. Vérifiez vos droits sur le groupe.', 'error');
+        expect(text(trigger(bob))).toContain('Lecteur·rice');
 
         groupsStub.setMemberRole.mockReturnValue(of(undefined));
-        await pick(fixture, bob, 'Contributeur');
+        await pick(fixture, bob, 'Contributeur·rice');
         expect(groupsStub.setMemberRole).toHaveBeenLastCalledWith('group-1', 'bob', 'contributor');
-        expect(text(trigger(bob))).toContain('Contributeur');
+        expect(text(trigger(bob))).toContain('Contributeur·rice');
       });
     });
   });
@@ -207,7 +207,7 @@ describe('GroupMembers', () => {
       expect(el.querySelector('.group-members__add')).toBeNull();
       const [alice] = rows(el);
       expect(alice.querySelector('gbt-select')).toBeNull();
-      expect(text(alice.querySelector('.group-members__role'))).toBe('Mainteneur');
+      expect(text(alice.querySelector('.group-members__role'))).toBe('Mainteneur·euse');
       expect(button(alice, 'Retirer alice')).toBeUndefined();
     });
   });
@@ -243,7 +243,7 @@ describe('GroupMembers', () => {
 
       expect(el.querySelector('.group-members__add')).toBeNull();
       expect(el.querySelector('.group-members__rows gbt-select')).toBeNull();
-      expect(text(rows(el)[0].querySelector('.group-members__role'))).toBe('Mainteneur');
+      expect(text(rows(el)[0].querySelector('.group-members__role'))).toBe('Mainteneur·euse');
     });
 
     it('says so and shows the controls anyway when the memberships cannot be loaded (the server enforces the role)', () => {
@@ -279,7 +279,7 @@ describe('GroupMembers', () => {
     pending.next([]);
     fixture.detectChanges();
     expect(el.querySelector('gbt-skeleton-list')).toBeNull();
-    expect(text(el.querySelector('gbt-empty-state'))).toContain("Aucun membre pour l'instant");
+    expect(text(el.querySelector('gbt-empty-state'))).toContain('Aucun·e membre');
   });
 
   it('shows a failed state with a retry button when the list cannot be loaded', () => {
@@ -287,7 +287,7 @@ describe('GroupMembers', () => {
     const { fixture, el, toastStub } = setup({ members: () => (fail ? throwError(() => ({ status: 500 })) : of(MEMBERS)) });
     expect(toastStub.show).toHaveBeenCalledWith('Impossible de charger les membres. Réessayez plus tard.', 'error');
     const failed = el.querySelector('gbt-alert .gbt-alert');
-    expect(text(failed)).toContain("Les membres n'ont pas pu être chargés");
+    expect(text(failed)).toContain("Impossible de charger les membres");
     expect(failed?.getAttribute('data-variant')).toBe('error');
     expect(failed?.getAttribute('role')).toBeNull();
     expect(failed?.getAttribute('aria-live')).toBeNull();
