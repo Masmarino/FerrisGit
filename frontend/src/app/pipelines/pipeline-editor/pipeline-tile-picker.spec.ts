@@ -106,7 +106,7 @@ describe('PipelineTilePicker', () => {
       const docker = el.querySelector<HTMLButtonElement>('[data-tile="docker-build"] .tile-picker__choose')!;
 
       expect(text(el.querySelector('[data-tile="docker-build"] [data-note="docker"]'))).toBe(
-        "Docker désactivé Les jobs n'ont pas Docker sur cette instance : demandez-le à un administrateur, ou choisissez un démon distant.",
+        'Docker désactivé Docker est désactivé sur cette instance. Contactez un·e administrateur·rice ou utilisez un démon distant.',
       );
       expect(docker.disabled).toBe(false);
       docker.click();

@@ -4,8 +4,8 @@ use std::path::Path;
 use chrono::{DateTime, Utc};
 
 use super::{
-    Activity, CommitInfo, ContributorInfo, GitReadError, GixRepositoryReader, commit_by_sha,
-    commit_info, newest_first_walk, open, walked_commit,
+    Activity, BranchComparison, CommitInfo, ContributorInfo, GitReadError, GixRepositoryReader,
+    commit_by_sha, commit_info, commits_missing_from, newest_first_walk, open, walked_commit,
 };
 
 /// Commits `list_contributors` walks. Older contributors aren't counted, there is no full-history fallback.
@@ -48,6 +48,30 @@ impl GixRepositoryReader {
             .take(limit)
             .map(|info| commit_info(&walked_commit(info)?))
             .collect()
+    }
+
+    /// The commits of `source` that `target` doesn't have, newest first, `limit` at most, and how many `target` has that
+    /// `source` doesn't. `Ok(None)` when one of the branches is gone.
+    pub fn compare_branches(
+        &self,
+        disk_path: &Path,
+        source: &str,
+        target: &str,
+        limit: usize,
+    ) -> Result<Option<BranchComparison>, GitReadError> {
+        let repo = open(disk_path)?;
+        let tip = |branch: &str| resolve_commit_in(&repo, &format!("refs/heads/{branch}"));
+        let (Some(source), Some(target)) = (tip(source), tip(target)) else {
+            return Ok(None);
+        };
+        let commits = commits_missing_from(&repo, source, target)?
+            .take(limit)
+            .map(|info| commit_info(&walked_commit(info)?))
+            .collect::<Result<_, _>>()?;
+        let behind = commits_missing_from(&repo, target, source)?
+            .take(limit)
+            .count();
+        Ok(Some(BranchComparison { commits, behind }))
     }
 
     /// The days, in UTC, someone committed on since `since`, on any branch, with the time of the last commit.

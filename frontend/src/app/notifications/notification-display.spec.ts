@@ -45,7 +45,7 @@ describe('notificationSentence', () => {
 
   it('says which repository has a push mirror that fails', () => {
     const n = makeNotification({ kind: 'push_mirror_failed', actorUsername: null, repositoryOwner: 'alice', repositoryName: 'hello' });
-    expect(notificationSentence(n)).toBe("Un miroir de alice/hello n'arrive plus à pousser");
+    expect(notificationSentence(n)).toBe("Échec de synchronisation d'un miroir de alice/hello");
   });
 
   describe('collaborator roles', () => {
@@ -53,9 +53,9 @@ describe('notificationSentence', () => {
     const changed = (role: string | null) => notificationSentence(makeNotification({ kind: 'collaborator_role_changed', actorUsername: 'bob', role }));
 
     it.each([
-      ['reader', 'lecteur'],
-      ['contributor', 'contributeur'],
-      ['maintainer', 'mainteneur'],
+      ['reader', 'lecteur·rice'],
+      ['contributor', 'contributeur·rice'],
+      ['maintainer', 'mainteneur·euse'],
       ['owner', 'propriétaire'],
     ])('shows the role %s as "%s" when added and when changed', (role, label) => {
       expect(added(role)).toBe(`bob vous a ajouté comme ${label} sur alice/hello`);
@@ -73,8 +73,8 @@ describe('notificationSentence', () => {
     });
 
     it('never prints "null" when the notification carries no role', () => {
-      expect(added(null)).toBe('bob vous a ajouté comme collaborateur sur alice/hello');
-      expect(changed(null)).toBe('bob a changé votre rôle en collaborateur sur alice/hello');
+      expect(added(null)).toBe('bob vous a ajouté comme collaborateur·rice sur alice/hello');
+      expect(changed(null)).toBe('bob a changé votre rôle en collaborateur·rice sur alice/hello');
     });
   });
 });

@@ -22,7 +22,7 @@
   </fg-workspace-grid>
 
   @if (showFilters() || groupShortcuts().length > 0) {
-    <div page-aside class="workspace-page__aside">
+    <fg-list-filters page-aside class="workspace-page__aside">
       @if (showFilters()) {
         <fg-workspace-grid-filters [grid]="grid" />
       }
@@ -45,7 +45,7 @@
           }
         </gbt-panel>
       }
-    </div>
+    </fg-list-filters>
   }
 </gbt-page-layout>
 

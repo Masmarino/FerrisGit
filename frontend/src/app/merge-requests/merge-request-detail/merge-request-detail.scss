@@ -39,6 +39,125 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+
+  // Closing and the way to merge share a line, the merge itself has the next one.
+  @media (max-width: 768px) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    width: 100%;
+
+    > :last-child:not(:first-child) {
+      grid-column: 1 / -1;
+    }
+
+    gbt-button {
+      display: block;
+      width: 100%;
+    }
+
+    ::ng-deep .gbt-button {
+      width: 100%;
+    }
+  }
+}
+
+.mr-detail__avatar {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  font-size: 0.5625rem;
+}
+
+.mr-detail__added {
+  color: var(--fg-ok);
+}
+
+.mr-detail__removed {
+  color: var(--fg-ko);
+}
+
+// What a phone shows first: the way to the merge, then a line for each part of the page.
+.mr-detail__steps,
+.mr-detail__ways {
+  display: block;
+  border: 1px solid var(--fg-line);
+  border-radius: 12px;
+  background: var(--fg-surface);
+}
+
+.mr-detail__steps {
+  margin-bottom: 0.875rem;
+  padding: 1.125rem 1rem;
+}
+
+.mr-detail__ways {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mr-detail__way {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.875rem 1rem;
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-decoration: none;
+
+  li + li > & {
+    border-top: 1px solid var(--fg-line);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
+}
+
+.mr-detail__way-name {
+  flex: 1;
+  font-weight: 500;
+}
+
+.mr-detail__way-detail {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+.mr-detail__way-chevron {
+  flex: none;
+  color: var(--fg-text-quiet);
+}
+
+.mr-detail__decision {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.5rem;
+  margin-top: 1rem;
+
+  gbt-button {
+    display: block;
+  }
+
+  ::ng-deep .gbt-button {
+    width: 100%;
+  }
+}
+
+.mr-detail__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  color: var(--text-primary);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.mr-detail__tabs--away {
+  display: none;
 }
 
 .mr-detail__conflict {
@@ -51,6 +170,11 @@
 .mr-detail__tabs ::ng-deep {
   .gbt-tabs__list {
     padding: 2px;
+
+    // A phone comes and goes through the summary.
+    @media (max-width: 768px) {
+      display: none;
+    }
   }
 
   .gbt-tabs__trigger {
@@ -144,11 +268,12 @@
   @media (max-width: 768px) {
     position: static;
     flex-flow: column;
-    align-items: stretch;
-    padding: 1rem;
+    padding: 0;
+    border: 0;
+    background: none;
 
     fg-review-steps {
-      flex: none;
+      display: none;
     }
   }
 }
@@ -159,6 +284,8 @@
   gap: 0.5rem;
 
   @media (max-width: 768px) {
+    width: 100%;
+
     gbt-button {
       flex: 1 1 auto;
     }

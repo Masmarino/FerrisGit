@@ -14,7 +14,7 @@ brew install masmarino/tap/fgit
 
 `brew upgrade fgit` le met à jour.
 
-Sans Homebrew, ce script télécharge la dernière version, vérifie sa somme de contrôle et l'installe dans `~/.local/bin`, sans droits d'administrateur :
+Sans Homebrew, ce script télécharge la dernière version, vérifie sa somme de contrôle et l'installe dans `~/.local/bin`, sans droits d'administrateur·rice :
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Masmarino/FerrisGit/main/scripts/install-fgit.sh | sh
@@ -24,7 +24,7 @@ Le relancer met à jour. Le binaire Linux est statique : il n'a besoin d'aucune 
 
 ### Windows
 
-Dans PowerShell, ce script installe `fgit` dans `%LOCALAPPDATA%\Programs\fgit` et ajoute ce dossier à votre `PATH`, sans droits d'administrateur :
+Dans PowerShell, ce script installe `fgit` dans `%LOCALAPPDATA%\Programs\fgit` et ajoute ce dossier à votre `PATH`, sans droits d'administrateur·rice :
 
 ```powershell
 irm https://raw.githubusercontent.com/Masmarino/FerrisGit/main/scripts/install-fgit.ps1 | iex

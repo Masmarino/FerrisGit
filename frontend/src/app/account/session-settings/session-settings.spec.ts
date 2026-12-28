@@ -34,7 +34,7 @@ describe('SessionSettings', () => {
     const { el } = setup();
 
     expect(el.querySelector('h2')?.textContent?.trim()).toBe('Sessions');
-    expect(el.textContent).toContain('Ferme toutes vos sessions ouvertes, celle-ci comprise.');
+    expect(el.textContent).toContain('Ferme toutes vos sessions, y compris celle-ci.');
     expect(el.textContent).toContain("Vos jetons Git et d'API restent valides");
   });
 

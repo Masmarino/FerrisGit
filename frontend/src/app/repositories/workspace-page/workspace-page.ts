@@ -14,6 +14,7 @@ import { Repository, RepositoriesService } from '../repositories.service';
 import { CreateGroupModal } from '../../groups/create-group-modal/create-group-modal';
 import { CreateRepositoryModal } from '../create-repository-modal/create-repository-modal';
 import { PageTitleService } from '../../shell/page-title.service';
+import { ListFilters } from '../../shared/layout/list-filters/list-filters';
 import { openWhenAsked } from '../../shared/open-when-asked';
 import { WorkspaceGrid, WorkspaceGroupItem } from '../workspace-grid/workspace-grid';
 import { WorkspaceGridFilters } from '../workspace-grid/workspace-grid-filters';
@@ -54,7 +55,7 @@ function toWorkspaceGroupItem(g: GroupMembership): WorkspaceGroupItem {
 @Component({
   selector: 'fg-workspace-page',
   standalone: true,
-  imports: [TranslocoCountPipe, TranslocoPipe, RouterLink, Button, Icon, SegmentedControl, PageHeader, PageLayout, Panel, CreateGroupModal, CreateRepositoryModal, WorkspaceGrid, WorkspaceGridFilters],
+  imports: [ListFilters, TranslocoCountPipe, TranslocoPipe, RouterLink, Button, Icon, SegmentedControl, PageHeader, PageLayout, Panel, CreateGroupModal, CreateRepositoryModal, WorkspaceGrid, WorkspaceGridFilters],
   templateUrl: './workspace-page.html',
   styleUrl: './workspace-page.scss',
 })

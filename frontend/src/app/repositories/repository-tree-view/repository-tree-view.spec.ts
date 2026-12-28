@@ -386,7 +386,7 @@ describe('RepositoryTreeView', () => {
     const { fixture } = renderRoot([]);
 
     const headings = Array.from(fixture.nativeElement.querySelectorAll('.repository-tree-view__sidebar .gbt-panel__heading')).map((el) => (el as Element).textContent?.trim());
-    expect(headings).toEqual(['À propos', 'Cloner', 'Langages', 'Contributeurs']);
+    expect(headings).toEqual(['À propos', 'Cloner', 'Langages', 'Contributeur·rices']);
   });
 
   it('shows the owner, visibility, creation date, size and star count in the À propos panel', () => {
@@ -553,7 +553,7 @@ describe('RepositoryTreeView', () => {
     expect(showSpy).toHaveBeenCalledWith('Impossible de charger ce dépôt. Réessayez plus tard.', 'error');
     // The toast announces it, so the message in the page stays silent.
     const failed = (fixture.nativeElement as HTMLElement).querySelector('gbt-alert .gbt-alert');
-    expect(failed?.textContent?.trim()).toBe("Les fichiers n'ont pas pu être chargés.");
+    expect(failed?.textContent?.trim()).toBe('Impossible de charger les fichiers.');
     expect(failed?.getAttribute('data-variant')).toBe('error');
     expect(failed?.getAttribute('role')).toBeNull();
     expect(failed?.getAttribute('aria-live')).toBeNull();

@@ -29,7 +29,7 @@ Chaque clé :
 
 Le volume de la clé `ma-cle` est monté dans le conteneur à l'emplacement `/ferrisgit-cache/ma-cle`. FerrisGit ne définit aucune variable d'environnement et ne redirige aucun outil : c'est à votre script (ou à des variables `variables`) de demander à l'outil d'écrire dans ce dossier, comme `CARGO_HOME`, `CARGO_TARGET_DIR` ou `npm_config_cache` dans les exemples.
 
-Le dossier est celui d'un volume qui peut appartenir à un autre utilisateur que celui de l'image : si l'écriture est refusée, vérifiez les droits côté cluster.
+Le dossier est celui d'un volume qui peut appartenir à un autre compte que celui de l'image : si l'écriture est refusée, vérifiez les droits côté cluster.
 
 ## Portée
 
@@ -53,7 +53,7 @@ Une PVC existante est réutilisée telle quelle. FerrisGit n'attend pas qu'elle 
 
 ### Régler la StorageClass
 
-Un administrateur la renseigne dans **Admin > Réglages > Exécution**, carte **Kubernetes**, champ **StorageClass pour le cache (RWX requis)**. Le réglage s'enregistre quand vous validez la saisie.
+Un·e administrateur·rice la renseigne dans **Admin > Réglages > Exécution**, carte **Kubernetes**, champ **StorageClass pour le cache (RWX requis)**. Le réglage s'enregistre quand vous validez la saisie.
 
 - Si le champ est vide, tout job qui déclare `cache` échoue avant le lancement de son Pod. Les jobs sans `cache` ne sont pas concernés.
 - Quand le cluster a une `StorageClass` par défaut et que FerrisGit a le droit de la lire, l'interface la propose (« Détecté automatiquement depuis le cluster ») sans l'appliquer. Vérifiez qu'elle supporte `ReadWriteMany` avant de la saisir.

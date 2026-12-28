@@ -248,7 +248,7 @@ export const Deleted: Story = {
   play: async (context) => {
     const dialog = await toDeleteDialog(context.canvasElement, 'YubiKey 5C NFC');
     await userEvent.click(await within(dialog).findByRole('button', { name: 'Supprimer' }));
-    await within(context.canvasElement).findByText('Vous avez été déconnecté. Reconnectez-vous pour continuer.');
+    await within(context.canvasElement).findByText('Vous avez été déconnecté·e. Reconnectez-vous pour continuer.');
     await expect(context.canvasElement.querySelectorAll('fg-passkey-settings button, fg-passkey-settings input')).toHaveLength(0);
     await expectLayout(context);
   },

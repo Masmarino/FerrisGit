@@ -216,7 +216,7 @@ describe('IssueKanban', () => {
 
       expect(TestBed.inject(GbtToastService).toasts().at(-1)).toMatchObject({ message: 'Impossible de charger les tickets.', variant: 'error' });
       const failed = el.querySelector('gbt-alert .gbt-alert');
-      expect(text(failed)).toBe("Les tickets n'ont pas pu être chargés.");
+      expect(text(failed)).toBe('Impossible de charger les tickets.');
       // The toast announces it, so the inline message stays silent: one live region, not two.
       expect(failed?.getAttribute('data-variant')).toBe('error');
       expect(failed?.getAttribute('role')).toBeNull();
@@ -411,7 +411,7 @@ describe('IssueKanban', () => {
 
       expect(TestBed.inject(GbtToastService).toasts().at(-1)).toMatchObject({ message: 'Impossible de charger les tickets.', variant: 'error' });
       const failed = el.querySelector('gbt-alert .gbt-alert');
-      expect(text(failed)).toBe("Les tickets n'ont pas pu être chargés.");
+      expect(text(failed)).toBe('Impossible de charger les tickets.');
       // The toast announces it, so the inline message stays silent: one live region, not two.
       expect(failed?.getAttribute('data-variant')).toBe('error');
       expect(failed?.getAttribute('role')).toBeNull();

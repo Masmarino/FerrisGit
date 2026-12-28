@@ -1,8 +1,8 @@
 # Dépôts et groupes
 
-Cette page décrit les routes des dépôts, des groupes, de la lecture des fichiers, des collaborateurs et des paramètres d'un dépôt. Toutes demandent un JWT (voir [Authentification](/docs/api/authentification)), sauf mention contraire.
+Cette page décrit les routes des dépôts, des groupes, de la lecture des fichiers, des collaborateur·rices et des paramètres d'un dépôt. Toutes demandent un JWT (voir [Authentification](/docs/api/authentification)), sauf mention contraire.
 
-Les rôles sont Lecteur, Contributeur et Mainteneur. Un rôle insuffisant répond 404, jamais 403 (voir l'[introduction](/docs/api/introduction)). Les routes de lecture d'un dépôt public sont ouvertes en tant que Lecteur à tout utilisateur connecté.
+Les rôles sont Lecteur·rice, Contributeur·rice et Mainteneur·euse. Un rôle insuffisant répond 404, jamais 403 (voir l'[introduction](/docs/api/introduction)). Les routes de lecture d'un dépôt public sont ouvertes en tant que Lecteur·rice à tout·e utilisateur·rice connecté·e.
 
 Beaucoup de routes se désignent par l'identifiant du dépôt (`by-id/{id}`). Pour retrouver cet identifiant depuis un chemin, utilisez `GET /api/resolve/{*path}`.
 
@@ -28,7 +28,7 @@ Plusieurs routes renvoient un dépôt sous cette forme :
 }
 ```
 
-- `role` est votre rôle : `owner` pour le propriétaire d'un dépôt personnel, sinon `reader`, `contributor` ou `maintainer`. Il vaut `null` pour un visiteur anonyme.
+- `role` est votre rôle : `owner` pour le propriétaire d'un dépôt personnel, sinon `reader`, `contributor` ou `maintainer`. Il vaut `null` pour un·e visiteur·euse anonyme.
 - `visibility` vaut `private` ou `public`.
 - `path` est le chemin du dépôt, découpé en segments. Utilisez-le pour construire les liens : les dépôts de groupe n'ont pas de chemin `owner/name`.
 - `starCount`, `isStarred` et `sizeBytes` sont absents de la liste `GET /api/repositories` et des listes de groupe. `sizeBytes` vaut `null` si la taille n'a pas pu être calculée.
@@ -37,7 +37,7 @@ Plusieurs routes renvoient un dépôt sous cette forme :
 
 ### `POST /api/repositories`
 
-Crée un dépôt, personnel ou dans un groupe. Tout utilisateur connecté peut créer un dépôt personnel.
+Crée un dépôt, personnel ou dans un groupe. Tout·e utilisateur·rice connecté·e peut créer un dépôt personnel.
 
 Corps :
 
@@ -46,14 +46,14 @@ Corps :
 | `name` | texte | oui | Lettres, chiffres, `-` et `_` uniquement. |
 | `visibility` | texte | oui | `private` ou `public`. |
 | `description` | texte | non | Vide par défaut. |
-| `groupPath` | texte | non | Chemin du groupe qui accueillera le dépôt, par exemple `acme/backend`. Il faut en être Mainteneur. |
+| `groupPath` | texte | non | Chemin du groupe qui accueillera le dépôt, par exemple `acme/backend`. Il faut en être Mainteneur·euse. |
 | `ciEnabled` | booléen | non | Active la CI. `true` par défaut. |
 | `requiredApprovals` | entier | non | Approbations nécessaires pour fusionner. `0` par défaut. |
 | `pipelineFilePath` | texte | non | Chemin du fichier de pipeline. `.ferrisgit-ci.yml` par défaut. |
 
 Réponse 200 : le dépôt, avec `role: "owner"`.
 
-Erreurs : 400 nom invalide, 400 `unknown visibility: …`, 400 `groupPath must not be empty`, 404 `group` (groupe inconnu, ou rôle de Mainteneur manquant), 409 `a repository named '…' already exists` (dans le même espace : chez vous, ou dans ce groupe).
+Erreurs : 400 nom invalide, 400 `unknown visibility: …`, 400 `groupPath must not be empty`, 404 `group` (groupe inconnu, ou rôle de Mainteneur·euse manquant), 409 `a repository named '…' already exists` (dans le même espace : chez vous, ou dans ce groupe).
 
 ```bash
 curl -s -X POST "$BASE/api/repositories" -H "Authorization: Bearer $JWT" \
@@ -63,7 +63,7 @@ curl -s -X POST "$BASE/api/repositories" -H "Authorization: Bearer $JWT" \
 
 ### `GET /api/repositories`
 
-Liste les dépôts auxquels vous avez accès : ceux dont vous êtes propriétaire, ceux où vous êtes collaborateur, et ceux des groupes dont vous êtes membre (sous-groupes compris). Les dépôts publics des autres n'y figurent pas : ils se trouvent par la recherche ou le catalogue public.
+Liste les dépôts auxquels vous avez accès : ceux dont vous êtes propriétaire, ceux où vous êtes collaborateur·rice, et ceux des groupes dont vous êtes membre (sous-groupes compris). Les dépôts publics des autres n'y figurent pas : ils se trouvent par la recherche ou le catalogue public.
 
 Paramètre de requête : `starred=true` ne garde que les dépôts que vous avez mis en favori.
 
@@ -73,17 +73,17 @@ Réponse 200 : un tableau de dépôts (sans `starCount`, `isStarred` ni `sizeByt
 
 Renvoie un dépôt **personnel** par le nom de son propriétaire et le sien. Pour un dépôt de groupe, passez par `GET /api/resolve/{*path}` puis `GET /api/repositories/by-id/{id}`. Une ancienne adresse d'un dépôt renommé ou transféré renvoie le dépôt tel qu'il est maintenant (`path` donne sa nouvelle adresse).
 
-Rôle minimal : Lecteur. Réponse 200 : le dépôt, avec `starCount`, `isStarred` et `sizeBytes`. Erreur : 404 `repository`.
+Rôle minimal : Lecteur·rice. Réponse 200 : le dépôt, avec `starCount`, `isStarred` et `sizeBytes`. Erreur : 404 `repository`.
 
 ### `GET /api/repositories/by-id/{id}`
 
-Renvoie un dépôt par son identifiant, personnel ou de groupe. Rôle minimal : Lecteur. Réponse 200 : le dépôt, avec `starCount`, `isStarred` et `sizeBytes`. Erreur : 404 `repository`.
+Renvoie un dépôt par son identifiant, personnel ou de groupe. Rôle minimal : Lecteur·rice. Réponse 200 : le dépôt, avec `starCount`, `isStarred` et `sizeBytes`. Erreur : 404 `repository`.
 
 ### `PATCH /api/repositories/by-id/{id}`
 
 Modifie la description et la visibilité d'un dépôt, le renomme ou le transfère. Seuls les champs présents changent ; un corps `{}` ne change rien et renvoie le dépôt tel qu'il est.
 
-Rôle minimal : Mainteneur (le propriétaire d'un dépôt personnel en a tous les droits). Un Contributeur, un Lecteur ou un utilisateur sans accès reçoit 404.
+Rôle minimal : Mainteneur·euse (le propriétaire d'un dépôt personnel en a tous les droits). Un·e Contributeur·rice, un·e Lecteur·rice ou un·e utilisateur·rice sans accès reçoit 404.
 
 Corps :
 
@@ -92,11 +92,11 @@ Corps :
 | `description` | texte | non | Nouvelle description. Une chaîne vide efface la description. |
 | `visibility` | texte | non | `private` ou `public`. |
 | `name` | texte | non | Nouveau nom : lettres, chiffres, `-` et `_`. |
-| `namespace` | texte | non | Où transférer le dépôt : votre nom d'utilisateur, ou le chemin d'un groupe dont vous êtes Mainteneur (`acme/backend`). |
+| `namespace` | texte | non | Où transférer le dépôt : votre nom d'utilisateur·rice, ou le chemin d'un groupe dont vous êtes Mainteneur·euse (`acme/backend`). |
 
 Réponse 200 : le dépôt, avec `starCount`, `isStarred` et `sizeBytes`. Après un renommage ou un transfert, `path` est la nouvelle adresse.
 
-Un renommage ou un transfert déplace le dépôt et son wiki, et laisse l'ancienne adresse en **redirection** : `GET /api/resolve/{*path}`, `GET /api/repositories/{owner}/{name}`, l'API publique et Git (clonage, récupération et push) la suivent jusqu'au dépôt, tant qu'aucun autre dépôt ne prend cette adresse. Transféré dans un groupe, le dépôt garde son créateur comme `owner` ; transféré dans votre espace, vous en devenez le propriétaire.
+Un renommage ou un transfert déplace le dépôt et son wiki, et laisse l'ancienne adresse en **redirection** : `GET /api/resolve/{*path}`, `GET /api/repositories/{owner}/{name}`, l'API publique et Git (clonage, récupération et push) la suivent jusqu'au dépôt, tant qu'aucun autre dépôt ne prend cette adresse. Transféré dans un groupe, le dépôt garde son créateur·rice comme `owner` ; transféré dans votre espace, vous en devenez le propriétaire.
 
 Le changement de visibilité est immédiat. Un dépôt rendu privé disparaît du catalogue public et de l'API publique (`/api/public/…`), et le clonage anonyme cesse de fonctionner ; rendu public, il apparaît dans le catalogue (si les pages publiques sont activées).
 
@@ -114,11 +114,11 @@ Le nom et le propriétaire d'un dépôt ne se modifient pas : ils font partie de
 
 Supprime le dépôt, avec ses tickets, demandes de fusion, pipelines, releases et fichiers joints, son wiki et son stockage Git. L'action est définitive.
 
-Rôle minimal : Mainteneur. Réponse 204. Erreur : 404 `repository`.
+Rôle minimal : Mainteneur·euse. Réponse 204. Erreur : 404 `repository`.
 
 ### `POST /api/repositories/by-id/{id}/star`
 
-Met le dépôt en favori. Rôle minimal : Lecteur. Répéter l'appel ne change rien.
+Met le dépôt en favori. Rôle minimal : Lecteur·rice. Répéter l'appel ne change rien.
 
 Réponse 200 :
 
@@ -128,7 +128,7 @@ Réponse 200 :
 
 ### `DELETE /api/repositories/by-id/{id}/star`
 
-Retire le favori. Rôle minimal : Lecteur. Réponse 200 : `{ "starCount": 3, "isStarred": false }`.
+Retire le favori. Rôle minimal : Lecteur·rice. Réponse 200 : `{ "starCount": 3, "isStarred": false }`.
 
 ## Lire le contenu
 
@@ -136,7 +136,7 @@ Retire le favori. Rôle minimal : Lecteur. Réponse 200 : `{ "starCount": 3, "is
 
 Liste les 20 derniers commits d'un dépôt personnel.
 
-Rôle minimal : Lecteur. Paramètre de requête : `ref`, une branche, un tag ou un SHA (`HEAD` par défaut).
+Rôle minimal : Lecteur·rice. Paramètre de requête : `ref`, une branche, un tag ou un SHA (`HEAD` par défaut).
 
 Réponse 200 :
 
@@ -156,11 +156,11 @@ Un dépôt vide donne `[]`. Il n'y a pas de page suivante. Erreur : 404 (`reposi
 
 ### `GET /api/repositories/by-id/{id}/commits`
 
-Même réponse que la route précédente, pour n'importe quel dépôt désigné par son identifiant. Rôle minimal : Lecteur. Paramètre de requête : `ref`.
+Même réponse que la route précédente, pour n'importe quel dépôt désigné par son identifiant. Rôle minimal : Lecteur·rice. Paramètre de requête : `ref`.
 
 ### `GET /api/repositories/by-id/{id}/tree/{ref}`
 
-Liste le contenu de la racine du dépôt pour une référence. Rôle minimal : Lecteur.
+Liste le contenu de la racine du dépôt pour une référence. Rôle minimal : Lecteur·rice.
 
 Paramètre de requête : `lastCommit` (`true` par défaut). Avec `lastCommit=false`, la réponse arrive plus vite parce que le dernier commit de chaque entrée n'est pas cherché.
 
@@ -181,7 +181,7 @@ Liste le contenu d'un sous-dossier. Mêmes droits, paramètre et réponse que la
 
 ### `GET /api/repositories/by-id/{id}/blob/{ref}/{*path}`
 
-Lit un fichier. Rôle minimal : Lecteur.
+Lit un fichier. Rôle minimal : Lecteur·rice.
 
 Réponse 200 :
 
@@ -193,19 +193,19 @@ Réponse 200 :
 
 ### `GET /api/repositories/by-id/{id}/readme/{ref}`
 
-Renvoie le `README.md` de la racine (la casse du nom est libre). Rôle minimal : Lecteur.
+Renvoie le `README.md` de la racine (la casse du nom est libre). Rôle minimal : Lecteur·rice.
 
 Réponse 200 : `{ "content": "# Titre\n…" }`. `content` vaut `null` s'il n'y a pas de README ou si la référence n'existe pas.
 
 ### `GET /api/repositories/by-id/{id}/contributors/{ref}`
 
-Liste les 20 contributeurs les plus actifs d'une référence, par nombre de commits décroissant, d'après les 1000 derniers commits. Rôle minimal : Lecteur.
+Liste les 20 contributeur·rices les plus actif·ves d'une référence, par nombre de commits décroissant, d'après les 1000 derniers commits. Rôle minimal : Lecteur·rice.
 
 Réponse 200 : `[ { "name": "Alice", "email": "alice@example.com", "commitCount": 42 } ]`. Une référence inconnue donne `[]`.
 
 ### `GET /api/repositories/by-id/{id}/graph`
 
-Donne de quoi dessiner l'historique récent : la branche par défaut, les branches qu'elle a fusionnées sur cette période, puis celles qui ont des commits à elles. Rôle minimal : Lecteur.
+Donne de quoi dessiner l'historique récent : la branche par défaut, les branches qu'elle a fusionnées sur cette période, puis celles qui ont des commits à elles. Rôle minimal : Lecteur·rice.
 
 Réponse 200 :
 
@@ -222,7 +222,7 @@ Les commits vont du plus récent au plus ancien : 40 au plus pour la branche par
 
 ### `GET /api/repositories/by-id/{id}/languages/{ref}`
 
-Répartition des langages d'une référence. Rôle minimal : Lecteur.
+Répartition des langages d'une référence. Rôle minimal : Lecteur·rice.
 
 Réponse 200 :
 
@@ -234,7 +234,7 @@ La liste est vide pour une référence inconnue, et aussi quand le dépôt compt
 
 ### `GET /api/repositories/{repository_id}/branches`
 
-Liste les branches locales. Rôle minimal : Lecteur.
+Liste les branches locales. Rôle minimal : Lecteur·rice.
 
 Réponse 200 : `[ { "name": "main", "tipSha": "9fceb02d…", "isDefault": true } ]`.
 
@@ -242,7 +242,7 @@ Réponse 200 : `[ { "name": "main", "tipSha": "9fceb02d…", "isDefault": true }
 
 ### `GET /api/repositories/{repository_id}/settings`
 
-Renvoie les paramètres de CI et de fusion. Rôle minimal : Mainteneur.
+Renvoie les paramètres de CI et de fusion. Rôle minimal : Mainteneur·euse.
 
 Réponse 200 :
 
@@ -252,7 +252,7 @@ Réponse 200 :
 
 ### `PUT /api/repositories/{repository_id}/settings`
 
-Modifie les paramètres. Rôle minimal : Mainteneur. Tous les champs sont facultatifs : un champ absent garde sa valeur.
+Modifie les paramètres. Rôle minimal : Mainteneur·euse. Tous les champs sont facultatifs : un champ absent garde sa valeur.
 
 Corps :
 
@@ -268,11 +268,11 @@ Réponse 200 : les paramètres, comme `GET`. Erreurs : 400 `required_approvals m
 
 ## Branches protégées
 
-Une règle protège toutes les branches dont le nom correspond à son motif. Une branche protégée ne reçoit aucun push : ni mise à jour, ni push forcé, ni suppression. Ses changements arrivent par une demande de fusion. Seule exception : un Mainteneur peut créer une branche protégée qui n'existe pas encore. Voir [Branches protégées](/docs/utilisation/cloner-et-pousser#branches-protégées).
+Une règle protège toutes les branches dont le nom correspond à son motif. Une branche protégée ne reçoit aucun push : ni mise à jour, ni push forcé, ni suppression. Ses changements arrivent par une demande de fusion. Seule exception : un·e Mainteneur·euse peut créer une branche protégée qui n'existe pas encore. Voir [Branches protégées](/docs/utilisation/cloner-et-pousser#branches-protégées).
 
 ### `GET /api/repositories/{repository_id}/protected-branches`
 
-Liste les règles, de la plus ancienne à la plus récente. Rôle minimal : Lecteur.
+Liste les règles, de la plus ancienne à la plus récente. Rôle minimal : Lecteur·rice.
 
 Réponse 200 : `[ { "id": "5b1e…", "pattern": "main", "requiredApprovals": 1, "requiredChecks": ["pipeline"], "createdAt": "2026-03-01T10:00:00Z" } ]`.
 
@@ -280,7 +280,7 @@ Réponse 200 : `[ { "id": "5b1e…", "pattern": "main", "requiredApprovals": 1, 
 
 ### `POST /api/repositories/{repository_id}/protected-branches`
 
-Protège un motif. Rôle minimal : Mainteneur.
+Protège un motif. Rôle minimal : Mainteneur·euse.
 
 Corps :
 
@@ -300,7 +300,7 @@ curl -s -X POST "$BASE/api/repositories/$REPO_ID/protected-branches" \
 
 ### `PUT /api/repositories/{repository_id}/protected-branches/{id}`
 
-Change ce qu'une fusion vers les branches de la règle exige. Rôle minimal : Mainteneur. Le motif ne change pas.
+Change ce qu'une fusion vers les branches de la règle exige. Rôle minimal : Mainteneur·euse. Le motif ne change pas.
 
 Corps : `{ "requiredApprovals": 2, "requiredChecks": ["pipeline", "pipeline/test"] }`. Seuls les champs présents changent.
 
@@ -308,27 +308,27 @@ Réponse 200 : la règle. Erreurs : comme pour `POST`, et 404 `protected branch`
 
 ### `DELETE /api/repositories/{repository_id}/protected-branches/{id}`
 
-Retire une règle. Rôle minimal : Mainteneur. Réponse 204. Erreurs : 404 `repository`, 404 `protected branch` (règle inconnue ou d'un autre dépôt).
+Retire une règle. Rôle minimal : Mainteneur·euse. Réponse 204. Erreurs : 404 `repository`, 404 `protected branch` (règle inconnue ou d'un autre dépôt).
 
-## Collaborateurs
+## Collaborateur·rices
 
-Les collaborateurs sont des accès directs à un dépôt. Les rôles possibles sont `reader`, `contributor` et `maintainer`.
+Les collaborateur·rices sont des accès directs à un dépôt. Les rôles possibles sont `reader`, `contributor` et `maintainer`.
 
-> **Note** : ajouter, changer ou retirer un collaborateur demande le rôle Mainteneur, rôle hérité d'un groupe compris, ou d'être le propriétaire d'un dépôt personnel. Sinon la route répond 404 `repository`.
+> **Note** : ajouter, changer ou retirer un·e collaborateur·rice demande le rôle Mainteneur·euse, rôle hérité d'un groupe compris, ou d'être le propriétaire d'un dépôt personnel. Sinon la route répond 404 `repository`.
 
 ### `GET /api/repositories/{repository_id}/collaborators`
 
-Liste les collaborateurs directs. Il faut un rôle explicite : l'ouverture d'un dépôt public aux Lecteurs ne suffit pas.
+Liste les collaborateur·rices directs. Il faut un rôle explicite : l'ouverture d'un dépôt public aux Lecteur·rices ne suffit pas.
 
 Réponse 200 : `[ { "userId": "…", "username": "bob", "role": "contributor", "createdAt": "2026-03-01T10:00:00Z" } ]`.
 
 ### `POST /api/repositories/{repository_id}/collaborators`
 
-Ajoute un collaborateur. Le collaborateur reçoit une notification et un webhook `collaborator_added` est émis.
+Ajoute un·e collaborateur·rice. Le·la collaborateur·rice reçoit une notification et un webhook `collaborator_added` est émis.
 
 Corps : `{ "username": "bob", "role": "contributor" }` (les deux obligatoires). Réponse 204.
 
-Erreurs : 400 `invalid role: …`, 400 `no such user`, 400 `the owner is already a collaborator`, 404 `repository`, 409 si l'utilisateur est déjà collaborateur.
+Erreurs : 400 `invalid role: …`, 400 `no such user`, 400 `the owner is already a collaborator`, 404 `repository`, 409 si l'utilisateur·rice est déjà collaborateur·rice.
 
 ```bash
 curl -s -X POST "$BASE/api/repositories/$REPO_ID/collaborators" \
@@ -338,19 +338,19 @@ curl -s -X POST "$BASE/api/repositories/$REPO_ID/collaborators" \
 
 ### `PATCH /api/repositories/{repository_id}/collaborators/{username}`
 
-Change le rôle d'un collaborateur. Corps : `{ "role": "maintainer" }`. Réponse 204.
+Change le rôle d'un·e collaborateur·rice. Corps : `{ "role": "maintainer" }`. Réponse 204.
 
-Erreurs : 400 `invalid role: …`, 400 `no such user`, 400 `the owner is already a collaborator`, 404 `repository`, 404 `collaborator` (cet utilisateur n'est pas collaborateur). Une notification et un webhook `collaborator_role_changed` partent si le rôle change.
+Erreurs : 400 `invalid role: …`, 400 `no such user`, 400 `the owner is already a collaborator`, 404 `repository`, 404 `collaborator` (cet·te utilisateur·rice n'est pas collaborateur·rice). Une notification et un webhook `collaborator_role_changed` partent si le rôle change.
 
 ### `DELETE /api/repositories/{repository_id}/collaborators/{username}`
 
-Retire un collaborateur. Réponse 204, y compris si l'utilisateur n'était pas collaborateur. Erreurs : 400 `no such user`, 404 `repository`. Un collaborateur retiré reçoit une notification et un webhook `collaborator_removed` est émis.
+Retire un·e collaborateur·rice. Réponse 204, y compris si l'utilisateur·rice n'était pas collaborateur·rice. Erreurs : 400 `no such user`, 404 `repository`. Un·e collaborateur·rice retiré·e reçoit une notification et un webhook `collaborator_removed` est émis.
 
 ## Résolution de chemin
 
 ### `GET /api/resolve/{*path}`
 
-Transforme un chemin (`alice/blog`, `acme/backend/api`, `acme/backend`) en identifiant. Rôle minimal : Lecteur sur la cible. Voir [Chemins de dépôt](/docs/api/introduction) pour la règle de résolution.
+Transforme un chemin (`alice/blog`, `acme/backend/api`, `acme/backend`) en identifiant. Rôle minimal : Lecteur·rice sur la cible. Voir [Chemins de dépôt](/docs/api/introduction) pour la règle de résolution.
 
 Réponse 200, selon le type de la cible :
 
@@ -384,7 +384,7 @@ Le corps d'un groupe renvoyé par l'API a cette forme :
 
 ### `POST /api/groups`
 
-Crée un groupe racine. Tout utilisateur connecté peut le faire ; il en devient Mainteneur.
+Crée un groupe racine. Tout·e utilisateur·rice connecté·e peut le faire ; il en devient Mainteneur·euse.
 
 Corps : `{ "name": "acme", "description": "Notre équipe" }` (`name` obligatoire, `description` facultative). Réponse 200 : le groupe.
 
@@ -392,11 +392,11 @@ Erreurs : 400 nom invalide (lettres, chiffres, `-` et `_`), 409 `'acme' is alrea
 
 ### `POST /api/groups/{id}/subgroups`
 
-Crée un sous-groupe. Rôle minimal : Mainteneur du groupe parent (ou d'un de ses ancêtres). Corps et réponse : comme `POST /api/groups`. Erreurs : 400 nom invalide, 404 `group`, 409 `a group named '…' already exists here`.
+Crée un sous-groupe. Rôle minimal : Mainteneur·euse du groupe parent (ou d'un de ses ancêtres). Corps et réponse : comme `POST /api/groups`. Erreurs : 400 nom invalide, 404 `group`, 409 `a group named '…' already exists here`.
 
 ### `GET /api/groups/writable`
 
-Liste les groupes où vous pouvez créer des dépôts et des sous-groupes : ceux où vous êtes Mainteneur direct, avec tous leurs descendants.
+Liste les groupes où vous pouvez créer des dépôts et des sous-groupes : ceux où vous êtes Mainteneur·euse direct, avec tous leurs descendants.
 
 Réponse 200 : `[ { "id": "81b0…", "path": "acme/backend" } ]`.
 
@@ -408,36 +408,36 @@ Réponse 200 : `[ { "id": "81b0…", "path": "acme/backend", "role": "maintainer
 
 ### `DELETE /api/groups/{id}`
 
-Supprime un groupe vide. Rôle minimal : Mainteneur. Réponse 204. Erreurs : 404 `group`, 409 `this group still has at least one subgroup — remove it first`, 409 `this group still has at least one repository — remove it first`.
+Supprime un groupe vide. Rôle minimal : Mainteneur·euse. Réponse 204. Erreurs : 404 `group`, 409 `this group still has at least one subgroup — remove it first`, 409 `this group still has at least one repository — remove it first`.
 
 ### `GET /api/groups/{id}/children`
 
-Liste les sous-groupes directs. Rôle minimal : Lecteur. Réponse 200 : un tableau de groupes. Erreur : 404 `group`.
+Liste les sous-groupes directs. Rôle minimal : Lecteur·rice. Réponse 200 : un tableau de groupes. Erreur : 404 `group`.
 
 ### `GET /api/groups/{id}/repositories`
 
-Liste les dépôts directs du groupe. Rôle minimal : Lecteur.
+Liste les dépôts directs du groupe. Rôle minimal : Lecteur·rice.
 
-Réponse 200 : un tableau de dépôts. `owner` est le créateur du dépôt et `role` votre rôle dans le groupe. Erreur : 404 `group`.
+Réponse 200 : un tableau de dépôts. `owner` est le·la créateur·rice du dépôt et `role` votre rôle dans le groupe. Erreur : 404 `group`.
 
 ### `GET /api/groups/{id}/members`
 
-Liste les membres directs du groupe (pas ceux des groupes parents). Rôle minimal : Lecteur.
+Liste les membres directs du groupe (pas ceux des groupes parents). Rôle minimal : Lecteur·rice.
 
 Réponse 200 : `[ { "userId": "…", "username": "bob", "role": "reader", "createdAt": "2026-03-01T10:00:00Z" } ]`. Erreur : 404 `group`.
 
 ### `POST /api/groups/{id}/members`
 
-Ajoute un membre. Rôle minimal : Mainteneur.
+Ajoute un membre. Rôle minimal : Mainteneur·euse.
 
 Corps : `{ "username": "bob", "role": "reader" }`, avec `role` parmi `reader`, `contributor`, `maintainer`. Réponse 200, corps vide. Erreurs : 400 `invalid role: …`, 400 `no such user`, 404 `group`.
 
 ### `PATCH /api/groups/{id}/members/{username}`
 
-Change le rôle d'un membre. Rôle minimal : Mainteneur. Corps : `{ "role": "contributor" }`. Réponse 200, corps vide.
+Change le rôle d'un membre. Rôle minimal : Mainteneur·euse. Corps : `{ "role": "contributor" }`. Réponse 200, corps vide.
 
-Erreurs : 400 `invalid role: …`, 400 `no such user`, 400 `cannot remove the last maintainer of this group hierarchy` (rétrograder le dernier Mainteneur de la hiérarchie est refusé), 404 `group`.
+Erreurs : 400 `invalid role: …`, 400 `no such user`, 400 `cannot remove the last maintainer of this group hierarchy` (rétrograder le·la dernier·ère Mainteneur·euse de la hiérarchie est refusé), 404 `group`.
 
 ### `DELETE /api/groups/{id}/members/{username}`
 
-Retire un membre. Rôle minimal : Mainteneur. Réponse 200, corps vide. Erreurs : 400 `no such user`, 400 `cannot remove the last maintainer of this group hierarchy`, 404 `group`.
+Retire un membre. Rôle minimal : Mainteneur·euse. Réponse 200, corps vide. Erreurs : 400 `no such user`, 400 `cannot remove the last maintainer of this group hierarchy`, 404 `group`.

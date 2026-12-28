@@ -57,7 +57,7 @@ describe('RepositoryPipelineSchedules', () => {
     fixture.detectChanges();
 
     const text = el().textContent ?? '';
-    expect(text).toContain("La dernière exécution n'a lancé aucune pipeline : branch 'main' no longer exists");
+    expect(text).toContain("Dernière exécution sans pipeline : branch 'main' no longer exists");
     expect(text).toContain('En pause');
     expect(text).not.toContain('Prochaine');
   });
@@ -66,7 +66,7 @@ describe('RepositoryPipelineSchedules', () => {
     const { fixture, el } = setup([]);
     fixture.detectChanges();
 
-    expect(el().textContent).toContain('Aucune programmation');
+    expect(el().textContent).toContain('Aucune planification');
   });
 
   it('starts a schedule now and opens its pipeline', () => {
@@ -98,7 +98,7 @@ describe('RepositoryPipelineSchedules', () => {
     component['delete'](NIGHTLY);
 
     expect(settingsStub.deletePipelineSchedule).toHaveBeenCalledWith('repo-1', 's1');
-    expect(toastStub.show).toHaveBeenCalledWith('Programmation supprimée');
+    expect(toastStub.show).toHaveBeenCalledWith('Planification supprimée');
     expect(settingsStub.listPipelineSchedules).toHaveBeenCalledTimes(2);
   });
 });

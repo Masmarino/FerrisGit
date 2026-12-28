@@ -1,9 +1,10 @@
 import { afterRenderEffect, Component, computed, DestroyRef, effect, ElementRef, inject, input, linkedSignal, OnInit, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
-import { Comment, FileDiff, MergeCondition, Mergeability, MergeMethod, MergeRequestSummary, MergeRequestsService, ReviewSummary, TimelineResponse } from '../merge-requests.service';
+import { BranchComparison, Comment, FileDiff, MergeCondition, Mergeability, MergeMethod, MergeRequestSummary, MergeRequestsService, ReviewSummary, TimelineResponse } from '../merge-requests.service';
 import { RepositorySettingsService } from '../../repositories/repository-settings.service';
 import { statusPresentation } from '../../shared/layout/status-badge/status-badge';
 import { PageTitleService } from '../../shell/page-title.service';
@@ -18,7 +19,12 @@ import { Label, LabelsService } from '../../labels/labels.service';
 import { Milestone, MilestonesService } from '../../milestones/milestones.service';
 import { changedLines, DiffView, fingerprint, inReadingOrder, LineCount, loadDiffView, loadReadFiles, ReadFiles, saveDiffView, saveReadFiles, unifiedRowCount } from '../review-files';
 import { ReviewFile, ReviewFileList } from '../review-file-list/review-file-list';
+import { MergeRequestCommits } from '../merge-request-commits/merge-request-commits';
+import { phoneSteps } from '../phone-steps';
+import { PipelinesService } from '../../pipelines/pipelines.service';
+import { injectIsPhone } from '../../shared/layout/is-phone';
 import { ReviewStep, ReviewSteps } from '../review-steps/review-steps';
+import { Avatar } from '@masmarino/gabarit/avatar';
 import { Alert } from '@masmarino/gabarit/alert';
 import { Badge, BadgeVariant } from '@masmarino/gabarit/badge';
 import { Button } from '@masmarino/gabarit/button';
@@ -43,6 +49,7 @@ import { mergeRequestEnd } from '../merge-request-presentation';
 import { reviewStatus } from '../review-status';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { t, tn } from '../../shared/i18n/translator';
+import { PersonHue } from '../../shared/person/person-hue';
 
 interface FileChangePresentation {
   label: string;
@@ -99,16 +106,22 @@ const NO_COMMENTS: Comment[] = [];
 const ROW_HEIGHT = 20;
 
 const OVERVIEW_TAB = 0;
+const CHANGES_TAB = 1;
 
+/** The tabs as a phone opens them, one page each, in their order. */
+const VIEWS = ['discussion', 'changes', 'commits'] as const;
+type View = (typeof VIEWS)[number];
 
 @Component({
   selector: 'fg-merge-request-detail',
   standalone: true,
-  imports: [TranslocoPipe, 
+  imports: [PersonHue, TranslocoPipe, 
     FormsModule,
     FileDiffView,
     ReviewFileList,
     ReviewSteps,
+    MergeRequestCommits,
+    Avatar,
     Checkbox,
     KeyCap,
     SegmentedControl,
@@ -155,7 +168,15 @@ export class MergeRequestDetail implements OnInit {
 
   private timelineView = viewChild(MergeRequestTimeline);
 
+  protected phone = injectIsPhone();
+  private params = toSignal(inject(ActivatedRoute).queryParamMap);
+  /** What a phone has opened from the summary, `null` on the summary itself. */
+  protected view = computed<View | null>(() => VIEWS.find((view) => view === this.params()?.get('view')) ?? null);
+  protected onSummary = computed(() => this.phone() && this.view() === null);
+
   protected mergeRequest = signal<MergeRequestSummary | null>(null);
+  protected comparison = signal<BranchComparison | null>(null);
+  private jobCount = signal<number | null>(null);
   protected loadFailed = signal(false);
   /** `null` until loaded. */
   protected diffs = signal<FileDiff[] | null>(null);
@@ -204,9 +225,9 @@ export class MergeRequestDetail implements OnInit {
     return pipeline && path ? pipelineLink(path, pipeline.id) : null;
   });
 
-  protected activeTab = signal(OVERVIEW_TAB);
+  protected activeTab = linkedSignal(() => Math.max(OVERVIEW_TAB, VIEWS.findIndex((view) => view === this.view())));
   /** The diff is only built once its tab is opened, and stays then: gbt-tabs only hides the tabs that aren't active. */
-  protected changesOpened = linkedSignal<number, boolean>({ source: this.activeTab, computation: (tab, previous) => previous?.value || tab !== OVERVIEW_TAB });
+  protected changesOpened = linkedSignal<number, boolean>({ source: this.activeTab, computation: (tab, previous) => previous?.value || tab === CHANGES_TAB });
   protected showAside = computed(() => this.activeTab() === OVERVIEW_TAB);
 
   protected review = computed(() => reviewStatus(this.reviewSummary()));
@@ -254,6 +275,53 @@ export class MergeRequestDetail implements OnInit {
     })),
   );
 
+  private openDiscussions = computed(() => this.comments().filter((comment) => comment.replyToId === null && comment.lineNumber !== null && !comment.resolved).length);
+  private missingChecks = computed<ReviewStep[]>(() =>
+    (this.mergeability()?.conditions ?? []).flatMap((condition) =>
+      condition.kind === 'check' && !condition.met
+        ? [{ state: condition.status === 'failed' || condition.status === 'canceled' ? ('failed' as const) : ('waiting' as const), text: conditionText(condition) }]
+        : [],
+    ),
+  );
+
+  protected repositoryPath = computed(() => this.repositoryContext.current()?.path.join('/') ?? '');
+  protected changedLineCount = computed(() => {
+    const entries = this.diffEntries();
+    const sum = (of: keyof LineCount) => entries.reduce((total, entry) => total + entry.lines[of], 0);
+    return entries.length === 0 ? null : { additions: sum('added'), deletions: sum('removed') };
+  });
+  protected phoneSteps = computed<ReviewStep[]>(() => {
+    const mergeRequest = this.mergeRequest();
+    return mergeRequest
+      ? phoneSteps({
+          mergeRequest,
+          comparison: this.comparison(),
+          jobCount: this.jobCount(),
+          missingChecks: this.missingChecks(),
+          review: this.reviewSummary(),
+          mergeability: this.mergeability(),
+          openDiscussions: this.openDiscussions(),
+        })
+      : [];
+  });
+  /** What a phone opens from the summary, with where the reader is in each. */
+  protected ways = computed<{ view: View; name: string; detail: string }[]>(() => {
+    const files = this.diffEntries();
+    const read = files.filter((file) => file.read).length;
+    const messages = this.comments().length;
+    const open = this.openDiscussions();
+    const commits = this.comparison()?.commits.length;
+    return [
+      { view: 'changes', name: tn('mergeRequests.ways.files', files.length), detail: read > 0 ? tn('mergeRequests.ways.read', read) : '' },
+      {
+        view: 'discussion',
+        name: t('mergeRequests.ways.discussion'),
+        detail: [messages > 0 ? tn('mergeRequests.ways.messages', messages) : '', open > 0 ? tn('mergeRequests.ways.toResolve', open) : ''].filter(Boolean).join(', '),
+      },
+      ...(commits === undefined ? [] : [{ view: 'commits' as const, name: t('common.commits'), detail: String(commits) }]),
+    ];
+  });
+
   /** The way to the merge: its pipeline, the reviews, the discussions, then the merge itself. */
   protected steps = computed<ReviewStep[]>(() => {
     const steps: ReviewStep[] = [];
@@ -263,16 +331,12 @@ export class MergeRequestDetail implements OnInit {
       steps.push({ state: pipeline.status === 'success' ? 'done' : failed ? 'failed' : 'waiting', text: t('mergeRequests.steps.pipeline', { status: statusPresentation('pipeline', pipeline.status).label }) });
     }
     // The approvals have their own step just below.
-    for (const condition of this.mergeability()?.conditions ?? []) {
-      if (condition.kind === 'check' && !condition.met) {
-        steps.push({ state: condition.status === 'failed' || condition.status === 'canceled' ? 'failed' : 'waiting', text: conditionText(condition) });
-      }
-    }
+    steps.push(...this.missingChecks());
     const review = this.review();
     if (review) {
       steps.push({ state: review.tone === 'warning' ? 'failed' : review.blocked ? 'waiting' : review.tone === 'success' ? 'done' : 'todo', text: review.text, review: true });
     }
-    const open = this.comments().filter((comment) => comment.replyToId === null && comment.lineNumber !== null && !comment.resolved).length;
+    const open = this.openDiscussions();
     if (open > 0) {
       steps.push({ state: 'waiting', text: tn('mergeRequests.openDiscussions', open) });
     }
@@ -345,6 +409,14 @@ export class MergeRequestDetail implements OnInit {
 
   constructor() {
     this.watchFiles();
+    this.countJobs();
+    // Each view of a phone is a page of its own: it starts at its top.
+    effect(() => {
+      this.view();
+      if (untracked(this.phone)) {
+        this.host.ownerDocument.defaultView?.scrollTo(0, 0);
+      }
+    });
     let defaultLoaded = false;
     effect(() => {
       if (!this.canMerge() || defaultLoaded) {
@@ -358,6 +430,18 @@ export class MergeRequestDetail implements OnInit {
           error: () => {},
         }),
       );
+    });
+  }
+
+  /** The number of jobs is only told on a phone, and comes with the whole pipeline. */
+  private countJobs(): void {
+    const pipelines = inject(PipelinesService);
+    const pipelineId = computed(() => (this.phone() ? this.mergeRequest()?.pipeline?.id : undefined));
+    effect(() => {
+      const id = pipelineId();
+      if (id) {
+        untracked(() => pipelines.detail(id).subscribe({ next: (pipeline) => this.jobCount.set(pipeline.jobs.length), error: () => {} }));
+      }
     });
   }
 
@@ -382,7 +466,7 @@ export class MergeRequestDetail implements OnInit {
   protected onReviewKey(event: KeyboardEvent): void {
     const typing = (event.target as HTMLElement).closest('input:not([type="checkbox"]), textarea, select, [contenteditable], [role="combobox"], [role="listbox"]');
     const current = this.currentFile();
-    if (this.activeTab() === OVERVIEW_TAB || typing || event.ctrlKey || event.metaKey || event.altKey || current === null) {
+    if (this.activeTab() !== CHANGES_TAB || typing || event.ctrlKey || event.metaKey || event.altKey || current === null) {
       return;
     }
     const entries = this.diffEntries();
@@ -453,6 +537,8 @@ export class MergeRequestDetail implements OnInit {
         this.toast.show(t('mergeRequests.loadFailedToast'), 'error');
       },
     });
+    // The page stands without them.
+    this.mergeRequests.commits(this.mergeRequestId()).subscribe({ next: (comparison) => this.comparison.set(comparison), error: () => {} });
     this.reloadComments();
     this.reloadReviews();
     this.reloadTimeline();

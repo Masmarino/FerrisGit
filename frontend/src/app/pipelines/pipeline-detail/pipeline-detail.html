@@ -1,42 +1,48 @@
+<ng-template #facts let-p>
+  <span class="pipeline-detail__refs">
+    @if (p.branch ?? p.tag; as ref) {
+      <gbt-badge truncate class="pipeline-detail__ref" [icon]="p.tag ? 'tag' : 'git-branch'" [fullText]="ref"><span class="pipeline-detail__ref-kind">{{ (p.tag ? 'pipelines.onTag' : 'pipelines.onBranch') | transloco }} </span>{{ ref }}</gbt-badge>
+    }
+    <gbt-badge mono class="pipeline-detail__sha" [fullText]="p.commitSha">{{ p.commitSha.slice(0, 8) }}</gbt-badge>
+  </span>
+  <time [attr.datetime]="p.createdAt" [title]="p.createdAt | gbtDateTime : { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }">{{ p.createdAt | gbtRelativeTime : { style: 'short', maxUnit: 'day', absoluteAfterDays: 30 } }}</time>
+  <span class="pipeline-detail__timing">{{ 'pipelines.duration' | transloco }} <span class="pipeline-detail__duration">{{ pipelineDuration() }}</span></span>
+  <span class="pipeline-detail__number">{{ 'pipelines.titleNumber' | transloco: { id: p.id.slice(0, 8) } }}</span>
+  @if (p.workflow; as workflow) {
+    <span class="pipeline-detail__workflow">{{ 'pipelines.workflowOf' | transloco: { name: workflow.name ?? workflow.key } }}</span>
+  }
+  @if (p.source === 'schedule') {
+    <span class="pipeline-detail__scheduled">{{ (p.schedule ? 'pipelines.scheduledFrom' : 'pipelines.scheduledGone') | transloco: { description: p.schedule?.description } }}</span>
+  }
+  @if (p.source === 'web') {
+    <span class="pipeline-detail__by-hand">{{ 'pipelines.startedByHand' | transloco }}</span>
+  }
+  @if (p.rerunOf; as original) {
+    <span>{{ 'pipelines.rerunOf' | transloco }} <a class="pipeline-detail__original" [routerLink]="pipelineLinkTo(original)">#{{ original.slice(0, 8) }}</a></span>
+  }
+</ng-template>
+
 @if (pipeline(); as p) {
   <gbt-page-header class="pipeline-detail__header" [attr.data-status]="p.status" [heading]="headline()">
     <p header-meta class="pipeline-detail__meta">
       <span class="pipeline-detail__commit">
         @if (p.triggeredBy; as user) {
-          <gbt-avatar class="pipeline-detail__avatar" size="sm" [name]="user.username" [style.--person]="personColor(user.username)" aria-hidden="true" />
-          <span class="pipeline-detail__author">{{ user.username }}</span>
+          <gbt-avatar class="pipeline-detail__avatar" size="sm" [name]="user.username" aria-hidden="true" />
+          <span class="pipeline-detail__author" [class.sr-only]="phone()">{{ user.username }}</span>
         }
         @if (p.commitMessage; as message) {
           <span class="pipeline-detail__message">{{ message }}</span>
         }
       </span>
-      <span class="pipeline-detail__refs">
-        @if (p.branch ?? p.tag; as ref) {
-          <gbt-badge truncate class="pipeline-detail__ref" [icon]="p.tag ? 'tag' : 'git-branch'" [fullText]="ref"><span class="pipeline-detail__ref-kind">{{ (p.tag ? 'pipelines.onTag' : 'pipelines.onBranch') | transloco }} </span>{{ ref }}</gbt-badge>
-        }
-        <gbt-badge mono class="pipeline-detail__sha" [fullText]="p.commitSha">{{ p.commitSha.slice(0, 8) }}</gbt-badge>
-      </span>
-      <time [attr.datetime]="p.createdAt" [title]="p.createdAt | gbtDateTime : { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }">{{ p.createdAt | gbtRelativeTime : { style: 'short', maxUnit: 'day', absoluteAfterDays: 30 } }}</time>
-      <span class="pipeline-detail__timing">{{ 'pipelines.duration' | transloco }} <span class="pipeline-detail__duration">{{ pipelineDuration() }}</span></span>
-      <span class="pipeline-detail__number">{{ 'pipelines.titleNumber' | transloco: { id: p.id.slice(0, 8) } }}</span>
-      @if (p.workflow; as workflow) {
-        <span class="pipeline-detail__workflow">{{ 'pipelines.workflowOf' | transloco: { name: workflow.name ?? workflow.key } }}</span>
-      }
-      @if (p.source === 'schedule') {
-        <span class="pipeline-detail__scheduled">{{ (p.schedule ? 'pipelines.scheduledFrom' : 'pipelines.scheduledGone') | transloco: { description: p.schedule?.description } }}</span>
-      }
-      @if (p.source === 'web') {
-        <span class="pipeline-detail__by-hand">{{ 'pipelines.startedByHand' | transloco }}</span>
-      }
-      @if (p.rerunOf; as original) {
-        <span>{{ 'pipelines.rerunOf' | transloco }} <a class="pipeline-detail__original" [routerLink]="pipelineLinkTo(original)">#{{ original.slice(0, 8) }}</a></span>
+      @if (!phone()) {
+        <ng-container *ngTemplateOutlet="facts; context: { $implicit: p }" />
       }
     </p>
 
-    @if (canRerun()) {
+    @if (canRerun() && !phone()) {
       <gbt-button header-actions variant="secondary" (clicked)="rerun()" [disabled]="rerunning()" [text]="'pipelines.rerunAll' | transloco" />
     }
-    @if (canRerun() && onlyFailedJob(); as job) {
+    @if (!phone() && canRerun() && onlyFailedJob(); as job) {
       <gbt-button header-actions (clicked)="rerun(job.id)" [disabled]="rerunning()" [text]="'pipelines.rerunNamed' | transloco: { name: job.name }" />
     }
     @if (canCancel()) {
@@ -92,6 +98,9 @@
               <fg-pipeline-failure [job]="job" [path]="path()" [pipelineId]="p.id" />
             }
           </div>
+          @if (phone() && canRerun() && onlyFailedJob(); as job) {
+            <gbt-button class="pipeline-detail__again" iconName="play" [block]="true" (clicked)="rerun(job.id)" [disabled]="rerunning()" [text]="'pipelines.rerunNamed' | transloco: { name: job.name }" />
+          }
           @if (hasCause()) {
             <fg-pipeline-cause [origin]="origin()" [tests]="failedTests()" [defaultBranch]="defaultBranch()" [path]="path()" [pipelineId]="p.id" />
           }
@@ -109,5 +118,15 @@
         </gbt-empty-state>
       </section>
     }
+  }
+  @if (phone()) {
+    <footer class="pipeline-detail__more">
+      <p class="pipeline-detail__meta">
+        <ng-container *ngTemplateOutlet="facts; context: { $implicit: p }" />
+      </p>
+      @if (canRerun()) {
+        <gbt-button variant="secondary" [block]="true" (clicked)="rerun()" [disabled]="rerunning()" [text]="'pipelines.rerunAll' | transloco" />
+      }
+    </footer>
   }
 }

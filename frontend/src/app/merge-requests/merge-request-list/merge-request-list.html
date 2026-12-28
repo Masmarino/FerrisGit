@@ -118,7 +118,7 @@
   }
 
   @if (!isEmptyRepository()) {
-    <div page-aside class="merge-request-list__filters">
+    <fg-list-filters page-aside class="merge-request-list__filters" [active]="hasActiveFilters()">
       <gbt-panel [heading]="'common.searchTitle' | transloco" [headingLevel]="2">
         @if (hasActiveFilters()) {
           <gbt-button
@@ -173,7 +173,7 @@
           [placeholder]="'issues.allMilestones' | transloco"
         />
       </gbt-panel>
-    </div>
+    </fg-list-filters>
   }
 </gbt-page-layout>
 

@@ -1,6 +1,6 @@
 # Réglages de l'instance
 
-Les réglages de l'instance se trouvent dans **Admin**, puis **Réglages** (adresse `/admin/settings`). Ils sont réservés aux super-administrateurs et s'appliquent à tous les utilisateurs. La page est organisée en trois onglets : **Exécution**, **Sécurité** et **E-mail**. On peut ouvrir directement un onglet avec `/admin/settings?section=security` ou `?section=email`.
+Les réglages de l'instance se trouvent dans **Admin**, puis **Réglages** (adresse `/admin/settings`). Ils sont réservés aux super-administrateur·rices et s'appliquent à tous·tes les utilisateur·rices. La page est organisée en trois onglets : **Exécution**, **Sécurité** et **E-mail**. On peut ouvrir directement un onglet avec `/admin/settings?section=security` ou `?section=email`.
 
 Les réglages des onglets **Exécution** et **Sécurité** s'enregistrent un par un, dès que vous les modifiez : un interrupteur ou le moteur d'exécution tout de suite, un champ texte quand vous le quittez, le curseur de taille de push une fraction de seconde après que vous le lâchez. À côté de chaque réglage, un indicateur affiche **Enregistrement…**, puis **Enregistré**, ou **Non enregistré** en cas d'échec (la valeur précédente est alors rétablie et une notification **Échec de l'enregistrement. Réessayez.** apparaît). L'onglet **E-mail** a un bouton **Enregistrer**.
 
@@ -39,7 +39,7 @@ Vous pouvez changer de moteur à tout moment. Les pipelines déjà créées cont
 
 La carte **Runners Docker** regroupe deux réglages qui ne concernent que ces runners. Ils sont sans effet avec le moteur **Kubernetes** seul.
 
-Le jeton d'enregistrement laisse des machines s'enregistrer elles-mêmes comme runners, sans passer par un administrateur : un runner qui le présente à `POST /api/runner/register` reçoit son propre jeton (voir [Runners Docker](/docs/ci-cd/runners-docker)). Ces runners servent toute l'instance. Les dépôts, les groupes et les utilisateurs ont leurs propres jetons d'enregistrement, gérés par eux : cette route les accepte même quand aucun jeton n'est défini ici.
+Le jeton d'enregistrement laisse des machines s'enregistrer elles-mêmes comme runners, sans passer par un·e administrateur·rice : un runner qui le présente à `POST /api/runner/register` reçoit son propre jeton (voir [Runners Docker](/docs/ci-cd/runners-docker)). Ces runners servent toute l'instance. Les dépôts, les groupes et les utilisateur·rices ont leurs propres jetons d'enregistrement, gérés par eux : cette route les accepte même quand aucun jeton n'est défini ici.
 
 La ligne **Jeton d'enregistrement** affiche **Configuré** ou **Non configuré**. Le jeton lui-même n'est jamais réaffiché : FerrisGit n'en conserve que l'empreinte (SHA-256).
 
@@ -55,7 +55,7 @@ Remplacer ou supprimer le jeton ne touche pas aux runners déjà enregistrés : 
 
 Nombre entier de 1 ou plus : le plafond de jobs « en cours » en même temps sur les runners de l'instance. Vide (le défaut), il n'y a pas de plafond. Quand le plafond est atteint, les runners de l'instance qui demandent un job reçoivent « aucun job » jusqu'à ce qu'un job se termine ; les jobs en attente restent en attente. Le champ refuse un zéro, un nombre négatif ou décimal.
 
-Les [runners d'un dépôt, d'un groupe ou d'un utilisateur](/docs/ci-cd/runners-docker#à-qui-sert-un-runner) ne sont pas limités, et leurs jobs ne comptent pas dans le plafond. Les jobs lancés sur Kubernetes non plus.
+Les [runners d'un dépôt, d'un groupe ou d'un·e utilisateur·rice](/docs/ci-cd/runners-docker#à-qui-sert-un-runner) ne sont pas limités, et leurs jobs ne comptent pas dans le plafond. Les jobs lancés sur Kubernetes non plus.
 
 ### Namespace Kubernetes
 
@@ -97,23 +97,23 @@ Les archives sont gardées sous `STORAGE_ROOT/job-artifacts/<dépôt>/`, jusqu'�
 
 ### Sessions : Durée de vie du JWT (heures)
 
-Durée pendant laquelle une connexion reste valide avant que l'utilisateur doive se reconnecter (mot de passe et second facteur). Nombre entier d'heures, de **1 à 720** (30 jours). Valeur par défaut : **12**. Le champ refuse tout ce qui n'est pas un entier de 1 ou plus (« Entrez un nombre entier d'heures, 1 ou plus ») ; le serveur refuse en plus une valeur supérieure à 720, et l'enregistrement échoue.
+Durée pendant laquelle une connexion reste valide avant que l'utilisateur·rice doive se reconnecter (mot de passe et second facteur). Nombre entier d'heures, de **1 à 720** (30 jours). Valeur par défaut : **12**. Le champ refuse tout ce qui n'est pas un entier de 1 ou plus (« Entrez un nombre entier d'heures, 1 ou plus ») ; le serveur refuse en plus une valeur supérieure à 720, et l'enregistrement échoue.
 
-La valeur est lue au démarrage du serveur et mise à jour quand vous l'enregistrez. Elle s'applique aux **jetons émis ensuite** : les sessions déjà ouvertes gardent leur échéance d'origine. Une session peut aussi s'arrêter plus tôt : elle est révoquée quand l'utilisateur change son mot de passe (une nouvelle session est alors émise pour lui) ou quand un administrateur réinitialise son mot de passe ou sa double authentification, et à la suppression du compte.
+La valeur est lue au démarrage du serveur et mise à jour quand vous l'enregistrez. Elle s'applique aux **jetons émis ensuite** : les sessions déjà ouvertes gardent leur échéance d'origine. Une session peut aussi s'arrêter plus tôt : elle est révoquée quand l'utilisateur·rice change son mot de passe (une nouvelle session est alors émise pour lui) ou quand un·e administrateur·rice réinitialise son mot de passe ou sa double authentification, et à la suppression du compte.
 
 ### Inscription : Autoriser l'inscription libre
 
-Interrupteur, **désactivé par défaut**. Désactivé, seuls les administrateurs créent des comptes, par invitation (voir [Utilisateurs et invitations](/docs/administration/utilisateurs)) ; la page `/register` répond « Les inscriptions sont fermées ».
+Interrupteur, **désactivé par défaut**. Désactivé, seul·es les administrateur·rices créent des comptes, par invitation (voir [Utilisateur·rices et invitations](/docs/administration/utilisateurs)) ; la page `/register` répond « Les inscriptions sont fermées ».
 
-Activé, toute personne qui peut joindre l'instance peut demander un compte sur `/register` en indiquant un nom d'utilisateur et une adresse e-mail. Le compte est créé **inactif** : la personne reçoit un lien d'activation à cette adresse (valable 24 heures), y choisit son mot de passe, puis passe obligatoirement par la configuration de la double authentification à sa première connexion. L'adresse est donc vérifiée, et le compte n'est pas administrateur. N'activez ce réglage que sur une instance que vous acceptez d'ouvrir. L'inscription est limitée à 10 tentatives par adresse IP et par période de 5 minutes.
+Activé, toute personne qui peut joindre l'instance peut demander un compte sur `/register` en indiquant un nom d'utilisateur·rice et une adresse e-mail. Le compte est créé **inactif** : la personne reçoit un lien d'activation à cette adresse (valable 24 heures), y choisit son mot de passe, puis passe obligatoirement par la configuration de la double authentification à sa première connexion. L'adresse est donc vérifiée, et le compte n'est pas administrateur·rice. N'activez ce réglage que sur une instance que vous acceptez d'ouvrir. L'inscription est limitée à 10 tentatives par adresse IP et par période de 5 minutes.
 
-Elle **demande que l'envoi d'e-mails soit configuré** (voir la section SMTP ci-dessus) : sans SMTP, l'interrupteur peut être activé mais la page `/register` n'est pas proposée, et la route répond 503 « registration needs e-mail to be configured ». Un compte inscrit mais jamais activé reçoit un rappel chaque jour et est supprimé au bout de 7 jours (voir [Utilisateurs et invitations](/docs/administration/utilisateurs)). La personne peut aussi s'inscrire de nouveau avec les mêmes informations pour recevoir un nouveau lien, et vous pouvez le renvoyer depuis **Admin**, **Utilisateurs**.
+Elle **demande que l'envoi d'e-mails soit configuré** (voir la section SMTP ci-dessus) : sans SMTP, l'interrupteur peut être activé mais la page `/register` n'est pas proposée, et la route répond 503 « registration needs e-mail to be configured ». Un compte inscrit mais jamais activé reçoit un rappel chaque jour et est supprimé au bout de 7 jours (voir [Utilisateur·rices et invitations](/docs/administration/utilisateurs)). La personne peut aussi s'inscrire de nouveau avec les mêmes informations pour recevoir un nouveau lien, et vous pouvez le renvoyer depuis **Admin**, **Utilisateur·rices**.
 
 ### Pages publiques : Pages publiques
 
-Interrupteur, **activé par défaut**. Activé, toute personne sans compte peut parcourir les dépôts publics en lecture seule : catalogue, README, fichiers, commits, branches, tags et releases (avec leurs fichiers joints). Désactivé, ces pages et l'API publique (`/api/public/…`) répondent comme si les dépôts n'existaient pas, et la page d'accueil `/` redirige vers la connexion. Voir [Pages publiques](/docs/utilisation/pages-publiques) pour ce que voient les visiteurs.
+Interrupteur, **activé par défaut**. Activé, toute personne sans compte peut parcourir les dépôts publics en lecture seule : catalogue, README, fichiers, commits, branches, tags et releases (avec leurs fichiers joints). Désactivé, ces pages et l'API publique (`/api/public/…`) répondent comme si les dépôts n'existaient pas, et la page d'accueil `/` redirige vers la connexion. Voir [Pages publiques](/docs/utilisation/pages-publiques) pour ce que voient les visiteur·euses.
 
-Le réglage vaut aussi pour Git. Activé, un dépôt public se clone sans identifiants, ainsi que son wiki (`.wiki.git`). Désactivé, le clonage anonyme est refusé exactement comme pour un dépôt privé : le serveur répond 401 et demande une authentification, comme pour un dépôt qui n'existe pas. Un utilisateur qui s'authentifie avec son nom et un jeton Git continue de lire les dépôts publics, comme dans l'interface. Si le serveur ne parvient pas à lire le réglage, il refuse les lectures anonymes.
+Le réglage vaut aussi pour Git. Activé, un dépôt public se clone sans identifiants, ainsi que son wiki (`.wiki.git`). Désactivé, le clonage anonyme est refusé exactement comme pour un dépôt privé : le serveur répond 401 et demande une authentification, comme pour un dépôt qui n'existe pas. Un·e utilisateur·rice qui s'authentifie avec son nom et un jeton Git continue de lire les dépôts publics, comme dans l'interface. Si le serveur ne parvient pas à lire le réglage, il refuse les lectures anonymes.
 
 ### Pages publiques : Référencement par les moteurs de recherche
 
@@ -132,7 +132,7 @@ Quelle que soit la valeur, le serveur applique en plus un plafond fixe de 600 Mi
 
 ## Onglet E-mail
 
-FerrisGit envoie des e-mails pour inviter un utilisateur, réinitialiser un mot de passe, et prévenir un utilisateur quand son mot de passe est changé, quand une méthode de double authentification est ajoutée ou quand son administrateur la réinitialise. Il n'envoie pas d'e-mails de notification d'activité. Tant qu'aucun serveur n'est configuré, **aucun e-mail n'est envoyé** ; l'interface indique « Aucun serveur configuré : FerrisGit n'envoie pas d'e-mails. ». Les liens d'invitation et de réinitialisation sont alors affichés à l'administrateur, qui les transmet lui-même (voir [Utilisateurs et invitations](/docs/administration/utilisateurs)).
+FerrisGit envoie des e-mails pour inviter un·e utilisateur·rice, réinitialiser un mot de passe, et prévenir un·e utilisateur·rice quand son mot de passe est changé, quand une méthode de double authentification est ajoutée ou quand son administrateur·rice la réinitialise. Il n'envoie pas d'e-mails de notification d'activité. Tant qu'aucun serveur n'est configuré, **aucun e-mail n'est envoyé** ; l'interface indique « Aucun serveur configuré : FerrisGit n'envoie pas d'e-mails. ». Les liens d'invitation et de réinitialisation sont alors affichés à l'administrateur·rice, qui les transmet (voir [Utilisateur·rices et invitations](/docs/administration/utilisateurs)).
 
 ### Serveur SMTP
 
@@ -145,8 +145,8 @@ Remplissez le formulaire puis cliquez sur **Enregistrer**. Le bouton n'est actif
 | **Sécurité** | **Aucune** : connexion en clair, généralement port 25. **STARTTLS** : la connexion démarre en clair puis passe en chiffré, généralement port 587. **TLS** : connexion chiffrée dès le départ, généralement port 465. Valeur initiale : STARTTLS. |
 | **Identifiant** | Laissez vide si le serveur n'exige pas d'authentification. |
 | **Mot de passe** | Obligatoire si un identifiant est renseigné. Stocké chiffré, jamais réaffiché ; laissez le champ vide pour conserver le mot de passe enregistré. Sans identifiant, aucun mot de passe n'est conservé. |
-| **Adresse d'expédition** | Adresse e-mail de l'expéditeur. Obligatoire, avec un domaine pointé (`ferrisgit@example.com`). |
-| **Nom d'expéditeur** | 100 caractères au plus, sans caractère de contrôle. Vide, il vaut `FerrisGit`. |
+| **Adresse d'expédition** | Adresse e-mail de l'expéditeur·rice. Obligatoire, avec un domaine pointé (`ferrisgit@example.com`). |
+| **Nom affiché** | 100 caractères au plus, sans caractère de contrôle. Vide, il vaut `FerrisGit`. |
 
 Avec la sécurité **Aucune**, l'interface avertit que l'identifiant et le mot de passe transitent en clair ; réservez ce mode à un relais interne de confiance. Avec **STARTTLS** et **TLS**, le certificat du serveur est vérifié : FerrisGit n'a pas d'option pour accepter un certificat invalide. Chaque connexion SMTP a un délai maximal de 15 secondes.
 
@@ -158,4 +158,4 @@ La carte **Tester l'envoi** envoie un e-mail d'objet « E-mail de test FerrisGit
 
 Le résultat s'affiche sous le champ : « E-mail de test envoyé à … » ou « Échec de l'envoi : … » suivi du motif donné par le serveur (identifiants refusés, serveur injoignable…).
 
-Les e-mails de sécurité (mot de passe changé, double authentification) partent en tâche de fond : un échec d'envoi est journalisé et n'empêche jamais l'action. Pour une invitation ou une réinitialisation de mot de passe, l'administrateur apprend tout de suite si l'envoi a échoué.
+Les e-mails de sécurité (mot de passe changé, double authentification) partent en tâche de fond : un échec d'envoi est journalisé et n'empêche jamais l'action. Pour une invitation ou une réinitialisation de mot de passe, l'administrateur·rice apprend tout de suite si l'envoi a échoué.

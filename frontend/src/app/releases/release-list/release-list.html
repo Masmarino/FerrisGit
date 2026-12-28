@@ -101,7 +101,7 @@
   }
 
   @if (!loading() && !loadFailed() && !isEmptyRepository()) {
-    <div page-aside class="release-list__filters">
+    <fg-list-filters page-aside class="release-list__filters">
       <gbt-panel [heading]="'common.searchTitle' | transloco" [headingLevel]="2">
         <gbt-input class="release-list__search" [label]="'releases.search' | transloco" hideLabel [placeholder]="'releases.searchPlaceholder' | transloco" [ngModel]="search()" (ngModelChange)="search.set($event)" />
       </gbt-panel>
@@ -112,7 +112,7 @@
           <gbt-segmented-control class="release-list__direction" [ariaLabel]="'common.sortDirection' | transloco" tinted fullWidth [options]="directionOptions" [value]="direction()" (valueChange)="direction.set($event)" />
         </div>
       </gbt-panel>
-    </div>
+    </fg-list-filters>
   }
 </gbt-page-layout>
 

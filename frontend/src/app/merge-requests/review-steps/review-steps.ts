@@ -5,6 +5,7 @@ export interface ReviewStep {
   /** `waiting` is where the merge request stands, `failed` what stops it. */
   state: 'done' | 'waiting' | 'failed' | 'todo';
   text: string;
+  detail?: string;
   /** Marks the step of the reviews. */
   review?: boolean;
 }
@@ -15,7 +16,7 @@ export interface ReviewStep {
   standalone: true,
   imports: [Icon],
   template: `
-    <ol class="review-steps">
+    <ol class="review-steps" [class.review-steps--stacked]="stacked()">
       @for (step of steps(); track $index) {
         <li class="review-steps__step" [attr.data-state]="step.state">
           <span class="review-steps__mark" aria-hidden="true">
@@ -25,7 +26,12 @@ export interface ReviewStep {
               <gbt-icon name="x" />
             }
           </span>
-          <span [attr.data-review-status]="step.review ? '' : null">{{ step.text }}</span>
+          <span class="review-steps__text" [attr.data-review-status]="step.review ? '' : null">
+            {{ step.text }}
+            @if (step.detail) {
+              <span class="review-steps__detail">{{ step.detail }}</span>
+            }
+          </span>
         </li>
       }
     </ol>
@@ -34,4 +40,6 @@ export interface ReviewStep {
 })
 export class ReviewSteps {
   steps = input.required<ReviewStep[]>();
+  /** One under the other, on a phone. */
+  stacked = input(false);
 }

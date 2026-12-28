@@ -158,7 +158,7 @@ describe('AdminHealth', () => {
     expect(toastStub.show).toHaveBeenCalledWith("Impossible de charger l'état de santé. Réessayez plus tard.", 'error');
     expect(el.textContent).toContain('API ou base de données injoignable.');
     const unreachable = el.querySelector('gbt-alert .gbt-alert');
-    expect(text(unreachable)).toBe("API ou base de données injoignable. L'état des services n'a pas pu être vérifié. Actualisez une fois le serveur rétabli.");
+    expect(text(unreachable)).toBe("API ou base de données injoignable. Impossible de vérifier l'état des services. Actualisez une fois le serveur rétabli.");
     expect(unreachable?.getAttribute('data-variant')).toBe('error');
     expect(unreachable?.getAttribute('role')).toBeNull();
     expect(unreachable?.getAttribute('aria-live')).toBeNull();

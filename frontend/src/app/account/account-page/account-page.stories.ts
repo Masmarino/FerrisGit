@@ -182,7 +182,7 @@ export const ProfileOfAnAdministrator: Story = {
   decorators: [startAt('/'), withMe({ ...ME, isAdmin: true })],
   play: async ({ canvasElement }) => {
     await expectAccountPage(canvasElement, 'Profil');
-    await expect(canvasElement.querySelector('.account-page__role')?.textContent?.trim()).toBe('Super-administrateur');
+    await expect(canvasElement.querySelector('.account-page__role')?.textContent?.trim()).toBe('Super-administrateur·rice');
   },
 };
 
@@ -198,7 +198,7 @@ export const EmailSaved: Story = {
   decorators: [startAt('/')],
   play: async ({ canvasElement }) => {
     await expectAccountPage(canvasElement, 'Profil');
-    const email = within(canvasElement).getByLabelText('Email');
+    const email = within(canvasElement).getByLabelText('E-mail');
     await userEvent.clear(email);
     await userEvent.type(email, 'florian.simon@exemple.fr');
     await userEvent.tab();
@@ -210,7 +210,7 @@ export const EmailSaveFailed: Story = {
   decorators: [startAt('/'), withMe(ME, { updateEmail: () => failLater(500) })],
   play: async ({ canvasElement }) => {
     await expectAccountPage(canvasElement, 'Profil');
-    const email = within(canvasElement).getByLabelText('Email') as HTMLInputElement;
+    const email = within(canvasElement).getByLabelText('E-mail') as HTMLInputElement;
     await userEvent.clear(email);
     await userEvent.type(email, 'florian.simon@exemple.fr');
     await userEvent.tab();

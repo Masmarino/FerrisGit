@@ -152,7 +152,7 @@ describe('AdminSettings', () => {
 
     it('mentions the e-mails in the intro line', async () => {
       const { el } = await setup();
-      expect(text(el().querySelector('.admin-settings__intro'))).toBe('Exécution des pipelines, sessions, limites et e-mails, pour tous les utilisateurs');
+      expect(text(el().querySelector('.admin-settings__intro'))).toBe('Exécution des pipelines, sessions, limites et e-mails, pour tous·tes les utilisateur·rices');
     });
 
     it('falls back to the execution section for an unknown section', async () => {
@@ -212,7 +212,7 @@ describe('AdminSettings', () => {
 
       expect(toastStub.show).toHaveBeenCalledWith('Impossible de charger les réglages. Réessayez plus tard.', 'error');
       const failed = el.querySelector('gbt-alert .gbt-alert');
-      expect(text(failed)).toContain("Les réglages n'ont pas pu être chargés");
+      expect(text(failed)).toContain("Impossible de charger les réglages");
       expect(failed?.getAttribute('data-variant')).toBe('error');
       expect(failed?.getAttribute('role')).toBeNull();
       expect(failed?.getAttribute('aria-live')).toBeNull();
@@ -312,7 +312,7 @@ describe('AdminSettings', () => {
         http.expectOne('/api/admin/settings').flush({ message: 'boom' }, { status: 500, statusText: 'Server Error' });
         await settle(harness);
 
-        expect(toastStub.show).toHaveBeenCalledWith("Les réglages n'ont pas pu être enregistrés. Réessayez.", 'error');
+        expect(toastStub.show).toHaveBeenCalledWith("Impossible d'enregistrer les réglages. Réessayez.", 'error');
         expect(checkedEngine(el())).toBe('Kubernetes');
         expect(summary(el())).toBe('Modifications non enregistrées');
       });
@@ -375,7 +375,7 @@ describe('AdminSettings', () => {
     it('turns Docker in jobs on with the rest of the section, whichever the engine', async () => {
       const { harness, el, http } = await setup();
       const docker = () => el().querySelector<HTMLInputElement>('[data-field="dockerInJobs"] input[role="switch"]')!;
-      expect(text(el().querySelector('[data-field="dockerInJobs"]'))).toContain('conteneur privilégié');
+      expect(text(el().querySelector('[data-field="dockerInJobs"]'))).toContain('démon est privilégié');
 
       docker().click();
       await settle(harness);
@@ -559,8 +559,8 @@ describe('AdminSettings', () => {
 
         expect(fieldLabelled(el(), LABEL).placeholder).toBe('Illimitée');
         const hint = text(el().querySelector('[data-field="logRetentionDays"]'));
-        expect(hint).toContain("Le journal d'un job terminé depuis plus longtemps est supprimé");
-        expect(hint).toContain('Les pipelines, les jobs et leurs statuts sont conservés');
+        expect(hint).toContain("le journal est supprimé");
+        expect(hint).toContain('les pipelines et leurs statuts sont conservés');
       });
 
       it('saves an emptied field as null: keep the logs without limit', async () => {
@@ -593,7 +593,7 @@ describe('AdminSettings', () => {
         const { harness, el, http } = await setup();
 
         expect(fieldLabelled(el(), LABEL).value).toBe('100');
-        expect(text(el().querySelector('[data-field="maxArtifactSizeMb"]'))).toContain("Un job dont l'archive dépasse cette taille échoue");
+        expect(text(el().querySelector('[data-field="maxArtifactSizeMb"]'))).toContain("Au-delà, le job échoue");
         type(fieldLabelled(el(), LABEL), '500');
         await settle(harness);
         await save(harness, el());
@@ -623,7 +623,7 @@ describe('AdminSettings', () => {
         expect(fieldLabelled(el(), 'Namespace Kubernetes').value).toBe('ferrisgit');
         expect(fieldLabelled(el(), 'StorageClass pour le cache').value).toBe('standard');
         expect(el().textContent).toContain('Détecté automatiquement depuis le cluster : ferrisgit');
-        expect(el().querySelector('.admin-settings__hint--warning')?.textContent).toContain('Détecté automatiquement depuis le cluster : standard');
+        expect(el().querySelector('.admin-settings__hint--warning')?.textContent).toContain('Détectée depuis le cluster : standard');
       });
 
       it('prefers an explicitly configured namespace over a detected one, with no hint shown', async () => {
@@ -670,7 +670,7 @@ describe('AdminSettings', () => {
         saved.flush({ ...DETECTED, k8sCacheStorageClass: 'standard' });
         await settle(harness);
 
-        expect(el().textContent).not.toContain('Détecté automatiquement depuis le cluster : standard');
+        expect(el().textContent).not.toContain('Détectée depuis le cluster : standard');
       });
 
       it('saves a cleared StorageClass as null, then shows the detected one again', async () => {
@@ -689,7 +689,7 @@ describe('AdminSettings', () => {
 
       it('says a job with cache keys fails without a StorageClass', async () => {
         const { el } = await setup(SETTINGS_URL, ON_K8S);
-        expect(text(el().querySelector('[data-field="k8sCacheStorageClass"]'))).toContain("Un job qui déclare des clés cache: échouera explicitement si aucune StorageClass n'est configurée ici.");
+        expect(text(el().querySelector('[data-field="k8sCacheStorageClass"]'))).toContain("Sans elle, ils échouent.");
       });
     });
   });
@@ -767,7 +767,7 @@ describe('AdminSettings', () => {
       http.expectOne('/api/admin/settings').flush({ message: 'boom' }, { status: 500, statusText: 'Server Error' });
       await settle(harness);
 
-      expect(toastStub.show).toHaveBeenCalledWith("Les réglages n'ont pas pu être enregistrés. Réessayez.", 'error');
+      expect(toastStub.show).toHaveBeenCalledWith("Impossible d'enregistrer les réglages. Réessayez.", 'error');
       expect(toggle(el(), 'publicPagesEnabled').checked).toBe(false);
       expect(summary(el())).toBe('Modifications non enregistrées');
     });
@@ -830,7 +830,7 @@ describe('AdminSettings', () => {
 
     describe('registration', () => {
       const HELP =
-        "Quand elle est active, toute personne qui peut joindre cette instance peut demander un compte : elle reçoit par e-mail un lien pour confirmer son adresse et choisir son mot de passe, puis configure la double authentification. Demande que l'envoi d'e-mails soit configuré, sinon la page d'inscription n'est pas proposée.";
+        "Toute personne ayant accès à l'instance peut créer un compte, confirmé par e-mail et protégé par la double authentification. Nécessite l'envoi d'e-mails.";
 
       it('is a card "Inscription" with the switch, off by default, and its consequence spelt out', async () => {
         const { el } = await setup(SECURITY_URL);
@@ -855,7 +855,7 @@ describe('AdminSettings', () => {
 
     describe('public pages', () => {
       const PAGES_HELP =
-        "Toute personne peut parcourir les dépôts publics sans compte : catalogue, fichiers, commits et releases. Cela inclut le clonage Git anonyme, wiki compris. Désactivé, ces dépôts ne sont plus lisibles qu'une fois connecté.";
+        'Les dépôts publics sont consultables et clonables sans compte, wiki compris. Désactivé, il faut se connecter pour les lire.';
       const SEO_HELP = 'Autorise les moteurs de recherche à indexer les pages publiques. Nécessite les pages publiques.';
 
       it('is a card "Pages publiques" with its two switches and what each one does', async () => {

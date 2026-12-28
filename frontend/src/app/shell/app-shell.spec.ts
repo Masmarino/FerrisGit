@@ -80,6 +80,24 @@ describe('AppShell', () => {
       expect(links(fixture)[0]).toBe('À traiter2');
     });
 
+    it('puts four places in the bar of a phone, those of the last repository among them', () => {
+      const { fixture } = setup();
+      const bar = () => Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('.phone-nav__item')).map((a) => [a.querySelector('.phone-nav__text')?.textContent, a.getAttribute('href')]);
+      expect(bar()).toEqual([
+        ['À traiter', '/home'],
+        ['Dépôts', '/repositories'],
+        ['Demandes', '/repositories'],
+        ['Pipelines', '/repositories'],
+      ]);
+
+      const context = TestBed.inject(RepositoryContextService);
+      context.enter('r1', ['atelier', 'meteo'], [], null);
+      context.leave();
+      fixture.detectChanges();
+
+      expect(bar().map(([, href]) => href)).toEqual(['/home', '/repositories', '/repositories/atelier/meteo/-/merge-requests', '/repositories/atelier/meteo/-/pipelines']);
+    });
+
     it('lists the favourites, follows a star, and hides them once collapsed', () => {
       const { fixture } = setup();
       const repository = (name: string) => ({ id: name, name, path: ['atelier', name] }) as Repository;
@@ -113,11 +131,11 @@ describe('AppShell', () => {
       expect(isMenuOpen(fixture)).toBe(false);
     });
 
-    it('names the trigger "Compte" until /api/auth/me has answered with the username', () => {
+    it('names the trigger "Mon compte" until /api/auth/me has answered with the username', () => {
       const { fixture } = setup();
 
       const trigger = userMenuTrigger(fixture);
-      expect(trigger.getAttribute('aria-label')).toBe('Compte');
+      expect(trigger.getAttribute('aria-label')).toBe('Mon compte');
 
       TestBed.inject(MeService).username.set('julien');
       fixture.detectChanges();
@@ -534,7 +552,7 @@ describe('AppShell', () => {
         {
           path: 'admin/users/:id',
           component: EmptyTestComponent,
-          data: { trail: [{ label: 'Administration' }, { label: 'Utilisateurs', link: ['/admin', 'users'] }] },
+          data: { trail: [{ label: 'Administration' }, { label: 'Utilisateur·rices', link: ['/admin', 'users'] }] },
         },
         { path: 'home', component: EmptyTestComponent },
       ]);
@@ -543,7 +561,7 @@ describe('AppShell', () => {
       await router.navigateByUrl('/admin/users/u1');
       fixture.detectChanges();
       const steps = Array.from(fixture.nativeElement.querySelectorAll('.app-shell__breadcrumb li[breadcrumb-ancestor]')) as HTMLElement[];
-      expect(steps.map((li) => li.textContent?.trim())).toEqual(['Administration', 'Utilisateurs']);
+      expect(steps.map((li) => li.textContent?.trim())).toEqual(['Administration', 'Utilisateur·rices']);
       expect(steps[0].querySelector('a')).toBeNull();
       expect(steps[1].querySelector('a')?.getAttribute('href')).toBe('/admin/users');
 
@@ -717,7 +735,7 @@ describe('AppShell', () => {
 
       const items = fixture.componentInstance.navItems();
       const admin = items.find((i) => i.text === 'Administration');
-      expect(admin?.children?.map((c) => c.text)).toEqual(['Tableau de bord', 'Utilisateurs', "Journal d'audit", 'Santé', 'Réglages']);
+      expect(admin?.children?.map((c) => c.text)).toEqual(['Tableau de bord', 'Utilisateur·rices', "Journal d'audit", 'Santé', 'Réglages']);
       expect(admin?.children?.map((c) => c.link)).toEqual(['/admin/dashboard', '/admin/users', '/admin/audit-log', '/admin/health', '/admin/settings']);
     });
 
@@ -737,7 +755,7 @@ describe('AppShell', () => {
       expect(toggle.getAttribute('aria-controls')).toBe(panel.id);
       expect(panel.hasAttribute('hidden')).toBe(true);
       const links = Array.from(panel.querySelectorAll<HTMLAnchorElement>('a'));
-      expect(links.map((a) => a.textContent?.trim())).toEqual(['Tableau de bord', 'Utilisateurs', "Journal d'audit", 'Santé', 'Réglages']);
+      expect(links.map((a) => a.textContent?.trim())).toEqual(['Tableau de bord', 'Utilisateur·rices', "Journal d'audit", 'Santé', 'Réglages']);
       expect(links.map((a) => a.getAttribute('href'))).toEqual(['/admin/dashboard', '/admin/users', '/admin/audit-log', '/admin/health', '/admin/settings']);
 
       toggle.click();

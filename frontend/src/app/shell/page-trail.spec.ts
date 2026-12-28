@@ -7,10 +7,10 @@ function snapshot(data: Record<string, unknown>, child: ActivatedRouteSnapshot |
 
 describe('pageTrail', () => {
   it('reads the trail of the deepest route that declares one', () => {
-    const leaf = snapshot({ trail: [{ label: 'Administration' }, { label: 'Utilisateurs', link: ['/admin', 'users'] }] });
+    const leaf = snapshot({ trail: [{ label: 'Administration' }, { label: 'Utilisateur·rices', link: ['/admin', 'users'] }] });
     const root = snapshot({ trail: [{ label: 'Ignored' }] }, snapshot({}, leaf));
 
-    expect(pageTrail(root)).toEqual([{ label: 'Administration' }, { label: 'Utilisateurs', link: ['/admin', 'users'] }]);
+    expect(pageTrail(root)).toEqual([{ label: 'Administration' }, { label: 'Utilisateur·rices', link: ['/admin', 'users'] }]);
   });
 
   it('is empty for a page at the top of its rail', () => {

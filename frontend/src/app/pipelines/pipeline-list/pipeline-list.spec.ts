@@ -76,7 +76,7 @@ describe('PipelineList', () => {
     const alerts = el.querySelectorAll('[role="alert"]');
     expect(alerts).toHaveLength(1);
     expect(card.contains(alerts[0])).toBe(true);
-    expect(text(alerts[0])).toBe("Les pipelines n'ont pas pu être chargées.");
+    expect(text(alerts[0])).toBe('Impossible de charger les pipelines.');
     expect(alerts[0].querySelector('.gbt-empty-state')!.getAttribute('data-tone')).toBe('error');
     expect(card.querySelector('[aria-live]')).toBeNull();
     expect(TestBed.inject(GbtToastService).toasts()).toEqual([]);
@@ -238,7 +238,7 @@ describe('PipelineList', () => {
       const { el } = loaded([pipeline({ id: 'a', source: 'schedule', schedule: { id: 's1', description: 'Tests de la nuit' } }), pipeline({ id: 'b', source: 'push' })]);
 
       const badges = rows(el).map((row) => row.querySelector('.pipeline-list__scheduled'));
-      expect(text(badges[0])).toBe('Programmée');
+      expect(text(badges[0])).toBe('Planifiée');
       expect(badges[1]).toBeNull();
     });
 
@@ -303,7 +303,7 @@ describe('PipelineList', () => {
       expect(time.getAttribute('title')).toBe(absoluteDateTime(createdAt));
       expect(text(time)).toBe(relativeTime(createdAt));
       expect(text(meta.querySelector('.pipeline-list__triggered'))).toBe(`déclenchée ${relativeTime(createdAt)} par alice`);
-      expect(text(meta)).toBe(`a1b2c3d4 déclenchée ${relativeTime(createdAt)} par alice · durée 1m 35s`);
+      expect(text(meta)).toBe(`a1b2c3d4 déclenchée ${relativeTime(createdAt)} par alice · durée 1 min 35`);
     });
 
     it('leaves out "par …" when the user who triggered it no longer resolves', () => {
@@ -320,7 +320,7 @@ describe('PipelineList', () => {
         pipeline({ id: 'p2', status: 'canceled', createdAt: '2026-01-01T00:00:00Z', finishedAt: '2026-01-01T02:05:00Z' }),
       ]);
 
-      expect(rows(el).map((row) => text(row.querySelector('.pipeline-list__duration')))).toEqual(['· durée 42s', '· durée 2h 5m']);
+      expect(rows(el).map((row) => text(row.querySelector('.pipeline-list__duration')))).toEqual(['· durée 42 s', '· durée 2 h 05']);
     });
 
     it('says since when a running or pending pipeline has been going, as of the last load', () => {
@@ -330,8 +330,8 @@ describe('PipelineList', () => {
       ]);
 
       const [running, pending] = rows(el).map((row) => text(row.querySelector('.pipeline-list__duration')));
-      expect(running).toMatch(/^· en cours depuis 1m \d+s$/);
-      expect(pending).toMatch(/^· en attente depuis 20m \d+s$/);
+      expect(running).toMatch(/^· en cours depuis 1 min \d+$/);
+      expect(pending).toMatch(/^· en attente depuis 20 min( \d+)?$/);
     });
 
     it('leaves the duration out for a finished pipeline without a finish time (older pipelines)', () => {
@@ -352,7 +352,7 @@ describe('PipelineList', () => {
       expect(text(invalid.querySelector('.pipeline-list__invalid'))).toBe('Fichier de pipeline invalide');
       expect(invalid.querySelector('.pipeline-list__duration')).toBeNull();
       expect(regular.querySelector('.pipeline-list__invalid')).toBeNull();
-      expect(text(regular.querySelector('.pipeline-list__duration'))).toBe('· durée 3m 0s');
+      expect(text(regular.querySelector('.pipeline-list__duration'))).toBe('· durée 3 min');
     });
 
     it('shows a running pipeline with the "En cours" badge', () => {
@@ -542,7 +542,7 @@ describe('PipelineList', () => {
       fixture.detectChanges();
 
       expect(text(rows(el)[0].querySelector('fg-status-badge'))).toBe('Réussie');
-      expect(text(rows(el)[0].querySelector('.pipeline-list__duration'))).toBe('· durée 1m 35s');
+      expect(text(rows(el)[0].querySelector('.pipeline-list__duration'))).toBe('· durée 1 min 35');
     });
 
     it('says so, once, when a refresh fails', () => {

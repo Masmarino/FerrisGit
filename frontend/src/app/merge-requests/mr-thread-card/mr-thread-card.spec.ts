@@ -121,7 +121,7 @@ describe('MrThreadCard', () => {
     expect(text).toContain('Pourquoi ce changement ?');
     expect(text).toContain('bob');
     expect(text).toContain('Pour corriger un bug');
-    expect(text).toContain('Utilisateur supprimé');
+    expect(text).toContain('Compte supprimé');
     expect(text).toContain('Merci');
   });
 

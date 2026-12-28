@@ -181,7 +181,7 @@ describe('MergeRequestList', () => {
       expect(emptyState).toBeTruthy();
       expect(fixture.debugElement.query(By.directive(EmptyState)).componentInstance.illustration()).toBe('merge');
       expect(el.querySelector('gbt-list-card .gbt-list-card')!.getAttribute('data-state')).toBe('empty');
-      expect(text(emptyState)).toContain("Aucune demande de fusion pour l'instant");
+      expect(text(emptyState)).toContain('Aucune demande de fusion');
       expect(emptyState!.querySelector('gbt-button')).toBeNull();
       expect(el.querySelector('.merge-request-list__tabs')).toBeNull();
       expect(el.querySelector('.merge-request-list__filters')).toBeNull();
@@ -213,7 +213,7 @@ describe('MergeRequestList', () => {
       const alerts = el.querySelectorAll('[role="alert"]');
       expect(alerts).toHaveLength(1);
       expect(card.contains(alerts[0])).toBe(true);
-      expect(text(alerts[0].querySelector('.gbt-empty-state__heading'))).toBe("Les demandes de fusion n'ont pas pu être chargées.");
+      expect(text(alerts[0].querySelector('.gbt-empty-state__heading'))).toBe('Impossible de charger les demandes de fusion.');
       expect(alerts[0].querySelector('.gbt-empty-state')!.getAttribute('data-tone')).toBe('error');
       expect(card.querySelector('[aria-live]')).toBeNull();
       expect(TestBed.inject(GbtToastService).toasts()).toEqual([]);
@@ -371,11 +371,11 @@ describe('MergeRequestList', () => {
       expect(none).not.toContain('commentaire');
     });
 
-    it('says "par Utilisateur supprimé" when the author\'s account was deleted', () => {
+    it("says \"par Compte supprimé\" when the author's account was deleted", () => {
       const { el } = loaded([mr({ author: null })]);
 
       const opened = text(rows(el)[0].querySelector('.merge-request-list__opened'));
-      expect(opened).toMatch(/^ouverte .* par Utilisateur supprimé$/);
+      expect(opened).toMatch(/^ouverte .* par Compte supprimé$/);
     });
 
     it('adds when a merged merge request was merged, and when a closed one was closed', () => {
@@ -688,7 +688,7 @@ describe('MergeRequestList', () => {
       http.expectOne('/api/merge-requests/mr1/merge').flush({ outcome: 'conflicting' });
       fixture.detectChanges();
 
-      expect(TestBed.inject(GbtToastService).toasts().at(-1)).toMatchObject({ message: 'Fusion impossible : un conflit a été détecté.', variant: 'error' });
+      expect(TestBed.inject(GbtToastService).toasts().at(-1)).toMatchObject({ message: 'Fusion impossible : la branche a des conflits.', variant: 'error' });
       http.expectNone(LIST_URL);
     });
 
@@ -834,7 +834,7 @@ describe('MergeRequestList', () => {
       fixture.detectChanges();
 
       expect(TestBed.inject(GbtToastService).toasts().at(-1)).toMatchObject({
-        message: 'Impossible de créer la demande de fusion (branches identiques ou introuvables ?).',
+        message: 'Impossible de créer la demande de fusion. Vérifiez que les deux branches existent et diffèrent.',
         variant: 'error',
       });
       const kept = dialog()!;

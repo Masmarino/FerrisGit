@@ -1,6 +1,6 @@
 <section class="pipeline-failure">
   <header class="pipeline-failure__header">
-    <h2 class="pipeline-failure__title">{{ job().name }}</h2>
+    <h2 class="pipeline-failure__title"><a [routerLink]="link()">{{ job().name }}</a></h2>
     @if (log().total > log().lines.length) {
       <span class="pipeline-failure__position">{{ 'pipelines.passage' | transloco: { from: log().first, to: log().last, total: log().total } }}</span>
     }

@@ -6,7 +6,7 @@ $axis: 16px; // Distance from the list's left edge, also the centre of a 32px av
 $line-width: 2px;
 $avatar-size: 32px;
 $marker-size: 24px;
-$ring: 0 0 0 4px var(--bg-panel); // Page background.
+$ring: 0 0 0 4px var(--bg-principal); // Page background.
 
 // Drawn as a background so it works on the <ol> and in the Storybook decorator alike.
 @mixin rail {

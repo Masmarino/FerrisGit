@@ -39,7 +39,7 @@ const expectLayout = expectPanelLayout();
 
 async function fillAndSubmit(canvasElement: HTMLElement, username = 'marie') {
   const canvas = within(canvasElement);
-  await userEvent.type(await canvas.findByLabelText("Nom d'utilisateur"), username);
+  await userEvent.type(await canvas.findByLabelText("Nom d'utilisateur·rice"), username);
   await userEvent.type(canvas.getByLabelText('Nouveau mot de passe'), 'correct-horse-battery');
   await userEvent.type(canvas.getByLabelText('Confirmez le mot de passe'), 'correct-horse-battery');
   await userEvent.click(canvas.getByRole('button', { name: 'Activer mon compte' }));
@@ -62,7 +62,7 @@ export const Default: Story = {
   decorators: [LINK, withServer(NEVER)],
   play: async (context) => {
     const canvas = within(context.canvasElement);
-    await waitFor(() => expect(canvas.getByLabelText("Nom d'utilisateur")).toHaveFocus());
+    await waitFor(() => expect(canvas.getByLabelText("Nom d'utilisateur·rice")).toHaveFocus());
     await expectLayout(context);
   },
 };
@@ -83,8 +83,8 @@ export const UsernameTaken: Story = {
   ],
   play: async (context) => {
     const canvas = await fillAndSubmit(context.canvasElement, 'alice');
-    await expect(await canvas.findByText("Ce nom d'utilisateur est déjà utilisé")).toBeVisible();
-    await waitFor(() => expect(canvas.getByLabelText("Nom d'utilisateur")).toHaveFocus());
+    await expect(await canvas.findByText("Ce nom d'utilisateur·rice est déjà utilisé")).toBeVisible();
+    await waitFor(() => expect(canvas.getByLabelText("Nom d'utilisateur·rice")).toHaveFocus());
   },
 };
 

@@ -4,12 +4,14 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Button } from '@masmarino/gabarit/button';
 import { JobStatus } from '@masmarino/gabarit/job-status';
 import { t } from '../../shared/i18n/translator';
+import { injectIsPhone } from '../../shared/layout/is-phone';
 import { blockersOf } from '../job-dependencies';
 import { groupByStage, jobDurationLabel, jobGlyphStatus, pipelineLink, STATUS_LABELS } from '../pipeline-helpers';
 import { JobSummary } from '../pipelines.service';
 
 /** Room kept on the right for what is written after the last bar, in percent. */
 const LABEL_ROOM = 22;
+const PHONE_LABEL_ROOM = 32;
 const MIN_WIDTH = 0.6;
 const WAITING_WIDTH = 6;
 
@@ -46,6 +48,8 @@ export class PipelineTimeline {
 
   playRequested = output<string>();
 
+  private phone = injectIsPhone();
+
   protected readonly statusLabels = STATUS_LABELS;
   protected readonly glyph = jobGlyphStatus;
 
@@ -53,7 +57,7 @@ export class PipelineTimeline {
     const spans = new Map(this.jobs().flatMap((job) => (job.startedAt && !this.isKept(job) ? [[job.id, this.span(job)] as const] : [])));
     const start = Math.min(...[...spans.values()].map((span) => span.from));
     const end = Math.max(...[...spans.values()].map((span) => span.to));
-    const scale = spans.size === 0 ? 0 : (100 - LABEL_ROOM) / Math.max(1000, end - start);
+    const scale = spans.size === 0 ? 0 : (100 - (this.phone() ? PHONE_LABEL_ROOM : LABEL_ROOM)) / Math.max(1000, end - start);
 
     // When a job that didn't run could have: after the last of those it waits for, however far before it.
     const readyAt = (job: JobSummary): number => Math.max(start, ...(this.dependencies().get(job.id) ?? []).map((need) => spans.get(need.id)?.to ?? readyAt(need)));

@@ -28,6 +28,14 @@ pub struct CommitInfo {
     pub committed_at: DateTime<Utc>,
 }
 
+/// What a branch has over another.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct BranchComparison {
+    pub commits: Vec<CommitInfo>,
+    /// Commits of the other branch it doesn't have.
+    pub behind: usize,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TreeEntryInfo {
@@ -192,6 +200,21 @@ fn newest_first_walk(
     starts: impl IntoIterator<Item = gix::ObjectId>,
 ) -> Result<gix::revision::Walk<'_>, GitReadError> {
     repo.rev_walk(starts)
+        .sorting(gix::revision::walk::Sorting::ByCommitTime(
+            gix::traverse::commit::simple::CommitTimeOrder::NewestFirst,
+        ))
+        .all()
+        .map_err(GitReadError::other)
+}
+
+/// The history of `tip` without what `other` already has.
+fn commits_missing_from(
+    repo: &gix::Repository,
+    tip: gix::ObjectId,
+    other: gix::ObjectId,
+) -> Result<gix::revision::Walk<'_>, GitReadError> {
+    repo.rev_walk([tip])
+        .with_hidden([other])
         .sorting(gix::revision::walk::Sorting::ByCommitTime(
             gix::traverse::commit::simple::CommitTimeOrder::NewestFirst,
         ))

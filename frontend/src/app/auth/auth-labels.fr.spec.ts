@@ -30,11 +30,11 @@ describe('FR_AUTH_LABELS', () => {
   it('keeps the name and the title of the downloaded backup codes', () => {
     expect(FR_AUTH_LABELS.backupCodes.fileName).toBe('ferrisgit-codes-de-secours.txt');
     expect(FR_AUTH_LABELS.backupCodes.fileTitle).toBe('FerrisGit - codes de secours');
-    expect(FR_AUTH_LABELS.backupCodes.fileNotice).toBe("Chaque code ne peut être utilisé qu'une seule fois. Conservez-les dans un endroit sûr.");
+    expect(FR_AUTH_LABELS.backupCodes.fileNotice).toBe("Chaque code ne peut être utilisé qu'une seule fois. Conservez-les en lieu sûr.");
   });
 
   it('says the account cards signed the user out once a factor is gone', () => {
-    expect(FR_AUTH_LABELS.mfaSettings.signedOut).toBe('Vous avez été déconnecté. Reconnectez-vous pour continuer.');
+    expect(FR_AUTH_LABELS.mfaSettings.signedOut).toBe('Vous avez été déconnecté·e. Reconnectez-vous pour continuer.');
     expect(FR_AUTH_LABELS.passkeySettings.signedOut).toBe(FR_AUTH_LABELS.mfaSettings.signedOut);
   });
 
@@ -64,7 +64,7 @@ describe('FR_AUTH_LABELS', () => {
       const labels = FR_AUTH_LABELS.resetPassword;
 
       expect(labels.intro).toBe(
-        'Un administrateur a réinitialisé le mot de passe de votre compte : votre ancien mot de passe ne fonctionne plus. Choisissez-en un nouveau pour vous reconnecter.',
+        'Un·e administrateur·rice a réinitialisé le mot de passe de votre compte : votre ancien mot de passe ne fonctionne plus. Choisissez-en un nouveau pour vous reconnecter.',
       );
       expect(labels.passwordHint(8)).toBe('Au moins 8 caractères.');
       expect(labels.weakPassword(8)).toBe('Le mot de passe doit comporter au moins 8 caractères');
@@ -85,9 +85,9 @@ describe('FR_AUTH_LABELS', () => {
       expect(labels.passkeyAdded('YubiKey')).toBe("Clé d'accès « YubiKey » ajoutée.");
       expect(labels.passkeyGone('YubiKey')).toBe("La clé d'accès « YubiKey » n'existe plus.");
       expect(labels.deleteLead('YubiKey')).toBe('Confirmez votre mot de passe pour supprimer « YubiKey ».');
-      expect(labels.deleteDialogMessage('YubiKey', false)).toBe('« YubiKey » ne permettra plus de vous connecter. Vous serez déconnecté de tous vos appareils et devrez vous reconnecter.');
+      expect(labels.deleteDialogMessage('YubiKey', false)).toBe('« YubiKey » ne permettra plus de vous connecter. Vous serez déconnecté·e de tous vos appareils et devrez vous reconnecter.');
       expect(labels.deleteDialogMessage('YubiKey', true)).toBe(
-        "« YubiKey » ne permettra plus de vous connecter. Vous serez déconnecté de tous vos appareils et devrez vous reconnecter. C'est votre dernier facteur : vous devrez en configurer un nouveau à la prochaine connexion.",
+        "« YubiKey » ne permettra plus de vous connecter. Vous serez déconnecté·e de tous vos appareils et devrez vous reconnecter. C'est votre dernier facteur : vous devrez en configurer un nouveau à la prochaine connexion.",
       );
     });
   });

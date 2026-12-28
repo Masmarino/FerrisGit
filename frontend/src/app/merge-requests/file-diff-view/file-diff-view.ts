@@ -13,6 +13,7 @@ import { highlightLine } from '../../shared/code-view/highlight';
 import { MarkdownView } from '../../shared/markdown-view/markdown-view';
 import { authorName } from '../merge-request-presentation';
 import { DiffView } from '../review-files';
+import { PersonHue } from '../../shared/person/person-hue';
 
 interface CommentThread {
   root: Comment;
@@ -79,7 +80,7 @@ function hunkHeader(rows: SplitDiffRow[]): string | null {
 @Component({
   selector: 'fg-file-diff-view',
   standalone: true,
-  imports: [MarkdownView, TranslocoPipe, NgTemplateOutlet, FormsModule, NearViewport, Avatar, Badge, Button, Textarea, GbtDateTimePipe, GbtRelativeTimePipe],
+  imports: [PersonHue, MarkdownView, TranslocoPipe, NgTemplateOutlet, FormsModule, NearViewport, Avatar, Badge, Button, Textarea, GbtDateTimePipe, GbtRelativeTimePipe],
   templateUrl: './file-diff-view.html',
   styleUrl: './file-diff-view.scss',
   host: { '[class.file-diff-view--unified]': "view() === 'unified'" },

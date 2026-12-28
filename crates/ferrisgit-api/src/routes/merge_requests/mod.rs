@@ -30,6 +30,7 @@ use crate::routes::user_ref::{UserRef, load_user_refs};
 use crate::state::AppState;
 
 mod comments;
+mod commits;
 mod diff;
 mod mergeability;
 mod reviews;
@@ -533,6 +534,7 @@ pub fn router() -> Router<AppState> {
         )
         .route("/merge-requests/{id}/merge", post(merge))
         .route("/merge-requests/{id}/close", post(close))
+        .merge(commits::router())
         .merge(diff::router())
         .merge(mergeability::router())
         .merge(comments::router())

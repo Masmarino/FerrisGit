@@ -6,19 +6,19 @@ Cette page décrit les routes des tags, des releases avec leurs fichiers joints,
 
 ### `GET /api/repositories/{repository_id}/tags`
 
-Liste les tags du dépôt. Rôle minimal : Lecteur.
+Liste les tags du dépôt. Rôle minimal : Lecteur·rice.
 
 Réponse 200 : `[ { "name": "v1.0.0", "targetSha": "9fceb02d…" } ]`.
 
 ### `DELETE /api/repositories/{repository_id}/tags/{tag_name}`
 
-Supprime un tag qui n'a plus de release, par exemple après la suppression d'un brouillon créé sur le mauvais commit. Rôle minimal : Mainteneur.
+Supprime un tag qui n'a plus de release, par exemple après la suppression d'un brouillon créé sur le mauvais commit. Rôle minimal : Mainteneur·euse.
 
 Réponse 204. Erreurs : 404 `tag '<nom>'` (le tag n'existe pas), 409 `tag '<nom>' is still used by a release` (supprimez d'abord la release).
 
 ## Releases
 
-Une release est attachée à un tag. Elle peut être un brouillon (`draft`), visible seulement des Mainteneurs, ou publiée. Un brouillon inconnu d'un non-Mainteneur répond comme une release absente.
+Une release est attachée à un tag. Elle peut être un brouillon (`draft`), visible seulement des Mainteneur·euses, ou publiée. Un brouillon inconnu d'un non-Mainteneur répond comme une release absente.
 
 ### Résumé d'une release
 
@@ -49,13 +49,13 @@ Le détail reprend `id`, `tagName`, `title`, `draft`, `prerelease`, `authorId`, 
 
 ### `GET /api/repositories/{repository_id}/releases`
 
-Liste les releases, de la plus récente à la plus ancienne (selon `publishedAt`, ou `createdAt` pour un brouillon). Rôle minimal : Lecteur. Les brouillons n'y figurent que pour un Mainteneur.
+Liste les releases, de la plus récente à la plus ancienne (selon `publishedAt`, ou `createdAt` pour un brouillon). Rôle minimal : Lecteur·rice. Les brouillons n'y figurent que pour un·e Mainteneur·euse.
 
 Réponse 200 : un tableau de résumés.
 
 ### `POST /api/repositories/{repository_id}/releases`
 
-Crée une release, et le tag correspondant s'il n'existe pas. Créer le tag démarre une pipeline, comme le push d'un tag (voir [Premiers pas CI/CD](/docs/ci-cd/premiers-pas)). Rôle minimal : Mainteneur.
+Crée une release, et le tag correspondant s'il n'existe pas. Créer le tag démarre une pipeline, comme le push d'un tag (voir [Premiers pas CI/CD](/docs/ci-cd/premiers-pas)). Rôle minimal : Mainteneur·euse.
 
 Corps :
 
@@ -82,11 +82,11 @@ curl -s -X POST "$BASE/api/repositories/$REPO_ID/releases" \
 
 ### `GET /api/repositories/{repository_id}/releases/{tag_name}`
 
-Renvoie le détail d'une release par le nom de son tag. Rôle minimal : Lecteur ; un brouillon exige Mainteneur. Réponse 200 : le détail. Erreur : 404 `release`.
+Renvoie le détail d'une release par le nom de son tag. Rôle minimal : Lecteur·rice ; un brouillon exige Mainteneur·euse. Réponse 200 : le détail. Erreur : 404 `release`.
 
 ### `PATCH /api/repositories/{repository_id}/releases/{tag_name}`
 
-Modifie une release. Rôle minimal : Mainteneur. Tous les champs sont facultatifs.
+Modifie une release. Rôle minimal : Mainteneur·euse. Tous les champs sont facultatifs.
 
 Corps :
 
@@ -101,11 +101,11 @@ Réponse 200 : le détail de la release. Erreur : 404 `release`.
 
 ### `DELETE /api/repositories/{repository_id}/releases/{tag_name}`
 
-Supprime la release et ses fichiers joints. Le tag reste dans le dépôt. Rôle minimal : Mainteneur. Réponse 204. Erreur : 404 `release`.
+Supprime la release et ses fichiers joints. Le tag reste dans le dépôt. Rôle minimal : Mainteneur·euse. Réponse 204. Erreur : 404 `release`.
 
 ### `POST /api/repositories/{repository_id}/releases/{tag_name}/assets`
 
-Ajoute un fichier joint, par envoi `multipart/form-data`. Rôle minimal : Mainteneur. L'envoi est limité à 100 Mio.
+Ajoute un fichier joint, par envoi `multipart/form-data`. Rôle minimal : Mainteneur·euse. L'envoi est limité à 100 Mio.
 
 Le formulaire doit contenir un champ nommé `file`, avec un nom de fichier. Le type de contenu du champ est conservé (`application/octet-stream` à défaut).
 
@@ -120,13 +120,13 @@ curl -s -X POST "$BASE/api/repositories/$REPO_ID/releases/v1.0.0/assets" \
 
 ### `GET /api/repositories/{repository_id}/releases/{tag_name}/assets/{asset_id}`
 
-Télécharge un fichier joint. Rôle minimal : Lecteur ; un brouillon exige Mainteneur.
+Télécharge un fichier joint. Rôle minimal : Lecteur·rice ; un brouillon exige Mainteneur·euse.
 
 Réponse 200 : le contenu du fichier en flux, avec le `Content-Type` d'origine, `Content-Disposition: attachment; filename="…"` et `X-Content-Type-Options: nosniff`. Erreurs : 404 `release`, 404 `release asset`.
 
 ### `DELETE /api/repositories/{repository_id}/releases/{tag_name}/assets/{asset_id}`
 
-Supprime un fichier joint. Rôle minimal : Mainteneur. Réponse 204. Erreurs : 404 `release`, 404 `release asset`.
+Supprime un fichier joint. Rôle minimal : Mainteneur·euse. Réponse 204. Erreurs : 404 `release`, 404 `release asset`.
 
 ## Wikis
 
@@ -136,7 +136,7 @@ Chaque enregistrement ou suppression crée un commit dans le dépôt du wiki. Po
 
 ### `GET /api/repositories/{repository_id}/wiki`
 
-Liste les pages du wiki. Rôle minimal : Lecteur.
+Liste les pages du wiki. Rôle minimal : Lecteur·rice.
 
 Réponse 200 :
 
@@ -148,13 +148,13 @@ Un dépôt sans wiki donne `{ "headSha": null, "pages": [] }` (et non une erreur
 
 ### `GET /api/repositories/{repository_id}/wiki/pages/{slug}`
 
-Lit une page. Rôle minimal : Lecteur.
+Lit une page. Rôle minimal : Lecteur·rice.
 
 Réponse 200 : `{ "content": "# Accueil\n…", "headSha": "1a2b3c4d…", "title": "Home" }`. Erreur : 404 `wiki page`.
 
 ### `PUT /api/repositories/{repository_id}/wiki/pages/{slug}`
 
-Crée ou remplace une page. Rôle minimal : Contributeur. Le wiki est créé au premier enregistrement. Le commit est signé du nom et de l'adresse e-mail du compte.
+Crée ou remplace une page. Rôle minimal : Contributeur·rice. Le wiki est créé au premier enregistrement. Le commit est signé du nom et de l'adresse e-mail du compte.
 
 Corps :
 
@@ -170,7 +170,7 @@ Erreurs : 400 `'<slug>' is not a valid wiki page name`, 400 `'<valeur>' is not a
 
 ### `DELETE /api/repositories/{repository_id}/wiki/pages/{slug}`
 
-Supprime une page. Rôle minimal : Mainteneur. Le commit s'appelle `Delete <slug>`.
+Supprime une page. Rôle minimal : Mainteneur·euse. Le commit s'appelle `Delete <slug>`.
 
 Paramètre de requête obligatoire : `baseSha`, le `headSha` que vous avez lu (`?baseSha=1a2b3c4d…`). C'est un paramètre de requête, car aucune route `DELETE` de l'API ne prend de corps.
 
@@ -178,7 +178,7 @@ Réponse 204. Erreurs : 400 `'<slug>' is not a valid wiki page name`, 400 `'<val
 
 ### `GET /api/repositories/{repository_id}/wiki/pages/{slug}/revisions`
 
-Liste l'historique d'une page : les commits qui ont changé son contenu, du plus récent au plus ancien. Rôle minimal : Lecteur.
+Liste l'historique d'une page : les commits qui ont changé son contenu, du plus récent au plus ancien. Rôle minimal : Lecteur·rice.
 
 Réponse 200 :
 
@@ -190,4 +190,4 @@ Erreur : 404 `wiki page` (le dépôt n'a pas de wiki).
 
 ### `GET /api/repositories/{repository_id}/wiki/pages/{slug}/revisions/{commit_sha}`
 
-Lit le contenu d'une page à une version donnée. Rôle minimal : Lecteur. Réponse 200 : `{ "content": "…" }`. Erreurs : 404 `wiki page` (aucun wiki), 404 `wiki page revision` (la page n'existait pas à ce commit, ou le commit n'existe pas).
+Lit le contenu d'une page à une version donnée. Rôle minimal : Lecteur·rice. Réponse 200 : `{ "content": "…" }`. Erreurs : 404 `wiki page` (aucun wiki), 404 `wiki page revision` (la page n'existait pas à ce commit, ou le commit n'existe pas).

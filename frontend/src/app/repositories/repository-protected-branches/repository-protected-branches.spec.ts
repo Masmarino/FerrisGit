@@ -147,7 +147,7 @@ describe('RepositoryProtectedBranches', () => {
     repositorySettingsStub.listProtectedBranches.mockReturnValue(throwError(() => ({ status: 500 })));
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain("Les branches protégées n'ont pas pu être chargées.");
+    expect(fixture.nativeElement.textContent).toContain('Impossible de charger les branches protégées.');
     expect(toastStub.show).toHaveBeenCalledWith('Impossible de charger les réglages. Réessayez plus tard.', 'error');
   });
 });

@@ -1,0 +1,26 @@
+:host {
+  display: block;
+}
+
+.list-filters__toggle {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .list-filters__toggle {
+    display: block;
+
+    ::ng-deep .gbt-button {
+      width: 100%;
+    }
+  }
+
+  .list-filters__fields {
+    display: none;
+
+    &--open {
+      display: block;
+      margin-top: 1rem;
+    }
+  }
+}

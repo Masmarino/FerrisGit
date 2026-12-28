@@ -78,7 +78,7 @@ export const ConfirmRemoval: Story = {
       if (!found) throw new Error('dialog not rendered yet');
       return found;
     });
-    await expect(dialog.getAttribute('aria-label')).toBe('Retirer le collaborateur');
+    await expect(dialog.getAttribute('aria-label')).toBe('Retirer le·la collaborateur·rice');
     await expect(dialog.querySelector('input')).toBeNull();
   },
 };
@@ -91,7 +91,7 @@ export const Loading: Story = {
   decorators: [withService({ listCollaborators: () => NEVER })],
   play: async ({ canvasElement }) => {
     await rendered(canvasElement, 'gbt-skeleton-list [role="status"]');
-    await expect(canvasElement.querySelector('gbt-skeleton-list [role="status"]')?.textContent?.trim()).toBe('Chargement des collaborateurs…');
+    await expect(canvasElement.querySelector('gbt-skeleton-list [role="status"]')?.textContent?.trim()).toBe('Chargement des collaborateur·rices…');
   },
 };
 

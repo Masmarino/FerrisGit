@@ -152,7 +152,7 @@ export const ChallengeExpired: Story = {
     await userEvent.click(await canvas.findByRole('button', { name: 'Se connecter' }));
     await userEvent.type(await canvas.findByLabelText('Code à 6 chiffres'), '123456');
     await userEvent.click(canvas.getByRole('button', { name: 'Vérifier' }));
-    await expect(await canvas.findByRole('alert')).toHaveTextContent('Votre connexion a expiré, reconnectez-vous.');
+    await expect(await canvas.findByRole('alert')).toHaveTextContent('Votre connexion a expiré. Reconnectez-vous.');
     await waitFor(() => expect(canvas.getByLabelText('Mot de passe')).toHaveFocus());
     await expectLayout(context);
   },
@@ -249,7 +249,7 @@ export const LoginFailure: Story = {
   play: async (context) => {
     const canvas = within(context.canvasElement);
     await userEvent.click(await canvas.findByRole('button', { name: 'Se connecter' }));
-    await expect(await canvas.findByRole('alert')).toHaveTextContent("Nom d'utilisateur ou mot de passe incorrect");
+    await expect(await canvas.findByRole('alert')).toHaveTextContent("Nom d'utilisateur·rice ou mot de passe incorrect");
     await expectLayout(context);
   },
 };
@@ -259,7 +259,7 @@ export const LoginServerError: Story = {
   play: async (context) => {
     const canvas = within(context.canvasElement);
     await userEvent.click(await canvas.findByRole('button', { name: 'Se connecter' }));
-    await expect(await canvas.findByRole('alert')).toHaveTextContent('La connexion a échoué, réessayez.');
+    await expect(await canvas.findByRole('alert')).toHaveTextContent('La connexion a échoué. Réessayez.');
     await expectLayout(context);
   },
 };
@@ -269,7 +269,7 @@ export const LoginRateLimited: Story = {
   play: async (context) => {
     const canvas = within(context.canvasElement);
     await userEvent.click(await canvas.findByRole('button', { name: 'Se connecter' }));
-    await expect(await canvas.findByRole('alert')).toHaveTextContent('Trop de tentatives, réessayez dans quelques minutes');
+    await expect(await canvas.findByRole('alert')).toHaveTextContent('Trop de tentatives. Réessayez dans quelques minutes');
     await expectLayout(context);
   },
 };

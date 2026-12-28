@@ -90,7 +90,7 @@ describe('WorkspaceGrid', () => {
     fixture.componentInstance.retry.subscribe(() => retries++);
 
     const failed = el.querySelector('gbt-list-card gbt-alert .gbt-alert')!;
-    expect(text(failed)).toContain("n'a pas pu être chargée");
+    expect(text(failed)).toContain("Impossible de charger");
     expect(failed.getAttribute('data-variant')).toBe('error');
     // The parent's toast announces it, so the alert stays silent.
     expect(failed.getAttribute('role')).toBeNull();
@@ -135,7 +135,7 @@ describe('WorkspaceGrid', () => {
     expect(groupRow.querySelector('.workspace-grid__visibility')).toBeNull();
     expect(text(publicRow.querySelector('.workspace-grid__visibility'))).toBe('Public');
     expect(text(privateRow.querySelector('.workspace-grid__visibility'))).toBe('Privé');
-    expect(text(groupRow.querySelector('gbt-badge'))).toBe('Mainteneur');
+    expect(text(groupRow.querySelector('gbt-badge'))).toBe('Mainteneur·euse');
     expect(text(groupRow.querySelector('.gbt-list-row__leading'))).toBe('Groupe');
     expect(text(publicRow.querySelector('.gbt-list-row__leading'))).toBe('Dépôt public');
     expect(text(privateRow.querySelector('.gbt-list-row__leading'))).toBe('Dépôt privé');
@@ -148,9 +148,9 @@ describe('WorkspaceGrid', () => {
     fixture.detectChanges();
 
     const [groupRow, ownedRow, sharedRow] = rows(el);
-    expect(text(groupRow.querySelector('.workspace-grid__role'))).toBe('Mainteneur');
+    expect(text(groupRow.querySelector('.workspace-grid__role'))).toBe('Mainteneur·euse');
     expect(text(ownedRow.querySelector('.workspace-grid__role'))).toBe('Propriétaire');
-    expect(text(sharedRow.querySelector('.workspace-grid__role'))).toBe('Contributeur');
+    expect(text(sharedRow.querySelector('.workspace-grid__role'))).toBe('Contributeur·rice');
   });
 
   describe('row meta', () => {

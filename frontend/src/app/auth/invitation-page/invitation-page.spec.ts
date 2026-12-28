@@ -53,7 +53,7 @@ describe('InvitationPage', () => {
   type Ctx = Awaited<ReturnType<typeof setup>>;
 
   async function submit(ctx: Ctx, username = 'Marie') {
-    type(field(ctx.el, "Nom d'utilisateur")!, username);
+    type(field(ctx.el, "Nom d'utilisateur·rice")!, username);
     type(field(ctx.el, 'Nouveau mot de passe')!, 'a-long-password');
     type(field(ctx.el, 'Confirmez le mot de passe')!, 'a-long-password');
     await ctx.refresh();
@@ -68,8 +68,8 @@ describe('InvitationPage', () => {
 
     expect(fields).toEqual(['username', 'password', 'confirmation']);
     expect(text(el.querySelector('h1'))).toBe('Activez votre compte');
-    expect(text(el)).toContain("Choisissez votre nom d'utilisateur et votre mot de passe.");
-    expect(field(el, "Nom d'utilisateur")?.getAttribute('autocomplete')).toBe('username');
+    expect(text(el)).toContain("Choisissez votre nom d'utilisateur·rice et votre mot de passe.");
+    expect(field(el, "Nom d'utilisateur·rice")?.getAttribute('autocomplete')).toBe('username');
   });
 
   it('takes the token out of the URL once read', async () => {
@@ -104,8 +104,8 @@ describe('InvitationPage', () => {
     await ctx.refresh();
 
     expect(text(ctx.el.querySelector('h1'))).toBe('Activez votre compte');
-    expect(text(ctx.el.querySelector('gbt-alert'))).toContain("Ce nom d'utilisateur est déjà utilisé");
-    expect(document.activeElement).toBe(field(ctx.el, "Nom d'utilisateur"));
+    expect(text(ctx.el.querySelector('gbt-alert'))).toContain("Ce nom d'utilisateur·rice est déjà utilisé");
+    expect(document.activeElement).toBe(field(ctx.el, "Nom d'utilisateur·rice"));
   });
 
   it('shows the dead link, without any request, when the link has no token', async () => {

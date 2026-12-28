@@ -91,7 +91,7 @@ describe('MergeRequestTimeline', () => {
     expect(description.textContent).toContain('a ouvert cette demande de fusion');
     expect(description.querySelector('time')?.getAttribute('datetime')).toBe('2026-09-22T08:00:00');
     expect(description.querySelector('time')?.getAttribute('title')).toBe('22/09/2026 08:00');
-    expect(description.querySelector('.mr-comment__badge')?.textContent?.trim()).toBe('Auteur');
+    expect(description.querySelector('.mr-comment__badge')?.textContent?.trim()).toBe('Auteur·rice');
   });
 
   it('omits the description card when the description is empty', () => {
@@ -179,10 +179,10 @@ describe('MergeRequestTimeline', () => {
   });
 
   describe('empty state', () => {
-    it('shows "Aucune activité pour l\'instant." when there is nothing to show', () => {
+    it('shows "Aucune activité." when there is nothing to show', () => {
       const fixture = setup({ items: [], mergeRequest: makeMergeRequest({ description: '' }) });
 
-      expect(el(fixture).querySelector('.mr-timeline__empty')?.textContent?.trim()).toBe("Aucune activité pour l'instant.");
+      expect(el(fixture).querySelector('.mr-timeline__empty')?.textContent?.trim()).toBe('Aucune activité.');
       expect(el(fixture).querySelector('ol.mr-timeline')).toBeNull();
     });
 
@@ -192,7 +192,7 @@ describe('MergeRequestTimeline', () => {
       Array.from(el(fixture).querySelectorAll<HTMLButtonElement>('[role="radio"]')).find((b) => b.textContent?.trim() === 'Activité')!.click();
       fixture.detectChanges();
 
-      expect(el(fixture).querySelector('.mr-timeline__empty')?.textContent?.trim()).toBe("Aucune activité pour l'instant.");
+      expect(el(fixture).querySelector('.mr-timeline__empty')?.textContent?.trim()).toBe('Aucune activité.');
     });
   });
 

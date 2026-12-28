@@ -231,7 +231,7 @@ export const Filtered: Story = {
     await waitFor(() => expect(canvasElement.querySelector('gbt-list-row')).not.toBeNull());
     await userEvent.click(await page.findByRole('radio', { name: /Invitations en attente/ }));
     await waitFor(() => expect(canvasElement.querySelectorAll('gbt-list-row')).toHaveLength(3));
-    await userEvent.type(page.getByRole('textbox', { name: 'Rechercher un utilisateur' }), 'dav');
+    await userEvent.type(page.getByRole('textbox', { name: 'Rechercher un·e utilisateur·rice' }), 'dav');
     await waitFor(() => expect(canvasElement.querySelectorAll('gbt-list-row')).toHaveLength(1));
     await expectUsersLayout(canvasElement);
   },
@@ -241,7 +241,7 @@ export const NoResults: Story = {
   play: async ({ canvasElement }) => {
     const page = within(canvasElement);
     await waitFor(() => expect(canvasElement.querySelector('gbt-list-row')).not.toBeNull());
-    await userEvent.type(page.getByRole('textbox', { name: 'Rechercher un utilisateur' }), 'zzz');
+    await userEvent.type(page.getByRole('textbox', { name: 'Rechercher un·e utilisateur·rice' }), 'zzz');
     await waitFor(() => expect(canvasElement.querySelector('[list-card-message]')).not.toBeNull());
   },
 };
@@ -250,7 +250,7 @@ export const InviteDialog: Story = {
   play: async ({ canvasElement }) => {
     const page = within(canvasElement.ownerDocument.body);
     await waitFor(() => expect(canvasElement.querySelector('gbt-list-row')).not.toBeNull());
-    await userEvent.click(await page.findByRole('button', { name: 'Inviter un utilisateur' }));
+    await userEvent.click(await page.findByRole('button', { name: 'Inviter un·e utilisateur·rice' }));
     await waitFor(() => expect(canvasElement.querySelector('fg-invite-user-modal [role="dialog"]')).not.toBeNull());
   },
 };
@@ -280,7 +280,7 @@ export const PasswordResetMailFailed: Story = {
 export const DemoteConfirm: Story = {
   play: async ({ canvasElement }) => {
     await waitFor(() => expect(canvasElement.querySelector('gbt-list-row')).not.toBeNull());
-    await pickAction(canvasElement, 'frank-admin', "Retirer les droits de super-administrateur");
+    await pickAction(canvasElement, 'frank-admin', 'Retirer les droits de super-administrateur·rice');
     await waitFor(() => expect(canvasElement.querySelector('gbt-confirm-danger-modal')).not.toBeNull());
   },
 };
@@ -288,7 +288,7 @@ export const DemoteConfirm: Story = {
 export const SelfDemote: Story = {
   play: async ({ canvasElement }) => {
     await waitFor(() => expect(canvasElement.querySelector('gbt-list-row')).not.toBeNull());
-    await pickAction(canvasElement, 'alice', "Retirer les droits de super-administrateur");
+    await pickAction(canvasElement, 'alice', 'Retirer les droits de super-administrateur·rice');
     await waitFor(() => expect(canvasElement.querySelector('gbt-confirm-danger-modal')).not.toBeNull());
     await expect(canvasElement.querySelector('.gbt-confirm-danger-modal__message')?.textContent).toContain('vous retirer vous-même');
   },
@@ -297,11 +297,11 @@ export const SelfDemote: Story = {
 export const Promote: Story = {
   play: async ({ canvasElement }) => {
     await waitFor(() => expect(canvasElement.querySelector('gbt-list-row')).not.toBeNull());
-    await pickAction(canvasElement, 'carol', 'Nommer super-administrateur');
+    await pickAction(canvasElement, 'carol', 'Nommer super-administrateur·rice');
     await waitFor(
       () => {
         const row = Array.from(canvasElement.querySelectorAll('li[data-user-id="u3"] gbt-badge')).map((badge) => badge.textContent?.trim());
-        expect(row).toContain('Super-administrateur');
+        expect(row).toContain('Super-administrateur·rice');
       },
       { timeout: 3000 },
     );

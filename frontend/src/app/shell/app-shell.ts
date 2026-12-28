@@ -11,9 +11,9 @@ import { BreadcrumbSwitcherService } from './breadcrumb-switcher.service';
 import { MeService } from './me.service';
 import { NotificationBell } from './notification-bell/notification-bell';
 import { PageTitleService } from './page-title.service';
+import { PhoneNav } from './phone-nav/phone-nav';
 import { QuickSearch } from './quick-search/quick-search';
 import { Crumb, pageTrail } from './page-trail';
-import { personColor } from '../repositories/branch-graph/person-color';
 import { FavoritesService } from '../repositories/favorites.service';
 import { RepositoryContext, RepositoryContextService } from '../repositories/repository-context.service';
 import { SettingsService, usesRunners } from '../settings/settings.service';
@@ -29,6 +29,7 @@ import { Menu, MenuItem, MenuTrigger } from '@masmarino/gabarit/menu';
 import { Toaster } from '@masmarino/gabarit/toaster';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { t } from '../shared/i18n/translator';
+import { PersonHue } from '../shared/person/person-hue';
 
 /** Favourites the navigation shows; the repositories page has them all. */
 const FAVORITES_LIMIT = 8;
@@ -45,7 +46,7 @@ interface NavItem {
 @Component({
   selector: 'fg-app-shell',
   standalone: true,
-  imports: [TranslocoPipe, RouterOutlet, RouterLink, RouterLinkActive, Icon, NotificationBell, Toaster, GbtAppShell, AppShellNavGroup, QuickSearch, CommandPaletteTrigger, Breadcrumb, Logo, Menu, MenuItem, MenuTrigger, Avatar, NgTemplateOutlet, ThemeItems],
+  imports: [PersonHue, PhoneNav, TranslocoPipe, RouterOutlet, RouterLink, RouterLinkActive, Icon, NotificationBell, Toaster, GbtAppShell, AppShellNavGroup, QuickSearch, CommandPaletteTrigger, Breadcrumb, Logo, Menu, MenuItem, MenuTrigger, Avatar, NgTemplateOutlet, ThemeItems],
   templateUrl: './app-shell.html',
   styleUrl: './app-shell.scss',
 })
@@ -55,7 +56,6 @@ export class AppShell implements OnInit {
   private destroyRef = inject(DestroyRef);
   private home = inject(HomeState);
   private favoritesService = inject(FavoritesService);
-  protected readonly personColor = personColor;
   protected favorites = computed(() => this.favoritesService.favorites().slice(0, FAVORITES_LIMIT));
   protected me = inject(MeService);
   protected pageTitle = inject(PageTitleService);
@@ -145,6 +145,7 @@ export class AppShell implements OnInit {
   logout(): void {
     this.auth.logout();
     this.home.clear();
+    this.repoContext.lastPath.set(null);
     this.favoritesService.favorites.set([]);
     this.router.navigateByUrl('/login');
   }

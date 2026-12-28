@@ -229,7 +229,7 @@ describe('RepositoryMilestonesSettings', () => {
       pending.next([]);
       fixture.detectChanges();
       expect(el.querySelector('gbt-skeleton-list')).toBeNull();
-      expect(text(el.querySelector('gbt-empty-state'))).toContain("Aucun milestone pour l'instant");
+      expect(text(el.querySelector('gbt-empty-state'))).toContain('Aucun milestone');
     });
 
     it('shows a failed state with a retry button when the list cannot be loaded', () => {
@@ -238,7 +238,7 @@ describe('RepositoryMilestonesSettings', () => {
       fixture.detectChanges();
       const el = fixture.nativeElement as HTMLElement;
       const failed = el.querySelector('gbt-alert .gbt-alert');
-      expect(text(failed)).toContain("Les milestones n'ont pas pu être chargés");
+      expect(text(failed)).toContain("Impossible de charger les milestones");
       expect(failed?.getAttribute('data-variant')).toBe('error');
       // The toast announces the failure, so the inline block stays silent.
       expect(failed?.getAttribute('role')).toBeNull();

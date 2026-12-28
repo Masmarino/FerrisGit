@@ -34,6 +34,7 @@ import { LANGUAGE_NAMES, Language, SUPPORTED_LANGUAGES, detectBrowserLanguage } 
 import { activeLocale, t } from '../../shared/i18n/translator';
 import { THEME_CHOICES, ThemeChoice, ThemeService } from '../../shared/theme/theme.service';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { PersonHue } from '../../shared/person/person-hue';
 
 type AccountSectionKey = 'profile' | 'password' | 'security' | 'tokens' | 'access-tokens' | 'runners';
 
@@ -61,7 +62,7 @@ type LanguageChoice = Language | typeof BROWSER_LANGUAGE;
 @Component({
   selector: 'fg-account-page',
   standalone: true,
-  imports: [TranslocoPipe, FormsModule, NgTemplateOutlet, Avatar, Badge, Button, GbtInput, Icon, SaveStatus, SegmentedControl, Select, Skeleton, ApiTokensList, AccessTokensList, ScopedRunnersSection, MfaSettings, PasskeySettings, SessionSettings, PageHeader, PageLayout, Card, NavTab, NavTabs, RouterLink, GbtDateTimePipe],
+  imports: [PersonHue, TranslocoPipe, FormsModule, NgTemplateOutlet, Avatar, Badge, Button, GbtInput, Icon, SaveStatus, SegmentedControl, Select, Skeleton, ApiTokensList, AccessTokensList, ScopedRunnersSection, MfaSettings, PasskeySettings, SessionSettings, PageHeader, PageLayout, Card, NavTab, NavTabs, RouterLink, GbtDateTimePipe],
   templateUrl: './account-page.html',
   styleUrl: './account-page.scss',
 })

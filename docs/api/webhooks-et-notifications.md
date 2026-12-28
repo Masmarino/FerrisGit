@@ -1,6 +1,6 @@
 # Webhooks et notifications
 
-Cette page décrit les routes des webhooks d'un dépôt, des notifications d'un utilisateur, et deux routes qui s'y rattachent dans l'interface : le tableau de bord et la recherche. Toutes demandent un JWT (voir [Authentification](/docs/api/authentification)). Un rôle insuffisant répond 404, jamais 403. Pour l'usage dans l'interface, voir [Webhooks](/docs/utilisation/webhooks) et [Notifications et recherche](/docs/utilisation/notifications-et-recherche).
+Cette page décrit les routes des webhooks d'un dépôt, des notifications d'un·e utilisateur·rice, et deux routes qui s'y rattachent dans l'interface : le tableau de bord et la recherche. Toutes demandent un JWT (voir [Authentification](/docs/api/authentification)). Un rôle insuffisant répond 404, jamais 403. Pour l'usage dans l'interface, voir [Webhooks](/docs/utilisation/webhooks) et [Notifications et recherche](/docs/utilisation/notifications-et-recherche).
 
 ## Types d'événements
 
@@ -13,9 +13,9 @@ Les webhooks et les notifications partagent la même liste de 13 types :
 | `merge_request_commented` | Une demande de fusion reçoit un commentaire. |
 | `merge_request_merged` | Une demande de fusion est fusionnée. |
 | `merge_request_closed` | Une demande de fusion est fermée. |
-| `collaborator_added` | Un collaborateur est ajouté. |
-| `collaborator_role_changed` | Le rôle d'un collaborateur change. |
-| `collaborator_removed` | Un collaborateur est retiré. |
+| `collaborator_added` | Un·e collaborateur·rice est ajouté. |
+| `collaborator_role_changed` | Le rôle d'un·e collaborateur·rice change. |
+| `collaborator_removed` | Un·e collaborateur·rice est retiré. |
 | `pipeline_failed` | Une pipeline échoue. |
 | `issue_assigned` | Un ticket est assigné. |
 | `issue_commented` | Un ticket reçoit un commentaire. |
@@ -24,7 +24,7 @@ Les webhooks et les notifications partagent la même liste de 13 types :
 
 ## Webhooks
 
-Les routes de webhook demandent le rôle Mainteneur sur le dépôt.
+Les routes de webhook demandent le rôle Mainteneur·euse sur le dépôt.
 
 Un webhook est renvoyé sous cette forme. Le secret n'est jamais renvoyé :
 
@@ -40,11 +40,11 @@ Un webhook est renvoyé sous cette forme. Le secret n'est jamais renvoyé :
 
 ### `GET /api/repositories/{repository_id}/webhooks`
 
-Liste les webhooks du dépôt. Rôle minimal : Mainteneur. Réponse 200 : un tableau de webhooks.
+Liste les webhooks du dépôt. Rôle minimal : Mainteneur·euse. Réponse 200 : un tableau de webhooks.
 
 ### `POST /api/repositories/{repository_id}/webhooks`
 
-Crée un webhook, actif. Rôle minimal : Mainteneur.
+Crée un webhook, actif. Rôle minimal : Mainteneur·euse.
 
 Corps (tous les champs sont obligatoires) :
 
@@ -68,7 +68,7 @@ curl -s -X POST "$BASE/api/repositories/$REPO_ID/webhooks" \
 
 ### `PATCH /api/repositories/{repository_id}/webhooks/{id}`
 
-Modifie un webhook. Rôle minimal : Mainteneur. Tous les champs sont facultatifs : un champ absent garde sa valeur.
+Modifie un webhook. Rôle minimal : Mainteneur·euse. Tous les champs sont facultatifs : un champ absent garde sa valeur.
 
 Corps :
 
@@ -83,11 +83,11 @@ Réponse 200 : le webhook à jour. Erreurs : celles de la création pour `url` e
 
 ### `DELETE /api/repositories/{repository_id}/webhooks/{id}`
 
-Supprime un webhook. Rôle minimal : Mainteneur. Réponse 204. Erreur : 404 (webhook inconnu pour ce dépôt).
+Supprime un webhook. Rôle minimal : Mainteneur·euse. Réponse 204. Erreur : 404 (webhook inconnu pour ce dépôt).
 
 ### `GET /api/repositories/{repository_id}/webhooks/{id}/deliveries`
 
-Liste les 20 dernières livraisons du webhook, de la plus récente à la plus ancienne. Rôle minimal : Mainteneur.
+Liste les 20 dernières livraisons du webhook, de la plus récente à la plus ancienne. Rôle minimal : Mainteneur·euse.
 
 Réponse 200 :
 
@@ -101,7 +101,7 @@ Réponse 200 :
 
 ## Miroirs
 
-Un miroir publie certaines branches et certains tags du dépôt sur un autre serveur Git (voir [Miroirs](/docs/utilisation/miroirs)). Les routes demandent le rôle Mainteneur sur le dépôt ; avec un jeton d'API, il faut la portée `repositories:write`, même pour lire.
+Un miroir publie certaines branches et certains tags du dépôt sur un autre serveur Git (voir [Miroirs](/docs/utilisation/miroirs)). Les routes demandent le rôle Mainteneur·euse sur le dépôt ; avec un jeton d'API, il faut la portée `repositories:write`, même pour lire.
 
 Un miroir est renvoyé sous cette forme. Son mot de passe n'est jamais renvoyé, seulement `hasPassword` :
 
@@ -135,7 +135,7 @@ Crée un miroir. Corps :
 | Champ | Type | Description |
 |---|---|---|
 | `url` | texte | Adresse du dépôt distant, en `https://`, sans identifiants, ni `?`, ni `#`. Contrôlée comme celle d'un webhook. |
-| `username` | texte ou `null` | Nom d'utilisateur, sans `:`. |
+| `username` | texte ou `null` | Nom d'utilisateur·rice, sans `:`. |
 | `password` | texte, facultatif | Mot de passe ou jeton, stocké chiffré. |
 | `branches` | tableau de textes | Motifs de branches ; `*` remplace n'importe quelle suite de caractères. |
 | `tags` | tableau de textes | Motifs de tags. Il faut au moins un motif, branche ou tag. |
@@ -189,7 +189,7 @@ Une notification a cette forme :
 }
 ```
 
-`kind` est l'un des types du tableau plus haut. Les champs qui ne concernent pas ce type valent `null` : `mergeRequest*` pour les demandes de fusion, `pipelineId` et `commitSha` pour une pipeline, `issue*` pour un ticket, `role` pour un changement de rôle de collaborateur. `actorUsername` est la personne à l'origine de l'événement (`null` pour une pipeline et pour un miroir). Une notification `push_mirror_failed` ne porte que le dépôt : la raison de l'échec est sur le miroir.
+`kind` est l'un des types du tableau plus haut. Les champs qui ne concernent pas ce type valent `null` : `mergeRequest*` pour les demandes de fusion, `pipelineId` et `commitSha` pour une pipeline, `issue*` pour un ticket, `role` pour un changement de rôle de collaborateur·rice. `actorUsername` est la personne à l'origine de l'événement (`null` pour une pipeline et pour un miroir). Une notification `push_mirror_failed` ne porte que le dépôt : la raison de l'échec est sur le miroir.
 
 ### `GET /api/notifications`
 
@@ -230,8 +230,8 @@ Chaque liste compte 20 éléments au plus.
 
 - `assignedIssues` : les tickets qui vous sont assignés. `authoredIssues` : les tickets que vous avez ouverts. Dans les deux cas, ils viennent des dépôts que vous pouvez voir, publics compris.
 - `authoredMergeRequests` : vos demandes de fusion.
-- `mergeRequestsToReview` : les demandes de fusion à relire, limitées aux dépôts dont vous êtes membre (propriétaire, collaborateur ou membre d'un groupe).
-- `waitingJobs` : les jobs manuels que vous pouvez lancer, dans les dépôts où vous êtes au moins Mainteneur. Seule compte la dernière pipeline de chaque branche ou tag, si elle a réussi depuis moins de 14 jours.
+- `mergeRequestsToReview` : les demandes de fusion à relire, limitées aux dépôts dont vous êtes membre (propriétaire, collaborateur·rice ou membre d'un groupe).
+- `waitingJobs` : les jobs manuels que vous pouvez lancer, dans les dépôts où vous êtes au moins Mainteneur·euse. Seule compte la dernière pipeline de chaque branche ou tag, si elle a réussi depuis moins de 14 jours.
 - `activity` : vos 20 dernières notifications, au format ci-dessus.
 
 Un ticket est de la forme `{ "id", "number", "title", "status", "kind", "createdAt", "repository": { "id", "name", "path" }, "assignee": { "id", "username" } }`. `assignee` vaut `null` si personne n'est assigné. `path` est le chemin du dépôt en segments.
@@ -289,9 +289,9 @@ Réponse 200 :
 
 ### `GET /api/search`
 
-Cherche dans les dépôts, tickets, demandes de fusion et utilisateurs que vous pouvez voir : vos dépôts, ceux où vous êtes collaborateur ou membre d'un groupe, et les dépôts publics.
+Cherche dans les dépôts, tickets, demandes de fusion et utilisateur·rices que vous pouvez voir : vos dépôts, ceux où vous êtes collaborateur·rice ou membre d'un groupe, et les dépôts publics.
 
-Paramètre de requête : `q`, le texte cherché. Un `q` vide ou fait d'espaces donne quatre listes vides. Les utilisateurs se trouvent par leur nom d'utilisateur, tous comptes confondus.
+Paramètre de requête : `q`, le texte cherché. Un `q` vide ou fait d'espaces donne quatre listes vides. Les utilisateur·rices se trouvent par leur nom d'utilisateur·rice, tous comptes confondus.
 
 Réponse 200 : au plus 8 résultats par type.
 

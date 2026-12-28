@@ -67,7 +67,7 @@ describe('MrApprovalsPanel', () => {
       clone.querySelector('gbt-avatar')?.remove();
       return (clone.textContent ?? '').replace(/\s+/g, ' ').trim();
     });
-    expect(items).toEqual(['alice — a approuvé', 'bob — a demandé des changements (obsolète — nouveau commit poussé)']);
+    expect(items).toEqual(['alice — a approuvé', 'bob — a demandé des changements (obsolète, nouveaux commits)']);
   });
 
   it('shows the approve and request-changes buttons only when the user can write', () => {
@@ -127,6 +127,6 @@ describe('MrApprovalsPanel', () => {
     const fixture = setup({ summary: null, canWrite: true });
 
     expect(el(fixture).querySelector('gbt-alert')).toBeNull();
-    expect(el(fixture).querySelector('li')?.textContent?.trim()).toBe("Aucune revue pour l'instant.");
+    expect(el(fixture).querySelector('li')?.textContent?.trim()).toBe('Aucune revue.');
   });
 });

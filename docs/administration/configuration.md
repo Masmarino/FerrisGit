@@ -17,8 +17,8 @@ Les réglages qui se modifient en cours de service (SMTP, inscription libre, dur
 | `STORAGE_ROOT` | non | `./data` | Chemin d'un répertoire | Racine des dépôts Git, des wikis et des fichiers joints aux releases. |
 | `BIND_ADDR` | non | `0.0.0.0:8080` | `adresse:port`, par exemple `127.0.0.1:8080` ou `[::]:8080` | Adresse et port d'écoute. |
 | `STATIC_DIR` | non | `./static` (`/app/static` dans l'image) | Chemin d'un répertoire | Application web compilée, servie par le serveur. |
-| `FERRISGIT_BOOTSTRAP_ADMIN_USERNAME` | non | aucun | Nom d'utilisateur | Nom du premier administrateur. |
-| `FERRISGIT_BOOTSTRAP_ADMIN_PASSWORD` | non | aucun | 8 caractères au minimum | Mot de passe du premier administrateur. |
+| `FERRISGIT_BOOTSTRAP_ADMIN_USERNAME` | non | aucun | Nom d'utilisateur·rice | Nom du·de la premier·ère administrateur·rice. |
+| `FERRISGIT_BOOTSTRAP_ADMIN_PASSWORD` | non | aucun | 8 caractères au minimum | Mot de passe du·de la premier·ère administrateur·rice. |
 | `RUST_LOG` | non | niveau `info` | Directives de filtrage, par exemple `info,ferrisgit_api=debug` | Niveau des journaux. |
 
 Une valeur vide est traitée comme une valeur absente pour `FERRISGIT_BOOTSTRAP_ADMIN_USERNAME` et `FERRISGIT_BOOTSTRAP_ADMIN_PASSWORD`, et pour `TRUSTED_PROXY_CIDRS` (aucun proxy de confiance).
@@ -55,7 +55,7 @@ Le serveur contrôle ses variables dans cet ordre et s'arrête au premier probl�
 | `invalid BIND_ADDR` | `BIND_ADDR` n'est pas de la forme `adresse:port`. |
 | `failed to bind` | Le port est déjà utilisé ou interdit. |
 
-Deux problèmes ne bloquent pas le démarrage : un mot de passe d'administrateur initial de moins de 8 caractères (le compte n'est pas créé, un avertissement est journalisé) et un `RUST_LOG` invalide (signalé sur la sortie d'erreur, puis ignoré).
+Deux problèmes ne bloquent pas le démarrage : un mot de passe d'administration initial de moins de 8 caractères (le compte n'est pas créé, un avertissement est journalisé) et un `RUST_LOG` invalide (signalé sur la sortie d'erreur, puis ignoré).
 
 ## PUBLIC_URL
 
@@ -88,19 +88,19 @@ Elle chiffre (AES-256-GCM, avec un nonce aléatoire par valeur) :
 - les variables CI des dépôts ;
 - les secrets des webhooks ;
 - le mot de passe SMTP ;
-- les secrets TOTP des utilisateurs.
+- les secrets TOTP des utilisateur·rices.
 
-> **Attention** : cette clé ne peut pas être changée en place. Il n'y a pas de rechiffrement. Avec une autre clé, ou en restaurant une sauvegarde de la base sur une instance dotée d'une autre clé, ces valeurs deviennent illisibles : il faut ressaisir les variables CI, les secrets de webhooks et le mot de passe SMTP, et réinitialiser la double authentification des utilisateurs dont le secret TOTP ne peut plus être lu (leur connexion échoue avec une erreur serveur). Conservez la clé avec vos sauvegardes.
+> **Attention** : cette clé ne peut pas être changée en place. Il n'y a pas de rechiffrement. Avec une autre clé, ou en restaurant une sauvegarde de la base sur une instance dotée d'une autre clé, ces valeurs deviennent illisibles : il faut ressaisir les variables CI, les secrets de webhooks et le mot de passe SMTP, et réinitialiser la double authentification des utilisateur·rices dont le secret TOTP ne peut plus être lu (leur connexion échoue avec une erreur serveur). Conservez la clé avec vos sauvegardes.
 
 ## JWT_SECRET
 
 Au moins 32 octets. Il signe les sessions (jetons JWT de 12 heures par défaut, voir la durée de vie dans [Réglages de l'instance](/docs/administration/reglages)) et, par dérivation, les jetons intermédiaires qui séparent le mot de passe et le second facteur à la connexion.
 
-Le changer déconnecte tous les utilisateurs et interrompt les connexions en cours : chacun doit se reconnecter. Rien d'autre n'est perdu. Faites-le si vous pensez la valeur compromise.
+Le changer déconnecte tous·tes les utilisateur·rices et interrompt les connexions en cours : chaque personne doit se reconnecter. Rien d'autre n'est perdu. Faites-le si vous pensez la valeur compromise.
 
 ## STORAGE_ROOT
 
-Répertoire où le serveur écrit. Il doit être accessible en écriture par l'utilisateur du processus (uid 100 dans l'image). On y trouve :
+Répertoire où le serveur écrit. Il doit être accessible en écriture par l'utilisateur·rice du processus (uid 100 dans l'image). On y trouve :
 
 - les dépôts Git nus, dans un répertoire par propriétaire (`<identifiant>/<nom>.git`) ;
 - les wikis, à côté de leur dépôt (`<nom>.wiki.git`) ;
@@ -124,4 +124,4 @@ RUST_LOG=warn,sqlx=error
 
 ## Image Docker et variables
 
-L'image définit `STATIC_DIR=/app/static` et lance `./ferrisgit-api` depuis `/app`, avec l'utilisateur `ferrisgit`. Elle expose le port 8080. Tout le reste est à fournir par vous : voir [Installation](/docs/administration/installation) pour Compose et [Déploiement sur Kubernetes](/docs/administration/deploiement-kubernetes) pour un cluster.
+L'image définit `STATIC_DIR=/app/static` et lance `./ferrisgit-api` depuis `/app`, avec le compte `ferrisgit`. Elle expose le port 8080. Tout le reste est à fournir par vous : voir [Installation](/docs/administration/installation) pour Compose et [Déploiement sur Kubernetes](/docs/administration/deploiement-kubernetes) pour un cluster.

@@ -204,7 +204,7 @@ export const MoveMenuOpen: Story = {
 export const ReadOnly: Story = {
   decorators: [withData({ role: 'reader' })],
   play: async (context) => {
-    await waitFor(() => expect(context.canvasElement.textContent).toContain('Réservé aux contributeurs'));
+    await waitFor(() => expect(context.canvasElement.textContent).toContain('Réservé aux contributeur·rices'));
     await expect(context.canvasElement.querySelector('.pipeline-editor__board')).toBeNull();
   },
 };

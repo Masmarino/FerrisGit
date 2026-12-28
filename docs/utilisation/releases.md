@@ -6,13 +6,13 @@ Une release publie une version de votre projet : un tag Git, des notes de versio
 
 | Action | Rôle minimum |
 |---|---|
-| Voir les releases publiées, télécharger leurs fichiers | Lecteur |
-| Voir les brouillons | Mainteneur |
-| Créer, modifier, publier, supprimer une release | Mainteneur (ou propriétaire d'un dépôt personnel) |
-| Ajouter ou supprimer un fichier joint | Mainteneur |
-| Supprimer un tag sans release | Mainteneur |
+| Voir les releases publiées, télécharger leurs fichiers | Lecteur·rice |
+| Voir les brouillons | Mainteneur·euse |
+| Créer, modifier, publier, supprimer une release | Mainteneur·euse (ou propriétaire d'un dépôt personnel) |
+| Ajouter ou supprimer un fichier joint | Mainteneur·euse |
+| Supprimer un tag sans release | Mainteneur·euse |
 
-Un Contributeur ne peut donc pas publier de release. Les rôles sont détaillés dans [Rôles et permissions](/docs/utilisation/roles-et-permissions).
+Un·e Contributeur·rice ne peut donc pas publier de release. Les rôles sont détaillés dans [Rôles et permissions](/docs/utilisation/roles-et-permissions).
 
 ## Les tags
 
@@ -28,7 +28,7 @@ Cliquez sur **Nouvelle release** :
 
 - **Tag** : choisissez un tag existant, ou **Nouveau tag**. Dans ce cas, donnez son **Nom** (par exemple `v1.0.0`) et la **Branche cible** : le tag sera posé sur le dernier commit de cette branche. Le commit visé s'affiche sous le sélecteur ;
 - **Titre** (obligatoire) et **Notes de version** (Markdown) ;
-- **Brouillon** : la release n'est visible que des Mainteneurs jusqu'à sa publication ;
+- **Brouillon** : la release n'est visible que des Mainteneur·euses jusqu'à sa publication ;
 - **Pré-version** : signale une version de test, pas encore stable.
 
 Si la création échoue parce que le tag vient d'être créé ailleurs, la boîte de dialogue propose **Supprimer le tag « … » et réessayer**. Le serveur refuse cette suppression si une release utilise déjà ce tag.
@@ -45,9 +45,9 @@ La liste est triée par défaut de la plus récente à la plus ancienne (date de
 
 ## Fichiers joints
 
-Dans la page d'une release, la carte **Fichiers joints** permet à un Mainteneur d'**Ajouter un fichier** (glisser-déposer ou parcourir). Chaque fichier apparaît avec sa taille et son auteur. La taille maximale d'un envoi est de 100 Mio. Les fichiers sont stockés sur le disque du serveur, dans le volume des données (voir [Sauvegardes et mises à jour](/docs/administration/sauvegardes-et-mises-a-jour)).
+Dans la page d'une release, la carte **Fichiers joints** permet à un·e Mainteneur·euse d'**Ajouter un fichier** (glisser-déposer ou parcourir). Chaque fichier apparaît avec sa taille et son auteur·rice. La taille maximale d'un envoi est de 100 Mio. Les fichiers sont stockés sur le disque du serveur, dans le volume des données (voir [Sauvegardes et mises à jour](/docs/administration/sauvegardes-et-mises-a-jour)).
 
-L'icône de téléchargement récupère le fichier avec son nom d'origine. L'icône de corbeille le supprime (confirmation demandée). Le panneau latéral affiche le tag, le commit visé, un lien pour parcourir les fichiers à ce tag, l'auteur, les dates, le nombre de fichiers et leur taille totale.
+L'icône de téléchargement récupère le fichier avec son nom d'origine. L'icône de corbeille le supprime (confirmation demandée). Le panneau latéral affiche le tag, le commit visé, un lien pour parcourir les fichiers à ce tag, l'auteur·rice, les dates, le nombre de fichiers et leur taille totale.
 
 Si le tag Git a été supprimé après coup, la page le signale : « le commit cible n'est plus disponible ».
 
@@ -57,7 +57,7 @@ Si le tag Git a été supprimé après coup, la page le signale : « le commit c
 
 ## Visibilité publique
 
-Sur un dépôt public, tant que l'administrateur n'a pas désactivé les pages publiques, les visiteurs sans compte voient :
+Sur un dépôt public, tant que l'administrateur·rice n'a pas désactivé les pages publiques, les visiteur·euses sans compte voient :
 
 - les releases **publiées** (les pré-versions comprises) avec leurs notes et leurs fichiers, qu'ils peuvent télécharger ;
 - la liste des tags du dépôt.

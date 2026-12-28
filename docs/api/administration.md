@@ -1,12 +1,12 @@
 # Administration
 
-Cette page décrit les routes réservées aux administrateurs : comptes utilisateurs, journal d'audit, réglages de l'instance, SMTP, statistiques et santé. Elles demandent toutes un JWT d'administrateur (voir [Authentification](/docs/api/authentification)). Un utilisateur qui n'est pas administrateur reçoit `401` avec `{ "error": "admin access required" }`. Le statut d'administrateur est relu en base à chaque requête : une rétrogradation prend effet immédiatement, sans révoquer les sessions.
+Cette page décrit les routes réservées aux administrateur·rices : comptes utilisateur·rices, journal d'audit, réglages de l'instance, SMTP, statistiques et santé. Elles demandent toutes un JWT d'administrateur·rice (voir [Authentification](/docs/api/authentification)). Un·e utilisateur·rice qui n'est pas administrateur·rice reçoit `401` avec `{ "error": "admin access required" }`. Le statut d'administrateur·rice est relu en base à chaque requête : une rétrogradation prend effet immédiatement, sans révoquer les sessions.
 
-Les routes d'administration des runners (`/api/admin/runners`) sont décrites avec les pipelines, dans [Pipelines et runners](/docs/api/ci-cd). Pour l'usage dans l'interface, voir [Utilisateurs et invitations](/docs/administration/utilisateurs) et [Réglages de l'instance](/docs/administration/reglages).
+Les routes d'administration des runners (`/api/admin/runners`) sont décrites avec les pipelines, dans [Pipelines et runners](/docs/api/ci-cd). Pour l'usage dans l'interface, voir [Utilisateur·rices et invitations](/docs/administration/utilisateurs) et [Réglages de l'instance](/docs/administration/reglages).
 
-## Utilisateurs
+## Utilisateur·rices
 
-Un compte invité mais pas encore activé a l'état `invited`. Une ligne d'utilisateur de la liste a cette forme :
+Un compte invité mais pas encore activé a l'état `invited`. Une ligne d'utilisateur·rice de la liste a cette forme :
 
 ```json
 {
@@ -29,7 +29,7 @@ Liste tous les comptes, sans pagination, dans la limite de 1000 lignes. Réponse
 
 ### `POST /api/admin/users`
 
-Crée un compte directement, avec un mot de passe que vous choisissez. Le compte n'est pas administrateur et devra enrôler un second facteur à sa première connexion. Pour qu'il choisisse lui-même son mot de passe, utilisez plutôt l'invitation.
+Crée un compte directement, avec un mot de passe que vous choisissez. Le compte n'est pas administrateur·rice et devra enrôler un second facteur à sa première connexion. Pour qu'il choisisse lui-même son mot de passe, utilisez plutôt l'invitation.
 
 Corps (tous les champs sont obligatoires) :
 
@@ -45,14 +45,14 @@ Erreurs : 400 `password must be at least 8 characters`, 400 `username must be no
 
 ### `POST /api/admin/users/invite`
 
-Invite une personne par son adresse e-mail. Le compte est créé sans nom ni mot de passe utilisable, et un lien d'activation valable 24 heures est envoyé. Le lien est de la forme `<PUBLIC_URL>/invitation#token=…` : la personne y choisit son nom d'utilisateur et son mot de passe (voir [`POST /api/auth/activate`](/docs/api/authentification)).
+Invite une personne par son adresse e-mail. Le compte est créé sans nom ni mot de passe utilisable, et un lien d'activation valable 24 heures est envoyé. Le lien est de la forme `<PUBLIC_URL>/invitation#token=…` : la personne y choisit son nom d'utilisateur·rice et son mot de passe (voir [`POST /api/auth/activate`](/docs/api/authentification)).
 
 Corps :
 
 | Champ | Type | Obligatoire | Description |
 |---|---|---|---|
 | `email` | texte | oui | Adresse e-mail valide. |
-| `isAdmin` | booléen | non | Crée un administrateur. `false` par défaut. |
+| `isAdmin` | booléen | non | Crée un·e administrateur·rice. `false` par défaut. |
 
 Réponse 200 :
 
@@ -65,7 +65,7 @@ Réponse 200 :
 
 Si l'e-mail n'a pas pu partir (SMTP absent ou en panne), la route répond quand même 200 avec `emailSent: false`, `emailError` (la raison) et `activationUrl`, que vous transmettez par un autre moyen. Ces deux champs n'existent que dans ce cas. Configurez le SMTP avec `PUT /api/admin/settings/smtp`.
 
-`username` vaut `null` tant que la personne n'a pas choisi son nom, ici comme dans la liste des utilisateurs.
+`username` vaut `null` tant que la personne n'a pas choisi son nom, ici comme dans la liste des utilisateur·rices.
 
 Erreurs : 400 adresse invalide, 409 `email already in use`.
 
@@ -85,7 +85,7 @@ Erreurs : 400 `user is already active`, 404 `user`.
 
 Réinitialise le mot de passe d'un compte actif. Les sessions du compte sont révoquées et son mot de passe actuel cesse de marcher tout de suite. Un e-mail lui envoie un lien valable 1 heure (`<PUBLIC_URL>/reset-password#token=…`), qui sert à `POST /api/auth/reset-password`. Les facteurs de double authentification ne changent pas.
 
-Réponse 200 : `{ "emailSent": true }`. Si l'e-mail n'a pas pu partir, ou si l'adresse du compte n'est pas une vraie boîte (celle de l'administrateur initial, en `@localhost`, par exemple), la réponse ajoute `emailError` et `resetUrl` à transmettre vous-même.
+Réponse 200 : `{ "emailSent": true }`. Si l'e-mail n'a pas pu partir, ou si l'adresse du compte n'est pas une vraie boîte (celle de l'administrateur·rice de départ, en `@localhost`, par exemple), la réponse ajoute `emailError` et `resetUrl` à transmettre vous-même.
 
 Erreurs : 400 `use your account settings to change your own password` (votre propre compte), 400 `the user has not activated their account yet; resend the invitation instead`, 404 `user`.
 
@@ -95,15 +95,15 @@ Supprime tous les facteurs d'un compte (TOTP, passkeys, codes de secours) et ré
 
 ### `PUT /api/admin/users/{id}/admin`
 
-Accorde ou retire le statut d'administrateur, y compris à vous-même.
+Accorde ou retire le statut d'administrateur·rice, y compris à vous-même.
 
 Corps : `{ "isAdmin": true }`. Réponse 204, même si la valeur ne change pas.
 
-Erreurs : 404 `user`, 409 `cannot remove the last administrator` (il doit toujours rester un administrateur actif ; un compte invité ou en attente de réinitialisation ne compte pas).
+Erreurs : 404 `user`, 409 `cannot remove the last administrator` (il doit toujours rester un·e administrateur·rice actif ; un compte invité ou en attente de réinitialisation ne compte pas).
 
 ### `GET /api/admin/users/{id}/repositories`
 
-Liste les dépôts personnels d'un utilisateur, sans jamais lire leur contenu. Les dépôts de groupe qu'il a créés n'y figurent pas.
+Liste les dépôts personnels d'un·e utilisateur·rice, sans jamais lire leur contenu. Les dépôts de groupe créés par cette personne n'y figurent pas.
 
 Réponse 200 :
 
@@ -115,13 +115,13 @@ Réponse 200 :
 
 ### `DELETE /api/admin/users/{id}`
 
-Supprime un compte et tout ce qu'il possède : dépôts personnels (avec leurs fichiers), jetons, appartenances, facteurs, étoiles, notifications, ainsi que les tickets, commentaires, relectures et pipelines qu'il a créés. Ce qu'il a écrit ailleurs (demandes de fusion et commentaires sur les dépôts des autres, releases) reste, attribué à un utilisateur supprimé. Un dépôt de groupe qu'il avait créé reste au groupe et vous est confié.
+Supprime un compte et tout ce qu'il possède : dépôts personnels (avec leurs fichiers), jetons, appartenances, facteurs, étoiles, notifications, ainsi que les tickets, commentaires, relectures et pipelines qu'il a créés. Ce qu'il a écrit ailleurs (demandes de fusion et commentaires sur les dépôts des autres, releases) reste, attribué à un·e utilisateur·rice supprimé·e. Un dépôt de groupe qu'il avait créé reste au groupe et vous est confié.
 
 Réponse 204. Erreurs : 400 `you cannot delete your own account`, 404 `user`, 409 `cannot remove the last administrator`, 409 `the user is the last maintainer of the group <chemin>; promote another member first`.
 
 ## Réglages de l'instance
 
-Les réglages ont leurs valeurs par défaut tant qu'un administrateur ne les change pas. Voir [Réglages de l'instance](/docs/administration/reglages).
+Les réglages ont leurs valeurs par défaut tant qu'un·e administrateur·rice ne les change pas. Voir [Réglages de l'instance](/docs/administration/reglages).
 
 ### `GET /api/admin/settings`
 
@@ -155,7 +155,7 @@ Réponse 200 :
 | `k8sNamespace`, `k8sCacheStorageClass` | Réglages du moteur Kubernetes. `null` si non définis. |
 | `runnerRegistrationTokenConfigured` | Un jeton d'enregistrement de runners est défini. Sa valeur n'est jamais renvoyée. |
 | `logRetentionDays` | Durée de conservation, en jours, des journaux des jobs terminés. `null` : les journaux sont conservés sans limite (défaut). |
-| `maxConcurrentJobs` | Plafond de jobs « en cours » à la fois, appliqué quand un runner de l'instance demande un job. Les runners d'un dépôt, d'un groupe ou d'un utilisateur n'y sont pas soumis et n'y comptent pas. `null` : pas de plafond (défaut). Les jobs lancés sur Kubernetes ne sont pas limités et n'y comptent pas non plus. |
+| `maxConcurrentJobs` | Plafond de jobs « en cours » à la fois, appliqué quand un runner de l'instance demande un job. Les runners d'un dépôt, d'un groupe ou d'un·e utilisateur·rice n'y sont pas soumis et n'y comptent pas. `null` : pas de plafond (défaut). Les jobs lancés sur Kubernetes ne sont pas limités et n'y comptent pas non plus. |
 | `jwtTtlHours` | Durée de vie des JWT de session, en heures (12 par défaut). |
 | `maxPushSizeMb` | Taille maximale d'un `git push`, en Mio (500 par défaut). |
 | `maxArtifactSizeMb` | Taille maximale de l'archive des [artefacts](/docs/ci-cd/artefacts) d'un job, en Mio (100 par défaut), de 1 à 10240. Une archive plus grosse est refusée et le job échoue. |
@@ -204,7 +204,7 @@ Réponse 200 :
 }
 ```
 
-Sans configuration, `configured` vaut `false` et les autres champs prennent leurs valeurs par défaut (hôte vide, port 587, `starttls`, nom d'expéditeur `FerrisGit`).
+Sans configuration, `configured` vaut `false` et les autres champs prennent leurs valeurs par défaut (hôte vide, port 587, `starttls`, nom d'expéditeur·rice `FerrisGit`).
 
 ### `PUT /api/admin/settings/smtp`
 
@@ -217,10 +217,10 @@ Corps :
 | `host` | texte | oui | Nom d'hôte ou adresse IP, 253 caractères au plus, sans espace. |
 | `port` | entier | oui | De 1 à 65535. |
 | `security` | texte | oui | `none`, `starttls` ou `tls`. |
-| `fromAddress` | texte | oui | Adresse d'expéditeur valide. |
+| `fromAddress` | texte | oui | Adresse d'expéditeur·rice valide. |
 | `username` | texte | non | Identifiant. Vide : pas d'authentification. |
 | `password` | texte | non | Mot de passe. Absent ou vide, il garde le mot de passe déjà enregistré. |
-| `fromName` | texte | non | Nom d'expéditeur, 100 caractères au plus. `FerrisGit` si vide. |
+| `fromName` | texte | non | Nom d'expéditeur·rice, 100 caractères au plus. `FerrisGit` si vide. |
 
 Un identifiant exige un mot de passe (celui du corps, ou celui déjà enregistré). Le mot de passe est stocké chiffré.
 
@@ -236,7 +236,7 @@ Réponse 200 : `{ "sent": true }`. Un échec d'envoi (identifiants refusés, ser
 
 ## Journal d'audit
 
-Les événements de sécurité de l'instance, du plus récent au plus ancien. La liste des types est dans [Utilisateurs et invitations](/docs/administration/utilisateurs#le-journal-daudit). Un jeton d'API lit ces routes avec la portée `admin:read`.
+Les événements de sécurité de l'instance, du plus récent au plus ancien. La liste des types est dans [Utilisateur·rices et invitations](/docs/administration/utilisateurs#le-journal-daudit). Un jeton d'API lit ces routes avec la portée `admin:read`.
 
 ### `GET /api/admin/audit-log`
 
@@ -244,7 +244,7 @@ Paramètres de requête, tous facultatifs :
 
 | Paramètre | Effet |
 |---|---|
-| `q` | Garde les événements dont un nom d'utilisateur ou de dépôt contient ce texte, sans tenir compte de la casse. 100 caractères au plus. |
+| `q` | Garde les événements dont un nom d'utilisateur·rice ou de dépôt contient ce texte, sans tenir compte de la casse. 100 caractères au plus. |
 | `type` | Un ou plusieurs types séparés par des virgules, par exemple `LoginFailed,MfaVerificationFailed`. |
 | `from`, `to` | La période, en RFC 3339 (`2026-03-01T00:00:00Z`). `from` est inclus, `to` est exclu. |
 | `page` | Le numéro de la page, à partir de 1. |

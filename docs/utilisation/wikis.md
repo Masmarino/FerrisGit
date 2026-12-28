@@ -4,7 +4,7 @@ Chaque dépôt peut avoir un wiki pour sa documentation : guides, décisions, pr
 
 ## Où il se trouve
 
-Le wiki est dans l'entrée **Wiki** du menu du dépôt. Il n'existe pas tant que personne n'a écrit de page : il est créé au premier enregistrement (ou à la première poussée), pas à la création du dépôt. D'ici là, la page affiche « Aucune page pour l'instant ».
+Le wiki est dans l'entrée **Wiki** du menu du dépôt. Il n'existe pas tant que personne n'a écrit de page : il est créé au premier enregistrement (ou à la première poussée), pas à la création du dépôt. D'ici là, la page affiche « Aucune page ».
 
 Son dépôt Git a la même adresse que le dépôt, avec `.wiki.git` à la place de `.git` :
 
@@ -12,17 +12,17 @@ Son dépôt Git a la même adresse que le dépôt, avec `.wiki.git` à la place 
 git clone https://ferrisgit.example.com/mon-groupe/mon-depot.wiki.git
 ```
 
-L'authentification est la même que pour le dépôt : votre nom d'utilisateur et un jeton Git (voir [Cloner et pousser](/docs/utilisation/cloner-et-pousser)). Les modifications se font sur la branche `main`.
+L'authentification est la même que pour le dépôt : votre nom d'utilisateur·rice et un jeton Git (voir [Cloner et pousser](/docs/utilisation/cloner-et-pousser)). Les modifications se font sur la branche `main`.
 
 ## Qui peut faire quoi
 
 | Action | Rôle minimum |
 |---|---|
-| Lire les pages et leur historique | Lecteur |
-| Créer ou modifier une page, pousser avec Git | Contributeur |
-| Supprimer une page depuis l'interface | Mainteneur (ou propriétaire d'un dépôt personnel) |
+| Lire les pages et leur historique | Lecteur·rice |
+| Créer ou modifier une page, pousser avec Git | Contributeur·rice |
+| Supprimer une page depuis l'interface | Mainteneur·euse (ou propriétaire d'un dépôt personnel) |
 
-Sur un dépôt public, tout utilisateur connecté est Lecteur. De plus, le dépôt Git du wiki d'un dépôt public se clone sans authentification, comme le dépôt lui-même, tant que les pages publiques sont activées sur l'instance ; sinon, le clonage anonyme est refusé et il faut un jeton. Les visiteurs anonymes n'ont en revanche pas accès aux pages du wiki dans l'interface (voir [Pages publiques](/docs/utilisation/pages-publiques)).
+Sur un dépôt public, tout·e utilisateur·rice connecté·e est Lecteur·rice. De plus, le dépôt Git du wiki d'un dépôt public se clone sans authentification, comme le dépôt lui-même, tant que les pages publiques sont activées sur l'instance ; sinon, le clonage anonyme est refusé et il faut un jeton. Les visiteur·euses anonymes n'ont en revanche pas accès aux pages du wiki dans l'interface (voir [Pages publiques](/docs/utilisation/pages-publiques)).
 
 > **Attention** : si le contenu de votre wiki ne doit pas être lisible par tous, ne le mettez pas sur un dépôt public.
 
@@ -42,7 +42,7 @@ Le titre affiché est le nom où les tirets sont remplacés par des espaces : `G
 - **Modifier** (en haut d'une page) : mêmes champs, puis **Enregistrer**.
 - Le **Message de commit** est facultatif. Sans lui, le message est « Update nom-de-la-page ».
 
-Chaque enregistrement est un commit Git signé de votre nom d'utilisateur et de votre e-mail. Il n'y a pas de renommage de page ni d'envoi d'images dans l'interface.
+Chaque enregistrement est un commit Git signé de votre nom d'utilisateur·rice et de votre e-mail. Il n'y a pas de renommage de page ni d'envoi d'images dans l'interface.
 
 ### Conflits d'édition
 
@@ -50,17 +50,17 @@ Quand vous ouvrez une page, FerrisGit retient l'état du wiki entier. Si quelqu'
 
 ## Historique
 
-**Historique** (en haut d'une page) liste les révisions : message, auteur, date, empreinte courte du commit, la plus récente étant marquée « Version actuelle ». **Voir cette version** affiche le contenu de la page à cette date. L'interface ne propose pas de restauration : copiez le texte voulu dans l'éditeur. La page elle-même montre aussi les trois révisions les plus récentes dans son panneau latéral.
+**Historique** (en haut d'une page) liste les révisions : message, auteur·rice, date, empreinte courte du commit, la plus récente étant marquée « Version actuelle ». **Voir cette version** affiche le contenu de la page à cette date. L'interface ne propose pas de restauration : copiez le texte voulu dans l'éditeur. La page elle-même montre aussi les trois révisions les plus récentes dans son panneau latéral.
 
 La suppression d'une page est une révision comme les autres (« Delete nom »), mais elle ne figure pas dans l'historique de cette page.
 
 ## Supprimer une page
 
-**Supprimer**, réservé aux Mainteneurs, demande de retaper le titre de la page. La page disparaît du wiki, mais reste dans l'historique Git du dépôt du wiki.
+**Supprimer**, réservé aux Mainteneur·euses, demande de retaper le titre de la page. La page disparaît du wiki, mais reste dans l'historique Git du dépôt du wiki.
 
 ## Éditer avec Git
 
-Clonez le dépôt du wiki, ajoutez ou modifiez des fichiers `.md` à la racine, et poussez sur `main`. Les modifications apparaissent dans l'interface. Un Contributeur peut tout y faire, y compris supprimer des fichiers, sans la restriction de rôle de l'interface.
+Clonez le dépôt du wiki, ajoutez ou modifiez des fichiers `.md` à la racine, et poussez sur `main`. Les modifications apparaissent dans l'interface. Un·e Contributeur·rice peut tout y faire, y compris supprimer des fichiers, sans la restriction de rôle de l'interface.
 
 Si la toute première poussée a lieu sur une autre branche que `main` et qu'elle est la seule branche du wiki, FerrisGit la renomme en `main` pour que le wiki s'affiche. Avec plusieurs branches, rien n'est modifié : poussez sur `main`.
 

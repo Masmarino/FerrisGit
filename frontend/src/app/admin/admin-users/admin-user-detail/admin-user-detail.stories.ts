@@ -98,7 +98,7 @@ async function expectDetailLayout(canvasElement: HTMLElement) {
 async function openDeletion(canvasElement: HTMLElement) {
   const page = within(canvasElement);
   await waitFor(() => expect(canvasElement.querySelector('gbt-list-row')).not.toBeNull(), { timeout: 3000 });
-  const button = await page.findByRole('button', { name: "Supprimer l'utilisateur" });
+  const button = await page.findByRole('button', { name: "Supprimer l'utilisateur·rice" });
   await waitFor(() => expect(button).not.toBeDisabled());
   await userEvent.click(button);
   await waitFor(() => expect(canvasElement.querySelector('gbt-confirm-danger-modal')).not.toBeNull());
@@ -107,9 +107,9 @@ async function openDeletion(canvasElement: HTMLElement) {
 async function confirmDeletion(canvasElement: HTMLElement) {
   await openDeletion(canvasElement);
   const body = within(canvasElement.ownerDocument.body);
-  await userEvent.type(body.getByRole('textbox', { name: "Tapez le nom d'utilisateur pour confirmer" }), 'bob');
+  await userEvent.type(body.getByRole('textbox', { name: "Tapez le nom d'utilisateur·rice pour confirmer" }), 'bob');
   const dialog = canvasElement.querySelector<HTMLElement>('gbt-confirm-danger-modal')!;
-  await userEvent.click(within(dialog).getByRole('button', { name: "Supprimer l'utilisateur" }));
+  await userEvent.click(within(dialog).getByRole('button', { name: "Supprimer l'utilisateur·rice" }));
   await waitFor(() => expect(canvasElement.querySelector('.admin-user-detail__refusal-alert')).not.toBeNull(), { timeout: 3000 });
 }
 
@@ -157,7 +157,7 @@ export const DeleteConfirm: Story = {
     await openDeletion(canvasElement);
     const message = canvasElement.querySelector('.gbt-confirm-danger-modal__message')?.textContent ?? '';
     await expect(message).toContain('Ses 4 dépôts personnels (au moins');
-    await expect(message).toContain('Utilisateur supprimé');
+    await expect(message).toContain('Compte supprimé');
     await expect(message).toContain('irréversible');
   },
 };
@@ -166,7 +166,7 @@ export const DeleteRefusedLastAdmin: Story = {
   decorators: [withService(fakeUsersService({ refuseDelete: 'cannot remove the last administrator' }))],
   play: async ({ canvasElement }) => {
     await confirmDeletion(canvasElement);
-    await expect(canvasElement.querySelector('.admin-user-detail__refusal-alert')?.textContent).toContain('dernier super-administrateur actif');
+    await expect(canvasElement.querySelector('.admin-user-detail__refusal-alert')?.textContent).toContain('seule personne en activité avec les droits de super-administrateur·rice');
     await expectDetailLayout(canvasElement);
   },
 };

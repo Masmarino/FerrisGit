@@ -42,7 +42,7 @@ describe('LinkMailFailed', () => {
 
     const alert = el.querySelector('gbt-alert .gbt-alert')!;
     expect(alert.getAttribute('data-variant')).toBe('warning');
-    expect(text(alert)).toContain("Le mail n'a pas pu être envoyé");
+    expect(text(alert)).toContain("Impossible d'envoyer l'e-mail");
     expect(text(el.querySelector('.link-mail-failed__reason'))).toBe('connection refused');
   });
 
@@ -106,7 +106,7 @@ describe('LinkMailFailed', () => {
     fixture.detectChanges();
 
     expect(el.querySelector('.link-mail-failed__reason')).toBeNull();
-    expect(text(el)).toContain("Le mail n'a pas pu être envoyé");
+    expect(text(el)).toContain("Impossible d'envoyer l'e-mail");
   });
 });
 
@@ -157,10 +157,10 @@ describe('LinkMailFailed (an admin password reset)', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
 
-    expect(text(el)).toContain("Le mail n'a pas pu être envoyé");
+    expect(text(el)).toContain("Impossible d'envoyer l'e-mail");
     expect(text(el.querySelector('gbt-copy-field code'))).toBe('http://localhost:4200/reset-password#token=abc123');
     expect(text(el.querySelector('.link-mail-failed__help'))).toBe(
-      'Transmettez ce lien à bob : il est valable 1 heure. Il ne sera plus affiché ensuite — « Réinitialiser le mot de passe » en génère un nouveau.',
+      'Transmettez ce lien à bob. Il est valable 1 heure et ne sera plus affiché. « Réinitialiser le mot de passe » en génère un nouveau.',
     );
     expect(el.querySelector('button[aria-label="Copier le lien de réinitialisation"]')).not.toBeNull();
     expect(text(el)).not.toContain('invitation');

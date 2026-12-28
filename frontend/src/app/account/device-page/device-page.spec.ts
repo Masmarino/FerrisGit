@@ -110,7 +110,7 @@ describe('DevicePage', () => {
       submit();
       await refresh();
 
-      expect(text(el().querySelector('gbt-input'))).toContain('il compte 8 lettres ou chiffres');
+      expect(text(el().querySelector('gbt-input'))).toContain('8 lettres ou chiffres');
     });
 
     it('sends nothing to the server for a malformed code in the URL, a path among them', async () => {
@@ -118,7 +118,7 @@ describe('DevicePage', () => {
       await refresh();
 
       expect(heading()).toBe('Saisir le code');
-      expect(text(el().querySelector('gbt-input'))).toContain('il compte 8 lettres ou chiffres');
+      expect(text(el().querySelector('gbt-input'))).toContain('8 lettres ou chiffres');
     });
   });
 
@@ -148,8 +148,8 @@ describe('DevicePage', () => {
       expect(Array.from(el().querySelectorAll('.device-page__scope')).map(text)).toEqual(['Tickets : lecture', 'Demandes de fusion : lecture et écriture']);
       expect(text(el().querySelector('.device-page__lifetime'))).toBe('90 jours');
       const warning = text(el().querySelector('.device-page__warning'));
-      expect(warning).toContain('Ne confirmez que si vous venez de lancer cette connexion vous-même');
-      expect(warning).toContain('le code ci-dessous est celui qu');
+      expect(warning).toContain('Confirmez uniquement si vous avez lancé cette connexion');
+      expect(warning).toContain('le code correspond à celui de votre terminal');
     });
 
     it('shows a scope this version does not know as written, rather than hiding it', async () => {
@@ -196,7 +196,7 @@ describe('DevicePage', () => {
       await fail(FIND, 429);
 
       expect(heading()).toBe('Trop de tentatives');
-      expect(text(el().querySelector('gbt-card'))).toContain('réessayez dans quelques minutes');
+      expect(text(el().querySelector('gbt-card'))).toContain('Réessayez dans quelques minutes');
 
       button('Réessayer')!.click();
       await refresh();
@@ -209,7 +209,7 @@ describe('DevicePage', () => {
       const { fail, el, button, answer, refresh } = await setup();
       await fail(FIND, 500);
 
-      expect(text(el().querySelector('gbt-alert'))).toContain("La demande n'a pas pu être chargée.");
+      expect(text(el().querySelector('gbt-alert'))).toContain('Impossible de charger la demande.');
 
       button('Réessayer')!.click();
       await refresh();
@@ -278,7 +278,7 @@ describe('DevicePage', () => {
       await fail(APPROVE, 429);
 
       expect(heading()).toBe('Demande de connexion');
-      expect(alert()).toBe('Trop de tentatives, réessayez dans quelques minutes.');
+      expect(alert()).toBe('Trop de tentatives. Réessayez dans quelques minutes.');
     });
 
     it('says the admin scope is out of reach when the server refuses it for that', async () => {
@@ -289,7 +289,7 @@ describe('DevicePage', () => {
       submit();
       await fail(APPROVE, 400, 'only an administrator can create a token with the admin scope');
 
-      expect(alert()).toContain('réservée aux administrateurs');
+      expect(alert()).toContain('réservée aux administrateur·rices');
     });
 
     it('moves to the "gone" state when the request ended meanwhile', async () => {

@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { ListFilters } from '../../shared/layout/list-filters/list-filters';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Badge } from '@masmarino/gabarit/badge';
@@ -66,7 +67,7 @@ interface MergeRequestRow {
 @Component({
   selector: 'fg-merge-request-list',
   standalone: true,
-  imports: [TranslocoPipe,
+  imports: [ListFilters, TranslocoPipe,
     StatusBadge,
     FormsModule,
     RouterLink,

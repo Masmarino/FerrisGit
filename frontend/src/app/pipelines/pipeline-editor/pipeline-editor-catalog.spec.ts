@@ -146,7 +146,7 @@ describe('PipelineEditor catalogue', () => {
 
       const proposal = ctx.el.querySelector('[data-prediction]')!;
       expect(text(proposal.querySelector('h2'))).toBe('Pour ce dépôt : Rust et Angular');
-      expect(text(proposal)).toContain("D'après les fichiers de la branche main");
+      expect(text(proposal)).toContain("Proposée d'après la branche main");
       expect(Array.from(proposal.querySelectorAll('.starters__evidence code'), text)).toEqual(['Cargo.toml', 'web/package.json', 'web/package-lock.json']);
       expect(Array.from(proposal.querySelectorAll('.starters__stage'), text)).toEqual(['check', 'test', 'build']);
       expect(text(proposal.querySelector('.starters__notes'))).toContain('Un Dockerfile à la racine');

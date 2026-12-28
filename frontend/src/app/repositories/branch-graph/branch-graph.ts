@@ -13,7 +13,7 @@ import { READ_ONLY_REPOSITORY } from '../read-only-repository';
 import { BranchGraph as BranchGraphData, BranchLane, RepositoriesService } from '../repositories.service';
 import { repositoryLink } from '../repository-links';
 import { layoutGraph, ROW_HEIGHT, TRUNK_Y } from './graph-layout';
-import { personColor } from './person-color';
+import { personColor } from '../../shared/person/person-color';
 
 const MAX_OPEN_LANES = 5;
 const DEFAULT_WIDTH = 800;

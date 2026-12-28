@@ -2,6 +2,7 @@ import { Component, computed, input, output, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { SegmentedControl, SegmentedControlOption } from '@masmarino/gabarit/segmented-control';
 import { t, tn } from '../../shared/i18n/translator';
+import { injectIsPhone } from '../../shared/layout/is-phone';
 import { directDependencies, longestChain } from '../job-dependencies';
 import { formatDuration, isTerminal } from '../pipeline-helpers';
 import { PipelineDetail, PipelineSummary } from '../pipelines.service';
@@ -37,6 +38,8 @@ export class PipelineOverview {
 
   playRequested = output<string>();
 
+  protected phone = injectIsPhone();
+  protected running = computed(() => !isTerminal(this.pipeline().status));
   protected view = signal<View>('time');
   protected views = computed<SegmentedControlOption<View>[]>(() => [
     { value: 'time', label: t('pipelines.views.time') },

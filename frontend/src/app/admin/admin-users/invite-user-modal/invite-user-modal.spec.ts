@@ -51,14 +51,14 @@ describe('InviteUserModal', () => {
   });
 
   describe('the form', () => {
-    it('is a dialog "Inviter un utilisateur" with the e-mail and the administrator switch: the invitee chooses the name', () => {
+    it('is a dialog "Inviter un·e utilisateur·rice" with the e-mail and the administrator switch: the invitee chooses the name', () => {
       setup();
 
-      expect(dialog().getAttribute('aria-label')).toBe('Inviter un utilisateur');
+      expect(dialog().getAttribute('aria-label')).toBe('Inviter un·e utilisateur·rice');
       const labels = Array.from(dialog().querySelectorAll('label')).map((l) => text(l));
-      expect(labels).toEqual(['Adresse e-mail', 'Super-administrateur']);
+      expect(labels).toEqual(['Adresse e-mail', 'Super-administrateur·rice']);
       expect(dialog().querySelector('input[role="switch"]')).not.toBeNull();
-      expect(text(dialog())).toContain("La personne choisit son nom d'utilisateur et son mot de passe");
+      expect(text(dialog())).toContain("La personne recevra un lien valable 24 heures");
     });
 
     it('describes the switch by what an administrator can do (aria-describedby)', () => {
@@ -69,7 +69,7 @@ describe('InviteUserModal', () => {
           .filter(Boolean)
           .map((id) => text(dialog().querySelector(`#${id}`)));
 
-      expect(described(dialog().querySelector('input[role="switch"]'))).toEqual(["Un super-administrateur gère les utilisateurs, les réglages de l'instance et les runners."]);
+      expect(described(dialog().querySelector('input[role="switch"]'))).toEqual(["Un·e super-administrateur·rice gère les utilisateur·rices, les réglages de l'instance et les runners."]);
       expect(described(dialog().querySelector('gbt-input[name="email"] input'))).toEqual([]);
     });
 
@@ -201,7 +201,7 @@ describe('InviteUserModal', () => {
       await flush();
 
       expect(invited).toHaveBeenCalledWith(SENT);
-      expect(dialog().getAttribute('aria-label')).toBe('Inviter un utilisateur');
+      expect(dialog().getAttribute('aria-label')).toBe('Inviter un·e utilisateur·rice');
       expect(text(dialog())).toContain('Invitation envoyée à bob@example.com');
       expect(dialog().querySelector('gbt-alert .gbt-alert')?.getAttribute('data-variant')).toBe('success');
       expect(dialog().querySelector('form')).toBeNull();
@@ -219,7 +219,7 @@ describe('InviteUserModal', () => {
 
       expect(invited).toHaveBeenCalledWith(NOT_SENT);
       const panel = dialog().querySelector('fg-link-mail-failed')!;
-      expect(text(panel)).toContain("Le mail n'a pas pu être envoyé");
+      expect(text(panel)).toContain("Impossible d'envoyer l'e-mail");
       expect(text(panel)).toContain('connection refused');
       expect(text(panel.querySelector('code'))).toBe('http://localhost:4200/activate#token=abc123');
       expect(text(dialog())).not.toContain('Invitation envoyée à');
@@ -291,7 +291,7 @@ describe('InviteUserModal', () => {
     it('a server error says the invitation was not sent, and to try again', async () => {
       const { component } = await refused(500);
 
-      expect(text(dialog().querySelector('gbt-alert'))).toBe("L'invitation n'a pas pu être envoyée. Réessayez plus tard.");
+      expect(text(dialog().querySelector('gbt-alert'))).toBe("Impossible d'envoyer l'invitation. Réessayez plus tard.");
       expect(component.email()).toBe('bob@example.com');
     });
 

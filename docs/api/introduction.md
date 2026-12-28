@@ -11,13 +11,13 @@ Ces pages décrivent l'état actuel du code. Les chemins ne portent pas de numé
 | Page | Contenu |
 |---|---|
 | [Authentification](/docs/api/authentification) | Connexion, double authentification, compte, jetons d'API, connexion d'un terminal, jetons Git |
-| [Dépôts et groupes](/docs/api/depots) | Dépôts, groupes, fichiers, collaborateurs, paramètres |
+| [Dépôts et groupes](/docs/api/depots) | Dépôts, groupes, fichiers, collaborateur·rices, paramètres |
 | [Demandes de fusion](/docs/api/merge-requests) | Demandes de fusion, commentaires, relectures, fusion |
 | [Tickets, étiquettes et jalons](/docs/api/tickets) | Tickets, kanban, étiquettes, jalons |
 | [Pipelines et runners](/docs/api/ci-cd) | Pipelines, variables CI, runners et API des runners |
 | [Releases et wikis](/docs/api/releases-et-wikis) | Releases, fichiers joints, tags, wikis |
 | [Webhooks et notifications](/docs/api/webhooks-et-notifications) | Webhooks, notifications, tableau de bord, recherche |
-| [Administration](/docs/api/administration) | Routes réservées aux administrateurs |
+| [Administration](/docs/api/administration) | Routes réservées aux administrateur·rices |
 | [API publique](/docs/api/api-publique) | Routes anonymes des dépôts publics |
 
 ## Principes
@@ -38,7 +38,7 @@ Toute route de la référence qui n'est pas marquée « anonyme » attend l'en-t
 Authorization: Bearer <JWT ou jeton d'API>
 ```
 
-Le JWT s'obtient en deux étapes (mot de passe, puis second facteur), décrites dans [Authentification](/docs/api/authentification). Il est valable 12 heures par défaut. Un administrateur peut changer cette durée entre 1 et 720 heures.
+Le JWT s'obtient en deux étapes (mot de passe, puis second facteur), décrites dans [Authentification](/docs/api/authentification). Il est valable 12 heures par défaut. Un·e administrateur·rice peut changer cette durée entre 1 et 720 heures.
 
 Un jeton d'API (`fga_…`) s'utilise de la même façon, dans la limite de ses [portées](/docs/api/authentification#portées). Quelques routes, celles qui gèrent les identifiants et le compte, n'acceptent qu'une session.
 
@@ -49,7 +49,7 @@ Voici les réponses 401 que vous pouvez rencontrer sur une route authentifiée :
 | `missing Authorization header` | L'en-tête est absent. |
 | `expected Bearer token` | L'en-tête n'utilise pas le schéma `Bearer`. |
 | `invalid or expired token` | Le jeton est mal formé, expiré ou révoqué, ou ce n'est ni un JWT de session ni un jeton d'API. |
-| `token has been revoked` | Le mot de passe a changé, un facteur a été supprimé ou l'administrateur a réinitialisé le compte depuis l'émission du jeton. |
+| `token has been revoked` | Le mot de passe a changé, un facteur a été supprimé ou l'administrateur·rice a réinitialisé le compte depuis l'émission du jeton. |
 | `user no longer exists` | Le compte a été supprimé. |
 
 Deux autres types de jetons existent, mais ils ne servent pas sur l'API :
@@ -59,14 +59,14 @@ Deux autres types de jetons existent, mais ils ne servent pas sur l'API :
 
 ## Droits d'accès
 
-Les routes d'un dépôt ou d'un groupe vérifient votre rôle : Lecteur, Contributeur ou Mainteneur. Chaque route indique le rôle minimal. Voir [Rôles et permissions](/docs/utilisation/roles-et-permissions) pour la règle de calcul, héritage de groupe compris.
+Les routes d'un dépôt ou d'un groupe vérifient votre rôle : Lecteur·rice, Contributeur·rice ou Mainteneur·euse. Chaque route indique le rôle minimal. Voir [Rôles et permissions](/docs/utilisation/roles-et-permissions) pour la règle de calcul, héritage de groupe compris.
 
 Quelques règles valent pour toute l'API :
 
 - Si vous n'avez pas le rôle nécessaire sur un dépôt ou un groupe, la route répond 404, comme si la ressource n'existait pas. Un dépôt privé ne révèle donc pas son existence.
 - Le code 403 ne concerne que les jetons d'API : la portée du jeton ne couvre pas la route, ou la route n'accepte qu'une session. Une session ne le reçoit jamais.
-- Un dépôt public donne le rôle Lecteur à tout utilisateur connecté sur les routes de lecture. La liste des collaborateurs fait exception : elle exige un rôle explicite.
-- Une route réservée aux administrateurs répond 401 avec `admin access required` à un utilisateur qui ne l'est pas.
+- Un dépôt public donne le rôle Lecteur·rice à tout·e utilisateur·rice connecté·e sur les routes de lecture. La liste des collaborateur·rices fait exception : elle exige un rôle explicite.
+- Une route réservée aux administrateur·rices répond 401 avec `admin access required` à un·e utilisateur·rice qui ne l'est pas.
 
 ## Erreurs
 
@@ -81,10 +81,10 @@ Le message est écrit en anglais, pour un humain. Appuyez-vous sur le code HTTP,
 | Code | Sens |
 |---|---|
 | 400 | Valeur refusée par une règle : nom invalide, rôle inconnu, état qui ne permet pas l'action. Le message dit laquelle. |
-| 401 | Jeton absent ou invalide, identifiants incorrects, ou droits d'administrateur manquants. |
+| 401 | Jeton absent ou invalide, identifiants incorrects, ou droits d'administrateur·rice manquants. |
 | 403 | Un jeton d'API que sa portée ne laisse pas passer. Le message dit laquelle. |
 | 404 | La ressource n'existe pas, ou vous n'avez pas le droit de la voir. |
-| 409 | Conflit : nom déjà pris, dernier Mainteneur ou dernier administrateur, groupe non vide. |
+| 409 | Conflit : nom déjà pris, dernier·ère Mainteneur·euse ou dernier·ère administrateur·rice, groupe non vide. |
 | 413 | Corps trop gros. |
 | 422 | Le corps JSON ne correspond pas au format attendu (champ obligatoire absent, mauvais type, date invalide). |
 | 429 | Trop de requêtes. Voir plus bas. |
@@ -93,7 +93,7 @@ Le message est écrit en anglais, pour un humain. Appuyez-vous sur le code HTTP,
 
 Une erreur de format détectée avant la route (corps JSON invalide, champ absent) vient du framework web : le corps de la réponse est alors du texte, pas le JSON `{ "error": … }`.
 
-Les limites de taille des corps sont les suivantes : 2 Mio par défaut, 16 Kio sur les routes anonymes de connexion et de double authentification, 100 Mio pour l'envoi d'un fichier joint à une release. Le `git push` suit une autre limite, réglée par l'administrateur (voir [Réglages de l'instance](/docs/administration/reglages)).
+Les limites de taille des corps sont les suivantes : 2 Mio par défaut, 16 Kio sur les routes anonymes de connexion et de double authentification, 100 Mio pour l'envoi d'un fichier joint à une release. Le `git push` suit une autre limite, réglée par l'administrateur·rice (voir [Réglages de l'instance](/docs/administration/reglages)).
 
 ## Limitation de débit
 
@@ -119,12 +119,12 @@ La plupart des listes renvoient tous les éléments, sans pagination. Les except
 | Route | Limite |
 |---|---|
 | Commits d'un dépôt | 20 derniers commits, pas de page suivante |
-| Contributeurs d'un dépôt | 20 contributeurs les plus actifs, sur les 1000 derniers commits |
+| Contributeur·rices d'un dépôt | 20 contributeur·rices les plus actif·ves, sur les 1000 derniers commits |
 | Notifications | 50 plus récentes |
 | Tableau de bord | 20 éléments par catégorie |
 | Recherche | 8 résultats par type |
 | Livraisons d'un webhook | 20 plus récentes |
-| Liste des utilisateurs (administration) | 1000 lignes |
+| Liste des utilisateur·rices (administration) | 1000 lignes |
 | Catalogue public | paginé : `page` et `perPage` |
 
 ## Chemins de dépôt
@@ -135,11 +135,11 @@ Un dépôt a un chemin, qui est aussi celui de son URL dans l'interface et de so
 - Un dépôt de groupe : le chemin du groupe, puis le nom du dépôt, par exemple `acme/backend/api`. Les groupes peuvent être imbriqués autant de fois que nécessaire.
 - Un groupe : son chemin seul, par exemple `acme/backend`.
 
-Les noms de dépôts et de groupes ne contiennent que des lettres, des chiffres, `-` et `_`. Un nom d'utilisateur et le nom d'un groupe racine partagent le même espace : ils ne peuvent pas être identiques.
+Les noms de dépôts et de groupes ne contiennent que des lettres, des chiffres, `-` et `_`. Un nom d'utilisateur·rice et le nom d'un groupe racine partagent le même espace : ils ne peuvent pas être identiques.
 
 L'API travaille presque partout avec des identifiants UUID, pas avec des chemins. Pour passer de l'un à l'autre, appelez [`GET /api/resolve/{*path}`](/docs/api/depots), qui répond avec l'identifiant et le type (dépôt personnel, dépôt de groupe ou groupe). La résolution suit cette règle :
 
-1. Si le premier segment est un nom d'utilisateur, le chemin doit avoir exactement deux segments et désigne un dépôt personnel.
+1. Si le premier segment est un nom d'utilisateur·rice, le chemin doit avoir exactement deux segments et désigne un dépôt personnel.
 2. Sinon, FerrisGit descend la chaîne de groupes depuis la racine. Si tous les segments sont des groupes, le chemin désigne un groupe. Si le dernier segment n'est pas un groupe, il désigne un dépôt de ce groupe.
 3. Tout autre cas est un 404.
 

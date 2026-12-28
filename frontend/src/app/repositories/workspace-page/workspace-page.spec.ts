@@ -318,7 +318,7 @@ describe('WorkspacePage', () => {
       const el = ctx.fixture.nativeElement as HTMLElement;
 
       expect(el.querySelector('[page-aside]')).toBeNull();
-      expect(text(el.querySelector('gbt-empty-state'))).toContain("Aucun dépôt ni groupe pour l'instant");
+      expect(text(el.querySelector('gbt-empty-state'))).toContain('Aucun dépôt ni groupe');
     });
 
     it('keeps the tabs usable while the active tab is loading', () => {

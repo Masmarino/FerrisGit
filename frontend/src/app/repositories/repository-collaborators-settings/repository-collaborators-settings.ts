@@ -16,13 +16,14 @@ import { CollaboratorSummary, RepositorySettingsService } from '../repository-se
 import { createSettingsList } from '../settings-list';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { t } from '../../shared/i18n/translator';
+import { PersonHue } from '../../shared/person/person-hue';
 
 type Role = CollaboratorSummary['role'];
 
 @Component({
   selector: 'fg-repository-collaborators-settings',
   standalone: true,
-  imports: [TranslocoPipe, FormsModule, GbtInput, Select, Alert, EmptyState, Button, ConfirmDangerModal, SkeletonList, ListRow, UserChip, Card, GbtRelativeTimePipe, GbtDateTimePipe],
+  imports: [PersonHue, TranslocoPipe, FormsModule, GbtInput, Select, Alert, EmptyState, Button, ConfirmDangerModal, SkeletonList, ListRow, UserChip, Card, GbtRelativeTimePipe, GbtDateTimePipe],
   templateUrl: './repository-collaborators-settings.html',
   styleUrl: './repository-collaborators-settings.scss',
 })

@@ -14,11 +14,12 @@ import { JobSummary, PipelineDetail as PipelineDetailModel, PipelineReport, Pipe
 import { PageTitleService } from '../../shell/page-title.service';
 import { RepositoryContextService } from '../../repositories/repository-context.service';
 import { MergeRequestsService } from '../../merge-requests/merge-requests.service';
-import { personColor } from '../../repositories/branch-graph/person-color';
 import { canWrite } from '../../repositories/repository-role';
 import { mergeResults, readJunit, TestResults } from '../junit';
 import { durationLabel, isTerminal, pipelineLink } from '../pipeline-helpers';
 import { failureOrigin } from '../pipeline-past';
+import { NgTemplateOutlet } from '@angular/common';
+import { injectIsPhone } from '../../shared/layout/is-phone';
 import { pipelineHeadline } from '../pipeline-headline';
 import { PipelineCause } from '../pipeline-cause/pipeline-cause';
 import { PipelineFailure } from '../pipeline-failure/pipeline-failure';
@@ -27,6 +28,7 @@ import { PipelineJob } from '../pipeline-job/pipeline-job';
 import { PipelineReports } from '../pipeline-reports/pipeline-reports';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { t } from '../../shared/i18n/translator';
+import { PersonHue } from '../../shared/person/person-hue';
 
 const POLL_INTERVAL_MS = 3000;
 const TICK_INTERVAL_MS = 1000;
@@ -36,7 +38,7 @@ const MAX_FAILURES = 3;
 @Component({
   selector: 'fg-pipeline-detail',
   standalone: true,
-  imports: [TranslocoPipe, Button, EmptyState, RouterLink, GbtDateTimePipe, GbtRelativeTimePipe, PageHeader, PipelineOverview, PipelineFailure, PipelineCause, PipelineJob, PipelineReports, Avatar, Badge, Alert],
+  imports: [NgTemplateOutlet, PersonHue, TranslocoPipe, Button, EmptyState, RouterLink, GbtDateTimePipe, GbtRelativeTimePipe, PageHeader, PipelineOverview, PipelineFailure, PipelineCause, PipelineJob, PipelineReports, Avatar, Badge, Alert],
   templateUrl: './pipeline-detail.html',
   styleUrl: './pipeline-detail.scss',
 })
@@ -59,6 +61,7 @@ export class PipelineDetail implements OnInit, OnDestroy {
   // overlap with a poll tick) is dropped.
   private requestSeq = 0;
 
+  protected phone = injectIsPhone();
   protected pipeline = signal<PipelineDetailModel | null>(null);
   protected now = signal(Date.now());
   protected role = computed(() => this.repositoryContext.current()?.role ?? null);
@@ -87,7 +90,6 @@ export class PipelineDetail implements OnInit, OnDestroy {
   protected defaultBranch = signal<string | null>(null);
   private readPastOf: string | null = null;
 
-  protected readonly personColor = personColor;
   protected headline = computed(() => {
     const pipeline = this.pipeline();
     return pipeline ? pipelineHeadline(pipeline, this.testResults()) : '';

@@ -202,12 +202,12 @@ describe('ReleaseList', () => {
       expect(time.getAttribute('title')).toBe(absoluteDateTime(publishedAt));
     });
 
-    it('dates a draft by its creation, says "1 fichier" in the singular, and names a deleted author "Utilisateur supprimé"', () => {
+    it('dates a draft by its creation, says "1 fichier" in the singular, and names a deleted author "Compte supprimé"', () => {
       const createdAt = '2026-02-10T00:00:00Z';
       const { el } = loaded([release({ draft: true, publishedAt: null, createdAt, author: null, assetCount: 1 })], 'maintainer');
 
       const meta = cards(el)[0].querySelector('.release-card__meta')!;
-      expect(text(meta)).toBe(`créée ${relativeTime(createdAt)} par Utilisateur supprimé · 1 fichier`);
+      expect(text(meta)).toBe(`créée ${relativeTime(createdAt)} par Compte supprimé · 1 fichier`);
       expect(meta.querySelector('gbt-user-chip')).toBeNull();
     });
 
@@ -312,7 +312,7 @@ describe('ReleaseList', () => {
     it('shows the illustrated empty state when there are no releases', () => {
       const { fixture } = setup('reader');
       expect(fixture.nativeElement.querySelector('gbt-empty-state')).toBeTruthy();
-      expect(fixture.nativeElement.textContent).toContain('Aucune release pour l\'instant');
+      expect(fixture.nativeElement.textContent).toContain('Aucune release');
     });
 
     it('gives a reader no action in the empty state, and no aside', () => {
@@ -340,7 +340,7 @@ describe('ReleaseList', () => {
 
       expect(TestBed.inject(GbtToastService).toasts().at(-1)).toMatchObject({ message: 'Impossible de charger les releases. Réessayez plus tard.', variant: 'error' });
       const failed = el.querySelector('gbt-alert .gbt-alert');
-      expect(text(failed)).toBe("Les releases n'ont pas pu être chargées.");
+      expect(text(failed)).toBe('Impossible de charger les releases.');
       // The toast announces it, so the inline message stays silent: one live region, not two.
       expect(failed?.getAttribute('data-variant')).toBe('error');
       expect(failed?.getAttribute('role')).toBeNull();

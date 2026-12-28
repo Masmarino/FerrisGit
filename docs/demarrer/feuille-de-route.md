@@ -29,7 +29,7 @@ demande de fusion et qu'il peut en bloquer la fusion. Cette version construit ce
 - un premier lien avec ArtiFerris : publier depuis une pipeline un artefact vers une instance ArtiFerris ;
 - l'internationalisation avec Transloco : l'interface en anglais, français, italien, espagnol et allemand. La langue suit
   le navigateur à la première visite, se change à tout moment et est enregistrée sur le compte ; les e-mails sont envoyés
-  dans la langue du destinataire, et les pages publiques suivent la langue du lecteur. La documentation sera traduite
+  dans la langue du destinataire, et les pages publiques suivent la langue du·de la lecteur·rice. La documentation sera traduite
   ensuite ;
 - le mode sombre comme réglage : système, clair ou sombre, enregistré sur le compte et appliqué sans clignotement.
   L'interface suit aujourd'hui le réglage du système, sans bouton. Le logo du shell connecté suit aussi le thème.
@@ -62,7 +62,7 @@ qualité ne bloquent que sur ce que la demande de fusion introduit : un projet e
 Des idées dont le contenu reste à définir :
 
 - des agents d'IA sur un dépôt (assistant de relecture des demandes de fusion, résumés, explication d'une pipeline en
-  échec, tri des tickets). Pour une plateforme auto-hébergée, ils utiliseraient un modèle choisi par l'administrateur
+  échec, tri des tickets). Pour une plateforme auto-hébergée, ils utiliseraient un modèle choisi par l'administrateur·rice
   (un modèle local compris), activé dépôt par dépôt, avec des identifiants limités et chaque action enregistrée ;
 - un graphe des commits dans la vue d'un dépôt : branches, fusions et tags dessinés ensemble, à côté de l'arborescence
   et de la liste des commits qui existent déjà ;

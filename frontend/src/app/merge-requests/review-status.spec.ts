@@ -34,7 +34,7 @@ describe('reviewStatus', () => {
   });
 
   it('says there is no review yet, or no live approval', () => {
-    expect(reviewStatus(summary())).toEqual({ blocked: false, tone: 'neutral', icon: 'message-circle', text: "Aucune revue pour l'instant." });
+    expect(reviewStatus(summary())).toEqual({ blocked: false, tone: 'neutral', icon: 'message-circle', text: 'Aucune revue.' });
     expect(reviewStatus(summary({ reviews: [review({ stale: true })] }))).toEqual({ blocked: false, tone: 'neutral', icon: 'message-circle', text: 'Aucune approbation à jour.' });
   });
 });

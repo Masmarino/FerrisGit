@@ -92,7 +92,7 @@ export const ConfirmMakePrivateInDark: Story = {
       if (!found) throw new Error('dialog not open yet');
       return found;
     });
-    await expect(dialog.textContent).toContain('disparaîtra du catalogue public');
+    await expect(dialog.textContent).toContain('quittera le catalogue public');
   },
 };
 

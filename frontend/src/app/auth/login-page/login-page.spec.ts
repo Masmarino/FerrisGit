@@ -68,7 +68,7 @@ describe('LoginPage', () => {
   async function signIn(ctx: Ctx, username = 'admin', password = 'secret') {
     ctx.http.expectOne(CONFIG).flush({ registrationEnabled: false, passkeysAvailable: false });
     await ctx.refresh();
-    type(field(ctx.el(), "Nom d'utilisateur")!, username);
+    type(field(ctx.el(), "Nom d'utilisateur·rice")!, username);
     type(field(ctx.el(), 'Mot de passe')!, password);
     ctx.el().querySelector('form')!.dispatchEvent(new Event('submit'));
     return ctx.http.expectOne(LOGIN);
@@ -98,7 +98,7 @@ describe('LoginPage', () => {
       expect(ctx.el().querySelector('gbt-auth-login')).toBeTruthy();
       expect(text(ctx.el().querySelector('h1'))).toBe('Connexion');
       expect(text(ctx.el().querySelector('.gbt-auth-panel__intro'))).toBe('Connectez-vous pour retrouver vos dépôts, tickets et demandes de fusion.');
-      expect(field(ctx.el(), "Nom d'utilisateur")?.getAttribute('autocomplete')).toBe('username');
+      expect(field(ctx.el(), "Nom d'utilisateur·rice")?.getAttribute('autocomplete')).toBe('username');
       expect(field(ctx.el(), 'Mot de passe')?.getAttribute('autocomplete')).toBe('current-password');
       expect(button(ctx.el(), 'Se connecter')).toBeTruthy();
     });
@@ -219,7 +219,7 @@ describe('LoginPage', () => {
       (await signIn(ctx)).flush({ error: 'invalid username or password' }, { status: 401, statusText: 'Unauthorized' });
       await ctx.refresh();
 
-      expect(alertText(ctx.el())).toBe("Nom d'utilisateur ou mot de passe incorrect");
+      expect(alertText(ctx.el())).toBe("Nom d'utilisateur·rice ou mot de passe incorrect");
       expect(ctx.router.url).toBe('/login');
       expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
     });
@@ -249,7 +249,7 @@ describe('LoginPage', () => {
       const ctx = await setup();
       ctx.http.expectOne(CONFIG).flush({ registrationEnabled: false, passkeysAvailable: true });
       await ctx.refresh();
-      type(field(ctx.el(), "Nom d'utilisateur")!, 'admin');
+      type(field(ctx.el(), "Nom d'utilisateur·rice")!, 'admin');
       type(field(ctx.el(), 'Mot de passe')!, 'secret');
       ctx.el().querySelector('form')!.dispatchEvent(new Event('submit'));
       ctx.http.expectOne(LOGIN).flush({ token: null, mfaToken: 'pending', mfaSetupRequired: false, mfaHasTotp: false, mfaHasPasskey: true });
@@ -320,7 +320,7 @@ describe('LoginPage', () => {
       expect(ctx.harness.routeDebugElement!.componentInstance).toBe(page);
       expect(ctx.kit()).toBe(kit);
       expect(kit['mfaToken']()).toBeNull();
-      expect(alertText(ctx.el())).toBe('Votre connexion a expiré, reconnectez-vous.');
+      expect(alertText(ctx.el())).toBe('Votre connexion a expiré. Reconnectez-vous.');
     });
 
     it('keeps the challenge on screen after a wrong code: the navigation to the same URL is a no-op', async () => {

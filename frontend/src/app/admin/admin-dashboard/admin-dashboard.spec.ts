@@ -77,7 +77,7 @@ describe('AdminDashboard', () => {
       expect(grid?.getAttribute('aria-label')).toBe('Résumé');
       expect(Array.from(el.querySelectorAll('gbt-stat-tile')).every((tile) => tile.getAttribute('role') === 'listitem' && grid?.contains(tile))).toBe(true);
       expect(tiles(el)).toEqual([
-        { label: 'Utilisateurs', value: '3', hint: null },
+        { label: 'Utilisateur·rices', value: '3', hint: null },
         { label: 'Dépôts', value: '5', hint: null },
         { label: 'Pipelines', value: '12', hint: '7 derniers jours' },
         { label: 'Stockage', value: '3 Go', hint: 'dernier relevé' },
@@ -193,11 +193,11 @@ describe('AdminDashboard', () => {
       fixture.detectChanges();
 
       const panes = Array.from(card(el).querySelectorAll('.admin-dashboard__chart-pane'));
-      expect(panes.map((pane) => text(pane.querySelector('h3')))).toEqual(['Stockage', 'Utilisateurs et dépôts']);
+      expect(panes.map((pane) => text(pane.querySelector('h3')))).toEqual(['Stockage', 'Utilisateur·rices et dépôts']);
       const [storage, counts] = fixture.debugElement.queryAll(By.directive(LineChart)).map((de) => de.componentInstance as LineChart<Date>);
       expect(storage.series().map((s) => s.label)).toEqual(['Stockage (Go)']);
       expect(storage.series()[0].points.map((p) => p.y)).toEqual([1, 2, 3]);
-      expect(counts.series().map((s) => s.label)).toEqual(['Utilisateurs', 'Dépôts']);
+      expect(counts.series().map((s) => s.label)).toEqual(['Utilisateur·rices', 'Dépôts']);
       expect(counts.series()[1].points.map((p) => p.y)).toEqual([2, 3, 5]);
     });
 
@@ -218,7 +218,7 @@ describe('AdminDashboard', () => {
       expect(fixture.debugElement.queryAll(By.directive(LineChart))).toHaveLength(0);
       const empties = Array.from(card(el).querySelectorAll('.admin-dashboard__chart-empty gbt-empty-state'));
       expect(empties).toHaveLength(2);
-      expect(empties.every((e) => text(e)?.includes('Pas encore assez de mesures'))).toBe(true);
+      expect(empties.every((e) => text(e)?.includes('Données insuffisantes'))).toBe(true);
     });
 
     it('shows chart skeletons while the history loads the first time', () => {
@@ -247,7 +247,7 @@ describe('AdminDashboard', () => {
 
       expect(toastStub.show).toHaveBeenCalledWith("Impossible de charger l'historique des métriques. Réessayez plus tard.", 'error');
       const failed = card(el).querySelector('gbt-alert .gbt-alert');
-      expect(text(failed)).toContain("L'historique n'a pas pu être chargé");
+      expect(text(failed)).toContain("Impossible de charger l'historique");
       // The toast announces it; the card stays silent with a retry button, so there's only one live region.
       expect(failed?.getAttribute('data-variant')).toBe('error');
       expect(failed?.getAttribute('role')).toBeNull();

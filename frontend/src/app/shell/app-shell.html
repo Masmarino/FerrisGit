@@ -167,8 +167,8 @@
     <gbt-command-palette-trigger class="app-shell__search" [label]="'shell.searchOrGo' | transloco" [palette]="quickSearch" />
     <div class="app-shell__header-end">
       <fg-notification-bell />
-      <gbt-menu [label]="me.username() || 'Compte'" [triggerAriaLabel]="me.username() || 'Compte'" [chevron]="false" align="end">
-        <gbt-avatar gbtMenuTrigger class="app-shell__avatar" [name]="me.username()" [title]="me.username()" [style.--person]="personColor(me.username())" />
+      <gbt-menu [label]="me.username() || ('nav.account' | transloco)" [triggerAriaLabel]="me.username() || ('nav.account' | transloco)" [chevron]="false" align="end">
+        <gbt-avatar gbtMenuTrigger class="app-shell__avatar" [name]="me.username()" [title]="me.username()" />
         <a gbtMenuItem icon="user" routerLink="/account">{{ 'nav.account' | transloco }}</a>
         <a gbtMenuItem icon="book-open" routerLink="/docs">{{ 'nav.docs' | transloco }}</a>
         <fg-theme-items class="app-shell__theme" />
@@ -178,5 +178,6 @@
   </div>
   <router-outlet />
 </gbt-app-shell>
+<fg-phone-nav />
 <fg-quick-search #quickSearch (logout)="logout()" />
 <gbt-toaster [closeLabel]="'common.close' | transloco" />

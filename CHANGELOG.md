@@ -14,6 +14,18 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Added
 
+- The texts of the interface are rewritten in the five languages: shorter, more direct, with one word for each thing
+  (French says *demande de fusion*, *planification*, *tag*). An error says what could not be done and what to do next.
+  French is written inclusively, with the middle dot (*administrateur·rice*), in the interface, the e-mails and the
+  documentation. The number of unread notifications is now announced in the reader's language.
+- Pages made for a phone. A bar at the bottom leads to what awaits you, the repositories, and the merge requests and
+  pipelines of the last repository you were in; the crab opens the menu, which keeps the rest. A merge request opens on
+  a summary: what it brings, its checks, its reviews and whether it is ready, with a line for its files, its discussion
+  and its commits, and the two decisions under it. A pipeline shows its jobs over time, the lines that say why it failed
+  and the button to run that job again. The filters of a list fold above it, and the buttons are taller.
+- A merge request has a *Commits* tab with what its source branch brings, and says how many commits of the target branch
+  it lacks. `GET /api/merge-requests/{id}/commits` gives both.
+- Durations are written the same way everywhere, such as « 1 min 23 ».
 - The home page puts first what only you can move: a merge request to merge, a manual job to start, a review, something
   to fix, an issue. The quickest comes first and each has its button; merging and starting a job don't leave the page.
   Below is what you wait for from others, and beside it your repositories over two weeks. The navigation counts what

@@ -23,7 +23,7 @@
     @if (o.kind !== 'default-too') {
       <div class="pipeline-cause__commit">
         @if (o.first.triggeredBy; as user) {
-          <gbt-avatar class="pipeline-cause__avatar" size="sm" [name]="user.username" [style.--person]="personColor(user.username)" aria-hidden="true" />
+          <gbt-avatar class="pipeline-cause__avatar" size="sm" [name]="user.username" aria-hidden="true" />
         }
         <span class="pipeline-cause__commit-text">
           <strong>{{ o.first.commitMessage ?? o.first.commitSha.slice(0, 8) }}</strong>
