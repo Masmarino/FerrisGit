@@ -1003,7 +1003,11 @@
       "subgroupPurpose": "Wofür diese Untergruppe da ist (optional)",
       "createSubgroup": "Untergruppe erstellen",
       "loadFailed": "Diese Gruppe kann nicht geladen werden.",
-      "subgroupCreated": "Untergruppe erstellt."
+      "subgroupCreated": "Untergruppe erstellt.",
+      "seeMembers_one": "Mitglied ansehen",
+      "seeMembers_other": "Die {{ count }} Mitglieder ansehen",
+      "manageMembers": "Mitglieder verwalten",
+      "viewMembers": "Mitglieder ansehen"
     },
     "members": {
       "group": "Gruppe",
@@ -1029,7 +1033,12 @@
       "removed": "Mitglied entfernt.",
       "removeFailed": "Dieses Mitglied kann nicht entfernt werden (möglicherweise sind Sie kein Maintainer dieser Gruppe).",
       "roleUpdated": "Rolle aktualisiert.",
-      "roleFailed": "Die Rolle dieses Mitglieds kann nicht geändert werden (möglicherweise sind Sie kein Maintainer dieser Gruppe)."
+      "roleFailed": "Die Rolle dieses Mitglieds kann nicht geändert werden (möglicherweise sind Sie kein Maintainer dieser Gruppe).",
+      "count_one": "{{ count }} Mitglied",
+      "count_other": "{{ count }} Mitglieder",
+      "backTo": "Zurück zu {{ path }}",
+      "backToGroups": "Zurück zu den Gruppen",
+      "joinedVerb": "beigetreten"
     },
     "create": {
       "title": "Neue Gruppe",
@@ -1242,7 +1251,11 @@
     "filter": "Tickets filtern",
     "noIssue": "Keine Tickets",
     "kanbanLoadFailed": "Die Tickets können nicht geladen werden.",
-    "moveFailed": "Das Ticket kann nicht verschoben werden."
+    "moveFailed": "Das Ticket kann nicht verschoben werden.",
+    "noneOpen": "Kein offenes Ticket",
+    "noneClosed": "Kein geschlossenes Ticket",
+    "noneOpenFiltered": "Kein offenes Ticket entspricht diesen Filtern",
+    "noneClosedFiltered": "Kein geschlossenes Ticket entspricht diesen Filtern"
   },
   "settings": {
     "sections": {
@@ -1373,7 +1386,8 @@
       "hidden": "Token verborgen",
       "copy": "Token kopieren",
       "copied": "Token kopiert",
-      "done": "Ich habe das Token kopiert"
+      "done": "Ich habe das Token kopiert",
+      "set": "Token festlegen"
     },
     "loadFailed": "Die Einstellungen können nicht geladen werden. Versuchen Sie es später erneut.",
     "saveFailed": "Die Einstellungen konnten nicht gespeichert werden. Versuchen Sie es erneut.",
@@ -1558,7 +1572,8 @@
     "showDiffOf": "Diff anzeigen von {{ path }}",
     "showWholeFile": "Ganze Datei anzeigen ({{ count }} ausgeblendete Zeilen)",
     "showWholeFileOf": "Ganze Datei anzeigen ({{ count }} ausgeblendete Zeilen): {{ path }}",
-    "fileDiffFailed": "Der Diff dieser Datei konnte nicht geladen werden."
+    "fileDiffFailed": "Der Diff dieser Datei konnte nicht geladen werden.",
+    "approvedVerb": "hat genehmigt"
   },
   "repositories": {
     "sections": {
@@ -1669,7 +1684,11 @@
       "loading": "Webhooks werden geladen…",
       "noDelivery": "Noch keine Zustellungen.",
       "deliveries": "Zustellungen",
-      "historyLoadFailed": "Der Verlauf konnte nicht geladen werden."
+      "historyLoadFailed": "Der Verlauf konnte nicht geladen werden.",
+      "active": "Aktiv",
+      "inactive": "Inaktiv",
+      "succeeded": "Erfolgreich",
+      "failed": "Fehlgeschlagen"
     },
     "milestones": {
       "due": "Fällig am {{ date }}",
@@ -1692,7 +1711,9 @@
       "create": "Meilenstein erstellen",
       "listHelp": "Die Meilensteine dieses Repositorys, offene wie geschlossene.",
       "loading": "Meilensteine werden geladen…",
-      "late": "Überfällig"
+      "late": "Überfällig",
+      "stateOpen": "Offen",
+      "stateClosed": "Geschlossen"
     },
     "labels": {
       "deleteNamed": "Label {{ name }} löschen",
@@ -1870,7 +1891,9 @@
       "mustSucceedFailed": "Die Pipeline-Anforderung konnte nicht geändert werden.",
       "mergeMethod": "Standard-Merge-Methode",
       "mergeMethodHint": "Wird bei jedem Merge-Request zuerst angeboten. Merge-Commit: Die Commits behalten ihre IDs. Squash: ein einziger Commit im Namen des Autors des Requests. Rebase: Jeder Commit wird auf dem Ziel-Branch neu angewendet, ohne Merge-Commit.",
-      "mergeMethodFailed": "Die Merge-Methode konnte nicht geändert werden."
+      "mergeMethodFailed": "Die Merge-Methode konnte nicht geändert werden.",
+      "enabledHint": "Bei jedem Push läuft eine Pipeline, wenn die Datei unten im Standard-Branch vorhanden ist.",
+      "disabledHint": "Solange CI deaktiviert ist, läuft keine Pipeline."
     },
     "search": "Name oder Pfad",
     "listFailed": "Diese Liste konnte nicht geladen werden.",
@@ -2051,7 +2074,9 @@
       "deleteFailed": "Der Spiegel konnte nicht gelöscht werden.",
       "deleteTitle": "Spiegel löschen?",
       "deleteMessage": "Der Spiegel nach {{ url }} wird mit seinem Passwort gelöscht. Was er bereits gepusht hat, bleibt im entfernten Repository."
-    }
+    },
+    "seeGroups_one": "Gruppe ansehen",
+    "seeGroups_other": "Die {{ count }} Gruppen ansehen"
   },
   "pipelines": {
     "jobStatus": {
@@ -2625,7 +2650,11 @@
       "leaveMessage": "Ihre Änderungen wurden nicht vorgeschlagen: Sie gehen verloren. Um sie zu behalten, bleiben Sie hier und verwenden Sie „Änderung vorschlagen“.",
       "leaveConfirm": "Verlassen ohne vorzuschlagen",
       "stay": "Im Editor bleiben",
-      "propose": "Änderung vorschlagen"
+      "propose": "Änderung vorschlagen",
+      "problems_one": "{{ count }} Problem",
+      "problems_other": "{{ count }} Probleme",
+      "file": "Die Datei",
+      "producedFile": "Die erzeugte Datei"
     },
     "problems": {
       "invalidYaml": "Die Datei ist kein gültiges YAML: {{ detail }}",

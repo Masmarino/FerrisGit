@@ -122,6 +122,8 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Changed
 
+- The app and the website move to Gabarit 1.0, with a flatter look, light or dark. Menus and popovers open above their
+  button when there is no room below, and stay inside the window.
 - `GET /api/merge-requests/{id}/diff` sends the changed lines with 3 lines around them, and the commented ones, instead
   of every line of the changed files. `full=true` gives the whole files, `path` a single one, `bounded=true` leaves out
   the rows of the longest, and `hiddenRows` counts what is left out. `fgit mr diff` shows the shorter diff too.
@@ -138,6 +140,12 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Fixed
 
+- The description and the comments of a merge request are shown as the Markdown they are written in, like those of a
+  ticket. A single line break stays one.
+- Some twenty labels stayed in French in the other languages: the links to a group's members, the state of a webhook or
+  of a milestone, the reviews of a merge request, the empty list of tickets, and others.
+- The server answers 200 for the pages of the interface instead of 404, which kept search engines and uptime checks away
+  from them. A missing file and an unknown API route still get a 404, the latter as JSON rather than as a page.
 - The Modifications tab of a large merge request opens and responds without delay. The page built every line of every
   changed file before showing anything, even on the overview. It now shows the changes only, builds files as they come
   near the screen, and opens a very long one, or the unchanged lines of a file, when asked.
@@ -145,6 +153,7 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Security
 
+- `zbus` 5.19.1 in `fgit` (RUSTSEC-2026-0724: on Linux, a local program could cut `fgit` off from the keyring).
 - Since 0.1.9 every pushed branch runs its own pipeline file, so anyone who could push a branch could read every CI
   variable of the repository, by printing or sending it from a job. Protected variables no longer reach those jobs.
   Rotate the sensitive ones if you don't trust everyone who could push.

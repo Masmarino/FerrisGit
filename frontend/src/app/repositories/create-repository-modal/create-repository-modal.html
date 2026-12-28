@@ -51,7 +51,7 @@
         />
         <p class="create-repository__visibility-hint">
           <gbt-icon [name]="isPublic() ? 'globe' : 'lock'" aria-hidden="true" />
-          <span>{{ isPublic() ? 'Visible par tous les utilisateurs de l’instance.' : 'Visible par vous et les personnes à qui vous donnez accès.' }}</span>
+          <span>{{ (isPublic() ? 'repositories.general.publicHint' : 'repositories.general.privateHint') | transloco }}</span>
         </p>
       </div>
 

@@ -22,7 +22,7 @@
 
     @if (rows().length === 0) {
       <p list-card-message>
-        {{ tab() === 'open' ? 'Aucun ticket ouvert' : 'Aucun ticket fermé' }}{{ hasActiveFilters() ? ' ne correspond à ces filtres' : '' }}
+        {{ (tab() === 'open' ? (hasActiveFilters() ? 'issues.noneOpenFiltered' : 'issues.noneOpen') : (hasActiveFilters() ? 'issues.noneClosedFiltered' : 'issues.noneClosed')) | transloco }}
       </p>
     } @else {
       <ul>

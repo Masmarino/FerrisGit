@@ -1003,7 +1003,11 @@
       "subgroupPurpose": "À quoi sert ce sous-groupe (optionnel)",
       "createSubgroup": "Créer le sous-groupe",
       "loadFailed": "Impossible de charger ce groupe.",
-      "subgroupCreated": "Sous-groupe créé."
+      "subgroupCreated": "Sous-groupe créé.",
+      "seeMembers_one": "Voir le membre",
+      "seeMembers_other": "Voir les {{ count }} membres",
+      "manageMembers": "Gérer les membres",
+      "viewMembers": "Voir les membres"
     },
     "members": {
       "group": "Groupe",
@@ -1029,7 +1033,12 @@
       "removed": "Membre retiré.",
       "removeFailed": "Impossible de retirer ce membre (vous n'êtes peut-être pas mainteneur de ce groupe).",
       "roleUpdated": "Rôle mis à jour.",
-      "roleFailed": "Impossible de modifier le rôle de ce membre (vous n'êtes peut-être pas mainteneur de ce groupe)."
+      "roleFailed": "Impossible de modifier le rôle de ce membre (vous n'êtes peut-être pas mainteneur de ce groupe).",
+      "count_one": "{{ count }} membre",
+      "count_other": "{{ count }} membres",
+      "backTo": "Retour à {{ path }}",
+      "backToGroups": "Retour aux groupes",
+      "joinedVerb": "a rejoint le groupe"
     },
     "create": {
       "title": "Nouveau groupe",
@@ -1242,7 +1251,11 @@
     "filter": "Filtrer les tickets",
     "noIssue": "Aucun ticket",
     "kanbanLoadFailed": "Impossible de charger les tickets.",
-    "moveFailed": "Impossible de déplacer le ticket."
+    "moveFailed": "Impossible de déplacer le ticket.",
+    "noneOpen": "Aucun ticket ouvert",
+    "noneClosed": "Aucun ticket fermé",
+    "noneOpenFiltered": "Aucun ticket ouvert ne correspond à ces filtres",
+    "noneClosedFiltered": "Aucun ticket fermé ne correspond à ces filtres"
   },
   "settings": {
     "sections": {
@@ -1373,7 +1386,8 @@
       "hidden": "Jeton masqué",
       "copy": "Copier le jeton",
       "copied": "Jeton copié",
-      "done": "J'ai copié le jeton"
+      "done": "J'ai copié le jeton",
+      "set": "Définir un jeton"
     },
     "loadFailed": "Impossible de charger les réglages. Réessayez plus tard.",
     "saveFailed": "Les réglages n'ont pas pu être enregistrés. Réessayez.",
@@ -1558,7 +1572,8 @@
     "showDiffOf": "Afficher le diff de {{ path }}",
     "showWholeFile": "Afficher tout le fichier ({{ count }} lignes masquées)",
     "showWholeFileOf": "Afficher tout le fichier ({{ count }} lignes masquées) : {{ path }}",
-    "fileDiffFailed": "Impossible de charger le diff de ce fichier."
+    "fileDiffFailed": "Impossible de charger le diff de ce fichier.",
+    "approvedVerb": "a approuvé"
   },
   "repositories": {
     "sections": {
@@ -1669,7 +1684,11 @@
       "loading": "Chargement des webhooks…",
       "noDelivery": "Aucune livraison pour l'instant.",
       "deliveries": "Livraisons",
-      "historyLoadFailed": "L'historique n'a pas pu être chargé."
+      "historyLoadFailed": "L'historique n'a pas pu être chargé.",
+      "active": "Actif",
+      "inactive": "Inactif",
+      "succeeded": "Succès",
+      "failed": "Échec"
     },
     "milestones": {
       "due": "Échéance le {{ date }}",
@@ -1692,7 +1711,9 @@
       "create": "Créer le milestone",
       "listHelp": "Les milestones de ce dépôt, ouverts comme fermés.",
       "loading": "Chargement des milestones…",
-      "late": "En retard"
+      "late": "En retard",
+      "stateOpen": "Ouvert",
+      "stateClosed": "Fermé"
     },
     "labels": {
       "deleteNamed": "Supprimer le label {{ name }}",
@@ -1870,7 +1891,9 @@
       "mustSucceedFailed": "Impossible de modifier l'exigence de pipeline.",
       "mergeMethod": "Méthode de fusion par défaut",
       "mergeMethodHint": "Proposée en premier sur chaque demande de fusion. Commit de fusion : les commits gardent leur identifiant. Squash : un seul commit, au nom de l'auteur de la demande. Rebase : chaque commit est rejoué sur la branche cible, sans commit de fusion.",
-      "mergeMethodFailed": "Impossible de modifier la méthode de fusion."
+      "mergeMethodFailed": "Impossible de modifier la méthode de fusion.",
+      "enabledHint": "Une pipeline est lancée à chaque push, si le fichier ci-dessous existe sur la branche par défaut.",
+      "disabledHint": "Aucune pipeline n'est lancée tant que la CI est désactivée."
     },
     "search": "Nom ou chemin",
     "listFailed": "Cette liste n'a pas pu être chargée.",
@@ -2051,7 +2074,9 @@
       "deleteFailed": "Le miroir n'a pas pu être supprimé.",
       "deleteTitle": "Supprimer le miroir ?",
       "deleteMessage": "Le miroir vers {{ url }} sera supprimé, avec son mot de passe. Ce qu'il a déjà poussé reste sur le distant."
-    }
+    },
+    "seeGroups_one": "Voir le groupe",
+    "seeGroups_other": "Voir les {{ count }} groupes"
   },
   "pipelines": {
     "jobStatus": {
@@ -2625,7 +2650,11 @@
       "leaveMessage": "Vos modifications n'ont pas été proposées : elles seront perdues. Pour les garder, restez et utilisez « Proposer la modification ».",
       "leaveConfirm": "Quitter sans proposer",
       "stay": "Rester dans l'éditeur",
-      "propose": "Proposer la modification"
+      "propose": "Proposer la modification",
+      "problems_one": "{{ count }} problème",
+      "problems_other": "{{ count }} problèmes",
+      "file": "Le fichier",
+      "producedFile": "Le fichier produit"
     },
     "problems": {
       "invalidYaml": "Le fichier n'est pas un YAML valide : {{ detail }}",

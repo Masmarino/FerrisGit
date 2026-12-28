@@ -19,6 +19,7 @@ import { WorkspaceGrid, WorkspaceGroupItem } from '../workspace-grid/workspace-g
 import { WorkspaceGridFilters } from '../workspace-grid/workspace-grid-filters';
 import { t } from '../../shared/i18n/translator';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoCountPipe } from '../../shared/i18n/transloco-count.pipe';
 
 type TabId = 'all' | 'groups' | 'mine' | 'starred';
 
@@ -53,7 +54,7 @@ function toWorkspaceGroupItem(g: GroupMembership): WorkspaceGroupItem {
 @Component({
   selector: 'fg-workspace-page',
   standalone: true,
-  imports: [TranslocoPipe, RouterLink, Button, Icon, SegmentedControl, PageHeader, PageLayout, Panel, CreateGroupModal, CreateRepositoryModal, WorkspaceGrid, WorkspaceGridFilters],
+  imports: [TranslocoCountPipe, TranslocoPipe, RouterLink, Button, Icon, SegmentedControl, PageHeader, PageLayout, Panel, CreateGroupModal, CreateRepositoryModal, WorkspaceGrid, WorkspaceGridFilters],
   templateUrl: './workspace-page.html',
   styleUrl: './workspace-page.scss',
 })

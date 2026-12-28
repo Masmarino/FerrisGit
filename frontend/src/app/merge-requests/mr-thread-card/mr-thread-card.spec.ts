@@ -125,6 +125,14 @@ describe('MrThreadCard', () => {
     expect(text).toContain('Merci');
   });
 
+  it('renders the root and the replies as markdown', () => {
+    const fixture = setup(makeThread({ replies: [makeComment({ id: 'r1', replyToId: 'root', body: 'Voir `main.rs`' })] }));
+
+    const bodies = el(fixture).querySelectorAll('.mr-thread__comment-body');
+    expect(bodies.length).toBe(2);
+    expect(bodies[1].querySelector('code')?.textContent).toBe('main.rs');
+  });
+
   it('renders each date as a relative <time> carrying the exact date-time on hover', () => {
     const fixture = setup(makeThread());
 

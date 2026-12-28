@@ -46,6 +46,7 @@ import { missingSecrets, secretUsage, wantedSecretNames } from './pipeline-refer
 import { REDO_KEYS, UNDO_KEYS, undoShortcut } from './pipeline-history';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { t, tn } from '../../shared/i18n/translator';
+import { TranslocoCountPipe } from '../../shared/i18n/transloco-count.pipe';
 
 /** Why a save failed, as the dialog explains it. */
 type SaveFailure = 'changed' | 'refused' | 'failed';
@@ -59,7 +60,7 @@ type SaveFailure = 'changed' | 'refused' | 'failed';
 @Component({
   selector: 'fg-pipeline-editor',
   standalone: true,
-  imports: [TranslocoPipe, FormsModule, NgTemplateOutlet, DragDropModule, CdkScrollable, PageLayout, PageHeader, Alert, Badge, Button, ConfirmDangerModal, CopyButton, Drawer, EmptyState, GbtInput, Menu, MenuItem, Modal, SegmentedControl, Skeleton, Textarea, Tooltip, CodeView, HelpTip, PipelineJobForm, PipelineLinks, PipelineSecrets, PipelineStarters, PipelineTilePicker],
+  imports: [TranslocoCountPipe, TranslocoPipe, FormsModule, NgTemplateOutlet, DragDropModule, CdkScrollable, PageLayout, PageHeader, Alert, Badge, Button, ConfirmDangerModal, CopyButton, Drawer, EmptyState, GbtInput, Menu, MenuItem, Modal, SegmentedControl, Skeleton, Textarea, Tooltip, CodeView, HelpTip, PipelineJobForm, PipelineLinks, PipelineSecrets, PipelineStarters, PipelineTilePicker],
   templateUrl: './pipeline-editor.html',
   styleUrl: './pipeline-editor.scss',
   host: { '(document:keydown)': 'onKeydown($event)' },

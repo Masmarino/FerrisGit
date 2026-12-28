@@ -130,9 +130,9 @@
           @if (thread.root.resolved) {
             <gbt-badge class="file-diff-view__resolved-badge" variant="success">{{ 'mergeRequests.resolvedMasculine' | transloco }}</gbt-badge>
           }
-          <p>{{ thread.root.body }}</p>
+          <fg-markdown-view class="file-diff-view__comment" [content]="thread.root.body" [headingOffset]="2" lineBreaks />
           @for (reply of thread.replies; track reply.id) {
-            <p class="file-diff-view__reply">{{ reply.body }}</p>
+            <fg-markdown-view class="file-diff-view__comment file-diff-view__reply" [content]="reply.body" [headingOffset]="2" lineBreaks />
           }
           @if (thread.root.suggestedContent !== null) {
             <pre class="file-diff-view__suggestion">{{ thread.root.suggestedContent }}</pre>

@@ -1003,7 +1003,11 @@
       "subgroupPurpose": "Para qué sirve este subgrupo (opcional)",
       "createSubgroup": "Crear el subgrupo",
       "loadFailed": "No se ha podido cargar este grupo.",
-      "subgroupCreated": "Subgrupo creado."
+      "subgroupCreated": "Subgrupo creado.",
+      "seeMembers_one": "Ver el miembro",
+      "seeMembers_other": "Ver los {{ count }} miembros",
+      "manageMembers": "Gestionar los miembros",
+      "viewMembers": "Ver los miembros"
     },
     "members": {
       "group": "Grupo",
@@ -1029,7 +1033,12 @@
       "removed": "Miembro quitado.",
       "removeFailed": "No se ha podido quitar este miembro (puede que no sea responsable de este grupo).",
       "roleUpdated": "Rol actualizado.",
-      "roleFailed": "No se ha podido cambiar el rol de este miembro (puede que no sea responsable de este grupo)."
+      "roleFailed": "No se ha podido cambiar el rol de este miembro (puede que no sea responsable de este grupo).",
+      "count_one": "{{ count }} miembro",
+      "count_other": "{{ count }} miembros",
+      "backTo": "Volver a {{ path }}",
+      "backToGroups": "Volver a los grupos",
+      "joinedVerb": "se unió"
     },
     "create": {
       "title": "Nuevo grupo",
@@ -1242,7 +1251,11 @@
     "filter": "Filtrar las incidencias",
     "noIssue": "Ninguna incidencia",
     "kanbanLoadFailed": "No se han podido cargar las incidencias.",
-    "moveFailed": "No se ha podido mover la incidencia."
+    "moveFailed": "No se ha podido mover la incidencia.",
+    "noneOpen": "Ninguna incidencia abierta",
+    "noneClosed": "Ninguna incidencia cerrada",
+    "noneOpenFiltered": "Ninguna incidencia abierta coincide con estos filtros",
+    "noneClosedFiltered": "Ninguna incidencia cerrada coincide con estos filtros"
   },
   "settings": {
     "sections": {
@@ -1373,7 +1386,8 @@
       "hidden": "Token oculto",
       "copy": "Copiar el token",
       "copied": "Token copiado",
-      "done": "He copiado el token"
+      "done": "He copiado el token",
+      "set": "Definir un token"
     },
     "loadFailed": "No se han podido cargar los ajustes. Inténtelo de nuevo más tarde.",
     "saveFailed": "No se han podido guardar los ajustes. Inténtelo de nuevo.",
@@ -1558,7 +1572,8 @@
     "showDiffOf": "Mostrar el diff de {{ path }}",
     "showWholeFile": "Mostrar todo el archivo ({{ count }} líneas ocultas)",
     "showWholeFileOf": "Mostrar todo el archivo ({{ count }} líneas ocultas): {{ path }}",
-    "fileDiffFailed": "No se pudo cargar el diff de este archivo."
+    "fileDiffFailed": "No se pudo cargar el diff de este archivo.",
+    "approvedVerb": "ha aprobado"
   },
   "repositories": {
     "sections": {
@@ -1669,7 +1684,11 @@
       "loading": "Cargando los webhooks…",
       "noDelivery": "Todavía no hay entregas.",
       "deliveries": "Entregas",
-      "historyLoadFailed": "No se ha podido cargar el historial."
+      "historyLoadFailed": "No se ha podido cargar el historial.",
+      "active": "Activo",
+      "inactive": "Inactivo",
+      "succeeded": "Correcta",
+      "failed": "Fallida"
     },
     "milestones": {
       "due": "Vence el {{ date }}",
@@ -1692,7 +1711,9 @@
       "create": "Crear el hito",
       "listHelp": "Los hitos de este repositorio, abiertos y cerrados.",
       "loading": "Cargando los hitos…",
-      "late": "Con retraso"
+      "late": "Con retraso",
+      "stateOpen": "Abierto",
+      "stateClosed": "Cerrado"
     },
     "labels": {
       "deleteNamed": "Eliminar la etiqueta {{ name }}",
@@ -1870,7 +1891,9 @@
       "mustSucceedFailed": "No se ha podido cambiar el requisito de pipeline.",
       "mergeMethod": "Método de fusión por defecto",
       "mergeMethodHint": "Se propone primero en cada solicitud de fusión. Commit de fusión: los commits conservan su identificador. Squash: un único commit, a nombre del autor de la solicitud. Rebase: cada commit se reaplica sobre la rama de destino, sin commit de fusión.",
-      "mergeMethodFailed": "No se ha podido cambiar el método de fusión."
+      "mergeMethodFailed": "No se ha podido cambiar el método de fusión.",
+      "enabledHint": "Se lanza una pipeline con cada push, si el archivo de abajo existe en la rama predeterminada.",
+      "disabledHint": "No se lanza ninguna pipeline mientras la CI está desactivada."
     },
     "search": "Nombre o ruta",
     "listFailed": "No se ha podido cargar esta lista.",
@@ -2051,7 +2074,9 @@
       "deleteFailed": "No se pudo eliminar el espejo.",
       "deleteTitle": "¿Eliminar el espejo?",
       "deleteMessage": "El espejo a {{ url }} se eliminará, con su contraseña. Lo que ya envió permanece en el remoto."
-    }
+    },
+    "seeGroups_one": "Ver el grupo",
+    "seeGroups_other": "Ver los {{ count }} grupos"
   },
   "pipelines": {
     "jobStatus": {
@@ -2625,7 +2650,11 @@
       "leaveMessage": "Sus cambios no se han propuesto: se perderán. Para conservarlos, quédese y use «Proponer el cambio».",
       "leaveConfirm": "Salir sin proponer",
       "stay": "Quedarse en el editor",
-      "propose": "Proponer el cambio"
+      "propose": "Proponer el cambio",
+      "problems_one": "{{ count }} problema",
+      "problems_other": "{{ count }} problemas",
+      "file": "El archivo",
+      "producedFile": "El archivo generado"
     },
     "problems": {
       "invalidYaml": "El archivo no es un YAML válido: {{ detail }}",

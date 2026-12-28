@@ -35,7 +35,7 @@
             <gbt-switch [label]="'repositories.pipeline.ciEnabled' | transloco" [ngModel]="ciEnabledShown()" (ngModelChange)="setPipelineEnabled($event)" />
             <div class="repository-pipeline-settings__field-footer">
               <p class="repository-pipeline-settings__hint repository-pipeline-settings__switch-hint">
-                {{ s.ciEnabled ? 'Une pipeline est lancée à chaque push, si le fichier ci-dessous existe sur la branche par défaut.' : "Aucune pipeline n'est lancée tant que la CI est désactivée." }}
+                {{ (s.ciEnabled ? 'repositories.pipeline.enabledHint' : 'repositories.pipeline.disabledHint') | transloco }}
               </p>
               <ng-container [ngTemplateOutlet]="saveState" [ngTemplateOutletContext]="{ $implicit: saveStates().ciEnabled }" />
             </div>

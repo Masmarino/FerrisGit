@@ -22,6 +22,17 @@ describe('MarkdownView', () => {
     expect(el.querySelector('strong')?.textContent).toBe('bold');
   });
 
+  it('keeps a single line break only when asked to', () => {
+    const fixture = TestBed.createComponent(MarkdownView);
+    fixture.componentRef.setInput('content', 'une ligne\nune autre');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('br')).toBeNull();
+
+    fixture.componentRef.setInput('lineBreaks', true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('br').length).toBe(1);
+  });
+
   it('strips a raw script tag rather than rendering it', () => {
     const el = render('Hello <script>window.pwned = true;</script> world');
     expect(el.querySelector('script')).toBeNull();

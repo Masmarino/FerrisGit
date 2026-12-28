@@ -1,3 +1,5 @@
+@use '../../shared/layout/prose';
+
 
 // Side-by-side diff of one file inside its card (.mr-diff__file): one fixed-layout table, so every hunk
 // has the same gutter and code columns. A long line wraps inside its own half, so no horizontal scrolling.
@@ -207,9 +209,27 @@ $prefix-width: 2ch;
   margin: 0.25rem 0;
 }
 
+.file-diff-view__comment {
+  display: block;
+  margin: 0.25rem 0 0.5rem;
+
+  // The markdown is injected HTML, which emulated encapsulation only reaches through ::ng-deep.
+  ::ng-deep {
+    @include prose.markdown;
+  }
+
+  ::ng-deep .markdown-view {
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+}
+
 .file-diff-view__reply {
   margin-left: 1rem;
-  color: var(--text-secondary);
+
+  ::ng-deep .markdown-view {
+    color: var(--text-secondary);
+  }
 }
 
 .file-diff-view__outdated-badge,

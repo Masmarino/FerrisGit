@@ -1,6 +1,6 @@
 @if (repo(); as r) {
   <gbt-page-header class="repository-header" [heading]="r.name">
-    <gbt-badge header-badges [variant]="r.visibility === 'public' ? 'info' : 'neutral'" [icon]="r.visibility === 'public' ? 'globe' : 'lock'">{{ r.visibility === 'public' ? 'Public' : 'Privé' }}</gbt-badge>
+    <gbt-badge header-badges [variant]="r.visibility === 'public' ? 'info' : 'neutral'" [icon]="r.visibility === 'public' ? 'globe' : 'lock'">{{ (r.visibility === 'public' ? 'common.public' : 'common.private') | transloco }}</gbt-badge>
 
     <fg-branch-switcher header-actions class="repository-header__ref" [repositoryId]="r.id" [path]="r.path" [currentRef]="ref()" />
     @if (!readOnly) {

@@ -79,7 +79,7 @@ describe('GroupMembers', () => {
     const [alice, bob] = rows(el);
     expect(text(alice.querySelector('gbt-user-chip .gbt-user-chip__name'))).toBe('alice');
     expect(alice.querySelector('.gbt-list-row__meta time')?.getAttribute('datetime')).toBe('2026-01-01T00:00:00Z');
-    expect(text(bob.querySelector('.gbt-list-row__meta'))).toContain('membre depuis');
+    expect(text(bob.querySelector('.gbt-list-row__meta'))).toContain('a rejoint le groupe');
   });
 
   it('explains the roles in the aside', () => {

@@ -40,7 +40,7 @@
           </ul>
           @if (activeTab() !== 'groups') {
             <a class="workspace-page__all-groups" [routerLink]="groupsTabLink" [queryParams]="groupsTabQuery">
-              {{ groupCount() > 1 ? 'Voir les ' + groupCount() + ' groupes' : 'Voir le groupe' }}
+              {{ 'repositories.seeGroups' | translocoCount: groupCount() }}
             </a>
           }
         </gbt-panel>

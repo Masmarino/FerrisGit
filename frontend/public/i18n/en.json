@@ -1003,7 +1003,11 @@
       "subgroupPurpose": "What this subgroup is for (optional)",
       "createSubgroup": "Create the subgroup",
       "loadFailed": "Unable to load this group.",
-      "subgroupCreated": "Subgroup created."
+      "subgroupCreated": "Subgroup created.",
+      "seeMembers_one": "See the member",
+      "seeMembers_other": "See the {{ count }} members",
+      "manageMembers": "Manage members",
+      "viewMembers": "See the members"
     },
     "members": {
       "group": "Group",
@@ -1029,7 +1033,12 @@
       "removed": "Member removed.",
       "removeFailed": "Unable to remove this member (you may not be a maintainer of this group).",
       "roleUpdated": "Role updated.",
-      "roleFailed": "Unable to change this member's role (you may not be a maintainer of this group)."
+      "roleFailed": "Unable to change this member's role (you may not be a maintainer of this group).",
+      "count_one": "{{ count }} member",
+      "count_other": "{{ count }} members",
+      "backTo": "Back to {{ path }}",
+      "backToGroups": "Back to the groups",
+      "joinedVerb": "joined"
     },
     "create": {
       "title": "New group",
@@ -1242,7 +1251,11 @@
     "filter": "Filter the issues",
     "noIssue": "No issues",
     "kanbanLoadFailed": "Unable to load the issues.",
-    "moveFailed": "Unable to move the issue."
+    "moveFailed": "Unable to move the issue.",
+    "noneOpen": "No open issue",
+    "noneClosed": "No closed issue",
+    "noneOpenFiltered": "No open issue matches these filters",
+    "noneClosedFiltered": "No closed issue matches these filters"
   },
   "settings": {
     "sections": {
@@ -1373,7 +1386,8 @@
       "hidden": "Token hidden",
       "copy": "Copy the token",
       "copied": "Token copied",
-      "done": "I have copied the token"
+      "done": "I have copied the token",
+      "set": "Set a token"
     },
     "loadFailed": "Unable to load the settings. Try again later.",
     "saveFailed": "The settings could not be saved. Try again.",
@@ -1558,7 +1572,8 @@
     "showDiffOf": "Show the diff of {{ path }}",
     "showWholeFile": "Show the whole file ({{ count }} hidden lines)",
     "showWholeFileOf": "Show the whole file ({{ count }} hidden lines): {{ path }}",
-    "fileDiffFailed": "This file's diff couldn't be loaded."
+    "fileDiffFailed": "This file's diff couldn't be loaded.",
+    "approvedVerb": "approved"
   },
   "repositories": {
     "sections": {
@@ -1669,7 +1684,11 @@
       "loading": "Loading webhooks…",
       "noDelivery": "No deliveries yet.",
       "deliveries": "Deliveries",
-      "historyLoadFailed": "The history could not be loaded."
+      "historyLoadFailed": "The history could not be loaded.",
+      "active": "Active",
+      "inactive": "Inactive",
+      "succeeded": "Succeeded",
+      "failed": "Failed"
     },
     "milestones": {
       "due": "Due on {{ date }}",
@@ -1692,7 +1711,9 @@
       "create": "Create the milestone",
       "listHelp": "This repository's milestones, open and closed.",
       "loading": "Loading milestones…",
-      "late": "Overdue"
+      "late": "Overdue",
+      "stateOpen": "Open",
+      "stateClosed": "Closed"
     },
     "labels": {
       "deleteNamed": "Delete the label {{ name }}",
@@ -1870,7 +1891,9 @@
       "mustSucceedFailed": "Could not change the pipeline requirement.",
       "mergeMethod": "Default merge method",
       "mergeMethodHint": "Offered first on every merge request. Merge commit: the commits keep their ids. Squash: a single commit, credited to the merge request's author. Rebase: each commit is replayed on the target branch, without a merge commit.",
-      "mergeMethodFailed": "Could not change the merge method."
+      "mergeMethodFailed": "Could not change the merge method.",
+      "enabledHint": "A pipeline runs on every push, if the file below exists on the default branch.",
+      "disabledHint": "No pipeline runs while CI is off."
     },
     "search": "Name or path",
     "listFailed": "This list could not be loaded.",
@@ -2051,7 +2074,9 @@
       "deleteFailed": "The mirror could not be deleted.",
       "deleteTitle": "Delete the mirror?",
       "deleteMessage": "The mirror to {{ url }} will be deleted, with its password. What it already pushed stays on the remote."
-    }
+    },
+    "seeGroups_one": "See the group",
+    "seeGroups_other": "See the {{ count }} groups"
   },
   "pipelines": {
     "jobStatus": {
@@ -2625,7 +2650,11 @@
       "leaveMessage": "Your changes have not been proposed: they will be lost. To keep them, stay and use “Propose the change”.",
       "leaveConfirm": "Leave without proposing",
       "stay": "Stay in the editor",
-      "propose": "Propose the change"
+      "propose": "Propose the change",
+      "problems_one": "{{ count }} problem",
+      "problems_other": "{{ count }} problems",
+      "file": "The file",
+      "producedFile": "The resulting file"
     },
     "problems": {
       "invalidYaml": "The file is not valid YAML: {{ detail }}",
