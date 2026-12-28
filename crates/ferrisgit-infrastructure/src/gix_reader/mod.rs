@@ -1,6 +1,7 @@
 //! Read-only access to bare repositories through `gix`, split by what is read.
 
 mod diff;
+mod graph;
 mod history;
 mod languages;
 mod refs;
@@ -63,6 +64,37 @@ pub struct BranchInfoRaw {
 pub struct TagInfoRaw {
     pub name: String,
     pub target_sha: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BranchGraph {
+    pub default_branch: String,
+    /// Newest first, along the first parents.
+    pub commits: Vec<GraphCommit>,
+    pub branches: Vec<BranchLane>,
+    /// Branches with commits of their own, `branches` only has the latest ones.
+    pub open_branch_count: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GraphCommit {
+    #[serde(flatten)]
+    pub commit: CommitInfo,
+    pub tags: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BranchLane {
+    /// `None` for a branch deleted once merged.
+    pub name: Option<String>,
+    /// Newest first.
+    pub commits: Vec<CommitInfo>,
+    pub fork_sha: Option<String>,
+    /// The commit of the default branch that merged it.
+    pub merge_sha: Option<String>,
 }
 
 #[derive(Debug, Clone)]

@@ -753,26 +753,104 @@ describe('MergeRequestDetail', () => {
     expect(httpMock.expectOne((r) => r.method === 'POST' && r.url === '/api/merge-requests/mr-1/comments').request.body).toEqual({ body: 'Work in progress' });
   });
 
+  describe('reading the files', () => {
+    const file = (path: string, line = 'b\n') => ({ path, change: 'modified', hiddenRows: 0, hunks: [{ rows: [{ oldLine: 1, oldContent: 'a\n', newLine: 1, newContent: line, kind: 'modified' }] }] });
+    const diff = [file('README.md'), file('tests/a.rs'), file('src/main.rs')];
+    const listed = (fixture: Fixture) => Array.from(el(fixture).querySelectorAll<HTMLButtonElement>('.review-files__file'));
+    const current = (fixture: Fixture) => listed(fixture).find((b) => b.getAttribute('aria-current'))?.title;
+    const press = (fixture: Fixture, key: string, target: Element = el(fixture).querySelector('.mr-diff')!) => {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      fixture.detectChanges();
+    };
+    const count = (fixture: Fixture) => text(el(fixture).querySelector('.review-files__count'));
+
+    beforeEach(() => localStorage.clear());
+
+    it('lists and shows the code first, then the tests and the documentation, with their changed lines', () => {
+      const { fixture } = loaded('owner', { diff });
+      clickTab(fixture, 'Modifications');
+
+      expect(listed(fixture).map((b) => b.title)).toEqual(['src/main.rs', 'tests/a.rs', 'README.md']);
+      expect(Array.from(el(fixture).querySelectorAll<HTMLElement>('.mr-diff__file')).map((f) => f.dataset['path'])).toEqual(['src/main.rs', 'tests/a.rs', 'README.md']);
+      expect(text(listed(fixture)[0].querySelector('.review-files__lines'))).toBe('+1 −1');
+    });
+
+    it('goes from file to file with J and K, and V marks one read, folds it and goes on', () => {
+      const { fixture } = loaded('owner', { diff });
+      clickTab(fixture, 'Modifications');
+      expect(current(fixture)).toBe('src/main.rs');
+
+      press(fixture, 'j');
+      expect(current(fixture)).toBe('tests/a.rs');
+      press(fixture, 'k');
+      expect(current(fixture)).toBe('src/main.rs');
+      press(fixture, 'v');
+
+      expect(current(fixture)).toBe('tests/a.rs');
+      expect(count(fixture)).toBe('Fichiers lus : 1 sur 3');
+      expect(el(fixture).querySelector('[data-path="src/main.rs"] fg-file-diff-view')).toBeNull();
+    });
+
+    it('leaves the keys alone while typing, and outside the diff', () => {
+      const { fixture } = loaded('owner', { diff });
+      press(fixture, 'v', el(fixture).querySelector('.mr-detail__tabs')!);
+      clickTab(fixture, 'Modifications');
+      const field = document.createElement('textarea');
+      el(fixture).querySelector('.mr-diff')!.append(field);
+      press(fixture, 'v', field);
+
+      expect(count(fixture)).toBe('Fichiers lus : 0 sur 3');
+    });
+
+    it('remembers what was read, until the file changes again', () => {
+      const first = loaded('owner', { diff });
+      clickTab(first.fixture, 'Modifications');
+      press(first.fixture, 'v');
+      TestBed.resetTestingModule();
+
+      const again = loaded('owner', { diff });
+      clickTab(again.fixture, 'Modifications');
+      expect(count(again.fixture)).toBe('Fichiers lus : 1 sur 3');
+      TestBed.resetTestingModule();
+
+      const changed = loaded('owner', { diff: [diff[0], diff[1], file('src/main.rs', 'c\n')] });
+      clickTab(changed.fixture, 'Modifications');
+      expect(count(changed.fixture)).toBe('Fichiers lus : 0 sur 3');
+    });
+
+    it('shows one column until side by side is picked, and remembers it', () => {
+      const first = loaded('owner', { diff });
+      clickTab(first.fixture, 'Modifications');
+      const view = (fixture: Fixture) => (fixture.debugElement.query(By.directive(FileDiffView)).componentInstance as FileDiffView).view();
+      expect(view(first.fixture)).toBe('unified');
+      Array.from<HTMLButtonElement>(el(first.fixture).querySelectorAll('.mr-review__toolbar button')).find((b) => text(b) === 'Côte à côte')!.click();
+      first.fixture.detectChanges();
+      expect(view(first.fixture)).toBe('split');
+      TestBed.resetTestingModule();
+
+      const again = loaded('owner', { diff });
+      clickTab(again.fixture, 'Modifications');
+      expect(view(again.fixture)).toBe('split');
+    });
+  });
+
   describe('review bar on the Modifications tab', () => {
-    const bar = (fixture: Fixture) => el(fixture).querySelector('.mr-diff gbt-alert[data-review-bar]');
+    const bar = (fixture: Fixture) => el(fixture).querySelector('.mr-diff [data-review-bar]');
     const barButton = (fixture: Fixture, label: string) => Array.from<HTMLButtonElement>(bar(fixture)?.querySelectorAll('button') ?? []).find((b) => b.textContent?.trim() === label);
 
-    it('sits at the top of the diff for an open merge request, with the status and both review actions (secondary) for a writer', () => {
+    it('stays under the diff of an open merge request, with the status and both review actions (secondary) for a writer', () => {
       const { fixture } = loaded('owner', { diff: oneFileDiff, reviews: { reviews: [], liveApprovalCount: 1, requiredApprovals: 2, blocked: true } });
       clickTab(fixture, 'Modifications');
 
       const reviewBar = bar(fixture)!;
       expect(reviewBar).toBeTruthy();
-      expect(reviewBar.compareDocumentPosition(el(fixture).querySelector('.mr-diff__file')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(reviewBar.compareDocumentPosition(el(fixture).querySelector('.mr-diff__file')!) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
       expect(text(reviewBar.querySelector('[data-review-status]'))).toBe('1/2 approbations requises.');
       expect(barButton(fixture, 'Approuver')).toBeTruthy();
       expect(barButton(fixture, 'Demander des changements')).toBeTruthy();
       expect(reviewBar.querySelector('.gbt-button--primary')).toBeNull();
       // A status line, not a live region: the review's toast does the announcing.
-      const box = reviewBar.querySelector('.gbt-alert')!;
-      expect(box.getAttribute('data-variant')).toBe('neutral');
-      expect(box.getAttribute('role')).toBeNull();
-      expect(box.getAttribute('aria-live')).toBeNull();
+      expect(reviewBar.querySelector('[role="status"], [aria-live]')).toBeNull();
       expect(el(fixture).querySelectorAll('.gbt-button--primary').length).toBe(1);
     });
 
@@ -782,7 +860,20 @@ describe('MergeRequestDetail', () => {
       clickTab(fixture, 'Modifications');
 
       expect(text(bar(fixture)!.querySelector('[data-review-status]'))).toBe('Des changements ont été demandés.');
-      expect(bar(fixture)!.querySelector('.gbt-alert')?.getAttribute('data-variant')).toBe('neutral');
+      expect(bar(fixture)!.querySelector('[data-review-status]')!.closest('li')!.dataset['state']).toBe('failed');
+    });
+
+    it('says what keeps the merge back: a missing check, then the open discussions', () => {
+      const comment = { id: 'c1', authorId: 'u1', author: alice, body: 'x', createdAt: '2026-01-02T00:00:00Z', replyToId: null, filePath: 'src/main.rs', lineNumber: 1, endLine: null, side: 'new', outdated: false, resolved: false, suggestedContent: null, appliedAt: null, appliedCommitSha: null };
+      const { fixture, httpMock } = loaded('owner', { diff: oneFileDiff, comments: [comment, { ...comment, id: 'c2', resolved: true }] });
+      httpMock.expectOne('/api/merge-requests/mr-1/mergeability').flush({ mergeable: false, conditions: [{ kind: 'check', name: 'unit-tests', status: null, met: false }] });
+      clickTab(fixture, 'Modifications');
+
+      expect(Array.from(bar(fixture)!.querySelectorAll('li')).map((step) => [step.dataset['state'], text(step)])).toEqual([
+        ['waiting', 'unit-tests : pas lancée sur le dernier commit'],
+        ['todo', "Aucune revue pour l'instant."],
+        ['waiting', '1 discussion ouverte'],
+      ]);
     });
 
     it('shows a reader the status but no review buttons', () => {

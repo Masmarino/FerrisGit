@@ -47,8 +47,18 @@
 }
 
 // Quiet hairline under the tabs; Gabarit draws it in the full-strength border colour.
-.mr-detail__tabs ::ng-deep .gbt-tabs__list {
-  border-bottom-color: var(--gbt-hairline);
+// The size of the switches inside the tabs, so that the page has one size of them.
+.mr-detail__tabs ::ng-deep {
+  .gbt-tabs__list {
+    padding: 2px;
+  }
+
+  .gbt-tabs__trigger {
+    min-height: calc(var(--gbt-control-height-sm) - 4px);
+    padding: 0.25rem 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
 }
 
 .mr-diff {
@@ -56,6 +66,107 @@
   flex-direction: column;
   gap: 1rem;
   min-width: 0;
+}
+
+// The files beside the diff while there is room for both, above it otherwise.
+.mr-review {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.mr-review__diffs {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.mr-review__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.mr-review__keys {
+  display: none;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0 auto;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+@media (min-width: 1100px) {
+  .mr-review {
+    grid-template-columns: 14rem minmax(0, 1fr);
+  }
+
+  .mr-review__files {
+    position: sticky;
+    top: 1rem;
+    align-self: start;
+    max-height: calc(100dvh - 12rem);
+    overflow-y: auto;
+  }
+
+  .mr-review__keys {
+    display: flex;
+  }
+}
+
+@media (max-width: 1099px) {
+  .mr-review__toolbar gbt-segmented-control {
+    margin-left: auto;
+  }
+}
+
+.mr-review__bar {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 0.75rem 0.75rem 0.75rem 1rem;
+  border: 1px solid var(--gbt-card-border);
+  border-radius: 12px;
+  background: var(--fg-surface);
+
+  // The steps wrap among themselves and leave the buttons at the end of the bar.
+  fg-review-steps {
+    flex: 1 1 20rem;
+  }
+
+  // On a phone it would hide the code: it waits at the end of the files.
+  @media (max-width: 768px) {
+    position: static;
+    flex-flow: column;
+    align-items: stretch;
+    padding: 1rem;
+
+    fg-review-steps {
+      flex: none;
+    }
+  }
+}
+
+.mr-review__bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  @media (max-width: 768px) {
+    gbt-button {
+      flex: 1 1 auto;
+    }
+
+    ::ng-deep .gbt-button {
+      width: 100%;
+    }
+  }
 }
 
 .mr-diff__summary {
@@ -83,6 +194,26 @@ gbt-card {
 
 .mr-diff__file {
   min-width: 0;
+  scroll-margin-top: 1rem;
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    border-radius: 12px;
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  // The code reads on a plain surface, not on the page's grey.
+  ::ng-deep .gbt-card {
+    background: var(--fg-surface);
+  }
+}
+
+.mr-diff__read {
+  flex: none;
 }
 
 .mr-diff__file-header {

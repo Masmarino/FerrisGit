@@ -78,6 +78,27 @@ export type ResolvedPath =
   | { type: 'group'; groupId: string; chain: { id: string; name: string }[]; role: MemberRole | null }
   | { type: 'groupRepository'; repositoryId: string; chain: { id: string; name: string }[]; path?: string[] };
 
+export interface GraphCommit extends CommitInfo {
+  tags: string[];
+}
+
+export interface BranchLane {
+  /** `null` for a branch deleted once merged. */
+  name: string | null;
+  /** Newest first. */
+  commits: CommitInfo[];
+  forkSha: string | null;
+  mergeSha: string | null;
+}
+
+/** The recent history of the default branch, with the branches merged into it and those still open. */
+export interface BranchGraph {
+  defaultBranch: string;
+  commits: GraphCommit[];
+  branches: BranchLane[];
+  openBranchCount: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class RepositoriesService {
   private http = inject(HttpClient);
@@ -134,6 +155,10 @@ export class RepositoriesService {
 
   getLanguages(repositoryId: string, ref: string) {
     return this.http.get<{ languages: LanguageStat[] }>(`/api/repositories/by-id/${repositoryId}/languages/${encodeURIComponent(ref)}`);
+  }
+
+  branchGraph(repositoryId: string) {
+    return this.http.get<BranchGraph | null>(`/api/repositories/by-id/${repositoryId}/graph`);
   }
 
   commitsById(repositoryId: string, ref?: string) {

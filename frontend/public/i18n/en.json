@@ -1573,7 +1573,24 @@
     "showWholeFile": "Show the whole file ({{ count }} hidden lines)",
     "showWholeFileOf": "Show the whole file ({{ count }} hidden lines): {{ path }}",
     "fileDiffFailed": "This file's diff couldn't be loaded.",
-    "approvedVerb": "approved"
+    "approvedVerb": "approved",
+    "reading": {
+      "order": "Reading order",
+      "orderHint": "The heart of the change first",
+      "read": "Read",
+      "progress": "Files read: {{ read }} of {{ total }}",
+      "openDiscussions": "Open discussions: {{ count }}",
+      "unified": "Unified",
+      "split": "Side by side",
+      "view": "Diff display",
+      "nextFile": "Next file",
+      "previousFile": "Previous"
+    },
+    "steps": {
+      "pipeline": "Pipeline: {{ status }}",
+      "ready": "Ready to merge"
+    },
+    "fileDiscussions": "Discussions of the file"
   },
   "repositories": {
     "sections": {
@@ -1939,7 +1956,6 @@
     "emptyFolder": "This folder is empty.",
     "filesFailed": "The files could not be loaded.",
     "loadingFiles": "Loading files…",
-    "noDescription": "No description",
     "languages": "Languages",
     "tabsLabel": "Repositories shown",
     "noLanguage": "No language detected",
@@ -2076,7 +2092,16 @@
       "deleteMessage": "The mirror to {{ url }} will be deleted, with its password. What it already pushed stays on the remote."
     },
     "seeGroups_one": "See the group",
-    "seeGroups_other": "See the {{ count }} groups"
+    "seeGroups_other": "See the {{ count }} groups",
+    "graph": {
+      "title": "Branches under way",
+      "toReview": "To review",
+      "openRequest": "Open request",
+      "commits_one": "{{ count }} commit",
+      "commits_other": "{{ count }} commits",
+      "more_one": "and {{ count }} other branch",
+      "more_other": "and {{ count }} other branches"
+    }
   },
   "pipelines": {
     "jobStatus": {

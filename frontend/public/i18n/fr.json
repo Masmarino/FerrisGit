@@ -1573,7 +1573,24 @@
     "showWholeFile": "Afficher tout le fichier ({{ count }} lignes masquées)",
     "showWholeFileOf": "Afficher tout le fichier ({{ count }} lignes masquées) : {{ path }}",
     "fileDiffFailed": "Impossible de charger le diff de ce fichier.",
-    "approvedVerb": "a approuvé"
+    "approvedVerb": "a approuvé",
+    "reading": {
+      "order": "Ordre de lecture",
+      "orderHint": "Le cœur du changement d'abord",
+      "read": "Lu",
+      "progress": "Fichiers lus : {{ read }} sur {{ total }}",
+      "openDiscussions": "Discussions ouvertes : {{ count }}",
+      "unified": "Unifié",
+      "split": "Côte à côte",
+      "view": "Affichage du diff",
+      "nextFile": "Fichier suivant",
+      "previousFile": "Précédent"
+    },
+    "steps": {
+      "pipeline": "Pipeline : {{ status }}",
+      "ready": "Prête à fusionner"
+    },
+    "fileDiscussions": "Discussions du fichier"
   },
   "repositories": {
     "sections": {
@@ -1939,7 +1956,6 @@
     "emptyFolder": "Ce dossier est vide.",
     "filesFailed": "Les fichiers n'ont pas pu être chargés.",
     "loadingFiles": "Chargement des fichiers…",
-    "noDescription": "Aucune description",
     "languages": "Langages",
     "tabsLabel": "Dépôts affichés",
     "noLanguage": "Aucun langage détecté",
@@ -2076,7 +2092,16 @@
       "deleteMessage": "Le miroir vers {{ url }} sera supprimé, avec son mot de passe. Ce qu'il a déjà poussé reste sur le distant."
     },
     "seeGroups_one": "Voir le groupe",
-    "seeGroups_other": "Voir les {{ count }} groupes"
+    "seeGroups_other": "Voir les {{ count }} groupes",
+    "graph": {
+      "title": "Branches en cours",
+      "toReview": "À relire",
+      "openRequest": "Demande ouverte",
+      "commits_one": "{{ count }} commit",
+      "commits_other": "{{ count }} commits",
+      "more_one": "et {{ count }} autre branche",
+      "more_other": "et {{ count }} autres branches"
+    }
   },
   "pipelines": {
     "jobStatus": {

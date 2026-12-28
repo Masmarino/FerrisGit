@@ -22,6 +22,9 @@ import { CommitInfo, RepositoriesService, Repository, StarResponse, TreeEntry } 
 import { CLONE_PANEL_ID, RepositoryHeader, revealClonePanel } from '../repository-header/repository-header';
 import { MarkdownView } from '../../shared/markdown-view/markdown-view';
 import { ContributorAvatars } from '../contributor-avatars/contributor-avatars';
+import { BranchGraph } from '../branch-graph/branch-graph';
+import { personColor } from '../branch-graph/person-color';
+import { BranchSwitcher } from '../branch-switcher/branch-switcher';
 import { LanguageBar } from '../language-bar/language-bar';
 import { commitTitle, shortSha } from '../commit-format';
 import { pathBreadcrumb, repositoryLink, sortEntries } from '../repository-links';
@@ -61,6 +64,8 @@ function without<T>(set: ReadonlySet<T>, value: T): Set<T> {
     Skeleton,
     Spinner,
     RepositoryHeader,
+    BranchGraph,
+    BranchSwitcher,
     MarkdownView,
     ContributorAvatars,
     LanguageBar,
@@ -95,6 +100,11 @@ export class RepositoryTreeView implements OnInit {
   protected isEmptyRepository = signal(false);
   protected isNotFound = signal(false);
   protected loadFailed = signal(false);
+
+  protected isRoot = computed(() => this.treePath().length === 0);
+
+  /** Without the files, the choice of a branch stays in the header. */
+  protected showsFiles = computed(() => !this.isEmptyRepository() && !this.isNotFound() && !this.loadFailed());
 
   protected cloneUrl = computed(() => {
     const r = this.repo();
@@ -154,6 +164,8 @@ export class RepositoryTreeView implements OnInit {
     entries.push({ term: t('repositories.tabs.starred'), value: String(r.starCount ?? 0) });
     return entries;
   });
+
+  protected personColor = personColor;
 
   protected commitTitle = commitTitle;
 

@@ -3,12 +3,10 @@
   display: block;
 }
 
-// The compact branch select is 32px, so the small buttons match it.
-.repository-header__star,
-.repository-header__clone {
-  ::ng-deep .gbt-button {
-    min-height: 32px;
-  }
+.repository-header__description {
+  max-width: 75ch;
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 // Tabular figures, so 9 to 10 barely moves the button's edge.

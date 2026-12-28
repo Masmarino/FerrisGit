@@ -209,6 +209,7 @@ export function fakeRepositoriesService(fixture: RepositoryFixture): Partial<Rep
     commitsById: () => of(fixture.commits),
     listContributors: () => of(fixture.contributors),
     getLanguages: () => of({ languages: fixture.languages }),
+    branchGraph: () => of(null),
     star: () => of({ starCount: ++starCount, isStarred: true }),
     unstar: () => of({ starCount: --starCount, isStarred: false }),
     cloneUrl: (path: string[]) => `https://git.ferrisgit.dev/${path.join('/')}.git`,
@@ -222,6 +223,7 @@ export const LOADING_REPOSITORIES: Partial<RepositoriesService> = {
   commitsById: () => NEVER,
   listContributors: () => NEVER,
   getLanguages: () => NEVER,
+  branchGraph: () => NEVER,
   cloneUrl: () => '',
 };
 

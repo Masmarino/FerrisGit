@@ -2,14 +2,19 @@
   <gbt-page-header class="repository-header" [heading]="r.name">
     <gbt-badge header-badges [variant]="r.visibility === 'public' ? 'info' : 'neutral'" [icon]="r.visibility === 'public' ? 'globe' : 'lock'">{{ (r.visibility === 'public' ? 'common.public' : 'common.private') | transloco }}</gbt-badge>
 
-    <fg-branch-switcher header-actions class="repository-header__ref" [repositoryId]="r.id" [path]="r.path" [currentRef]="ref()" />
+    @if (overview() && r.description) {
+      <p header-meta class="repository-header__description">{{ r.description }}</p>
+    }
+
+    @if (!overview()) {
+      <fg-branch-switcher header-actions class="repository-header__ref" [repositoryId]="r.id" [path]="r.path" [currentRef]="ref()" />
+    }
     @if (!readOnly) {
       <gbt-button
         header-actions
         class="repository-header__star"
         [class.repository-header__star--on]="isStarred()"
         variant="secondary"
-        size="small"
         iconName="star"
         [text]="starText()"
         [ariaLabel]="starLabel()"
@@ -17,7 +22,7 @@
         (clicked)="toggleStar()"
       />
     }
-    <gbt-button header-actions class="repository-header__clone" variant="primary" size="small" iconName="download" [text]="'repositories.clone' | transloco" (clicked)="showClonePanel()" />
+    <gbt-button header-actions class="repository-header__clone" variant="primary" iconName="download" [text]="'repositories.clone' | transloco" (clicked)="showClonePanel()" />
   </gbt-page-header>
 } @else {
   <!-- Same size as the header, so nothing jumps when the repository arrives. -->

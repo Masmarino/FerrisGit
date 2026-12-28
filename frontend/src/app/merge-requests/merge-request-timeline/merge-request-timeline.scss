@@ -25,11 +25,8 @@
   gap: 0.375rem;
 }
 
-// The control's track is the page colour (--bg-panel), so a hairline gives it an edge.
 .mr-timeline__filter {
   margin-left: auto;
-  border: 1px solid var(--gbt-hairline);
-  border-radius: var(--site-border-radius-sm);
 }
 
 .mr-timeline__empty {

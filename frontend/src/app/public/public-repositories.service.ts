@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { BlobContent, CommitInfo, Contributor, LanguageStat, ReadmeContent, RepositoriesService, Repository, ResolvedPath, TreeEntry } from '../repositories/repositories.service';
+import { BlobContent, BranchGraph, CommitInfo, Contributor, LanguageStat, ReadmeContent, RepositoriesService, Repository, ResolvedPath, TreeEntry } from '../repositories/repositories.service';
 import { BranchInfo, MergeRequestsService } from '../merge-requests/merge-requests.service';
 
 export type PublicCatalogSort = 'stars' | 'name' | 'created';
@@ -37,7 +37,7 @@ export const PUBLIC_CATALOG_MAX_QUERY_LENGTH = 100;
 /** What the reused repository pages read, so this service can stand in for `RepositoriesService` on public routes. */
 export type RepositoryReads = Pick<
   RepositoriesService,
-  'getById' | 'treeAt' | 'blobAt' | 'readmeAt' | 'listContributors' | 'getLanguages' | 'commitsById' | 'resolve' | 'cloneUrl'
+  'getById' | 'treeAt' | 'blobAt' | 'readmeAt' | 'listContributors' | 'getLanguages' | 'branchGraph' | 'commitsById' | 'resolve' | 'cloneUrl'
 >;
 
 const BASE = '/api/public/repositories';
@@ -79,6 +79,10 @@ export class PublicRepositoriesService implements RepositoryReads {
 
   getLanguages(repositoryId: string, ref: string) {
     return this.http.get<{ languages: LanguageStat[] }>(`${BASE}/by-id/${repositoryId}/languages/${encodeURIComponent(ref)}`);
+  }
+
+  branchGraph(repositoryId: string) {
+    return this.http.get<BranchGraph | null>(`${BASE}/by-id/${repositoryId}/graph`);
   }
 
   commitsById(repositoryId: string, ref?: string) {

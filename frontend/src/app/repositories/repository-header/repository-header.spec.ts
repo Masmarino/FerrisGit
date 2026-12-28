@@ -94,14 +94,13 @@ describe('RepositoryHeader', () => {
     expect(fixture.nativeElement.querySelector('gbt-skeleton')).toBeTruthy();
   });
 
-  it('renders the star toggle as a secondary small gbt-button showing the count', () => {
+  it('renders the star toggle as a secondary gbt-button showing the count', () => {
     const { fixture } = render();
 
     const star = fixture.nativeElement.querySelector('gbt-button.repository-header__star');
     expect(star).toBeTruthy();
     const inner = starButton(fixture.nativeElement);
     expect(inner.classList).toContain('gbt-button--secondary');
-    expect(inner.classList).toContain('gbt-button--small');
     expect(inner.textContent).toContain('3');
     expect(inner.querySelector('gbt-icon')).toBeTruthy();
   });

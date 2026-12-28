@@ -16,7 +16,9 @@ use ferrisgit_application::use_cases::public_pages::{
 use ferrisgit_application::use_cases::resolve_path::ResolvedPath;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::repository::Repository;
-use ferrisgit_infrastructure::gix_reader::{CommitInfo, ContributorInfo, TreeEntryInfo};
+use ferrisgit_infrastructure::gix_reader::{
+    BranchGraph, CommitInfo, ContributorInfo, TreeEntryInfo,
+};
 use serde::{Deserialize, Serialize};
 use tower_http::set_header::SetResponseHeaderLayer;
 use uuid::Uuid;
@@ -30,8 +32,8 @@ use crate::routes::releases::{
 };
 use crate::routes::repositories::{
     BlobResponse, CommitsQuery, LanguagesResponse, ReadmeResponse, RepositoryResponse, TreeQuery,
-    blob_response, commits_response, contributors_response, languages_response, readme_response,
-    repository_summary, tree_response,
+    blob_response, commits_response, contributors_response, graph_response, languages_response,
+    readme_response, repository_summary, tree_response,
 };
 use crate::routes::resolve::{ResolveResponse, resolve_path};
 use crate::state::AppState;
@@ -247,6 +249,14 @@ async fn contributors(
     contributors_response(&state, &repo, r#ref).await
 }
 
+async fn graph(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<Json<Option<BranchGraph>>, ApiError> {
+    let repo = require_public_repository(&state, id).await?;
+    graph_response(&state, &repo).await
+}
+
 async fn languages(
     State(state): State<AppState>,
     Path((id, r#ref)): Path<(Uuid, String)>,
@@ -337,6 +347,7 @@ pub fn router(state: AppState) -> Router<AppState> {
             "/public/repositories/by-id/{id}/languages/{ref}",
             get(languages),
         )
+        .route("/public/repositories/by-id/{id}/graph", get(graph))
         .route("/public/repositories/by-id/{id}/commits", get(commits))
         .route("/public/repositories/{id}/branches", get(branches))
         .route("/public/repositories/{id}/tags", get(tags))

@@ -1573,7 +1573,24 @@
     "showWholeFile": "Mostra tutto il file ({{ count }} righe nascoste)",
     "showWholeFileOf": "Mostra tutto il file ({{ count }} righe nascoste): {{ path }}",
     "fileDiffFailed": "Impossibile caricare il diff di questo file.",
-    "approvedVerb": "ha approvato"
+    "approvedVerb": "ha approvato",
+    "reading": {
+      "order": "Ordine di lettura",
+      "orderHint": "Prima il cuore della modifica",
+      "read": "Letto",
+      "progress": "File letti: {{ read }} su {{ total }}",
+      "openDiscussions": "Discussioni aperte: {{ count }}",
+      "unified": "Unificata",
+      "split": "Affiancata",
+      "view": "Vista del diff",
+      "nextFile": "File successivo",
+      "previousFile": "Precedente"
+    },
+    "steps": {
+      "pipeline": "Pipeline: {{ status }}",
+      "ready": "Pronta per la fusione"
+    },
+    "fileDiscussions": "Discussioni del file"
   },
   "repositories": {
     "sections": {
@@ -1939,7 +1956,6 @@
     "emptyFolder": "Questa cartella è vuota.",
     "filesFailed": "Non è stato possibile caricare i file.",
     "loadingFiles": "Caricamento dei file…",
-    "noDescription": "Nessuna descrizione",
     "languages": "Linguaggi",
     "tabsLabel": "Repository mostrati",
     "noLanguage": "Nessun linguaggio rilevato",
@@ -2076,7 +2092,16 @@
       "deleteMessage": "Il mirror verso {{ url }} verrà eliminato, con la sua password. Ciò che ha già inviato resta sul remoto."
     },
     "seeGroups_one": "Vedi il gruppo",
-    "seeGroups_other": "Vedi i {{ count }} gruppi"
+    "seeGroups_other": "Vedi i {{ count }} gruppi",
+    "graph": {
+      "title": "Branch in corso",
+      "toReview": "Da rivedere",
+      "openRequest": "Richiesta aperta",
+      "commits_one": "{{ count }} commit",
+      "commits_other": "{{ count }} commit",
+      "more_one": "e {{ count }} altro branch",
+      "more_other": "e altri {{ count }} branch"
+    }
   },
   "pipelines": {
     "jobStatus": {

@@ -9,7 +9,7 @@
         </span>
       </p>
     }
-    <gbt-segmented-control class="mr-timeline__filter" [options]="filterOptions" [(value)]="filter" [ariaLabel]="'mergeRequests.timelineFilter' | transloco" />
+    <gbt-segmented-control class="mr-timeline__filter" size="sm" [options]="filterOptions" [(value)]="filter" [ariaLabel]="'mergeRequests.timelineFilter' | transloco" />
   </div>
 
   @if (isEmpty()) {

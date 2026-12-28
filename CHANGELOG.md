@@ -14,6 +14,14 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Added
 
+- The page of a repository opens on its recent life: the default branch with its tags, the branches merged into it, and
+  those still open, each with its author and the state of its merge request. What awaits you is in orange. On a phone the
+  open branches are listed. The choice of a branch is now with the files, and the description under the name. The API
+  gives the same with `GET /api/repositories/by-id/{id}/graph`.
+- A new page to review a merge request. The files come in the order to read them, the code first, then its tests and its
+  documentation, and each one can be marked read, which is remembered in the browser until the file changes. The diff
+  shows in one column with coloured code, or side by side. The discussions stand in the margin, level with their lines,
+  with their authors. A bar says all along what is left before the merge. J and K go from file to file, V marks one read.
 - The e-mails are written in the language of their recipient, in French, English, Spanish, Italian and German, instead of
   French only: the language chosen on the account, else the one of the interface when the person acts, else the one they
   last signed in with. An invitation and its reminders use the language of the administrator who sends it. The date an
