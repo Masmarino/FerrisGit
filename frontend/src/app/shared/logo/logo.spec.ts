@@ -1,16 +1,16 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ThemeService } from '../../shared/theme/theme.service';
-import { AuthLogo } from './auth-logo';
+import { Logo } from './logo';
 
 @Component({
   standalone: true,
-  imports: [AuthLogo],
-  template: `<div class="slot"><picture auth-logo fgAuthLogo></picture></div>`,
+  imports: [Logo],
+  template: `<div class="slot"><picture auth-logo fgLogo></picture></div>`,
 })
 class Host {}
 
-describe('AuthLogo', () => {
+describe('Logo', () => {
   afterEach(() => {
     localStorage.clear();
     document.documentElement.removeAttribute('data-theme');

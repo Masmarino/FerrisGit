@@ -4,7 +4,7 @@ import { Subscription } from 'rxjs';
 import { Alert } from '@masmarino/gabarit/alert';
 import { Button } from '@masmarino/gabarit/button';
 import { EmptyState } from '@masmarino/gabarit/empty-state';
-import { formatBytes } from '@masmarino/gabarit/format';
+import { formatBytes } from '../../shared/format-bytes';
 import { Icon } from '@masmarino/gabarit/icon';
 import { LineChart } from '@masmarino/gabarit/line-chart';
 import { ListCard } from '@masmarino/gabarit/list-card';
@@ -89,7 +89,7 @@ export class AdminDashboard implements OnInit {
       {
         key: 'storage',
         label: t('common.storage'),
-        value: latest ? formatBytes(latest.totalStorageBytes, activeLocale(), { binaryUnits: 'legacy' }) : '—',
+        value: latest ? formatBytes(latest.totalStorageBytes, activeLocale()) : '—',
         hint: latest ? t('admin.dashboard.latestReading') : t('admin.dashboard.noReading'),
         icon: 'hard-drive',
       },

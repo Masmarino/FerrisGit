@@ -190,7 +190,7 @@ describe('HomePage', () => {
       const header = card?.querySelector(':scope > .gbt-card__header');
       const box = card?.querySelector(':scope > .gbt-card');
       expect(Array.from(card!.children)).toEqual([header, box]);
-      expect(box?.getAttribute('data-variant')).toBe('outlined');
+      expect(box).toBeTruthy();
       expect(box?.hasAttribute('data-flush')).toBe(true);
       expect(header?.querySelector('.gbt-card__title')?.textContent).toContain('À traiter');
       expect(header?.querySelector('.gbt-card__icon gbt-icon')).toBeTruthy();
@@ -296,7 +296,7 @@ describe('HomePage', () => {
       const host = emptyState!.closest('gbt-card')!;
       const box = host.querySelector(':scope > .gbt-card');
       expect(Array.from(host.children)).toEqual([box]);
-      expect(box?.getAttribute('data-variant')).toBe('outlined');
+      expect(box).toBeTruthy();
       expect(box?.hasAttribute('data-flush')).toBe(true);
       expect(tiles(el).map((t) => text(t.querySelector('.gbt-stat-tile__value')))).toEqual(['0', '0', '0', '0']);
     });
@@ -381,7 +381,7 @@ describe('HomePage', () => {
       expect(loading!.querySelectorAll('gbt-skeleton-list .gbt-skeleton-list__row').length).toBe(4);
       expect(tiles(el).length).toBe(0);
       const skeleton = loading!.querySelector('gbt-card[aria-hidden="true"]');
-      expect(skeleton?.querySelector(':scope > .gbt-card')?.getAttribute('data-variant')).toBe('outlined');
+      expect(skeleton?.querySelector(':scope > .gbt-card')).toBeTruthy();
       expect(skeleton?.querySelector(':scope > .gbt-card__header gbt-skeleton')).toBeTruthy();
 
       flushDashboard(http, { assignedIssues: [issue()] });

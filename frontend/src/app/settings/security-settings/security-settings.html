@@ -1,6 +1,6 @@
 <!-- One form for the whole section: "Enregistrer" sends every change together. -->
 <form ngNoForm class="security-settings" novalidate (submit)="$event.preventDefault(); save()">
-  <gbt-card variant="outlined" icon="lock" [heading]="'settings.security.sessions' | transloco" [description]="'settings.security.sessionsHelp' | transloco">
+  <gbt-card icon="lock" [heading]="'settings.security.sessions' | transloco" [description]="'settings.security.sessionsHelp' | transloco">
     <div class="admin-settings__field admin-settings__jwt" data-field="jwtTtlHours">
       <gbt-input type="number" min="1" [label]="'settings.security.jwt' | transloco" [errorMessage]="jwtError()" [ngModel]="jwt()" (ngModelChange)="jwt.set($event)" />
       <div class="admin-settings__field-footer">
@@ -9,7 +9,7 @@
     </div>
   </gbt-card>
 
-  <gbt-card variant="outlined" icon="user-plus" [heading]="'settings.security.registration' | transloco" [description]="'settings.security.registrationHelp' | transloco">
+  <gbt-card icon="user-plus" [heading]="'settings.security.registration' | transloco" [description]="'settings.security.registrationHelp' | transloco">
     <div class="admin-settings__field admin-settings__switch" data-field="registrationEnabled">
       <gbt-switch [label]="'settings.security.allowRegistration' | transloco" [ngModel]="registration()" (ngModelChange)="registration.set($event)" />
       <div class="admin-settings__field-footer">
@@ -20,7 +20,7 @@
     </div>
   </gbt-card>
 
-  <gbt-card variant="outlined" icon="globe" [heading]="'settings.security.publicPages' | transloco" [description]="'settings.security.publicPagesHelp' | transloco">
+  <gbt-card icon="globe" [heading]="'settings.security.publicPages' | transloco" [description]="'settings.security.publicPagesHelp' | transloco">
     <div class="admin-settings__form">
       <div class="admin-settings__field admin-settings__switch" data-field="publicPagesEnabled">
         <gbt-switch [label]="'settings.security.publicPages' | transloco" [ngModel]="publicPages()" (ngModelChange)="publicPages.set($event)" />
@@ -39,7 +39,7 @@
     </div>
   </gbt-card>
 
-  <gbt-card variant="outlined" icon="upload" [heading]="'settings.security.pushes' | transloco" [description]="'settings.security.pushesHelp' | transloco">
+  <gbt-card icon="upload" [heading]="'settings.security.pushes' | transloco" [description]="'settings.security.pushesHelp' | transloco">
     <div class="admin-settings__field admin-settings__push-size" data-field="maxPushSizeMb">
       <gbt-slider [label]="'settings.security.maxPush' | transloco" [min]="1" [max]="600" [ngModel]="maxPushSize()" (ngModelChange)="maxPushSize.set($event)" [formatValue]="maxPushSizeFormat" />
       <div class="admin-settings__field-footer">

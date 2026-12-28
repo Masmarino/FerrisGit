@@ -1,8 +1,7 @@
 <div class="public-layout">
   <header class="public-layout__header">
     <a class="public-layout__home" routerLink="/explore" [attr.aria-label]="'public.layout.home' | transloco">
-      <!-- The light version of the logo, drawn for the graphite bar, as in the app's rail. -->
-      <img class="public-layout__logo" src="Logo_horizontal_dark.png" alt="" />
+      <picture fgLogo class="public-layout__logo" alt=""></picture>
     </a>
 
     <form ngNoForm class="public-layout__search" role="search" [attr.aria-label]="'public.layout.quickSearch' | transloco" (submit)="$event.preventDefault(); search()">

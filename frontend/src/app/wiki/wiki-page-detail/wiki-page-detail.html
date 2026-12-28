@@ -2,7 +2,7 @@
   <!-- The aside and the dialog follow as top-level blocks with a single root each: a block with several roots would be projected into the main column. -->
   <div class="wiki-page-detail">
     @if (notFound()) {
-      <gbt-card variant="outlined" [flush]="true">
+      <gbt-card [flush]="true">
         <div class="wiki-page-detail__not-found">
           <gbt-empty-state illustration="book" [heading]="'wiki.notFound' | transloco" [message]="'wiki.notFoundMessage' | transloco">
             <gbt-button variant="secondary" iconName="arrow-left" [text]="'wiki.backToWiki' | transloco" (clicked)="go(indexLink())" />
@@ -18,11 +18,11 @@
       </gbt-page-header>
 
       @if (revisionsState() === 'loading') {
-        <gbt-card variant="outlined" [flush]="true">
+        <gbt-card [flush]="true">
           <gbt-skeleton-list [rows]="historySkeletonRows" leading="circle" leadingSize="2rem" [lines]="1" [loadingLabel]="'wiki.loadingHistory' | transloco" />
         </gbt-card>
       } @else {
-        <gbt-card class="wiki-page-detail__card" variant="outlined" [flush]="true">
+        <gbt-card class="wiki-page-detail__card" [flush]="true">
           <!-- Gabarit gap: its own heading rather than `heading`, because the card of an opened version below has a `[card-header]` too and the
                outer card would take that one. Keep this h2 as the first `[card-header]` in the card. -->
           <h2 card-header class="wiki-page-detail__card-heading">{{ 'wiki.revisionsTitle' | transloco }}</h2>
@@ -58,7 +58,7 @@
                   </div>
                   @if (selectedRevisionSha() === row.revision.commitSha && selectedRevisionContent() !== null) {
                     <article class="wiki-history__version" [attr.aria-label]="'wiki.versionNamed' | transloco: { sha: row.shortSha }">
-                      <gbt-card variant="outlined" [flush]="true">
+                      <gbt-card [flush]="true">
                         <div card-header class="wiki-history__version-header">
                           <span>{{ 'common.version' | transloco }} <code>{{ row.shortSha }}</code></span>
                           <time [attr.datetime]="row.revision.committedAt" [title]="row.revision.committedAt | gbtDateTime : { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }">{{ row.revision.committedAt | gbtRelativeTime : { style: 'short', maxUnit: 'day', absoluteAfterDays: 30 } }}</time>
@@ -94,7 +94,7 @@
       </gbt-page-header>
 
       <article class="wiki-page-detail__card" [attr.aria-label]="page.title">
-        <gbt-card variant="outlined" [flush]="true">
+        <gbt-card [flush]="true">
           <div class="wiki-page-detail__body">
             <fg-markdown-view [content]="page.content" [headingOffset]="1" (outline)="onOutline($event)" />
           </div>
@@ -107,7 +107,7 @@
           <gbt-skeleton width="min(22rem, 70%)" height="1.75rem" />
           <gbt-skeleton width="16rem" height="0.875rem" />
         </div>
-        <gbt-card variant="outlined" [flush]="true" aria-hidden="true">
+        <gbt-card [flush]="true" aria-hidden="true">
           <div class="wiki-page-detail__loading-card">
             @for (width of pageSkeleton; track $index) {
               <gbt-skeleton [width]="width" height="0.875rem" />

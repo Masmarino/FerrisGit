@@ -3,7 +3,8 @@ import { LOCALE_ID, signal, WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { BehaviorSubject, Subject } from 'rxjs';
-import { formatBytes, formatDateTime } from '@masmarino/gabarit/format';
+import { formatDateTime } from '@masmarino/gabarit/format';
+import { formatBytes } from '../../../shared/format-bytes';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { AdminUser, AdminUserRepository, AdminUsersService, InviteResult, PasswordResetResult } from '../../admin-users.service';
 import { MeService } from '../../../shell/me.service';
@@ -13,7 +14,7 @@ import { AdminUserDetail, deletionMessage, deletionRefusal, totalSize } from './
 const text = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim();
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
-const size = (bytes: number) => formatBytes(bytes, 'fr', { binaryUnits: 'legacy' });
+const size = (bytes: number) => formatBytes(bytes, 'fr');
 const shownSize = (bytes: number) => size(bytes).replace(/\s+/g, ' ');
 
 const user = (overrides: Partial<AdminUser> & Pick<AdminUser, 'id' | 'username'>): AdminUser => ({

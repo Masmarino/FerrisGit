@@ -151,13 +151,13 @@ describe('MrThreadCard', () => {
     expect(el(resolved).querySelector('.mr-thread__avatar')).toBeNull();
   });
 
-  it('draws an open discussion as an outlined card under its header, flagged by a warning "Ouverte" badge; a resolved one by a success "Résolue" badge', () => {
+  it('draws an open discussion as a card under its header, flagged by a warning "Ouverte" badge; a resolved one by a success "Résolue" badge', () => {
     const open = setup(makeThread());
     const openCard = el(open).querySelector('gbt-card')!;
     const header = openCard.querySelector(':scope > .gbt-card__header')!;
     const box = openCard.querySelector(':scope > .gbt-card')!;
     expect(Array.from(openCard.children)).toEqual([header, box]);
-    expect(box.getAttribute('data-variant')).toBe('outlined');
+    expect(box).toBeTruthy();
     expect(header.querySelector('.mr-thread__location')?.textContent?.trim()).toBe('src/lib.rs:12');
     const openBadge = header.querySelector('.mr-thread__badge--open .gbt-badge');
     expect(openBadge?.textContent?.trim()).toBe('Ouverte');

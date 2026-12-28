@@ -207,7 +207,7 @@
 
   @case ('not-found') {
     <gbt-page-layout width="wide">
-      <gbt-card variant="outlined" [flush]="true">
+      <gbt-card [flush]="true">
         <div class="admin-user-detail__state">
           <gbt-empty-state illustration="checklist" [heading]="'admin.users.detail.notFound' | transloco" [message]="'admin.users.detail.notFoundMessage' | transloco">
             <a gbtButton variant="secondary" size="small" iconName="arrow-left" [routerLink]="usersLink">{{ 'admin.users.detail.backToUsers' | transloco }}</a>
@@ -219,7 +219,7 @@
 
   @case ('self') {
     <gbt-page-layout width="wide">
-      <gbt-card variant="outlined" [flush]="true">
+      <gbt-card [flush]="true">
         <div class="admin-user-detail__state">
           <gbt-empty-state
             illustration="checklist"
@@ -238,7 +238,7 @@
 
   @case ('failed') {
     <gbt-page-layout width="wide">
-      <gbt-card variant="outlined" [flush]="true">
+      <gbt-card [flush]="true">
         <div class="admin-user-detail__state" role="alert">
           <gbt-empty-state tone="error" [heading]="'admin.users.detail.loadFailed' | transloco" [message]="'admin.users.detail.checkConnection' | transloco">
             <gbt-button variant="secondary" size="small" [text]="'common.retry' | transloco" (clicked)="retryLoad()" />
@@ -255,7 +255,7 @@
         <gbt-skeleton width="min(16rem, 70%)" height="1.75rem" />
         <gbt-skeleton width="14rem" height="0.875rem" />
       </div>
-      <gbt-card variant="outlined" [flush]="true" aria-hidden="true">
+      <gbt-card [flush]="true" aria-hidden="true">
         <div class="admin-user-detail__loading-card">
           @for (width of skeletonLines; track $index) {
             <gbt-skeleton [width]="width" height="0.875rem" />

@@ -188,7 +188,7 @@ describe('RepositoryBlobView', () => {
       const header = host.querySelector(':scope > .gbt-card__header')!;
       const card = host.querySelector(':scope > .gbt-card')!;
       expect(Array.from(host.children)).toEqual([header, card]);
-      expect(card.getAttribute('data-variant')).toBe('outlined');
+      expect(card).toBeTruthy();
       expect(header.querySelector('.repository-blob-view__file-header')).toBeTruthy();
       const links = Array.from(crumb.querySelectorAll('a')).map((a) => [a.textContent?.trim(), a.getAttribute('href')]);
       expect(links).toEqual([

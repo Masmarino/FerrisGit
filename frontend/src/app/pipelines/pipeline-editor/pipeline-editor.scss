@@ -115,7 +115,7 @@
 .pipeline-editor__card {
   padding: 0.625rem 0.75rem;
   border: 1px solid var(--border-color);
-  border-radius: var(--gbt-radius-tile, 4px);
+  border-radius: var(--site-border-radius);
   background: var(--bg-principal);
   cursor: grab;
 
@@ -167,7 +167,7 @@
   cursor: pointer;
 
   &:focus-visible {
-    outline: 2px solid var(--gbt-focus-ring, var(--focus-ring));
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
     border-radius: var(--site-border-radius-sm);
   }
@@ -242,7 +242,7 @@
 .cdk-drag-preview {
   box-sizing: border-box;
   box-shadow: var(--site-shadow-lg);
-  border-radius: var(--gbt-radius-tile, 4px);
+  border-radius: var(--site-border-radius);
 }
 
 .cdk-drag-placeholder {

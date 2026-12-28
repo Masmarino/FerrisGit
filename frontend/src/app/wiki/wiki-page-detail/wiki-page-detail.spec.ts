@@ -105,7 +105,7 @@ describe('WikiPageDetail', () => {
       const host = el.querySelector('article.wiki-page-detail__card gbt-card')!;
       const card = host.querySelector(':scope > .gbt-card')!;
       expect(Array.from(host.children)).toEqual([card]);
-      expect(card.getAttribute('data-variant')).toBe('outlined');
+      expect(card).toBeTruthy();
       expect(card.hasAttribute('data-flush')).toBe(true);
     });
 
@@ -366,11 +366,11 @@ describe('WikiPageDetail', () => {
       expect(buttonByText(second, 'Voir cette version')).toBe(button);
     });
 
-    it('draws the revisions and the opened version as outlined cards under their headers, the version in a card of its own', () => {
+    it('draws the revisions and the opened version as cards under their headers, the version in a card of its own', () => {
       const { fixture, el } = setup('reader', true);
       const historyHost = el.querySelector('gbt-card.wiki-page-detail__card')!;
       const history = historyHost.querySelector(':scope > .gbt-card')!;
-      expect(history.getAttribute('data-variant')).toBe('outlined');
+      expect(history).toBeTruthy();
       expect(Array.from(historyHost.children)).toEqual([historyHost.querySelector(':scope > .gbt-card__header'), history]);
       expect(text(historyHost.querySelector(':scope > .gbt-card__header h2'))).toBe('Révisions');
 
@@ -382,7 +382,7 @@ describe('WikiPageDetail', () => {
       const versionHeader = versionHost.querySelector(':scope > .gbt-card__header')!;
       const version = versionHost.querySelector(':scope > .gbt-card')!;
       expect(Array.from(versionHost.children)).toEqual([versionHeader, version]);
-      expect(version.getAttribute('data-variant')).toBe('outlined');
+      expect(version).toBeTruthy();
       expect(text(versionHeader)).toContain('Version fed9876');
       expect(versionHeader.querySelector('time')).toBeTruthy();
       expect(version.querySelector('fg-markdown-view')).toBeTruthy();

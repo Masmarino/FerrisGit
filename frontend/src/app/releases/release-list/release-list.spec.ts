@@ -149,14 +149,14 @@ describe('ReleaseList', () => {
       expect(text(header.querySelector('fg-status-badge'))).toBe('Publiée');
     });
 
-    it('draws each release as an outlined card, its header above the box holding the tag, the title and the status', () => {
+    it('draws each release as a card, its header above the box holding the tag, the title and the status', () => {
       const { el } = loaded([release({ tagName: 'v2.1.0', title: 'Version 2.1' })]);
 
       const card = cards(el)[0].querySelector('gbt-card')!;
       const header = card.querySelector(':scope > .gbt-card__header')!;
       const inner = card.querySelector(':scope > .gbt-card')!;
       expect(Array.from(card.children)).toEqual([header, inner]);
-      expect(inner.getAttribute('data-variant')).toBe('outlined');
+      expect(inner).toBeTruthy();
       expect(header.querySelector('.release-card__tag')).toBeTruthy();
       expect(text(header.querySelector('h2 a'))).toBe('Version 2.1');
       expect(header.querySelector('fg-status-badge')).toBeTruthy();

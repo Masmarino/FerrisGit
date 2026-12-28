@@ -14,7 +14,7 @@
   <div class="account-page__section">
     @switch (activeSection()) {
       @case ('password') {
-        <gbt-card variant="outlined" icon="lock" [heading]="'common.password' | transloco" [description]="'account.passwordDescription' | transloco">
+        <gbt-card icon="lock" [heading]="'common.password' | transloco" [description]="'account.passwordDescription' | transloco">
           <!-- ngNoForm keeps it a plain form so Enter submits from any field; the fields are standalone ngModels. -->
           <form ngNoForm class="account-page__password-form" (submit)="$event.preventDefault(); changePassword()">
             <p class="gbt-form-required-note">{{ 'common.requiredNote' | transloco }}</p>
@@ -98,7 +98,7 @@
         <fg-scoped-runners [scope]="runnerScope" />
       }
       @default {
-        <gbt-card variant="outlined" icon="user" [heading]="'account.profile' | transloco" [description]="'account.profileDescription' | transloco">
+        <gbt-card icon="user" [heading]="'account.profile' | transloco" [description]="'account.profileDescription' | transloco">
           <div class="account-page__profile">
             <div class="account-page__identity">
               @if (me.username(); as username) {

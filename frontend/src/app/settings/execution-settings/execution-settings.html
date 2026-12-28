@@ -2,7 +2,7 @@
 
 <!-- One form for the whole section: "Enregistrer" sends the engine and its settings together. -->
 <form ngNoForm class="execution-settings" novalidate (submit)="$event.preventDefault(); save()">
-  <gbt-card variant="outlined" icon="server" [heading]="'settings.execution.engine' | transloco" [description]="'settings.execution.engineHelp' | transloco">
+  <gbt-card icon="server" [heading]="'settings.execution.engine' | transloco" [description]="'settings.execution.engineHelp' | transloco">
     <div class="admin-settings__field" data-field="executionEngine">
       <gbt-segmented-control [ariaLabel]="'settings.execution.engine' | transloco" tinted [options]="engineOptions" [value]="engine()" (valueChange)="setEngine($event)" />
       <div class="admin-settings__field-footer">
@@ -17,7 +17,7 @@
   </gbt-card>
 
   @if (onKubernetes()) {
-    <gbt-card variant="outlined" icon="layers" [heading]="'settings.execution.kubernetes' | transloco" [description]="'settings.execution.kubernetesHelp' | transloco">
+    <gbt-card icon="layers" [heading]="'settings.execution.kubernetes' | transloco" [description]="'settings.execution.kubernetesHelp' | transloco">
       <div class="admin-settings__form">
         <div class="admin-settings__field" data-field="k8sNamespace">
           <gbt-input [label]="'settings.execution.namespace' | transloco" mono placeholder="ferrisgit-ci" [ngModel]="namespace()" (ngModelChange)="editNamespace($event)" />
@@ -51,7 +51,7 @@
   }
 
   @if (onRunners()) {
-    <gbt-card variant="outlined" icon="key" [heading]="'settings.execution.runners' | transloco" [description]="'settings.execution.runnersHelp' | transloco">
+    <gbt-card icon="key" [heading]="'settings.execution.runners' | transloco" [description]="'settings.execution.runnersHelp' | transloco">
       <div class="admin-settings__form">
         <fg-runner-registration-token />
 
@@ -65,7 +65,7 @@
     </gbt-card>
   }
 
-  <gbt-card variant="outlined" icon="shield-alert" [heading]="'settings.execution.docker' | transloco" [description]="'settings.execution.dockerHelp' | transloco">
+  <gbt-card icon="shield-alert" [heading]="'settings.execution.docker' | transloco" [description]="'settings.execution.dockerHelp' | transloco">
     <div class="admin-settings__field admin-settings__switch" data-field="dockerInJobs">
       <gbt-switch [label]="'settings.execution.dockerSwitch' | transloco" [ngModel]="docker()" (ngModelChange)="docker.set($event)" />
       <div class="admin-settings__field-footer">
@@ -74,7 +74,7 @@
     </div>
   </gbt-card>
 
-  <gbt-card variant="outlined" icon="clock" [heading]="'settings.execution.logs' | transloco" [description]="'settings.execution.logsHelp' | transloco">
+  <gbt-card icon="clock" [heading]="'settings.execution.logs' | transloco" [description]="'settings.execution.logsHelp' | transloco">
     <div class="admin-settings__field admin-settings__count" data-field="logRetentionDays">
       <gbt-input
         type="number"
@@ -93,7 +93,7 @@
     </div>
   </gbt-card>
 
-  <gbt-card variant="outlined" icon="hard-drive" [heading]="'settings.execution.artifacts' | transloco" [description]="'settings.execution.artifactsHelp' | transloco">
+  <gbt-card icon="hard-drive" [heading]="'settings.execution.artifacts' | transloco" [description]="'settings.execution.artifactsHelp' | transloco">
     <div class="admin-settings__field admin-settings__count" data-field="maxArtifactSizeMb">
       <gbt-input
         type="number"

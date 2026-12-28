@@ -9,7 +9,8 @@ import { Card, CardHeader } from '@masmarino/gabarit/card';
 import { CopyField } from '@masmarino/gabarit/copy-field';
 import { DescriptionList, DescriptionListEntry } from '@masmarino/gabarit/description-list';
 import { EmptyState } from '@masmarino/gabarit/empty-state';
-import { formatBytes, GbtDateTimePipe, GbtRelativeTimePipe } from '@masmarino/gabarit/format';
+import { GbtDateTimePipe, GbtRelativeTimePipe } from '@masmarino/gabarit/format';
+import { formatBytes } from '../../shared/format-bytes';
 import { Icon } from '@masmarino/gabarit/icon';
 import { PageLayout } from '@masmarino/gabarit/page-layout';
 import { Panel } from '@masmarino/gabarit/panel';
@@ -136,7 +137,7 @@ export class RepositoryTreeView implements OnInit {
 
   protected sizeLabel = computed(() => {
     const bytes = this.repo()?.sizeBytes;
-    return bytes === undefined || bytes === null ? '' : formatBytes(bytes, activeLocale(), { binaryUnits: 'legacy' });
+    return bytes === undefined || bytes === null ? '' : formatBytes(bytes, activeLocale());
   });
 
   private createdTemplate = viewChild.required<TemplateRef<unknown>>('createdTemplate');

@@ -256,7 +256,7 @@ describe('RepositoryTreeView', () => {
     const header = card!.querySelector(':scope > .gbt-card__header')!;
     const inner = card!.querySelector(':scope > .gbt-card')!;
     expect(Array.from(card!.children)).toEqual([header, inner]);
-    expect(inner.getAttribute('data-variant')).toBe('outlined');
+    expect(inner).toBeTruthy();
     expect(inner.hasAttribute('data-flush')).toBe(true);
     expect(header.querySelector('.repository-tree-view__files-header')).toBeTruthy();
   });

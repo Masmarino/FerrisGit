@@ -3,7 +3,7 @@
 <gbt-page-layout width="wide">
   @if (isEmptyRepository()) {
     <section class="repository-tree-view__empty-repo" aria-labelledby="repository-empty-title">
-      <gbt-card variant="outlined" [flush]="true">
+      <gbt-card [flush]="true">
         <gbt-empty-state
           icon="folder-git-2"
           [headingLevel]="2"
@@ -41,7 +41,7 @@ git push -u origin main</code></pre>
       </gbt-card>
     </section>
   } @else if (isNotFound()) {
-    <gbt-card class="repository-tree-view__not-found" variant="outlined" [flush]="true">
+    <gbt-card class="repository-tree-view__not-found" [flush]="true">
       <gbt-empty-state illustration="folder" [heading]="'repositories.pathNotFound' | transloco" [message]="'repositories.pathNotFoundMessage' | transloco">
         @if (rootLink(); as link) {
           <a gbtButton variant="secondary" size="small" iconName="arrow-left" [routerLink]="link">{{ 'repositories.backToRoot' | transloco }}</a>
@@ -62,7 +62,7 @@ git push -u origin main</code></pre>
       }
 
       @if (entries() !== null) {
-        <gbt-card class="repository-tree-view__files" variant="outlined" [flush]="true">
+        <gbt-card class="repository-tree-view__files" [flush]="true">
           <div card-header class="repository-tree-view__files-header">
             @if (latestCommit(); as commit) {
               <div class="repository-tree-view__latest">
@@ -141,7 +141,7 @@ git push -u origin main</code></pre>
         </gbt-card>
 
         @if (readme(); as readmeContent) {
-          <gbt-card class="repository-tree-view__readme" variant="outlined" icon="book-open" heading="README.md" [flush]="true">
+          <gbt-card class="repository-tree-view__readme" icon="book-open" heading="README.md" [flush]="true">
             <div class="repository-tree-view__readme-body">
               <fg-markdown-view [content]="readmeContent" />
             </div>
@@ -150,7 +150,7 @@ git push -u origin main</code></pre>
       } @else if (loadFailed()) {
         <gbt-alert variant="error" appearance="subtle" live="off">{{ 'repositories.filesFailed' | transloco }}</gbt-alert>
       } @else {
-        <gbt-card class="repository-tree-view__files repository-tree-view__files--loading" variant="outlined" [flush]="true" aria-busy="true">
+        <gbt-card class="repository-tree-view__files repository-tree-view__files--loading" [flush]="true" aria-busy="true">
           <span class="sr-only" role="status">{{ 'repositories.loadingFiles' | transloco }}</span>
           <div card-header class="repository-tree-view__files-header" aria-hidden="true">
             <gbt-skeleton variant="circle" width="24px" />

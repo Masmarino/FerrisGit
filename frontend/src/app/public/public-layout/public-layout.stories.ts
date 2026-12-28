@@ -17,7 +17,7 @@ import { atPhoneWidth, inDarkTheme, withFerrisgitIcons } from '../../shared/layo
   imports: [Card],
   template: `
     <h1 style="margin: 0 0 1rem; font-size: 1.5rem;">Contenu de la page</h1>
-    <gbt-card variant="outlined"><p style="margin: 0;">Le contenu de chaque page publique s'affiche dans cette colonne centrée.</p></gbt-card>
+    <gbt-card><p style="margin: 0;">Le contenu de chaque page publique s'affiche dans cette colonne centrée.</p></gbt-card>
   `,
 })
 class SamplePage {}

@@ -249,12 +249,12 @@ describe('ReleaseDetail', () => {
       expect(card.querySelector('fg-markdown-view h1')).toBeNull();
     });
 
-    it('draws its cards as outlined cards under their heading: the notes and the files, then the edit form in place of the notes', () => {
+    it('draws its cards as cards under their heading: the notes and the files, then the edit form in place of the notes', () => {
       const { el, fixture } = setup('maintainer');
       const inner = (card: Element) => card.querySelector(':scope > .gbt-card')!;
       expect(el.querySelectorAll('.release-detail__main gbt-card').length).toBe(2);
       for (const card of Array.from(el.querySelectorAll('.release-detail__main gbt-card'))) {
-        expect(inner(card).getAttribute('data-variant')).toBe('outlined');
+        expect(inner(card)).toBeTruthy();
         expect(Array.from(card.children)).toEqual([card.querySelector(':scope > .gbt-card__header'), inner(card)]);
       }
       expect(inner(el.querySelector('.release-detail__assets')!).hasAttribute('data-flush')).toBe(true);

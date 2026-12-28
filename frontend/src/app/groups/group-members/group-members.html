@@ -15,7 +15,7 @@
 <gbt-page-layout width="wide" asideWidth="sm">
   <div class="group-members__cards">
     @if (showControls()) {
-      <gbt-card variant="outlined" class="group-members__add" icon="plus" [heading]="'groups.members.add' | transloco" [description]="'groups.members.addHelp' | transloco">
+      <gbt-card class="group-members__add" icon="plus" [heading]="'groups.members.add' | transloco" [description]="'groups.members.addHelp' | transloco">
         <form class="group-members__form" (submit)="$event.preventDefault(); addMember()">
           <div class="group-members__fields">
             <gbt-input name="username" [label]="'common.username' | transloco" placeholder="alice" autocomplete="off" [ngModel]="newMemberUsername()" (ngModelChange)="newMemberUsername.set($event)" />
@@ -30,7 +30,7 @@
       <div class="group-members__add-loading" aria-hidden="true"><gbt-skeleton width="100%" height="9rem" /></div>
     }
 
-    <gbt-card variant="outlined" icon="user" [heading]="'common.members' | transloco" [description]="'groups.members.listHelp' | transloco" [count]="listState() === 'loaded' ? members().length : null" [flush]="listState() !== 'failed'">
+    <gbt-card icon="user" [heading]="'common.members' | transloco" [description]="'groups.members.listHelp' | transloco" [count]="listState() === 'loaded' ? members().length : null" [flush]="listState() !== 'failed'">
       @switch (listState()) {
         @case ('loading') {
           <gbt-skeleton-list [rows]="3" leadingSize="1.5rem" [loadingLabel]="'common.loadingMembers' | transloco" />

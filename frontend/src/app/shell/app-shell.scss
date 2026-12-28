@@ -1,7 +1,11 @@
 .app-shell__logo {
   display: block;
-  height: 3rem;
-  width: auto;
+
+  ::ng-deep img {
+    display: block;
+    height: 3rem;
+    width: auto;
+  }
 
   // The `display: block` above would beat the browser's `[hidden]` rule and the collapsed toggle couldn't hide the logo.
   &[hidden] {

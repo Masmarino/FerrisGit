@@ -11,7 +11,7 @@
   @switch (state()) {
     @case ('idle') {
       <section aria-labelledby="search-results-idle-heading">
-        <gbt-card variant="outlined" [flush]="true">
+        <gbt-card [flush]="true">
           <gbt-empty-state
             icon="search"
             [headingLevel]="2"
@@ -28,7 +28,7 @@
         <div class="search-results__tabs-skeleton" aria-hidden="true">
           <gbt-skeleton variant="rect" width="22rem" height="2.125rem" />
         </div>
-        <gbt-card variant="outlined" [flush]="true" aria-hidden="true">
+        <gbt-card [flush]="true" aria-hidden="true">
           <div card-header>
             <gbt-skeleton width="7rem" height="0.875rem" />
           </div>
@@ -39,7 +39,7 @@
 
     @case ('failed') {
       <section class="search-results__failed" aria-labelledby="search-results-error-heading">
-        <gbt-card variant="outlined" [flush]="true">
+        <gbt-card [flush]="true">
           <gbt-empty-state
             tone="error"
             icon="alert-circle"
@@ -57,7 +57,7 @@
     @default {
       @if (isEmpty()) {
         <section aria-labelledby="search-results-empty-heading">
-          <gbt-card variant="outlined" [flush]="true">
+          <gbt-card [flush]="true">
             <gbt-empty-state
               icon="search"
               [headingLevel]="2"
@@ -79,7 +79,7 @@
 
           @for (card of visibleCards(); track card.key) {
             <section class="search-results__section" [attr.aria-labelledby]="card.headingId">
-              <gbt-card variant="outlined" [flush]="true">
+              <gbt-card [flush]="true">
                 <div card-header class="search-results__section-header">
                   <gbt-icon class="search-results__section-icon" [name]="card.icon" aria-hidden="true" />
                   <h2 class="search-results__section-heading" [id]="card.headingId">{{ card.label }}</h2>

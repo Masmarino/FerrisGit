@@ -247,7 +247,7 @@ describe('RunnersList', () => {
       const header = host.querySelector(':scope > .gbt-card__header');
       const box = host.querySelector(':scope > .gbt-card');
       expect(Array.from(host.children)).toEqual([header, box]);
-      expect(box.getAttribute('data-variant')).toBe('outlined');
+      expect(box).toBeTruthy();
       expect(header.hasAttribute('data-tone')).toBe(false);
       expect(header.querySelector('h2')).toBe(tokenCard.nativeElement.querySelector('h2'));
       expect(header.querySelector('gbt-icon-marker')).toBe(tokenCard.nativeElement.querySelector('gbt-icon-marker'));

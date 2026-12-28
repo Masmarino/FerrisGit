@@ -16,7 +16,7 @@
         <div class="admin-settings__loading" aria-busy="true">
           <span class="sr-only" role="status">{{ 'settings.loading' | transloco }}</span>
           @for (card of skeletonCards; track $index) {
-            <gbt-card class="admin-settings__skeleton" variant="outlined" aria-hidden="true">
+            <gbt-card class="admin-settings__skeleton" aria-hidden="true">
               <div card-header class="admin-settings__skeleton-header">
                 <gbt-skeleton width="2rem" height="2rem" variant="rect" />
                 <div class="admin-settings__skeleton-lines">
@@ -33,7 +33,7 @@
         </div>
       }
       @case ('failed') {
-        <gbt-card variant="outlined" icon="settings" [heading]="'settings.title' | transloco">
+        <gbt-card icon="settings" [heading]="'settings.title' | transloco">
           <gbt-alert variant="error" appearance="subtle" live="off">
             {{ 'settings.failed' | transloco }}
             <gbt-button alert-actions variant="secondary" size="small" [text]="'common.retry' | transloco" (clicked)="editor.load()" />

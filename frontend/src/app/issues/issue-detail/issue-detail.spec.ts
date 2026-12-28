@@ -234,7 +234,7 @@ describe('IssueDetail', () => {
       expect(text(time)).toBe(relativeTime(createdAt));
     });
 
-    it('draws each card of the rail as an outlined card: author, verb and date in its header above the box, the text in the body', () => {
+    it('draws each card of the rail as a card: author, verb and date in its header above the box, the text in the body', () => {
       const { el } = loaded({ issue: {} });
 
       const [card] = timelineCards(el);
@@ -242,7 +242,7 @@ describe('IssueDetail', () => {
       const header = host.querySelector(':scope > .gbt-card__header')!;
       const inner = host.querySelector(':scope > .gbt-card')!;
       expect(Array.from(host.children)).toEqual([header, inner]);
-      expect(inner.getAttribute('data-variant')).toBe('outlined');
+      expect(inner).toBeTruthy();
       expect(header.querySelector('.issue-comment__author')).toBeTruthy();
       expect(header.querySelector('time')).toBeTruthy();
       expect(inner.querySelector('.gbt-card__body .issue-comment__body')).toBeTruthy();
