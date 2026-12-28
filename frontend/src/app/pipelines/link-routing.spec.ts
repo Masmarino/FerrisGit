@@ -24,7 +24,7 @@ function cardsUnder(d: string, boxes: RoutedBox[]): string[] {
 
 describe('routeLinks', () => {
   it('goes straight between two jobs side by side', () => {
-    expect(routeLinks([box('a', 0, 0), box('b', 1, 0)], [{ from: 'a', to: 'b' }])).toEqual([{ from: 'a', to: 'b', d: 'M 100 20 L 160 20' }]);
+    expect(routeLinks([box('a', 0, 0), box('b', 1, 0)], [{ from: 'a', to: 'b' }])).toEqual([{ from: 'a', to: 'b', d: 'M 100 20 L 160 20', handle: [130, 20] }]);
   });
 
   it('never runs over a card, however many columns it crosses', () => {

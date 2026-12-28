@@ -1,4 +1,4 @@
-import { Component, ElementRef, Injector, OnInit, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, ElementRef, Injector, OnInit, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -10,7 +10,6 @@ import { Badge } from '@masmarino/gabarit/badge';
 import { Button } from '@masmarino/gabarit/button';
 import { ConfirmDangerModal } from '@masmarino/gabarit/confirm-danger-modal';
 import { CopyButton } from '@masmarino/gabarit/copy-button';
-import { Drawer } from '@masmarino/gabarit/drawer';
 import { EmptyState } from '@masmarino/gabarit/empty-state';
 import { GbtInput } from '@masmarino/gabarit/input';
 import { Menu, MenuItem } from '@masmarino/gabarit/menu';
@@ -29,13 +28,16 @@ import { RepositorySettingsService } from '../../repositories/repository-setting
 import { SettingsService } from '../../settings/settings.service';
 import { PageTitleService } from '../../shell/page-title.service';
 import { confirmLeaving } from '../../shared/pending-changes';
-import { BuilderJob, addStage, duplicateJob, insertJob, uniqueName, moveJob, moveStage, possibleNeeds, removeJob, removeStage, renameStage, updateJob } from './pipeline-builder-model';
+import { BuilderJob, addStage, duplicateJob, insertJob, uniqueName, moveJob, moveStage, possibleNeeds, possibleWaiters, removeJob, removeStage, renameStage, updateJob } from './pipeline-builder-model';
 import { PipelineDefinitionsService, RepositoryProfile } from './pipeline-definitions.service';
 import { EditorMode, PipelineDocument } from './pipeline-document';
 import { missingJobs, predictPipeline } from './pipeline-prediction';
 import { HelpTip } from './help-tip';
 import { help } from './pipeline-help';
 import { JobTile, ParamValues, PipelineTemplate, addTile, stateFromTemplate } from './pipeline-catalog';
+import { EditorPanel } from './editor-panel';
+import { LinkDrawing } from './link-drawing';
+import { linesOfJob } from './yaml-lines';
 import { PipelineJobForm } from './pipeline-job-form';
 import { PipelineSecrets, SecretUse } from './pipeline-secrets';
 import { PipelineStarters } from './pipeline-starters';
@@ -48,19 +50,22 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { t, tn } from '../../shared/i18n/translator';
 import { TranslocoCountPipe } from '../../shared/i18n/transloco-count.pipe';
 
+/** What the panel beside the board shows. */
+type PanelView = 'file' | 'job' | 'tiles' | 'secrets';
+
 /** Why a save failed, as the dialog explains it. */
 type SaveFailure = 'changed' | 'refused' | 'failed';
 
 /**
  * Edits a pipeline in two views that stay in step: cards dragged between stages, or the YAML itself (see
- * PipelineDocument). This component is the page around them: the board's gestures, the job drawer, the tiles, the
- * secrets and the pipeline proposed for the repository. Saving never writes to the default branch: it opens a merge
+ * PipelineDocument). This component is the page around them: the board's gestures, the panel beside it (the
+ * file, a job, the tiles, the secrets) and the pipeline proposed for the repository. Saving never writes to the default branch: it opens a merge
  * request, so the change is reviewed like any other.
  */
 @Component({
   selector: 'fg-pipeline-editor',
   standalone: true,
-  imports: [TranslocoCountPipe, TranslocoPipe, FormsModule, NgTemplateOutlet, DragDropModule, CdkScrollable, PageLayout, PageHeader, Alert, Badge, Button, ConfirmDangerModal, CopyButton, Drawer, EmptyState, GbtInput, Menu, MenuItem, Modal, SegmentedControl, Skeleton, Textarea, Tooltip, CodeView, HelpTip, PipelineJobForm, PipelineLinks, PipelineSecrets, PipelineStarters, PipelineTilePicker],
+  imports: [TranslocoCountPipe, TranslocoPipe, FormsModule, NgTemplateOutlet, DragDropModule, CdkScrollable, PageLayout, PageHeader, Alert, Badge, Button, ConfirmDangerModal, CopyButton, EmptyState, GbtInput, Menu, MenuItem, Modal, SegmentedControl, Skeleton, Textarea, Tooltip, CodeView, EditorPanel, HelpTip, PipelineJobForm, PipelineLinks, PipelineSecrets, PipelineStarters, PipelineTilePicker],
   templateUrl: './pipeline-editor.html',
   styleUrl: './pipeline-editor.scss',
   host: { '(document:keydown)': 'onKeydown($event)' },
@@ -115,8 +120,26 @@ export class PipelineEditor implements OnInit {
    */
   protected dragging = signal(false);
 
+  /** A link pulled from a card to the one that will wait for it. */
+  protected readonly drawing = new LinkDrawing(
+    (from) => possibleWaiters(this.state(), from),
+    (from, to) => this.linkJobs(from, to),
+  );
+
+  /** While a link is drawn, only that link stands out. */
+  private shownPointed = computed(() => (this.drawing.draft() === null ? this.pointedJob() : null));
+
   /** Every `needs` of the board, drawn as on a pipeline's page, with the links of the pointed job highlighted. */
-  protected links = computed(() => boardLinks(this.state(), this.pointedJob()));
+  protected links = computed(() => boardLinks(this.state(), this.shownPointed()));
+
+  protected panelView = computed<PanelView>(() => (this.secretsOpen() ? 'secrets' : this.pickerStage() !== null ? 'tiles' : this.selectedJob() !== null ? 'job' : 'file'));
+  private panel = viewChild(EditorPanel);
+
+  /** The lines of the pointed job in the file, marked beside the board. */
+  protected pointedLines = computed(() => {
+    const name = this.pointedJob();
+    return name === null ? null : linesOfJob(this.doc.yaml(), name);
+  });
 
   protected resetOpen = signal(false);
   /** Set once the change has gone out as a merge request: leaving then loses nothing. */
@@ -174,7 +197,7 @@ export class PipelineEditor implements OnInit {
 
   protected laneIds = computed(() => this.state().stages.map((_, index) => stageId(index)));
 
-  protected lanes = computed<LaneView[]>(() => boardLanes(this.state(), this.doc.problems().map((problem) => problem.job), this.pointedJob()));
+  protected lanes = computed<LaneView[]>(() => boardLanes(this.state(), this.doc.problems().map((problem) => problem.job), this.shownPointed()));
 
   protected selectedJob = computed(() => {
     const name = this.selected();
@@ -222,7 +245,7 @@ export class PipelineEditor implements OnInit {
     return this.afterStep(this.doc.edits.redo(), t('pipelines.editor.redone'));
   }
 
-  /** When the step removed the job or the stage a drawer was showing, the drawer closes. The step is then announced. */
+  /** When the step removed the job or the stage the panel was showing, it goes back to the file. The step is then announced. */
   private afterStep(label: string | null, verb: string): boolean {
     if (label === null) {
       return false;
@@ -285,7 +308,7 @@ export class PipelineEditor implements OnInit {
   protected moveTo(job: BuilderJob, stage: string): void {
     this.change(moveJob(this.state(), job.name, stage, Number.MAX_SAFE_INTEGER), t('pipelines.editor.edits.moveJob', { name: job.name }));
     this.announcement.set(t('pipelines.editor.announce.jobMoved', { name: job.name, stage }));
-    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(`[data-job="${CSS.escape(job.name)}"] .pipeline-editor__card-open`)?.focus(), { injector: this.injector });
+    this.focusCard(job.name);
   }
 
   protected addNewStage(): void {
@@ -297,6 +320,14 @@ export class PipelineEditor implements OnInit {
     this.change(next, t('pipelines.editor.edits.addStage', { name }));
     this.newStageName.set('');
     this.announcement.set(t('pipelines.editor.announce.stageAdded', { name }));
+  }
+
+  protected renameFrom(field: HTMLInputElement, stage: string): void {
+    this.rename(stage, field.value);
+    // A name that was refused gives way to the one the stage still has.
+    if (this.state().stages.includes(stage)) {
+      field.value = stage;
+    }
   }
 
   protected rename(stage: string, name: string): void {
@@ -315,7 +346,9 @@ export class PipelineEditor implements OnInit {
 
   /** Opens the tile picker for the stage: every kind of job is a tile, the empty one included. */
   protected addJobTo(stage: string): void {
+    this.secretsOpen.set(false);
     this.pickerStage.set(stage);
+    this.focusPanel();
   }
 
   protected closePicker(): void {
@@ -333,7 +366,7 @@ export class PipelineEditor implements OnInit {
     this.announcement.set(t('pipelines.editor.announce.jobAdded', { name: job.name, stage }));
     // Open it straight away: the commands are a starting point, and the image or the variables are what people adjust
     // first.
-    this.selected.set(job.name);
+    this.openJob(job.name);
   }
 
   /** The proposal is a bonus: if the repository cannot be read, the generic templates and tiles still work. */
@@ -381,7 +414,7 @@ export class PipelineEditor implements OnInit {
     this.change(insertJob(state, { ...predicted, name, stage, needs, script: [...predicted.script], variables: predicted.variables.map((row) => ({ ...row })), tags: [...predicted.tags], cache: [...predicted.cache] }), t('pipelines.editor.edits.addJob', { name }));
     this.pickerStage.set(null);
     this.announcement.set(t('pipelines.editor.announce.jobAdded', { name, stage }));
-    this.selected.set(name);
+    this.openJob(name);
   }
 
   protected chooseTemplate(template: PipelineTemplate): void {
@@ -403,6 +436,7 @@ export class PipelineEditor implements OnInit {
   protected openSecrets(name: string | null = null): void {
     this.secretSuggestion.set(name);
     this.secretsOpen.set(true);
+    this.focusPanel();
   }
 
   /**
@@ -431,11 +465,39 @@ export class PipelineEditor implements OnInit {
   }
 
   protected openJob(name: string): void {
+    this.pickerStage.set(null);
+    this.secretsOpen.set(false);
     this.selected.set(name);
+    this.focusPanel();
   }
 
+  /** The focus goes back to the card the panel was about. */
   protected closeJob(): void {
+    const name = this.selected();
     this.selected.set(null);
+    if (name !== null) {
+      this.focusCard(name);
+    }
+  }
+
+  private focusPanel(): void {
+    afterNextRender(() => this.panel()?.focusHeading(), { injector: this.injector });
+  }
+
+  private focusCard(name: string): void {
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(`[data-job="${CSS.escape(name)}"] .pipeline-editor__card-open`)?.focus(), { injector: this.injector });
+  }
+
+  private linkJobs(from: string, to: string): void {
+    const needs = this.state().jobs.find((job) => job.name === to)?.needs ?? [];
+    this.change(updateJob(this.state(), to, { needs: [...needs, from] }), t('pipelines.editor.edits.link', { from, to }));
+    this.announcement.set(t('pipelines.editor.announce.linked', { from, to }));
+  }
+
+  protected unlinkJobs(from: string, to: string): void {
+    const needs = this.state().jobs.find((job) => job.name === to)?.needs ?? [];
+    this.change(updateJob(this.state(), to, { needs: needs.filter((need) => need !== from) }), t('pipelines.editor.edits.unlink', { from, to }));
+    this.announcement.set(t('pipelines.editor.announce.unlinked', { from, to }));
   }
 
   protected patchJob(name: string, patch: Partial<BuilderJob>): void {
@@ -447,7 +509,7 @@ export class PipelineEditor implements OnInit {
     const typed = !renaming && patch.needs === undefined;
     this.change(next, renaming ? t('pipelines.editor.edits.renameJob', { name }) : t('pipelines.editor.edits.editJob', { name }), typed ? `job:${name}:${Object.keys(patch).sort().join(',')}` : null);
     const requested = patch.name?.trim();
-    // When the new name was accepted, the drawer follows the job to it.
+    // When the new name was accepted, the panel follows the job to it.
     if (requested && requested !== name && next.jobs.some((job) => job.name === requested) && !before.jobs.some((job) => job.name === requested)) {
       this.selected.set(requested);
     }
@@ -461,7 +523,7 @@ export class PipelineEditor implements OnInit {
     this.toast.show(t('pipelines.editor.jobRemovedToast', { name, keys: UNDO_KEYS }));
   }
 
-  /** The copy opens in the drawer: a copy is usually made to be changed (another version, another target). */
+  /** The copy opens in the panel: a copy is usually made to be changed (another version, another target). */
   protected duplicate(name: string): void {
     const result = duplicateJob(this.state(), name);
     if (!result) {
@@ -469,10 +531,12 @@ export class PipelineEditor implements OnInit {
     }
     this.change(result.state, t('pipelines.editor.edits.copyJob', { name }));
     this.announcement.set(t('pipelines.editor.announce.jobCopied', { name, copy: result.copy }));
-    this.selected.set(result.copy);
+    this.openJob(result.copy);
   }
 
   protected setMode(mode: EditorMode): void {
+    this.selected.set(null);
+    this.pickerStage.set(null);
     this.doc.setMode(mode);
   }
 

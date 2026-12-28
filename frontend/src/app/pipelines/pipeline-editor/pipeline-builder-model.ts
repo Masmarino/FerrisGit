@@ -231,3 +231,18 @@ export function possibleNeeds(state: BuilderState, name: string): string[] {
     .filter((other) => other.name !== name && state.stages.indexOf(other.stage) !== -1 && state.stages.indexOf(other.stage) <= rank)
     .map((other) => other.name);
 }
+
+/** The jobs that could wait for `name` and don't yet, without two jobs ending up waiting for each other. */
+export function possibleWaiters(state: BuilderState, name: string): string[] {
+  const before = new Set<string>();
+  const visit = (current: string) => {
+    for (const need of state.jobs.find((job) => job.name === current)?.needs ?? []) {
+      if (!before.has(need)) {
+        before.add(need);
+        visit(need);
+      }
+    }
+  };
+  visit(name);
+  return state.jobs.filter((job) => !job.needs.includes(name) && !before.has(job.name) && possibleNeeds(state, job.name).includes(name)).map((job) => job.name);
+}

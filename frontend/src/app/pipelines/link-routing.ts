@@ -14,6 +14,8 @@ export interface RoutedLink {
   from: string;
   to: string;
   d: string;
+  /** Half way of its last curve, before the job that waits. */
+  handle: Point;
 }
 
 /** The cards of one column that wait for the same jobs: their links share their way, and part at the end. */
@@ -78,8 +80,9 @@ export function routeLinks(boxes: readonly RoutedBox[], links: readonly { from: 
             points.push([span.left, y], [span.right, y]);
           }
         }
+        const [x, y] = points.at(-1)!;
         points.push([target.left, middle(target)]);
-        return { from: source.id, to: target.id, d: linkPath(points) };
+        return { from: source.id, to: target.id, d: linkPath(points), handle: [(x + target.left) / 2, (y + middle(target)) / 2] };
       }),
     ),
   );

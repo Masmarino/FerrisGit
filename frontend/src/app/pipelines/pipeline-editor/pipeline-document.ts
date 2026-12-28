@@ -33,7 +33,7 @@ export type EditorMode = 'cards' | 'yaml';
  * The pipeline being edited, in two views that stay in step: the cards, and the YAML as typed. The server's parser
  * reads and writes the YAML, so what is shown is exactly what the engine would run. This class knows where the file
  * came from, what the server says about what is on screen, and whether it differs from the repository's file. The page
- * around it (drawers, tiles, secrets, the save dialog) belongs to the editor component. Create it in an injection
+ * around it (the panel, tiles, secrets, the save dialog) belongs to the editor component. Create it in an injection
  * context: it reacts to its own changes, and stops with the component that created it.
  */
 export class PipelineDocument {

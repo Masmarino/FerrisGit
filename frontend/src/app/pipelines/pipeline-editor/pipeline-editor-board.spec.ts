@@ -235,7 +235,22 @@ describe('PipelineEditor board', () => {
       await answerRender(ctx);
 
       expect(ctx.internals.links()).toEqual([{ from: 'compile', to: 'unit', highlighted: false, invalid: false }]);
-      expect(Array.from(ctx.el.querySelectorAll('fg-pipeline-links path'), (path) => path.getAttribute('data-link'))).toEqual(['compile->unit']);
+      expect(Array.from(ctx.el.querySelectorAll('fg-pipeline-links path[data-link]'), (path) => path.getAttribute('data-link'))).toEqual(['compile->unit']);
+    });
+
+    it('removes one from its button, and undoes it', async () => {
+      const ctx = opened();
+      await answerRender(ctx);
+
+      ctx.el.querySelector('.pipeline-links__reach')!.dispatchEvent(new Event('mouseenter'));
+      ctx.fixture.detectChanges();
+      ctx.el.querySelector<HTMLButtonElement>('.pipeline-links__remove')!.click();
+      ctx.fixture.detectChanges();
+      expect(ctx.internals.state().jobs.find((job) => job.name === 'unit')!.needs).toEqual([]);
+
+      ctx.internals.undo();
+      expect(ctx.internals.state().jobs.find((job) => job.name === 'unit')!.needs).toEqual(['compile']);
+      await answerRender(ctx);
     });
 
     it('brings out the ties of the pointed job, from either end', async () => {

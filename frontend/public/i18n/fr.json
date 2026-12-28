@@ -2585,7 +2585,9 @@
         "renameJob": "renommage du job {{ name }}",
         "editJob": "modification du job {{ name }}",
         "removeJob": "suppression du job {{ name }}",
-        "copyJob": "copie du job {{ name }}"
+        "copyJob": "copie du job {{ name }}",
+        "link": "{{ to }} attend {{ from }}",
+        "unlink": "{{ to }} n'attend plus {{ from }}"
       },
       "announce": {
         "jobMoved": "Job {{ name }} déplacé vers l'étape {{ stage }}",
@@ -2596,7 +2598,9 @@
         "predictionApplied": "Pipeline proposée appliquée : {{ summary }}",
         "templateApplied": "Modèle {{ name }} appliqué",
         "jobRemoved": "Job {{ name }} supprimé",
-        "jobCopied": "Job {{ name }} copié en {{ copy }}"
+        "jobCopied": "Job {{ name }} copié en {{ copy }}",
+        "linked": "{{ to }} attend maintenant {{ from }}",
+        "unlinked": "{{ to }} n'attend plus {{ from }}"
       },
       "nowSecret": "« {{ name }} » est maintenant un secret du dépôt.",
       "secretFailed": "Impossible d'enregistrer le secret.",
@@ -2609,7 +2613,6 @@
       "newFileBefore": "Ce dépôt n'a pas encore de fichier",
       "newFileAfter": ": vous partez d'une pipeline vide.",
       "toCreate": "{{ count }} à créer",
-      "stageNumber": "Étape {{ number }}",
       "stageNamed": "Étape {{ name }}",
       "stageName": "Nom de l'étape {{ name }}",
       "stageActions": "Actions de l'étape {{ name }}",
@@ -2625,7 +2628,7 @@
       "changedBefore": "Le fichier a changé sur",
       "changedAfter": "depuis l'ouverture de l'éditeur. Rouvrez-le pour repartir de la dernière version, puis refaites la modification.",
       "refused": "Le serveur refuse cette modification : {{ detail }}",
-      "description": "Déplacez les jobs entre les étapes, ou écrivez le YAML : les deux vues décrivent le même fichier.",
+      "description": "Reliez les jobs entre eux ou écrivez le YAML : c'est le même fichier.",
       "backToList": "Retour aux pipelines",
       "loading": "Chargement de la pipeline",
       "loadFailed": "Le fichier n'a pas pu être chargé",
@@ -2671,8 +2674,17 @@
       "propose": "Proposer la modification",
       "problems_one": "{{ count }} problème",
       "problems_other": "{{ count }} problèmes",
-      "file": "Le fichier",
-      "producedFile": "Le fichier produit"
+      "producedFile": "Le fichier produit",
+      "pullLink": "Tirez vers le job qui doit attendre celui-ci",
+      "unlink": "Ne plus faire attendre {{ to }} après {{ from }}",
+      "when": {
+        "branches": "sur {{ names }}",
+        "tags": "tags {{ names }}",
+        "mergeRequests": "demandes de fusion",
+        "schedules": "programmé",
+        "changes": "si des fichiers changent",
+        "manual": "à la main"
+      }
     },
     "problems": {
       "invalidYaml": "Le fichier n'est pas un YAML valide : {{ detail }}",
@@ -2774,7 +2786,11 @@
       "rulesManual": "À lancer à la main",
       "remove": "Supprimer le job",
       "valuePlaceholder": "valeur",
-      "namePlaceholder": "NOM"
+      "namePlaceholder": "NOM",
+      "waitsForStage": "Rien de coché : il attend la fin des étapes précédentes.",
+      "always": "à chaque pipeline",
+      "anyRunner": "n'importe lequel",
+      "noneSet": "aucune"
     },
     "secrets": {
       "intro": "Un secret est une valeur confidentielle (un jeton, un mot de passe) gardée chiffrée pour le dépôt, hors du fichier de pipeline. Les jobs la lisent comme une variable : il suffit d'écrire <code>$NOM</code> dans une commande.",

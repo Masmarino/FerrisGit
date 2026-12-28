@@ -2585,7 +2585,9 @@
         "renameJob": "Umbenennen des Jobs {{ name }}",
         "editJob": "Bearbeiten des Jobs {{ name }}",
         "removeJob": "Entfernen des Jobs {{ name }}",
-        "copyJob": "Kopieren des Jobs {{ name }}"
+        "copyJob": "Kopieren des Jobs {{ name }}",
+        "link": "{{ to }} wartet auf {{ from }}",
+        "unlink": "{{ to }} wartet nicht mehr auf {{ from }}"
       },
       "announce": {
         "jobMoved": "Job {{ name }} in die Stufe {{ stage }} verschoben",
@@ -2596,7 +2598,9 @@
         "predictionApplied": "Vorgeschlagene Pipeline übernommen: {{ summary }}",
         "templateApplied": "Vorlage {{ name }} übernommen",
         "jobRemoved": "Job {{ name }} entfernt",
-        "jobCopied": "Job {{ name }} als {{ copy }} kopiert"
+        "jobCopied": "Job {{ name }} als {{ copy }} kopiert",
+        "linked": "{{ to }} wartet jetzt auf {{ from }}",
+        "unlinked": "{{ to }} wartet nicht mehr auf {{ from }}"
       },
       "nowSecret": "„{{ name }}“ ist jetzt ein Secret des Repositorys.",
       "secretFailed": "Das Secret kann nicht gespeichert werden.",
@@ -2609,7 +2613,6 @@
       "newFileBefore": "Dieses Repository hat noch keine Datei",
       "newFileAfter": "— Sie beginnen mit einer leeren Pipeline.",
       "toCreate": "{{ count }} anzulegen",
-      "stageNumber": "Stufe {{ number }}",
       "stageNamed": "Stufe {{ name }}",
       "stageName": "Name der Stufe {{ name }}",
       "stageActions": "Aktionen für die Stufe {{ name }}",
@@ -2625,7 +2628,7 @@
       "changedBefore": "Die Datei hat sich auf",
       "changedAfter": "geändert, seit der Editor geöffnet wurde. Öffnen Sie ihn erneut, um von der neuesten Version auszugehen, und nehmen Sie die Änderung dann erneut vor.",
       "refused": "Der Server lehnt diese Änderung ab: {{ detail }}",
-      "description": "Verschieben Sie Jobs zwischen den Stufen oder schreiben Sie das YAML: Beide Ansichten beschreiben dieselbe Datei.",
+      "description": "Verbinden Sie Jobs miteinander oder schreiben Sie das YAML: Es ist dieselbe Datei.",
       "backToList": "Zurück zu den Pipelines",
       "loading": "Pipeline wird geladen",
       "loadFailed": "Die Datei konnte nicht geladen werden",
@@ -2671,8 +2674,17 @@
       "propose": "Änderung vorschlagen",
       "problems_one": "{{ count }} Problem",
       "problems_other": "{{ count }} Probleme",
-      "file": "Die Datei",
-      "producedFile": "Die erzeugte Datei"
+      "producedFile": "Die erzeugte Datei",
+      "pullLink": "Zum Job ziehen, der auf diesen warten soll",
+      "unlink": "{{ to }} nicht mehr auf {{ from }} warten lassen",
+      "when": {
+        "branches": "auf {{ names }}",
+        "tags": "Tags {{ names }}",
+        "mergeRequests": "Merge-Requests",
+        "schedules": "geplant",
+        "changes": "wenn sich Dateien ändern",
+        "manual": "von Hand"
+      }
     },
     "problems": {
       "invalidYaml": "Die Datei ist kein gültiges YAML: {{ detail }}",
@@ -2774,7 +2786,11 @@
       "rulesManual": "Von Hand starten",
       "remove": "Job löschen",
       "valuePlaceholder": "Wert",
-      "namePlaceholder": "NAME"
+      "namePlaceholder": "NAME",
+      "waitsForStage": "Nichts ausgewählt: Er wartet auf das Ende der vorherigen Stufen.",
+      "always": "in jeder Pipeline",
+      "anyRunner": "beliebig",
+      "noneSet": "keine"
     },
     "secrets": {
       "intro": "Ein Secret ist ein vertraulicher Wert (ein Token, ein Passwort), der verschlüsselt für das Repository gespeichert wird, außerhalb der Pipeline-Datei. Jobs lesen es wie eine Variable: Schreiben Sie einfach <code>$NAME</code> in einen Befehl.",
