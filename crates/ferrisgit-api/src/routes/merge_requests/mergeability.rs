@@ -1,20 +1,21 @@
+use axum::Json;
 use axum::extract::{Path, State};
-use axum::routing::get;
-use axum::{Json, Router};
 use ferrisgit_application::mergeability::MergeabilityChecker;
 use ferrisgit_domain::merge_conditions::{MergeCondition, Mergeability};
 use ferrisgit_domain::merge_request::MergeRequestStatus;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
+use schemars::JsonSchema;
 use serde::Serialize;
 use uuid::Uuid;
 
 use crate::auth_middleware::AuthUser;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get};
 use crate::state::AppState;
 
 use super::find_accessible_merge_request;
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 enum ConditionResponse {
     #[serde(rename_all = "camelCase")]
@@ -71,7 +72,7 @@ impl From<MergeCondition> for ConditionResponse {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct MergeabilityResponse {
     mergeable: bool,
@@ -115,6 +116,12 @@ async fn mergeability(
     Ok(Json(checker.evaluate(&mr, &repo).await?.into()))
 }
 
-pub(super) fn router() -> Router<AppState> {
-    Router::new().route("/merge-requests/{id}/mergeability", get(mergeability))
+pub(super) fn router() -> ApiRouter {
+    ApiRouter::new().route(
+        "/merge-requests/{id}/mergeability",
+        get(
+            mergeability,
+            "Get what a merge request still needs to be merged",
+        ),
+    )
 }

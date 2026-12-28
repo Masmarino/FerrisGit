@@ -1,22 +1,23 @@
+use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
-use axum::routing::{get, patch};
-use axum::{Json, Router};
+use axum::response::NoContent;
 use chrono::{DateTime, Utc};
 use ferrisgit_application::use_cases::create_milestone::CreateMilestoneUseCase;
 use ferrisgit_application::use_cases::delete_milestone::DeleteMilestoneUseCase;
 use ferrisgit_application::use_cases::update_milestone::UpdateMilestoneUseCase;
 use ferrisgit_domain::milestone::{Milestone, MilestoneState};
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::auth_middleware::AuthUser;
 use crate::authz::{require_group_role_by_id, require_role_by_id};
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get, patch};
 use crate::state::AppState;
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct MilestoneResponse {
     id: Uuid,
@@ -44,7 +45,7 @@ impl From<Milestone> for MilestoneResponse {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct CreateMilestoneRequest {
     title: String,
@@ -52,7 +53,7 @@ struct CreateMilestoneRequest {
     due_date: Option<DateTime<Utc>>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct UpdateMilestoneRequest {
     title: String,
@@ -171,22 +172,27 @@ async fn delete(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path(milestone_id): Path<Uuid>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     require_manage_access(&state, user_id, milestone_id).await?;
     let use_case = DeleteMilestoneUseCase::new(state.milestones.clone());
     use_case.execute(milestone_id).await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new()
+pub fn router() -> ApiRouter {
+    ApiRouter::new()
         .route(
             "/repositories/{repository_id}/milestones",
-            get(list_for_repository).post(create_for_repository),
+            get(list_for_repository, "List the milestones of a repository")
+                .post(create_for_repository, "Create a milestone in a repository"),
         )
         .route(
             "/groups/{group_id}/milestones",
-            get(list_for_group).post(create_for_group),
+            get(list_for_group, "List the milestones of a group")
+                .post(create_for_group, "Create a milestone in a group"),
         )
-        .route("/milestones/{id}", patch(update).delete(delete))
+        .route(
+            "/milestones/{id}",
+            patch(update, "Update a milestone").delete(delete, "Delete a milestone"),
+        )
 }

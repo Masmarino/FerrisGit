@@ -1,19 +1,20 @@
+use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
-use axum::routing::{get, put};
-use axum::{Json, Router};
+use axum::response::NoContent;
 use chrono::{DateTime, Utc};
 use ferrisgit_domain::protected_branch::ProtectedBranch;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::auth_middleware::AuthUser;
 use crate::authz::require_role_by_id;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, Created, get, put};
 use crate::state::AppState;
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct ProtectedBranchResponse {
     id: Uuid,
@@ -46,7 +47,7 @@ async fn list_protected_branches(
     Ok(Json(rules.into_iter().map(Into::into).collect()))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct ProtectBranchRequest {
     pattern: String,
@@ -57,7 +58,7 @@ struct ProtectBranchRequest {
 }
 
 /// Only the fields sent change.
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct UpdateProtectedBranchRequest {
     #[serde(default)]
@@ -71,7 +72,7 @@ async fn protect_branch(
     State(state): State<AppState>,
     Path(repository_id): Path<Uuid>,
     Json(req): Json<ProtectBranchRequest>,
-) -> Result<(StatusCode, Json<ProtectedBranchResponse>), ApiError> {
+) -> Result<Created<ProtectedBranchResponse>, ApiError> {
     require_role_by_id(&state, user_id, repository_id, CollaboratorRole::Maintainer).await?;
     let rule = state
         .protected_branches
@@ -82,7 +83,7 @@ async fn protect_branch(
             &req.required_checks,
         )
         .await?;
-    Ok((StatusCode::CREATED, Json(rule.into())))
+    Ok(Created(rule.into()))
 }
 
 async fn update_protected_branch(
@@ -108,23 +109,28 @@ async fn unprotect_branch(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path((repository_id, id)): Path<(Uuid, Uuid)>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     require_role_by_id(&state, user_id, repository_id, CollaboratorRole::Maintainer).await?;
     state
         .protected_branches
         .unprotect(repository_id, id)
         .await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new()
+pub fn router() -> ApiRouter {
+    ApiRouter::new()
         .route(
             "/repositories/{repository_id}/protected-branches",
-            get(list_protected_branches).post(protect_branch),
+            get(
+                list_protected_branches,
+                "List the branch protection rules of a repository",
+            )
+            .post(protect_branch, "Protect the branches that match a pattern"),
         )
         .route(
             "/repositories/{repository_id}/protected-branches/{id}",
-            put(update_protected_branch).delete(unprotect_branch),
+            put(update_protected_branch, "Change a branch protection rule")
+                .delete(unprotect_branch, "Delete a branch protection rule"),
         )
 }

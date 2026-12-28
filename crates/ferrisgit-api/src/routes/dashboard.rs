@@ -1,8 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
+use axum::Json;
 use axum::extract::State;
-use axum::routing::get;
-use axum::{Json, Router};
 use chrono::{DateTime, Days, Utc};
 use ferrisgit_application::access::member_repository_ids;
 use ferrisgit_application::mergeability::MergeabilityChecker;
@@ -16,12 +15,14 @@ use ferrisgit_domain::pipeline::Pipeline;
 use ferrisgit_domain::repository::Repository;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
 use futures_util::{StreamExt, TryStreamExt, stream};
+use schemars::JsonSchema;
 use serde::Serialize;
 use uuid::Uuid;
 
 use crate::auth_middleware::AuthUser;
 use crate::authz::require_explicit_role_by_id;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get};
 use crate::routes::notifications::NotificationResponse;
 use crate::routes::repositories::read_git;
 use crate::routes::summaries::{
@@ -43,7 +44,7 @@ const PROJECT_LIMIT: usize = 4;
 /// Repositories looked at to find the most recently worked on.
 const PROJECT_CANDIDATES: usize = 40;
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct DashboardResponse {
     assigned_issues: Vec<DashboardIssue>,
@@ -54,7 +55,7 @@ struct DashboardResponse {
     activity: Vec<NotificationResponse>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct DashboardIssue {
     #[serde(flatten)]
@@ -62,7 +63,7 @@ struct DashboardIssue {
     assignee: Option<UserRef>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct DashboardMergeRequest {
     #[serde(flatten)]
@@ -74,7 +75,7 @@ struct DashboardMergeRequest {
     readiness: Readiness,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct PipelineRef {
     id: Uuid,
@@ -82,7 +83,7 @@ struct PipelineRef {
 }
 
 /// How far a merge request is from being merged. Only the reviews of its current source commit count.
-#[derive(Serialize, Default)]
+#[derive(Serialize, Default, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct Readiness {
     approved_by: Vec<String>,
@@ -95,7 +96,7 @@ struct Readiness {
     changes: Option<Changes>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct Changes {
     files: usize,
@@ -103,7 +104,7 @@ struct Changes {
     deletions: usize,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct WaitingJobResponse {
     id: Uuid,
@@ -353,7 +354,7 @@ async fn dashboard(
     }))
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct ProjectResponse {
     repository: RepositoryRef,
@@ -446,8 +447,14 @@ async fn projects(
     Ok(Json(projects))
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new()
-        .route("/dashboard", get(dashboard))
-        .route("/dashboard/projects", get(projects))
+pub fn router() -> ApiRouter {
+    ApiRouter::new()
+        .route("/dashboard", get(dashboard, "Get your dashboard"))
+        .route(
+            "/dashboard/projects",
+            get(
+                projects,
+                "List the repositories you follow, with their recent activity",
+            ),
+        )
 }

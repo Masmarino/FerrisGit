@@ -3,25 +3,26 @@
 
 use std::collections::HashMap;
 
+use axum::Json;
 use axum::body::Body;
 use axum::extract::{DefaultBodyLimit, Path, Query, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
-use axum::{Json, Router};
 use chrono::{DateTime, Utc};
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::job_reports::{JobReport, MAX_REPORT_BYTES, ReportFormat};
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::auth_middleware::AuthUser;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get, post};
 use crate::routes::pipelines::find_accessible_pipeline;
 use crate::state::AppState;
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct ReportResponse {
     id: Uuid,
@@ -51,7 +52,7 @@ impl ReportResponse {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct AttachQuery {
     name: Option<String>,
 }
@@ -193,15 +194,25 @@ fn report_file_name(job_name: &str, report: &JobReport) -> String {
     )
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new()
+pub fn router() -> ApiRouter {
+    ApiRouter::new()
         // Its own limit applies, as the body is read.
         .route(
             "/jobs/{job_id}/reports/{format}",
-            post(attach).layer(DefaultBodyLimit::disable()),
+            post(attach, "Attach a report to a running job")
+                .with_job_token()
+                .takes_file("*/*")
+                .answers_json::<ReportResponse>(201)
+                .layer(DefaultBodyLimit::disable()),
         )
-        .route("/pipelines/{id}/reports", get(list))
-        .route("/pipelines/{id}/reports/{report_id}", get(download))
+        .route(
+            "/pipelines/{id}/reports",
+            get(list, "List the reports of a pipeline"),
+        )
+        .route(
+            "/pipelines/{id}/reports/{report_id}",
+            get(download, "Download a report").answers_file("*/*"),
+        )
 }
 
 #[cfg(test)]

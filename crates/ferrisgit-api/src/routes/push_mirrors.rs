@@ -1,21 +1,22 @@
+use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
-use axum::routing::{get, post, put};
-use axum::{Json, Router};
+use axum::response::NoContent;
 use chrono::{DateTime, Utc};
 use ferrisgit_application::use_cases::push_mirrors::MirrorInput;
 use ferrisgit_domain::push_mirror::PushMirror;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::auth_middleware::AuthUser;
 use crate::authz::require_role_by_id;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, Created, get, post, put};
 use crate::state::AppState;
 
 /// A mirror as the API shows it: never its password, only whether it has one.
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct MirrorResponse {
     id: Uuid,
@@ -55,7 +56,7 @@ impl From<PushMirror> for MirrorResponse {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct MirrorRequest {
     url: String,
@@ -111,14 +112,14 @@ async fn create(
     State(state): State<AppState>,
     Path(repository_id): Path<Uuid>,
     Json(req): Json<MirrorRequest>,
-) -> Result<(StatusCode, Json<MirrorResponse>), ApiError> {
+) -> Result<Created<MirrorResponse>, ApiError> {
     let repo =
         require_role_by_id(&state, user_id, repository_id, CollaboratorRole::Maintainer).await?;
     let mirror = state
         .push_mirrors_use_case()
         .create(&repo, req.into())
         .await?;
-    Ok((StatusCode::CREATED, Json(mirror.into())))
+    Ok(Created(mirror.into()))
 }
 
 /// Replaces the whole mirror. The password stays unless the body gives one.
@@ -141,11 +142,11 @@ async fn delete(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path((repository_id, id)): Path<(Uuid, Uuid)>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     let repo =
         require_role_by_id(&state, user_id, repository_id, CollaboratorRole::Maintainer).await?;
     state.push_mirrors_use_case().delete(&repo, id).await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
 /// Pushes now and answers once it is over, with the mirror and its result.
@@ -180,18 +181,18 @@ pub(crate) fn mirror_after_release(state: &AppState, repository_id: Uuid, tag_na
     });
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new()
+pub fn router() -> ApiRouter {
+    ApiRouter::new()
         .route(
             "/repositories/{repository_id}/push-mirrors",
-            get(list).post(create),
+            get(list, "List the push mirrors of a repository").post(create, "Create a push mirror"),
         )
         .route(
             "/repositories/{repository_id}/push-mirrors/{id}",
-            put(update).delete(delete),
+            put(update, "Update a push mirror").delete(delete, "Delete a push mirror"),
         )
         .route(
             "/repositories/{repository_id}/push-mirrors/{id}/sync",
-            post(sync),
+            post(sync, "Push to a mirror now"),
         )
 }

@@ -11,6 +11,7 @@ mod wiki;
 #[cfg(test)]
 mod tests;
 
+use schemars::JsonSchema;
 use std::collections::BTreeSet;
 use std::fmt::Display;
 use std::path::Path;
@@ -18,7 +19,7 @@ use std::path::Path;
 use chrono::{DateTime, NaiveDate, Utc};
 use serde::Serialize;
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct CommitInfo {
     pub sha: String,
@@ -29,14 +30,14 @@ pub struct CommitInfo {
 }
 
 /// What a branch has over another.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 pub struct BranchComparison {
     pub commits: Vec<CommitInfo>,
     /// Commits of the other branch it doesn't have.
     pub behind: usize,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct TreeEntryInfo {
     pub name: String,
@@ -44,7 +45,7 @@ pub struct TreeEntryInfo {
     pub last_commit: Option<CommitInfo>,
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, PartialEq, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ContributorInfo {
     pub name: String,
@@ -52,7 +53,7 @@ pub struct ContributorInfo {
     pub commit_count: u32,
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, PartialEq, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct LanguageStat {
     pub name: String,
@@ -75,7 +76,7 @@ pub struct TagInfoRaw {
     pub target_sha: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct BranchGraph {
     pub default_branch: String,
@@ -86,7 +87,7 @@ pub struct BranchGraph {
     pub open_branch_count: usize,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct GraphCommit {
     #[serde(flatten)]
@@ -94,10 +95,10 @@ pub struct GraphCommit {
     pub tags: Vec<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct BranchLane {
-    /// `None` for a branch deleted once merged.
+    /// `null` for a branch deleted once merged.
     pub name: Option<String>,
     /// Newest first.
     pub commits: Vec<CommitInfo>,

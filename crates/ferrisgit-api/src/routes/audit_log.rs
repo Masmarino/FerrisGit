@@ -1,36 +1,46 @@
+use axum::Json;
 use axum::body::Body;
 use axum::extract::{Query, State};
 use axum::http::header;
 use axum::response::{IntoResponse, Response};
-use axum::routing::get;
-use axum::{Json, Router};
 use chrono::{DateTime, Utc};
 use ferrisgit_application::use_cases::audit_log::{
     AuditLogUseCase, CSV_HEADER, RawAuditFilter, parse_filter,
 };
 use ferrisgit_domain::audit::{AuditEntry, AuditUser};
 use futures_util::{StreamExt, stream};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::auth_middleware::AdminUser;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get};
 use crate::state::AppState;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct AuditLogQuery {
+    /// Keeps the events whose username or repository contains this text.
     q: Option<String>,
-    /// Comma-separated.
+    /// Event types, comma-separated.
     #[serde(rename = "type")]
     types: Option<String>,
+    /// Included.
+    #[schemars(with = "Option<DateTime<Utc>>")]
     from: Option<String>,
+    /// Excluded.
+    #[schemars(with = "Option<DateTime<Utc>>")]
     to: Option<String>,
+    /// From 1.
+    #[schemars(with = "Option<u32>")]
     page: Option<String>,
+    /// 50 when left out, 100 at most.
+    #[schemars(with = "Option<u32>")]
     per_page: Option<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 struct AuditUserResponse {
     id: Uuid,
     username: Option<String>,
@@ -47,7 +57,7 @@ impl From<AuditUser> for AuditUserResponse {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct AuditEventResponse {
     id: i64,
@@ -76,7 +86,7 @@ impl From<AuditEntry> for AuditEventResponse {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct AuditLogResponse {
     items: Vec<AuditEventResponse>,
@@ -143,8 +153,14 @@ async fn export(
     Ok((headers, body).into_response())
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new()
-        .route("/admin/audit-log", get(list))
-        .route("/admin/audit-log/export", get(export))
+pub fn router() -> ApiRouter {
+    ApiRouter::new()
+        .route(
+            "/admin/audit-log",
+            get(list, "List the events of the audit log"),
+        )
+        .route(
+            "/admin/audit-log/export",
+            get(export, "Export the audit log as CSV").answers_file("text/csv"),
+        )
 }

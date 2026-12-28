@@ -1,6 +1,7 @@
 //! Machine-readable reports a job attaches to its pipeline: SARIF, LCOV, Cobertura, CycloneDX and JUnit. They are checked
 //! when they arrive, kept with the pipeline, and read later to build findings and coverage.
 
+use schemars::JsonSchema;
 use std::path::PathBuf;
 
 use async_trait::async_trait;
@@ -16,7 +17,7 @@ pub const MAX_REPORT_BYTES: usize = 50 * 1024 * 1024;
 pub const MAX_REPORTS_PER_JOB: usize = 50;
 const MAX_REPORT_NAME_CHARS: usize = 100;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ReportFormat {
     /// Static analysis findings (SARIF 2.1, JSON).

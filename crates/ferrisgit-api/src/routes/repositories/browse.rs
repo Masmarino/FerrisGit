@@ -2,9 +2,8 @@
 
 use std::path::{Path as FsPath, PathBuf};
 
+use axum::Json;
 use axum::extract::{Path, Query, State};
-use axum::routing::get;
-use axum::{Json, Router};
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::repository::Repository;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
@@ -12,12 +11,14 @@ use ferrisgit_infrastructure::gix_reader::{
     BranchGraph, CommitInfo, ContributorInfo, GitReadError, GixRepositoryReader, LanguageStat,
     TreeEntryInfo,
 };
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::auth_middleware::AuthUser;
 use crate::authz::{require_role, require_role_by_id};
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get};
 use crate::state::AppState;
 
 /// Runs a git read on a blocking thread, gix does synchronous disk I/O.
@@ -34,9 +35,10 @@ pub(crate) async fn read_git<T: Send + 'static>(
         .map_err(|e| DomainError::Infrastructure(e.to_string()))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 pub(crate) struct CommitsQuery {
     #[serde(rename = "ref")]
+    /// A branch, a tag or a commit. Left out, `HEAD`.
     pub(crate) r#ref: Option<String>,
 }
 
@@ -84,9 +86,10 @@ async fn commits_by_id(
     commits_response(&state, &repo.disk_path, query.r#ref).await
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TreeQuery {
+    /// Whether each entry comes with the last commit that changed it. Left out, it does.
     last_commit: Option<bool>,
 }
 
@@ -138,7 +141,7 @@ async fn tree_by_id_path(
 
 const MAX_PREVIEWABLE_FILE_SIZE: usize = 1024 * 1024;
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct BlobResponse {
     sha: String,
@@ -202,7 +205,7 @@ pub(crate) async fn blob_response(
     }))
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ReadmeResponse {
     content: Option<String>,
@@ -291,7 +294,7 @@ pub(crate) async fn graph_response(
     Ok(Json(graph))
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct LanguagesResponse {
     languages: Vec<LanguageStat>,
@@ -323,27 +326,42 @@ pub(crate) async fn languages_response(
     Ok(Json(LanguagesResponse { languages }))
 }
 
-pub(super) fn router() -> Router<AppState> {
-    Router::new()
-        .route("/repositories/{owner}/{name}/commits", get(commits))
-        .route("/repositories/by-id/{id}/tree/{ref}", get(tree_by_id_root))
+pub(super) fn router() -> ApiRouter {
+    ApiRouter::new()
+        .route(
+            "/repositories/{owner}/{name}/commits",
+            get(commits, "List the latest commits of a user's repository"),
+        )
+        .route(
+            "/repositories/by-id/{id}/tree/{ref}",
+            get(tree_by_id_root, "List the root of a repository"),
+        )
         .route(
             "/repositories/by-id/{id}/tree/{ref}/{*path}",
-            get(tree_by_id_path),
+            get(tree_by_id_path, "List a folder of a repository"),
         )
         .route(
             "/repositories/by-id/{id}/blob/{ref}/{*path}",
-            get(blob_by_id),
+            get(blob_by_id, "Read a file of a repository"),
         )
-        .route("/repositories/by-id/{id}/readme/{ref}", get(readme_by_id))
-        .route("/repositories/by-id/{id}/graph", get(graph_by_id))
+        .route(
+            "/repositories/by-id/{id}/readme/{ref}",
+            get(readme_by_id, "Get the README of a repository"),
+        )
+        .route(
+            "/repositories/by-id/{id}/graph",
+            get(graph_by_id, "Get the recent branches of a repository"),
+        )
         .route(
             "/repositories/by-id/{id}/contributors/{ref}",
-            get(contributors_by_id),
+            get(contributors_by_id, "List the contributors of a repository"),
         )
         .route(
             "/repositories/by-id/{id}/languages/{ref}",
-            get(languages_by_id),
+            get(languages_by_id, "Get the languages of a repository"),
         )
-        .route("/repositories/by-id/{id}/commits", get(commits_by_id))
+        .route(
+            "/repositories/by-id/{id}/commits",
+            get(commits_by_id, "List the latest commits of a repository"),
+        )
 }

@@ -1,6 +1,5 @@
+use axum::Json;
 use axum::extract::{Path, State};
-use axum::routing::get;
-use axum::{Json, Router};
 use ferrisgit_domain::merge_request::MergeRequestStatus;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
 use ferrisgit_infrastructure::gix_reader::BranchComparison;
@@ -8,6 +7,7 @@ use uuid::Uuid;
 
 use crate::auth_middleware::AuthUser;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get};
 use crate::routes::repositories::read_git;
 use crate::state::AppState;
 
@@ -35,6 +35,9 @@ async fn commits(
     Ok(Json(comparison))
 }
 
-pub(super) fn router() -> Router<AppState> {
-    Router::new().route("/merge-requests/{id}/commits", get(commits))
+pub(super) fn router() -> ApiRouter {
+    ApiRouter::new().route(
+        "/merge-requests/{id}/commits",
+        get(commits, "List the commits of a merge request"),
+    )
 }

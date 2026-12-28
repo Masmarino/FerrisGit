@@ -14,6 +14,10 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Added
 
+- `GET /api/openapi.json` describes the REST API in the OpenAPI 3.1 format, for client generators and tools such as
+  Postman. It is worked out from the code, so it always matches the version that answers: the parameters, body and answer
+  of every route under `/api`, and the scopes an access token needs. It needs no sign-in. The reference in the
+  documentation stays, for what the types can't say, and is now checked against it, method by method.
 - The texts of the interface are rewritten in the five languages: shorter, more direct, with one word for each thing
   (French says *demande de fusion*, *planification*, *tag*). An error says what could not be done and what to do next.
   French is written inclusively, with the middle dot (*administrateur·rice*), in the interface, the e-mails and the

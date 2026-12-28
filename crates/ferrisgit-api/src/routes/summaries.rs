@@ -1,5 +1,6 @@
 //! Issue and merge request lines that carry their repository, shared by the search and the dashboard.
 
+use schemars::JsonSchema;
 use std::collections::HashMap;
 
 use chrono::{DateTime, Utc};
@@ -14,7 +15,7 @@ use crate::routes::repositories::repository_path;
 use crate::routes::user_ref::require_user;
 use crate::state::AppState;
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Clone, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct RepositoryRef {
     id: Uuid,
@@ -49,7 +50,7 @@ pub(crate) async fn repository_ref(
     Ok(result)
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct IssueSummary {
     id: Uuid,
@@ -82,7 +83,7 @@ pub(crate) async fn issue_summaries(
     Ok(summaries)
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct MergeRequestSummary {
     id: Uuid,

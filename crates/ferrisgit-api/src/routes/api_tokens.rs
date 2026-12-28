@@ -1,29 +1,33 @@
+use axum::Json;
 use axum::extract::{Path, State};
-use axum::routing::{delete, post};
-use axum::{Json, Router};
 use chrono::{DateTime, Utc};
 use ferrisgit_application::use_cases::create_api_token::CreateApiTokenUseCase;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::auth_middleware::AuthUser;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, delete, post};
 use crate::state::AppState;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
+#[schemars(rename = "CreateGitTokenRequest")]
 struct CreateTokenRequest {
     name: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
+#[schemars(rename = "CreatedGitTokenResponse")]
 struct CreateTokenResponse {
     id: Uuid,
     name: String,
     token: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[schemars(rename = "GitTokenResponse")]
 struct TokenSummary {
     id: Uuid,
     name: String,
@@ -72,8 +76,11 @@ async fn revoke(
     Ok(())
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new()
-        .route("/tokens", post(create).get(list))
-        .route("/tokens/{id}", delete(revoke))
+pub fn router() -> ApiRouter {
+    ApiRouter::new()
+        .route(
+            "/tokens",
+            post(create, "Create a Git token").get(list, "List your Git tokens"),
+        )
+        .route("/tokens/{id}", delete(revoke, "Revoke a Git token"))
 }

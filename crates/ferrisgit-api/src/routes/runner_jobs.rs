@@ -1,9 +1,8 @@
+use axum::Json;
 use axum::body::Body;
 use axum::extract::{DefaultBodyLimit, Path, State};
 use axum::http::{HeaderMap, StatusCode, header};
-use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
-use axum::{Json, Router};
+use axum::response::{IntoResponse, NoContent, Response};
 use ferrisgit_application::token_hash::hash_token;
 use ferrisgit_application::use_cases::claim_next_job::ClaimNextJobUseCase;
 use ferrisgit_application::use_cases::job_artifacts::ArtifactUpload;
@@ -17,6 +16,7 @@ use ferrisgit_domain::job_artifacts::{ArtifactsWhen, JobArtifact};
 use ferrisgit_domain::job_containers::DOCKER_DAEMON_IMAGE;
 use ferrisgit_domain::runner::RunnerExecutor;
 use futures_util::StreamExt;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use tokio::io::AsyncWriteExt;
@@ -24,9 +24,10 @@ use uuid::Uuid;
 
 use crate::auth_middleware::RunnerAuth;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get, post};
 use crate::state::AppState;
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct ClaimedJobResponse {
     id: Uuid,
@@ -54,7 +55,7 @@ struct ClaimedJobResponse {
     artifacts: Option<ClaimedArtifacts>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct ClaimedArtifacts {
     paths: Vec<String>,
@@ -62,7 +63,7 @@ struct ClaimedArtifacts {
 }
 
 /// What the runner says of itself when it asks for a job. Its tags are those it was registered with, not these.
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct ClaimRequest {
     /// A runner too old to say runs containers.
     executor: Option<RunnerExecutor>,
@@ -136,7 +137,7 @@ async fn claim(
     .into_response())
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 struct JobStatusResponse {
     status: JobStatus,
 }
@@ -151,7 +152,7 @@ async fn status(
     Ok(Json(JobStatusResponse { status: job.status }))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct AppendLogsRequest {
     chunk: String,
 }
@@ -179,14 +180,14 @@ async fn append_logs(
     State(state): State<AppState>,
     Path(job_id): Path<Uuid>,
     Json(req): Json<AppendLogsRequest>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     ensure_job_is_claimed_by(&state, runner_id, job_id).await?;
     let use_case = AppendJobLogsUseCase::new(state.jobs.clone());
     use_case.execute(job_id, &req.chunk).await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 enum ReportedStatus {
     Success,
@@ -204,7 +205,7 @@ impl From<ReportedStatus> for JobStatus {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct ReportResultRequest {
     status: ReportedStatus,
 }
@@ -214,7 +215,7 @@ async fn report_result(
     State(state): State<AppState>,
     Path(job_id): Path<Uuid>,
     Json(req): Json<ReportResultRequest>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     let job = ensure_job_is_claimed_by(&state, runner_id, job_id).await?;
     let use_case = ReportJobResultUseCase::new(
         state.jobs.clone(),
@@ -233,10 +234,10 @@ async fn report_result(
         &state.webhooks,
     )
     .await;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Clone, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ArtifactResponse {
     size_bytes: i64,
@@ -372,15 +373,31 @@ fn not_gzip() -> Response {
     .into_response()
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new()
-        .route("/runner/jobs/claim", post(claim))
-        .route("/runner/jobs/{id}", get(status))
-        .route("/runner/jobs/{id}/logs", post(append_logs))
-        .route("/runner/jobs/{id}/result", post(report_result))
+pub fn router() -> ApiRouter {
+    ApiRouter::new()
+        .route(
+            "/runner/jobs/claim",
+            post(claim, "Take the next job")
+                .answers_json::<ClaimedJobResponse>(200)
+                .answers_nothing(),
+        )
+        .route("/runner/jobs/{id}", get(status, "Get the status of a job"))
+        .route(
+            "/runner/jobs/{id}/logs",
+            post(append_logs, "Append to the log of a job"),
+        )
+        .route(
+            "/runner/jobs/{id}/result",
+            post(report_result, "Report the result of a job"),
+        )
         // Its own limit applies, the admin's, as the archive streams to disk.
         .route(
             "/runner/jobs/{id}/artifacts",
-            post(upload_artifacts).layer(DefaultBodyLimit::disable()),
+            post(upload_artifacts, "Upload the artifacts of a job")
+                .with_runner_token()
+                .with_job_token()
+                .takes_file("application/gzip")
+                .answers_json::<ArtifactResponse>(201)
+                .layer(DefaultBodyLimit::disable()),
         )
 }

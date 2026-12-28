@@ -770,7 +770,23 @@ Three checks keep the pages honest, and run with the usual tests:
 |---|---|---|
 | Index and links | `frontend/src/app/docs/docs-content.spec.ts` | Every listed page exists and every page is listed, titles match, and each internal link and anchor resolves. |
 | Pipeline examples | `crates/ferrisgit-domain/tests/docs_pipeline_examples.rs` | Every `yaml ferrisgit-ci` block is accepted by the real pipeline parser. |
-| API routes | `crates/ferrisgit-api/tests/docs_api_routes.rs` | The paths in the router and in `docs/api/` are the same: a new route without documentation fails. |
+| API routes | `crates/ferrisgit-api/tests/docs_api_routes.rs` | The routes of the router, method and path, and those of `docs/api/` are the same: a new route without documentation fails. |
+
+### Adding an API route
+
+The OpenAPI description served on `/api/openapi.json` comes from the handlers' signatures, so a route is declared with
+the functions of `crates/ferrisgit-api/src/openapi/`, not with axum's:
+
+```rust
+ApiRouter::new().route("/labels/{id}", patch(update, "Update a label").delete(delete, "Delete a label"))
+```
+
+- The second argument is the summary of the operation. The request and response types derive `JsonSchema`, and their doc
+  comments (`///`) are public: notes for developers go in `//`.
+- A handler answers `Json<T>` (200), `Created(value)` (201) or `NoContent` (204). For a file or anything else, it answers
+  a `Response` and the route says what is in it, for example `.answers_file("text/csv")`.
+- Two types with the same name need `#[schemars(rename = "…")]` on one of them.
+- Give the route its scope in `token_scopes.rs` and its heading in `docs/api/`: the tests fail until both are there.
 
 ### Conventions
 
@@ -820,7 +836,7 @@ and can stop a merge. This version builds that, translates the interface and let
 - [ ] Predefined CI variables (commit, branch, merge request, pipeline) and `rules` to decide when a job runs.
 - [ ] Pipeline artifacts and a report upload API, which is what the scans of the next versions use.
 - [ ] Re-running a pipeline from the interface, and scheduled pipelines.
-- [ ] An OpenAPI description of the REST API, generated from the code.
+- [ ] An OpenAPI description of the REST API, worked out from the code and served on `/api/openapi.json`.
 - [ ] A first link with ArtiFerris: publish an artifact built by a pipeline to an ArtiFerris instance.
 - [ ] Internationalisation with [Transloco](https://github.com/jsverse/transloco): the interface in English, French,
   Italian, Spanish and German. The language follows the browser on a first visit, can be changed on the fly and is saved

@@ -1,7 +1,6 @@
+use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
-use axum::routing::{delete, get, put};
-use axum::{Json, Router};
+use axum::response::NoContent;
 use ferrisgit_application::use_cases::update_system_settings::UpdateSystemSettingsUseCase;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::job_artifacts::MAX_ARTIFACT_SIZE_MB_LIMIT;
@@ -12,12 +11,14 @@ use ferrisgit_domain::settings::{
     CiVariable, ExecutionEngine, NewCiVariable, RepositorySettings, RepositorySettingsUpdate,
     SystemSettings, SystemSettingsUpdate, is_env_name,
 };
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::auth_middleware::{AdminUser, AuthUser};
 use crate::authz::require_role_by_id;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, delete, get, put};
 use crate::state::AppState;
 
 fn deserialize_some<'de, T, D>(deserializer: D) -> Result<Option<T>, D::Error>
@@ -28,7 +29,7 @@ where
     T::deserialize(deserializer).map(Some)
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct SystemSettingsResponse {
     execution_engine: String,
@@ -78,7 +79,7 @@ impl SystemSettingsResponse {
     }
 }
 
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Default, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct SystemSettingsUpdateRequest {
     #[serde(default)]
@@ -196,11 +197,11 @@ async fn update_admin_settings(
     )))
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct PublicSettingsResponse {
     execution_engine: String,
-    /// Whether jobs get a Docker daemon: the pipeline editor offers `docker build` without a remote daemon then.
+    /// Whether jobs get a Docker daemon.
     docker_in_jobs: bool,
 }
 
@@ -215,7 +216,7 @@ async fn get_public_settings(
     }))
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct RepositorySettingsResponse {
     pipeline_file_path: String,
@@ -237,7 +238,7 @@ impl From<RepositorySettings> for RepositorySettingsResponse {
     }
 }
 
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Default, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct RepositorySettingsUpdateRequest {
     #[serde(default)]
@@ -299,7 +300,7 @@ async fn update_repository_settings(
     ))
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct CiVariableResponse {
     id: Uuid,
@@ -332,7 +333,7 @@ async fn list_ci_variables(
     Ok(Json(vars.into_iter().map(Into::into).collect()))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct SetCiVariableRequest {
     key: String,
     value: String,
@@ -372,7 +373,7 @@ async fn set_ci_variable(
     Ok(Json(variable.into()))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct SetCiVariableProtectionRequest {
     protected: bool,
 }
@@ -395,16 +396,16 @@ async fn delete_ci_variable(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path((repository_id, id)): Path<(Uuid, Uuid)>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     require_role_by_id(&state, user_id, repository_id, CollaboratorRole::Maintainer).await?;
     state
         .repository_settings
         .delete_ci_variable(id, repository_id)
         .await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 struct CiSecretResponse {
     id: Uuid,
     key: String,
@@ -440,7 +441,7 @@ async fn list_ci_secrets(
     ))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct SetCiSecretRequest {
     value: String,
     protected: Option<bool>,
@@ -474,40 +475,52 @@ async fn delete_ci_secret(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path((repository_id, key)): Path<(Uuid, String)>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     require_role_by_id(&state, user_id, repository_id, CollaboratorRole::Maintainer).await?;
     state
         .repository_settings
         .delete_ci_secret(repository_id, &key)
         .await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new()
+pub fn router() -> ApiRouter {
+    ApiRouter::new()
         .route(
             "/admin/settings",
-            get(get_admin_settings).put(update_admin_settings),
+            get(get_admin_settings, "Get the settings of the instance")
+                .put(update_admin_settings, "Change the settings of the instance"),
         )
-        .route("/settings/public", get(get_public_settings))
+        .route(
+            "/settings/public",
+            get(get_public_settings, "Get how the instance runs jobs"),
+        )
         .route(
             "/repositories/{repository_id}/settings",
-            get(get_repository_settings).put(update_repository_settings),
+            get(get_repository_settings, "Get the settings of a repository").put(
+                update_repository_settings,
+                "Change the settings of a repository",
+            ),
         )
         .route(
             "/repositories/{repository_id}/ci-variables",
-            get(list_ci_variables).post(set_ci_variable),
+            get(list_ci_variables, "List the CI variables of a repository")
+                .post(set_ci_variable, "Create or replace a CI variable"),
         )
         .route(
             "/repositories/{repository_id}/ci-variables/{id}",
-            delete(delete_ci_variable).patch(set_ci_variable_protection),
+            delete(delete_ci_variable, "Delete a CI variable").patch(
+                set_ci_variable_protection,
+                "Change the protection of a CI variable",
+            ),
         )
         .route(
             "/repositories/{repository_id}/ci-secrets",
-            get(list_ci_secrets),
+            get(list_ci_secrets, "List the CI secrets of a repository"),
         )
         .route(
             "/repositories/{repository_id}/ci-secrets/{key}",
-            put(set_ci_secret).delete(delete_ci_secret),
+            put(set_ci_secret, "Create or replace a CI secret")
+                .delete(delete_ci_secret, "Delete a CI secret"),
         )
 }

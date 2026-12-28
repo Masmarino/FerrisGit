@@ -1,9 +1,9 @@
+use axum::Json;
 use axum::extract::{ConnectInfo, DefaultBodyLimit, FromRequestParts, State};
+use axum::http::HeaderMap;
 use axum::http::header::HeaderName;
 use axum::http::request::Parts;
-use axum::http::{HeaderMap, StatusCode};
-use axum::routing::{get, post, put};
-use axum::{Json, Router};
+use axum::response::NoContent;
 use chrono::{DateTime, Utc};
 use ferrisgit_application::email_templates;
 use ferrisgit_application::mail_language::language_of_actor;
@@ -19,6 +19,7 @@ use ferrisgit_domain::email::is_valid_mailbox;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::language::Language;
 use ferrisgit_domain::user::{Theme, User};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::convert::Infallible;
 use std::net::SocketAddr;
@@ -27,6 +28,7 @@ use uuid::Uuid;
 use crate::auth_middleware::AuthUser;
 use crate::client_ip::resolve_client_ip;
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get, post, put};
 use crate::request_language::RequestLanguage;
 use crate::routes::mfa::UNAUTHENTICATED_BODY_LIMIT_BYTES;
 use crate::routes::user_ref::require_user;
@@ -51,19 +53,19 @@ impl<S: Send + Sync> FromRequestParts<S> for MaybeConnectInfo {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct LoginRequest {
     username: String,
     password: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct RegisterRequest {
     username: String,
     email: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct ActivateRequest {
     token: String,
     password: String,
@@ -72,13 +74,13 @@ struct ActivateRequest {
     username: Option<String>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct ResetPasswordRequest {
     token: String,
     password: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct AuthConfigResponse {
     registration_enabled: bool,
@@ -87,7 +89,7 @@ struct AuthConfigResponse {
 }
 
 /// `token` is null for a local account (always, in production): the password step only gives an `mfaToken`.
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct LoginResponse {
     token: Option<String>,
@@ -97,12 +99,12 @@ pub(crate) struct LoginResponse {
     mfa_has_passkey: bool,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 pub(crate) struct SessionResponse {
     pub token: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct MeResponse {
     id: Uuid,
@@ -132,22 +134,22 @@ impl MeResponse {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct UpdateEmailRequest {
     email: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct UpdateLanguageRequest {
     language: Option<String>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct UpdateThemeRequest {
     theme: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct ChangePasswordRequest {
     current_password: String,
@@ -241,7 +243,7 @@ async fn register(
     headers: HeaderMap,
     State(state): State<AppState>,
     Json(req): Json<RegisterRequest>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     if !state
         .register_rate_limiter
         .check(client_ip(&state, connect_info, &headers))
@@ -283,7 +285,7 @@ async fn register(
                 "the confirmation e-mail could not be sent, try again later".to_string(),
             )
         })?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
 /// 204 with no session. One generic 400 for an unknown, expired or used token; a 400 for a password or a name that
@@ -293,7 +295,7 @@ async fn activate(
     headers: HeaderMap,
     State(state): State<AppState>,
     Json(req): Json<ActivateRequest>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     if !state
         .activation_rate_limiter
         .check(client_ip(&state, connect_info, &headers))
@@ -311,7 +313,7 @@ async fn activate(
     )
     .execute(&req.token, &req.password, req.username.as_deref())
     .await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
 /// Mirrors `activate`. A success sends a mail, since the link may have come from an admin or been intercepted and
@@ -322,7 +324,7 @@ async fn reset_password(
     headers: HeaderMap,
     State(state): State<AppState>,
     Json(req): Json<ResetPasswordRequest>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     if !state
         .activation_rate_limiter
         .check(client_ip(&state, connect_info, &headers))
@@ -350,7 +352,7 @@ async fn reset_password(
             email_templates::password_changed(language, &user.username),
         );
     }
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
 /// Only offered to an account with no factor at all. A factor we can't read is a 5xx, not "no factor", which
@@ -486,31 +488,52 @@ async fn change_password(
 async fn logout_all(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<NoContent, ApiError> {
     state.users.bump_token_epoch(user_id).await?;
     state
         .events
         .publish_security_event(SecurityEvent::SessionsRevoked { user_id }, Some(user_id))
         .await
         .ok();
-    Ok(StatusCode::NO_CONTENT)
+    Ok(NoContent)
 }
 
-pub fn router() -> Router<AppState> {
+pub fn router() -> ApiRouter {
     // layer() only wraps the routes added before it, so the body limit hits the unauthenticated ones alone.
-    let unauthenticated = Router::new()
-        .route("/auth/config", get(auth_config))
-        .route("/auth/register", post(register))
-        .route("/auth/activate", post(activate))
-        .route("/auth/reset-password", post(reset_password))
+    let unauthenticated = ApiRouter::new()
+        .route(
+            "/auth/config",
+            get(
+                auth_config,
+                "Get what the instance allows before signing in",
+            ),
+        )
+        .route("/auth/register", post(register, "Request an account"))
+        .route("/auth/activate", post(activate, "Activate an account"))
+        .route(
+            "/auth/reset-password",
+            post(reset_password, "Set a new password from a reset link"),
+        )
         .layer(DefaultBodyLimit::max(UNAUTHENTICATED_BODY_LIMIT_BYTES));
     unauthenticated.merge(
-        Router::new()
-            .route("/auth/login", post(login))
-            .route("/auth/me", get(me).patch(update_email))
-            .route("/auth/me/language", put(update_language))
-            .route("/auth/me/theme", put(update_theme))
-            .route("/auth/me/password", post(change_password))
-            .route("/auth/logout-all", post(logout_all)),
+        ApiRouter::new()
+            .route("/auth/login", post(login, "Sign in with a password"))
+            .route(
+                "/auth/me",
+                get(me, "Get your account").patch(update_email, "Change your e-mail address"),
+            )
+            .route(
+                "/auth/me/language",
+                put(update_language, "Set the language of your interface"),
+            )
+            .route(
+                "/auth/me/theme",
+                put(update_theme, "Set the theme of your interface"),
+            )
+            .route(
+                "/auth/me/password",
+                post(change_password, "Change your password"),
+            )
+            .route("/auth/logout-all", post(logout_all, "Sign out everywhere")),
     )
 }

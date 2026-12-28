@@ -1,20 +1,21 @@
+use axum::Json;
 use axum::extract::{Path, State};
-use axum::routing::get;
-use axum::{Json, Router};
 use ferrisgit_application::use_cases::resolve_path::{ResolvePathUseCase, ResolvedPath};
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::group::Group;
 use ferrisgit_domain::repository::Repository;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
+use schemars::JsonSchema;
 use serde::Serialize;
 use uuid::Uuid;
 
 use crate::auth_middleware::AuthUser;
 use crate::authz::{effective_role_in_group_chain, require_role_by_id};
 use crate::error::ApiError;
+use crate::openapi::{ApiRouter, get};
 use crate::state::AppState;
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GroupChainEntry {
     id: Uuid,
@@ -31,7 +32,7 @@ fn chain_response(chain: &[Group]) -> Vec<GroupChainEntry> {
         .collect()
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub(crate) enum ResolveResponse {
     /// `path` is where the repository lives now: it differs from the one asked for when that was an old path, kept as a
@@ -154,6 +155,9 @@ async fn resolve(
     }))
 }
 
-pub fn router() -> Router<AppState> {
-    Router::new().route("/resolve/{*path}", get(resolve))
+pub fn router() -> ApiRouter {
+    ApiRouter::new().route(
+        "/resolve/{*path}",
+        get(resolve, "Find a repository or a group by its path"),
+    )
 }
