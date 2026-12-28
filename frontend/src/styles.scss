@@ -14,6 +14,15 @@
   --fg-surface: light-dark(#fff, #222225);
 }
 
+// Gabarit gap: the outline of a select stands inside an invisible border, so it looks shorter than the buttons beside it.
+:root gbt-select .gbt-select__trigger {
+  border: 0;
+
+  &--open {
+    box-shadow: inset 0 0 0 1.5px var(--primary);
+  }
+}
+
 // Gabarit follows the system and has `data-theme='dark'`; this is the light theme chosen on a dark system. The choice is
 // ThemeService's.
 :root[data-theme='light'] {

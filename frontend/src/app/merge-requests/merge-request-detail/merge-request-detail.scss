@@ -47,8 +47,18 @@
 }
 
 // Quiet hairline under the tabs; Gabarit draws it in the full-strength border colour.
-.mr-detail__tabs ::ng-deep .gbt-tabs__list {
-  border-bottom-color: var(--gbt-hairline);
+// The size of the switches inside the tabs, so that the page has one size of them.
+.mr-detail__tabs ::ng-deep {
+  .gbt-tabs__list {
+    padding: 2px;
+  }
+
+  .gbt-tabs__trigger {
+    min-height: calc(var(--gbt-control-height-sm) - 4px);
+    padding: 0.25rem 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
 }
 
 .mr-diff {
