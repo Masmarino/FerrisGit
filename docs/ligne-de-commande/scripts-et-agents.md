@@ -28,7 +28,7 @@ Git utilise le même jeton : `fgit repo clone`, `fgit mr create --push` et `fgit
 Sans terminal, `fgit` ne pose aucune question :
 
 - Une valeur obligatoire qui manque est une erreur d'usage, qui nomme l'option : `error: --title is required`.
-- Ce qui ne se défait pas (`mr merge`, `mr close`, `pipeline cancel`, `variable delete`, `secret delete`) demande `--yes`.
+- Ce qui ne se défait pas (`mr merge`, `mr close`, `pipeline cancel`, `schedule delete`, `mirror delete`, `variable delete`, `secret delete`) demande `--yes`.
 - `fgit auth login` ne reste pas à attendre, sauf avec `--web`.
 - Git ne demande pas non plus d'identifiants : `GIT_TERMINAL_PROMPT` est à 0.
 
@@ -44,14 +44,14 @@ fgit pipeline view --mr "$MR" --watch --jq .status
 fgit mr merge "$MR" --yes
 ```
 
-Les commandes qui écrivent renvoient aussi l'objet créé ou modifié. `variable delete`, `secret delete` et `auth logout` n'ont pas de résultat.
+Les commandes qui écrivent renvoient aussi l'objet créé ou modifié. `schedule delete`, `mirror delete`, `variable delete`, `secret delete` et `auth logout` n'ont pas de résultat.
 
 ## Les codes de sortie
 
 | Code | Sens | Réessayer ? |
 |---|---|---|
 | 0 | Réussi. | |
-| 1 | Autre chose : Git a échoué, un pipeline suivi n'a pas réussi, un fichier local est illisible. | Selon le cas. |
+| 1 | Autre chose : Git a échoué, une pipeline suivie n'a pas réussi, un fichier local est illisible. | Selon le cas. |
 | 2 | Usage : argument mauvais ou manquant, confirmation sans terminal pour répondre. | Non, corrigez la commande. |
 | 3 | Authentification : pas de connexion, jeton invalide ou expiré. | Non, il faut un jeton. |
 | 4 | Introuvable. C'est aussi la réponse pour ce que votre compte n'a pas le droit de voir. | Non. |
@@ -80,18 +80,21 @@ Les identifiants sont des UUID, les dates sont au format ISO 8601. `UserRef` vau
 | `pipeline` d'une demande | `id`, `status`, `commitSha`, `sourceSha`, `createdAt`, `finishedAt`. |
 | `mr review` | `userId`, `username`, `decision`, `stale`, `createdAt`. |
 | `mr diff` | Tableau de `path`, `change`, `hunks`. Chaque hunk a des `rows` : `oldLine`, `oldContent`, `newLine`, `newContent`, `kind`. |
-| `pipeline list`, `run`, `rerun`, `cancel` | `id`, `commitSha`, `status`, `createdAt`, `finishedAt`, `triggeredBy`, `commitMessage`, `error`, `mergeRequestId`, `sourceSha`, `rerunOf`, `source`, `schedule`. |
-| `pipeline view` | Les mêmes, avec `variables` et `jobs` : `id`, `stage`, `name`, `status`, `needs`, `logs`, `logsPurgedAt`, `createdAt`, `startedAt`, `finishedAt`, `manual`, `startedBy`. |
+| `pipeline list`, `run`, `rerun`, `cancel` | `id`, `commitSha`, `branch`, `tag`, `status`, `createdAt`, `finishedAt`, `triggeredBy`, `commitMessage`, `error`, `mergeRequestId`, `sourceSha`, `rerunOf`, `source`, `schedule`, `workflow` (`key`, `name`). |
+| `pipeline view` | Les mêmes, avec `variables` et `jobs` : `id`, `stage`, `name`, `status`, `needs`, `logs`, `logsPurgedAt`, `createdAt`, `startedAt`, `finishedAt`, `manual`, `startedBy`, `artifacts` (`sizeBytes`, `expiresAt`). |
 | `pipeline play` | Le job lancé : les champs d'un job de `pipeline view`. |
-| `pipeline logs` | Tableau de `name`, `status`, `logs`. Avec `--follow`, il sort une fois, à la fin du pipeline. |
-| `schedule list`, `create`, `edit` | `id`, `description`, `cron`, `timezone`, `branch`, `variables`, `active`, `owner`, `nextRunAt`, `lastRunAt`, `lastError`, `lastPipeline`, `createdAt`, `updatedAt`. `list` en donne un tableau. |
-| `schedule run` | Le pipeline lancé, comme `pipeline run`. |
+| `pipeline logs` | Tableau de `name`, `status`, `logs`. Avec `--follow`, il sort une fois, à la fin de la pipeline. |
+| `pipeline reports` | Tableau de `id`, `jobId`, `jobName`, `format`, `name`, `sizeBytes`, `createdAt`, `fileName`. |
+| `workflow list` | `ref` et `workflows` : `key`, `path`, `name`, `on`, `inputs`, `error`. |
+| `schedule list`, `create`, `edit` | `id`, `description`, `cron`, `timezone`, `branch`, `workflow`, `variables`, `active`, `owner`, `nextRunAt`, `lastRunAt`, `lastError`, `lastPipeline`, `createdAt`, `updatedAt`. `list` en donne un tableau. |
+| `schedule run` | La pipeline lancée, comme `pipeline run`. |
+| `mirror list`, `add`, `edit`, `sync` | `id`, `url`, `username`, `hasPassword`, `branches`, `tags`, `releasesOnly`, `forcePush`, `active`, `lastRunAt`, `lastSuccessAt`, `lastError`, `createdAt`, `updatedAt`. `list` en donne un tableau. |
 | `release list` | `id`, `tagName`, `title`, `draft`, `prerelease`, `author`, `notesExcerpt`, `assetCount`, `createdAt`, `publishedAt`. |
 | `release view`, `create` | `id`, `tagName`, `title`, `notes`, `draft`, `prerelease`, `author`, `targetCommitSha`, `assets`, `createdAt`, `publishedAt`. |
 | `release upload`, et `assets` ci-dessus | `id`, `filename`, `contentType`, `sizeBytes`, `createdAt`. |
 | `release download` | Tableau des chemins enregistrés. |
-| `variable list`, `set` | `id`, `key`, `masked` (toujours `false`). |
-| `secret list`, `set` | `id`, `key`. |
+| `variable list`, `set` | `id`, `key`, `masked` (toujours `false`), `protected`. |
+| `secret list`, `set` | `id`, `key`, `protected`. |
 | `auth login` | `host`, `username`, `source` (`environment`, `keychain` ou `file`), `scopes`, `expiresAt`. |
 | `auth status` | Tableau de `host`, `username`, `source`, `valid`, `error`, `isDefault`. |
 
@@ -103,12 +106,13 @@ Les valeurs possibles :
 | `kind` d'un ticket | `bug`, `feature`, `task`, `epic` |
 | `status` d'une demande | `open`, `merged`, `closed` |
 | `decision` | `approved`, `changes_requested` |
-| `status` d'un pipeline ou d'un job | `pending`, `running`, `success`, `failed`, `canceled` |
+| `status` d'une pipeline | `pending`, `running`, `success`, `failed`, `canceled` |
+| `status` d'un job | Les mêmes, `skipped` et `manual` |
 | `visibility` | `private`, `public` |
 
 ## Dans un job FerrisGit
 
-Rangez le jeton dans un [secret de CI](/docs/ci-cd/variables-et-secrets) du dépôt, sous le nom `FERRISGIT_TOKEN` : les jobs le reçoivent dans leur environnement. Un job n'a aucun droit sur l'API tant que vous ne lui donnez pas de jeton.
+Rangez le jeton dans un [secret de CI](/docs/ci-cd/variables-et-secrets) du dépôt, sous le nom `FERRISGIT_TOKEN` : les jobs des branches protégées, et des tags d'un·e Mainteneur·euse, le reçoivent dans leur environnement (tous les jobs s'il n'est pas protégé). Un job n'a aucun droit sur l'API tant que vous ne lui donnez pas de jeton.
 
 ```yaml
 stages: [publier]

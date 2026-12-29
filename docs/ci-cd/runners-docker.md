@@ -1,6 +1,6 @@
 # Runners Docker
 
-Un runner est le programme `ferrisgit-runner`. Il interroge le serveur FerrisGit, prend un job disponible, clone le dépôt, lance le script dans un conteneur Docker et renvoie les journaux et le résultat. Il sert quand le moteur d'exécution de l'instance (**Admin > Réglages > Exécution**) est **Docker / runners**, ou **Kubernetes et runners** : dans ce cas, il ne prend que les jobs qui déclarent des `tags`, et les autres [tournent dans le cluster](/docs/ci-cd/kubernetes#kubernetes-et-runners-à-la-fois).
+Un runner est le programme `ferrisgit-runner`. Il interroge le serveur FerrisGit, prend un job disponible, clone le dépôt, lance le script dans un conteneur Docker et renvoie les journaux et le résultat. Il sert quand le moteur d'exécution de l'instance (**Administration > Réglages > Exécution**) est **Docker / runners**, ou **Kubernetes et runners** : dans ce cas, il ne prend que les jobs qui déclarent des `tags`, et les autres [tournent dans le cluster](/docs/ci-cd/kubernetes#kubernetes-et-runners-à-la-fois).
 
 > **Note** : pour exécuter des jobs directement sur un Mac ou une machine Windows, sans conteneur, voir [Runners sur la machine](/docs/ci-cd/runners-machine).
 
@@ -20,7 +20,7 @@ Le script se lance donc dans `/workspace`, où se trouve le dépôt au commit vo
 
 ## Docker dans les jobs
 
-Quand un·e administrateur·rice active **Donner Docker à chaque job** (**Admin > Réglages > Exécution**, carte **Docker dans les jobs**), le runner donne à chaque job un démon Docker à lui : un conteneur `docker:dind` **privilégié**, nommé `ferrisgit-job-<identifiant du job>-docker`, et un volume du même nom partagé avec le job. Le démon écoute sur une socket dans ce volume, jamais sur le réseau, et y copie son client avec les extensions buildx et compose. Le job reçoit `DOCKER_HOST` et `DOCKER_CONFIG`, et trouve `docker` en fin de `PATH` : `docker build`, `docker run`, `docker push` et `docker compose` fonctionnent quelle que soit l'image du job. À la fin du job, le runner supprime le conteneur, ses images et le volume : rien n'est gardé d'un job à l'autre.
+Quand un·e administrateur·rice active **Donner Docker à chaque job** (**Administration > Réglages > Exécution**, carte **Docker dans les jobs**), le runner donne à chaque job un démon Docker à lui : un conteneur `docker:dind` **privilégié**, nommé `ferrisgit-job-<identifiant du job>-docker`, et un volume du même nom partagé avec le job. Le démon écoute sur une socket dans ce volume, jamais sur le réseau, et y copie son client avec les extensions buildx et compose. Le job reçoit `DOCKER_HOST` et `DOCKER_CONFIG`, et trouve `docker` en fin de `PATH` : `docker build`, `docker run`, `docker push` et `docker compose` fonctionnent quelle que soit l'image du job. À la fin du job, le runner supprime le conteneur, ses images et le volume : rien n'est gardé d'un job à l'autre.
 
 Le démon de la machine du runner doit accepter les conteneurs privilégiés. Un conteneur privilégié a la main sur cette machine : n'activez ce réglage que si vous faites confiance à toutes les personnes qui peuvent modifier un fichier de pipeline. Un runner antérieur à ce réglage l'ignore, et ses jobs tournent sans Docker.
 
@@ -32,7 +32,7 @@ Sur la machine du runner :
 
 - `git` et la commande `docker`, avec un démon Docker auquel l'utilisateur·rice qui lance le runner a accès ;
 - un accès réseau au serveur FerrisGit et aux registres d'images utilisés par vos jobs ;
-- un compilateur Rust pour construire le binaire (voir plus bas).
+- un compilateur Rust, seulement pour construire le binaire depuis les sources (voir plus bas).
 
 ## Obtenir le binaire
 
@@ -91,7 +91,7 @@ Ouvrez la page de la portée voulue (voir le tableau ci-dessus). Pour l'instance
 
 Un jeton d'enregistrement laisse des machines s'enregistrer elles-mêmes. Chaque portée a le sien, et un runner ainsi enregistré prend la portée du jeton.
 
-Celui d'un dépôt, d'un groupe ou d'un·e utilisateur·rice se génère sur la même page que ses runners, carte **Jeton d'enregistrement** : il commence par `fgrt_` et n'est affiché qu'une fois. Celui de l'instance se règle dans **Admin > Réglages > Exécution**, carte **Runners Docker** : saisissez un jeton, ou cliquez sur **Générer un jeton** pour en obtenir un aléatoire, affiché une seule fois (voir [Réglages de l'instance](/docs/administration/reglages)). Le même réglage existe dans l'API (champ `runnerRegistrationToken` de `PUT /api/admin/settings`, voir [API d'administration](/docs/api/administration)). Le serveur ne stocke que l'empreinte du jeton. Ensuite :
+Celui d'un dépôt, d'un groupe ou d'un·e utilisateur·rice se génère sur la même page que ses runners, carte **Jeton d'enregistrement** : il commence par `fgrt_` et n'est affiché qu'une fois. Celui de l'instance se règle dans **Administration > Réglages > Exécution**, carte **Runners Docker** : saisissez un jeton, ou cliquez sur **Générer un jeton** pour en obtenir un aléatoire, affiché une seule fois (voir [Réglages de l'instance](/docs/administration/reglages)). Le même réglage existe dans l'API (champ `runnerRegistrationToken` de `PUT /api/admin/settings`, voir [API d'administration](/docs/api/administration)). Le serveur ne stocke que l'empreinte du jeton. Ensuite :
 
 ```bash
 curl -X POST https://ferrisgit.example.com/api/runner/register \
@@ -184,7 +184,7 @@ Le « signal » est mis à jour à chaque requête authentifiée du runner : sa 
 
 - **Annulation** : annuler une pipeline marque ses jobs comme annulés, mais le runner n'est pas prévenu. Un conteneur déjà lancé continue jusqu'au bout et son résultat est ignoré.
 - **Runner arrêté en plein job** : le serveur n'a pas de délai d'abandon. Le job reste **En cours** tant que vous n'annulez pas la pipeline ou ne révoquez pas le runner.
-- **Dossiers de travail** : le runner supprime le dossier du job à la fin ; une erreur de suppression est ignorée sans message. Surveillez `FERRISGIT_WORKDIR_ROOT`.
+- **Dossiers de travail** : le runner supprime le dossier du job à la fin. S'il n'y arrive pas après plusieurs essais, il écrit `failed to remove the job's folder` dans le journal du job et une erreur dans le sien. Surveillez `FERRISGIT_WORKDIR_ROOT`.
 - **Panne du serveur** : quand le serveur est injoignable, le runner journalise « failed to claim job » et réessaie à l'intervalle normal.
 
 Si quelque chose ne marche pas, voir [Dépannage](/docs/ci-cd/depannage).

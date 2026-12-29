@@ -75,7 +75,7 @@ Plus de détails dans [Dépôts et groupes](/docs/utilisation/depots-et-groupes)
 
 Git n'accepte pas votre mot de passe de compte : il vous faut un jeton Git (un jeton d'accès personnel).
 
-1. Ouvrez le menu qui porte votre nom d'utilisateur·rice, en haut à droite, puis **Mon compte**.
+1. Ouvrez le menu de votre avatar, en haut à droite, puis **Mon compte**.
 2. Allez dans l'onglet **Jetons Git**.
 3. Donnez un nom au jeton (par exemple le nom de votre machine) et cliquez sur **Générer**.
 4. Copiez le jeton tout de suite. Il commence par `fg_` et **ne sera plus jamais affiché**. En cas de perte, révoquez-le et générez-en un autre.

@@ -29,7 +29,7 @@ L'interface permet d'ajouter, de supprimer et de consulter l'historique. L'API p
 | `merge_request_closed` | une demande de fusion est fermée |
 | `issue_assigned` | un ticket est assigné |
 | `issue_commented` | un ticket est commenté |
-| `issue_closed` | un ticket est fermé |
+| `issue_closed` | un ticket est fermé (pas quand sa carte est déplacée vers **Terminé**) |
 | `pipeline_failed` | une pipeline passe à l'état échoué |
 | `collaborator_added` | un·e collaborateur·rice est ajouté |
 | `collaborator_role_changed` | le rôle d'un·e collaborateur·rice change |

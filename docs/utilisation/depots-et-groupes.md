@@ -29,7 +29,7 @@ Dans **Dépôts**, cliquez sur **Nouveau dépôt**. Depuis la page d'un groupe, 
 
 Une erreur « Ce nom est déjà utilisé » signale un doublon, « Nom invalide » un caractère interdit.
 
-Le nom d'un dépôt se choisit à la création : il fait partie de l'adresse de clonage et ne se modifie pas ensuite, pas plus que le propriétaire ou le groupe qui l'accueille. Si vous vous trompez de nom, créez un nouveau dépôt, poussez-y le contenu et supprimez l'ancien.
+Le nom d'un dépôt et l'endroit où il se trouve font partie de l'adresse de clonage. Vous pouvez les changer plus tard : voir [Renommer ou transférer un dépôt](#renommer-ou-transférer-un-dépôt).
 
 La description et la visibilité, elles, se modifient à tout moment (voir plus bas), de même que les réglages de CI et d'approbations. Tout cela se fait dans l'onglet **Réglages** du dépôt, réservé aux propriétaires et aux Mainteneur·euses.
 

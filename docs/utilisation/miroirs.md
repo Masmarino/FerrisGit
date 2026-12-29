@@ -50,7 +50,7 @@ Pour que FerrisGit écrase le distant, activez **Écraser le dépôt distant**. 
 
 Chaque miroir affiche la date de son dernier envoi réussi et, s'il a échoué, pourquoi. Quand un miroir qui marchait se met à échouer, FerrisGit :
 
-- notifie les Mainteneur·euses du dépôt (« Un miroir de *dépôt* n'arrive plus à pousser »), avec un lien vers la section Miroirs ;
+- notifie les Mainteneur·euses du dépôt (« Échec de synchronisation d'un miroir de *dépôt* »), avec un lien vers la section Miroirs ;
 - émet le webhook [`push_mirror_failed`](/docs/utilisation/webhooks#événements-disponibles).
 
 Les échecs suivants du même miroir ne notifient plus personne, jusqu'à ce qu'il réussisse à nouveau.

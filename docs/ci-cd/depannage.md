@@ -46,9 +46,9 @@ Quand aucun runner enregistré ne peut prendre un job, la page de la pipeline af
 - **Aucun runner en ligne.** Ouvrez **Runners** : l'état doit être **En ligne** (signal de moins de 2 minutes). **Hors ligne** ou **Jamais connecté** : le processus `ferrisgit-runner` ne tourne pas ou ne joint pas le serveur (voir plus bas).
 - **Le job déclare `tags` et aucun runner ne les porte tous.** Comparez les `tags` du job aux étiquettes affichées sur chaque runner : toutes celles du job doivent être présentes, orthographe et casse exactes. Un runner enregistré sans étiquette ne prend aucun job qui en déclare. Rappel : les étiquettes d'un runner sont celles de son enregistrement, pas celles de `FERRISGIT_RUNNER_TAGS`.
 - **Le job n'a pas d'`image`.** Seul un [runner sur la machine](/docs/ci-cd/runners-machine) peut le prendre, un runner Docker jamais, même avec les bonnes étiquettes. À l'inverse, un runner sur la machine ne prend jamais un job qui a une `image`.
-- **Le moteur de l'instance est Kubernetes seul.** Dans ce cas, le menu **Runners** n'apparaît pas, et aucun runner ne reçoit de job. Avec **Kubernetes et runners**, un runner ne prend que [les jobs qui déclarent des `tags`](/docs/ci-cd/kubernetes#kubernetes-et-runners-à-la-fois). Un·e administrateur·rice règle le moteur dans **Admin > Réglages > Exécution**.
+- **Le moteur de l'instance est Kubernetes seul.** Dans ce cas, le menu **Runners** n'apparaît pas, et aucun runner ne reçoit de job. Avec **Kubernetes et runners**, un runner ne prend que [les jobs qui déclarent des `tags`](/docs/ci-cd/kubernetes#kubernetes-et-runners-à-la-fois). Un·e administrateur·rice règle le moteur dans **Administration > Réglages > Exécution**.
 - **Le runner sert d'autres dépôts.** Un runner de dépôt, de groupe ou d'utilisateur·rice ne prend que [les jobs de sa portée](/docs/ci-cd/runners-docker#à-qui-sert-un-runner). Et si le dépôt refuse les runners de l'instance (**Réglages > Runners**), il lui en faut un plus proche.
-- **Le plafond de jobs simultanés est atteint.** Un·e administrateur·rice peut limiter le nombre de jobs en cours sur les runners de l'instance (réglage **Jobs simultanés (runners Docker)** dans **Admin > Réglages > Exécution**) ; ces runners reçoivent alors « aucun job » jusqu'à ce qu'un job se termine.
+- **Le plafond de jobs simultanés est atteint.** Un·e administrateur·rice peut limiter le nombre de jobs en cours sur les runners de l'instance (réglage **Jobs simultanés** dans **Administration > Réglages > Exécution**) ; ces runners reçoivent alors « aucun job » jusqu'à ce qu'un job se termine.
 - **Tous les runners sont occupés.** Un runner exécute un seul job à la fois.
 
 ### Le job attend les jobs qui le précèdent
@@ -60,7 +60,7 @@ Quand aucun runner enregistré ne peut prendre un job, la page de la pipeline af
 
 ### Une pipeline sans job
 
-Une pipeline dont `jobs` est vide n'a rien à exécuter et reste **En attente**.
+Un fichier dont `jobs` est vide n'a rien à exécuter : un push ne crée pas de pipeline. Une demande de fusion en reçoit une, **Réussie** et sans job, pour ne pas bloquer la fusion.
 
 ## Un job échoue
 
@@ -69,8 +69,7 @@ Ouvrez le job : la cause est presque toujours dans son journal.
 - **`command not found` ou `not found`** : la commande n'existe pas dans l'image (par exemple `bash` dans une image Alpine : le script s'exécute avec `sh`). Utilisez une autre image ou installez l'outil dans le script.
 - **Le script s'arrête à la première erreur** : les lignes sont enchaînées avec `&&`. Une commande qui retourne un code non nul arrête tout, y compris `grep` sans résultat ou `diff` avec différences. Écrivez `commande || true` pour tolérer son échec.
 - **`syntax error near unexpected token '&&'`** : une ligne se termine par `&` ou `;`. Retirez-le.
-- **Le dépôt est absent** (Kubernetes) : le Pod ne contient pas le code. Voir [Moteur Kubernetes](/docs/ci-cd/kubernetes#limites).
-- **`git` ne fonctionne pas dans le job** (Docker) : le dossier `.git` est supprimé du clone. Il y a les fichiers, pas l'historique.
+- **`git` ne fonctionne pas dans le job** : le dossier `.git` est supprimé du clone. Il y a les fichiers, pas l'historique.
 - **Une variable CI est vide** : elle est sans doute protégée, et le job tourne pour une branche non protégée, une demande de fusion ou un tag créé par un·e Contributeur·rice. `echo "$CI_COMMIT_REF_PROTECTED"` le confirme avec `false`. Protégez la branche, ou donnez la variable à toutes les branches. Voir [Variables protégées](/docs/ci-cd/variables-et-secrets#variables-protégées).
 - **Un secret apparaît comme `***`** : c'est le masquage des variables CI dans les journaux ; ce n'est pas une erreur.
 - **L'image ne se télécharge pas** : le message vient de Docker (runner) ou du cluster (Pod) ; l'image est introuvable, privée, ou le registre est injoignable depuis la machine ou le cluster.
@@ -80,7 +79,7 @@ Ouvrez le job : la cause est presque toujours dans son journal.
 
 - **Avec les runners Docker**, `cache` est ignoré : rien n'est conservé. Aucun message n'est affiché.
 - **Sur Kubernetes**, le cache est monté dans `/ferrisgit-cache/<clé>`. Un outil qui écrit ailleurs ne l'utilise pas : vérifiez les variables (`CARGO_HOME`, `npm_config_cache`…) et les chemins.
-- **Le job échoue sans journal** alors qu'il déclare `cache` : la `StorageClass` n'est pas réglée. Le serveur journalise `validation error: job declares cache: keys but k8s_cache_storage_class is not configured`. Un·e administrateur·rice la renseigne dans **Admin > Réglages > Exécution**, voir [Caches](/docs/ci-cd/caches#régler-la-storageclass).
+- **Le job échoue sans journal** alors qu'il déclare `cache` : la `StorageClass` n'est pas réglée. Le serveur journalise `validation error: job declares cache: keys but k8s_cache_storage_class is not configured`. Un·e administrateur·rice la renseigne dans **Administration > Réglages > Exécution**, voir [Caches](/docs/ci-cd/caches#régler-la-storageclass).
 - **Le job reste « En cours » sans journal** : la PVC de cache ne se lie pas. Lancez `kubectl get pvc -n <namespace>` : une PVC `Pending` indique que la `StorageClass` ne fournit pas de `ReadWriteMany`. Voir plus bas.
 - **Le cache est vide après un renommage de clé** : une nouvelle clé crée un nouveau volume. Les caches sont par dépôt : un autre dépôt ne partage rien.
 - **La clé est refusée** : seules les minuscules, chiffres et tirets sont acceptés.

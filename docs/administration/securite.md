@@ -42,7 +42,7 @@ Les jetons de runner sont stockés hachés, n'expirent jamais, et donnent un acc
 
 ## Secrets au repos
 
-La clé `SETTINGS_ENCRYPTION_KEY` chiffre en AES-256-GCM les variables CI des dépôts, les secrets des webhooks, le mot de passe SMTP et les secrets TOTP. Elle ne se change pas en place : voir [Configuration](/docs/administration/configuration). Les mots de passe des utilisateur·rices, les jetons Git, les jetons de runner, les codes de secours et les liens d'invitation ou de réinitialisation ne sont pas chiffrés mais hachés : le serveur ne peut pas les relire.
+La clé `SETTINGS_ENCRYPTION_KEY` chiffre en AES-256-GCM les variables CI des dépôts, les secrets des webhooks, les mots de passe des miroirs de push, le mot de passe SMTP et les secrets TOTP. Elle ne se change pas en place : voir [Configuration](/docs/administration/configuration). Les mots de passe des utilisateur·rices, les jetons Git, les jetons de runner, les codes de secours et les liens d'invitation ou de réinitialisation ne sont pas chiffrés mais hachés : le serveur ne peut pas les relire.
 
 Les liens d'activation et de réinitialisation placent leur jeton après un `#` : les navigateurs ne l'envoient pas au serveur, il ne figure donc pas dans les journaux d'accès du serveur ni de votre proxy.
 
@@ -56,6 +56,7 @@ Plusieurs routes sensibles sont limitées. Les compteurs sont en mémoire : ils 
 | Inscription, activation d'invitation, réinitialisation de mot de passe | adresse IP du client | 10 requêtes par période de 5 minutes (activation et réinitialisation partagent le même quota) |
 | Pages publiques (`/api/public/…`) | adresse IP du client | 120 requêtes par minute |
 | Début d'une connexion par clé d'accès | adresse IP du client | 30 requêtes par période de 5 minutes |
+| Début de la connexion d'un terminal (`fgit auth login`) | adresse IP du client | 30 requêtes par période de 5 minutes |
 | Codes de la double authentification et changement de mot de passe | compte | 10 essais par période de 5 minutes |
 
 Au-delà, le serveur répond « 429 » avec un message ; sur les pages publiques, il ajoute un en-tête `Retry-After`. Les adresses IPv6 sont comptées par bloc /64, car un client en possède un entier. Les essais du second facteur sont comptés par compte et non par adresse : un code TOTP n'a qu'un million de valeurs, il faut empêcher de les essayer depuis plusieurs adresses.

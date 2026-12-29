@@ -2,7 +2,7 @@
 
 FerrisGit est une plateforme Git que vous hébergez vous-même. Elle stocke vos dépôts et ajoute autour tout ce qu'une équipe utilise au quotidien : demandes de fusion, tickets, wikis, releases, webhooks et une intégration continue.
 
-Côté technique, c'est un seul binaire Rust qui sert à la fois l'interface web (Angular), l'API REST et le protocole Git en HTTP. Les données vivent dans PostgreSQL, et le contenu des dépôts (Git, wikis, fichiers de releases) sur le disque du serveur. L'interface est en français.
+Côté technique, c'est un seul binaire Rust qui sert à la fois l'interface web (Angular), l'API REST et le protocole Git en HTTP. Les données vivent dans PostgreSQL, et le contenu des dépôts (Git, wikis, fichiers de releases, artefacts des jobs) sur le disque du serveur. L'interface existe en français, anglais, espagnol, italien et allemand.
 
 ## Ce que vous pouvez faire
 

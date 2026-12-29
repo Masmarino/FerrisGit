@@ -55,7 +55,7 @@ jobs:
 
 ## Publier une image
 
-Construire une image demande un démon Docker : un·e administrateur·rice active **Donner Docker à chaque job** dans **Admin > Réglages > Exécution** (voir [Docker dans les jobs](/docs/ci-cd/runners-docker#docker-dans-les-jobs), et ce que cela implique pour la sécurité de la machine).
+Construire une image demande un démon Docker : un·e administrateur·rice active **Donner Docker à chaque job** dans **Administration > Réglages > Exécution** (voir [Docker dans les jobs](/docs/ci-cd/runners-docker#docker-dans-les-jobs), et ce que cela implique pour la sécurité de la machine).
 
 ```yaml ferrisgit-ci
 stages: [publish]

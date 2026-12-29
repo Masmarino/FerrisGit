@@ -180,7 +180,7 @@ Modifie le nom et la couleur d'une étiquette. Rôle minimal : Contributeur·ric
 
 ### `DELETE /api/labels/{id}`
 
-Supprime l'étiquette, qui disparaît des tickets et demandes de fusion qui la portaient. Même droit que `PATCH`. Réponse 204. Erreur : 404 `label` (étiquette inconnue, ou droit insuffisant).
+Supprime l'étiquette, qui disparaît des tickets et demandes de fusion qui la portaient. Même droit que `PATCH`. Réponse 204. Erreurs : 404 `label` (étiquette inconnue), 404 `repository` ou `group` (droit insuffisant).
 
 ## Jalons
 
@@ -223,8 +223,8 @@ Corps :
 | `dueDate` | date ou `null` | non | Échéance. Un `dueDate` absent ou `null` efface l'échéance. |
 | `state` | texte | oui | `open` ou `closed`. |
 
-Réponse 200 : le jalon. Erreurs : 400 `invalid milestone state: …`, 404 `milestone`.
+Réponse 200 : le jalon. Erreurs : 400 `invalid milestone state: …`, 404 `milestone` (jalon inconnu), 404 `repository` ou `group` (droit insuffisant).
 
 ### `DELETE /api/milestones/{id}`
 
-Supprime le jalon. Même droit que `PATCH`. Réponse 204. Erreur : 404 `milestone`.
+Supprime le jalon. Même droit que `PATCH`. Réponse 204. Erreurs : comme `PATCH`, en 404.

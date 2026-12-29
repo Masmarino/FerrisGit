@@ -665,12 +665,12 @@ docker run --rm -d --name ferrisgit-test-db -p 5432:5432 \
 
 export DATABASE_URL=postgres://ferrisgit:ferrisgit@localhost:5432/ferrisgit
 export SQLX_OFFLINE=true
-cargo test --workspace -- --test-threads=1
+cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all --check
 ```
 
-`--test-threads=1` is needed because the configuration tests modify process environment variables. A few tests of
+Four tests of a program run at once ([`.cargo/config.toml`](.cargo/config.toml) says why). A few tests of
 the Kubernetes adapter create a local [`kind`](https://kind.sigs.k8s.io) cluster and need `kind` and Docker; the
 integration suite in `crates/ferrisgit-infrastructure/tests/` is additionally gated behind the `kind-tests` feature, and
 so is `crates/ferrisgit-api/tests/kubernetes_jobs_flow.rs`, which runs real pipelines on the `kind-ferrisgit-test`
@@ -790,9 +790,13 @@ ApiRouter::new().route("/labels/{id}", patch(update, "Update a label").delete(de
 
 ### Conventions
 
-- Code, identifiers, comments and commit messages are in English; the user interface is in French.
+- Code, identifiers, comments and commit messages are in English. The interface and the e-mails exist in five languages,
+  with French as the reference; the documentation is in French.
 - The domain and application crates never depend on infrastructure: new behaviour goes through a port.
 - Keep `cargo clippy -- -D warnings` and `cargo fmt --check` clean.
+- `frontend/` has no formatter, on purpose: `.editorconfig` gives the encoding and the indentation, and a change keeps the
+  style of the lines around it. `tsconfig.json` refuses unused imports, variables and parameters. `website/` is formatted
+  with Prettier (`npm run format`).
 
 ## Repository layout
 
@@ -831,20 +835,20 @@ details will change as they are designed. Items are only ticked once they ship.
 Code scanning needs the platform to understand *checks*: results that belong to a commit, show up on a merge request,
 and can stop a merge. This version builds that, translates the interface and lets people choose its theme.
 
-- [ ] Protected branches: no direct push, merge only through a merge request, required approvals and required checks.
-- [ ] Pipelines on merge requests, with their status shown on the merge request and required before a merge.
-- [ ] Predefined CI variables (commit, branch, merge request, pipeline) and `rules` to decide when a job runs.
-- [ ] Pipeline artifacts and a report upload API, which is what the scans of the next versions use.
-- [ ] Re-running a pipeline from the interface, and scheduled pipelines.
-- [ ] An OpenAPI description of the REST API, worked out from the code and served on `/api/openapi.json`.
-- [ ] A first link with ArtiFerris: a documented recipe to publish an npm package or a container image from a pipeline
+- [x] Protected branches: no direct push, merge only through a merge request, required approvals and required checks.
+- [x] Pipelines on merge requests, with their status shown on the merge request and required before a merge.
+- [x] Predefined CI variables (commit, branch, merge request, pipeline) and `rules` to decide when a job runs.
+- [x] Pipeline artifacts and a report upload API, which is what the scans of the next versions use.
+- [x] Re-running a pipeline from the interface, and scheduled pipelines.
+- [x] An OpenAPI description of the REST API, worked out from the code and served on `/api/openapi.json`.
+- [x] A first link with ArtiFerris: a documented recipe to publish an npm package or a container image from a pipeline
   to an ArtiFerris instance.
-- [ ] Internationalisation with [Transloco](https://github.com/jsverse/transloco): the interface in English, French,
+- [x] Internationalisation with [Transloco](https://github.com/jsverse/transloco): the interface in English, French,
   Italian, Spanish and German. The language follows the browser on a first visit, can be changed on the fly and is saved
   on the account; the e-mails FerrisGit sends use the recipient's language, and the public pages follow the reader's
   `Accept-Language`. The documentation is translated afterwards.
-- [ ] Dark mode as a setting: choose system, light or dark, saved on the account and applied without a flash. The interface
-  follows the system preference today and has no switch. The logo of the signed-in shell follows the theme too.
+- [x] Dark mode as a setting: choose system, light or dark, saved on the account and applied without a flash. The logo
+  of the signed-in shell follows the theme too.
 
 ### 0.3: the analysis engine, secrets and dependencies
 
@@ -893,13 +897,13 @@ look at what a merge request introduces (the "clean as you code" approach), so a
 ### The platform, in no fixed order
 
 - [ ] Git over SSH and deploy keys.
-- [ ] Forks and merge requests between repositories; renaming and transferring a repository with redirects.
-- [ ] Squash and rebase merges, reopening a merge request, draft merge requests and `CODEOWNERS`.
+- [ ] Forks and merge requests between repositories.
+- [ ] Reopening a merge request, draft merge requests and `CODEOWNERS`.
 - [ ] Mentions (`@name`), issue references (`#12`) and closing an issue from a commit or a merge request.
 - [ ] Full-text search in the code, and import from GitHub and GitLab.
 - [ ] Self-service password reset, e-mail notifications with per-user settings, and single sign-on (OIDC, LDAP).
-- [ ] An audit log page in the administration, Prometheus metrics, and backup and restore tooling.
-- [ ] Webhooks with retries, a delivery log and more events (push, release).
+- [ ] Prometheus metrics, and backup and restore tooling.
+- [ ] Webhooks with retries and more events (push, release).
 
 ### Under consideration, not scheduled
 
@@ -909,16 +913,8 @@ Ideas with no version yet; what they contain is still to be defined.
   commits, an explanation of why a pipeline failed, issue triage and labelling. Whatever ships has to fit a self-hosted
   platform: a model endpoint the administrator chooses (a local one included), opt-in per repository, scoped
   credentials, and every action recorded.
-- [ ] A commit graph in the repository view: branches, merges and tags drawn together, next to the file tree and the
-  commit list that already exist.
 - [ ] Profile photos, stored in S3-compatible object storage. The initials stay as the fallback, and the same storage
   could later hold release files and pipeline artifacts.
-- [ ] A no-code pipeline builder: assemble a pipeline by dragging and dropping stages and jobs in the interface, without
-  writing YAML. `.ferrisgit-ci.yml` would stay the source of truth: the builder reads and writes that file, so a pipeline
-  drawn in the interface can be edited by hand and the other way round, and a change is committed like any other (a
-  branch and a merge request). It would use the server's own parser, so a mistake is shown where it is made. Candidates:
-  dependencies (`needs`) drawn as links between jobs, a library of ready-made jobs, and the variables and caches of a
-  job.
 
 ### Connecting with ArtiFerris
 

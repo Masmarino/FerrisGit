@@ -4,7 +4,7 @@ Avec le moteur Kubernetes, FerrisGit exécute chaque job de pipeline dans un Pod
 
 ## Activer le moteur
 
-Un·e administrateur·rice ouvre **Admin > Réglages**, section **Exécution** :
+Un·e administrateur·rice ouvre **Administration > Réglages**, section **Exécution** :
 
 - carte **Moteur d'exécution** : choisissez **Kubernetes**, ou **Kubernetes et runners** pour garder aussi des runners (voir [plus bas](#kubernetes-et-runners-à-la-fois)). L'autre choix est **Docker / runners**. Chaque réglage est enregistré dès que vous le modifiez ;
 - carte **Kubernetes** : **Namespace Kubernetes** et **StorageClass pour le cache (RWX requis)**.
@@ -155,7 +155,7 @@ FerrisGit ne fixe aucune demande ni limite de CPU ou de mémoire, ne définit ni
 
 ## Docker dans les jobs
 
-Quand un·e administrateur·rice active **Donner Docker à chaque job** (**Admin > Réglages > Exécution**, carte **Docker dans les jobs**), chaque Pod reçoit en plus un conteneur `docker` : un démon Docker (`docker:dind`) lancé comme *sidecar* natif, avant le job, qui attend qu'il réponde. Le démon écoute sur une socket dans un volume partagé avec le job, jamais sur le réseau, et y copie son client avec les extensions buildx et compose. Le job reçoit `DOCKER_HOST` et `DOCKER_CONFIG`, et trouve `docker` en fin de `PATH` : `docker build`, `docker run`, `docker push` et `docker compose` fonctionnent quelle que soit l'image du job. Tout disparaît avec le Pod, images comprises : rien n'est gardé d'un job à l'autre.
+Quand un·e administrateur·rice active **Donner Docker à chaque job** (**Administration > Réglages > Exécution**, carte **Docker dans les jobs**), chaque Pod reçoit en plus un conteneur `docker` : un démon Docker (`docker:dind`) lancé comme *sidecar* natif, avant le job, qui attend qu'il réponde. Le démon écoute sur une socket dans un volume partagé avec le job, jamais sur le réseau, et y copie son client avec les extensions buildx et compose. Le job reçoit `DOCKER_HOST` et `DOCKER_CONFIG`, et trouve `docker` en fin de `PATH` : `docker build`, `docker run`, `docker push` et `docker compose` fonctionnent quelle que soit l'image du job. Tout disparaît avec le Pod, images comprises : rien n'est gardé d'un job à l'autre.
 
 Ce démon a besoin d'un conteneur **privilégié**, qui a la main sur le nœud qui l'exécute. Le namespace des jobs doit l'accepter (Pod Security Admission au niveau `privileged`, ou aucune restriction), et le cluster doit gérer les sidecars natifs (Kubernetes 1.29 ou plus récent). N'activez ce réglage que si vous faites confiance à toutes les personnes qui peuvent modifier un fichier de pipeline.
 
@@ -179,6 +179,6 @@ Un Pod terminé dont la suppression échoue est laissé dans le cluster (avertis
 - **Journaux à la fin seulement.**
 - **Le serveur doit être joignable depuis les Pods**, à l'adresse `JOB_SERVER_URL`, pour le clonage. Une `NetworkPolicy` qui filtre l'accès au serveur doit laisser passer les Pods des jobs (le chart Helm le fait).
 - **Pas de délai maximal.** Un Pod qui n'atteint jamais l'état terminal (non planifiable, image introuvable en `ImagePullBackOff`, volume qui ne peut pas être lié) laisse son job **En cours** indéfiniment. Si vous supprimez un Pod à la main pendant qu'il s'exécute, FerrisGit ne s'en aperçoit pas non plus.
-- **Pas de plafond de jobs simultanés** : le réglage **Jobs simultanés (runners Docker)** de **Admin > Réglages > Exécution** ne s'applique qu'aux runners Docker. FerrisGit crée un Pod pour chaque job dès qu'il est prêt, sans limite : ce plafond ne retient pas les jobs d'une pipeline Kubernetes.
+- **Pas de plafond de jobs simultanés** : le réglage **Jobs simultanés** de **Administration > Réglages > Exécution** ne s'applique qu'aux runners Docker. FerrisGit crée un Pod pour chaque job dès qu'il est prêt, sans limite : ce plafond ne retient pas les jobs d'une pipeline Kubernetes.
 - **Un seul namespace**, lu au démarrage pour la surveillance.
 - **Une PVC `ReadWriteMany`** par clé de cache : la `StorageClass` doit le permettre. Voir [Caches](/docs/ci-cd/caches).

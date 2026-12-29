@@ -143,7 +143,7 @@ Crée un miroir. Corps :
 | `forcePush` | booléen | Écrase le distant quand il a divergé. |
 | `active` | booléen | Un miroir en pause ne pousse rien. |
 
-Réponse 200 : le miroir. Erreurs 400, entre autres : `the address of a mirror starts with https://`, `put the user name and password in their own fields, not in the address`, `a mirror needs at least one branch or tag pattern: it publishes nothing else`, `a mirror that publishes releases only needs a tag pattern for their tags`, `a repository has at most 10 push mirrors`, et celles du contrôle d'adresse des webhooks.
+Réponse 201 : le miroir. Erreurs 400, entre autres : `the address of a mirror starts with https://`, `put the user name and password in their own fields, not in the address`, `a mirror needs at least one branch or tag pattern: it publishes nothing else`, `a mirror that publishes releases only needs a tag pattern for their tags`, `a repository has at most 10 push mirrors`, et celles du contrôle d'adresse des webhooks.
 
 ```bash
 curl -s -X POST "$BASE/api/repositories/$REPO_ID/push-mirrors" \
@@ -231,7 +231,7 @@ Chaque liste compte 20 éléments au plus.
 - `assignedIssues` : les tickets qui vous sont assignés. `authoredIssues` : les tickets que vous avez ouverts. Dans les deux cas, ils viennent des dépôts que vous pouvez voir, publics compris.
 - `authoredMergeRequests` : vos demandes de fusion.
 - `mergeRequestsToReview` : les demandes de fusion à relire, limitées aux dépôts dont vous êtes membre (propriétaire, collaborateur·rice ou membre d'un groupe).
-- `waitingJobs` : les jobs manuels que vous pouvez lancer, dans les dépôts où vous êtes au moins Mainteneur·euse. Seule compte la dernière pipeline de chaque branche ou tag, si elle a réussi depuis moins de 14 jours.
+- `waitingJobs` : les jobs manuels que vous pouvez lancer, dans les dépôts où vous êtes au moins Mainteneur·euse. Seule compte la dernière pipeline de chaque workflow sur chaque branche ou tag, si elle a réussi depuis moins de 14 jours.
 - `activity` : vos 20 dernières notifications, au format ci-dessus.
 
 Un ticket est de la forme `{ "id", "number", "title", "status", "kind", "createdAt", "repository": { "id", "name", "path" }, "assignee": { "id", "username" } }`. `assignee` vaut `null` si personne n'est assigné. `path` est le chemin du dépôt en segments.

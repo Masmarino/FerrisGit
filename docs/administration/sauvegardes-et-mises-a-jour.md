@@ -7,11 +7,11 @@ L'état de FerrisGit est à deux endroits, et il faut sauvegarder les deux ensem
 | Quoi | Contient | Comment |
 |---|---|---|
 | La base PostgreSQL | Comptes, groupes, droits, tickets, demandes de fusion, pipelines et journaux de jobs, réglages (dont le serveur SMTP), journal d'audit, références vers les dépôts. | `pg_dump` |
-| Le répertoire `STORAGE_ROOT` | Les dépôts Git, les wikis et les fichiers joints aux releases. | Copie du volume ou du répertoire |
+| Le répertoire `STORAGE_ROOT` | Les dépôts Git, les wikis, les fichiers joints aux releases et les artefacts des jobs. | Copie du volume ou du répertoire |
 
 Gardez aussi, **à part et en lieu sûr**, deux valeurs de configuration :
 
-- **`SETTINGS_ENCRYPTION_KEY`** : sans elle, une base restaurée ne peut plus déchiffrer ses secrets (variables CI, secrets de webhooks, mot de passe SMTP, secrets TOTP). Elle ne peut pas être remplacée après coup. Voir [Configuration](/docs/administration/configuration).
+- **`SETTINGS_ENCRYPTION_KEY`** : sans elle, une base restaurée ne peut plus déchiffrer ses secrets (variables CI, secrets de webhooks, mots de passe des miroirs, mot de passe SMTP, secrets TOTP). Elle ne peut pas être remplacée après coup. Voir [Configuration](/docs/administration/configuration).
 - **`JWT_SECRET`** : sans elle, rien n'est perdu de définitif, mais tout le monde doit se reconnecter.
 
 Les variables de votre déploiement (le fichier `.env`, le Secret Kubernetes `ferrisgit-secrets`) doivent donc figurer dans vos sauvegardes, stockées séparément des données.
@@ -76,7 +76,7 @@ Les migrations sont embarquées dans le binaire et appliquées **automatiquement
 - **Une migration déjà appliquée ne doit jamais être modifiée.** La base garde une somme de contrôle de chaque migration appliquée ; si le fichier a changé, le démarrage échoue avec `failed to run migrations`, et le détail « migration N was previously applied but has been modified ». Tout changement de schéma passe par une nouvelle migration numérotée.
 - **Une base plus récente que le binaire est refusée.** Si la base contient une migration que le binaire ne connaît pas (c'est le cas quand on relance une ancienne version après une mise à jour qui avait changé le schéma), le démarrage échoue avec « migration N was previously applied but is missing in the resolved migrations ».
 
-À ce jour, quatre migrations existent : `0001_init` (le schéma complet), `0002_public_pages` (les deux réglages des pages publiques), `0003_pipeline_errors` (l'erreur d'un fichier de pipeline invalide et le statut de job « ignoré ») et `0004_job_log_retention` (les journaux effacés par la rétention). Les notes de chaque version, dans le [CHANGELOG](https://github.com/Masmarino/FerrisGit/blob/main/CHANGELOG.md) et sur la page des releases GitHub, indiquent les migrations qu'elle apporte.
+Les notes de chaque version, dans le [CHANGELOG](https://github.com/Masmarino/FerrisGit/blob/main/CHANGELOG.md) et sur la page des releases GitHub, indiquent les migrations qu'elle apporte.
 
 ## Mettre à jour
 

@@ -10,18 +10,18 @@ Les réglages qui se modifient en cours de service (SMTP, inscription libre, dur
 |---|---|---|---|---|
 | `DATABASE_URL` | oui | aucun | URL PostgreSQL, par exemple `postgres://ferrisgit:motdepasse@postgres:5432/ferrisgit` | Base de données. Le pool de connexions est fixé à 10 et n'est pas configurable. Les migrations sont appliquées à chaque démarrage. |
 | `JWT_SECRET` | oui | aucun | Texte d'au moins 32 octets | Signe les jetons de session ; sert aussi à dériver la clé des jetons intermédiaires de la double authentification. |
-| `SETTINGS_ENCRYPTION_KEY` | oui | aucun | Texte d'exactement 32 octets, utilisé tel quel comme clé AES-256 | Chiffre au repos les variables CI des dépôts, les secrets des webhooks, le mot de passe SMTP et les secrets TOTP. |
+| `SETTINGS_ENCRYPTION_KEY` | oui | aucun | Texte d'exactement 32 octets, utilisé tel quel comme clé AES-256 | Chiffre au repos les variables CI des dépôts, les secrets des webhooks, les mots de passe des miroirs de push, le mot de passe SMTP et les secrets TOTP. |
 | `PUBLIC_URL` | oui | aucun | Origine : `https://hôte[:port]`, sans chemin | Adresse publique : liens des e-mails, origine des clés d'accès. |
 | `JOB_SERVER_URL` | non | `PUBLIC_URL` | Origine, comme `PUBLIC_URL` | Adresse du serveur pour les Pods des jobs Kubernetes, qui y clonent leur dépôt. Utile quand l'adresse publique n'est pas joignable depuis le cluster, ou pour éviter le détour par l'ingress : le chart Helm y met l'adresse du Service, `http://<release>.<namespace>.svc:<port>`. |
 | `TRUSTED_PROXY_CIDRS` | non | vide | Liste de réseaux CIDR séparés par des virgules | Réseaux de votre reverse proxy : pour une connexion venant de là, l'adresse du client est lue dans `X-Forwarded-For`. |
-| `STORAGE_ROOT` | non | `./data` | Chemin d'un répertoire | Racine des dépôts Git, des wikis et des fichiers joints aux releases. |
+| `STORAGE_ROOT` | non | `./data` | Chemin d'un répertoire | Racine des dépôts Git, des wikis, des fichiers joints aux releases et des artefacts des jobs. |
 | `BIND_ADDR` | non | `0.0.0.0:8080` | `adresse:port`, par exemple `127.0.0.1:8080` ou `[::]:8080` | Adresse et port d'écoute. |
 | `STATIC_DIR` | non | `./static` (`/app/static` dans l'image) | Chemin d'un répertoire | Application web compilée, servie par le serveur. |
 | `FERRISGIT_BOOTSTRAP_ADMIN_USERNAME` | non | aucun | Nom d'utilisateur·rice | Nom du·de la premier·ère administrateur·rice. |
 | `FERRISGIT_BOOTSTRAP_ADMIN_PASSWORD` | non | aucun | 8 caractères au minimum | Mot de passe du·de la premier·ère administrateur·rice. |
 | `RUST_LOG` | non | niveau `info` | Directives de filtrage, par exemple `info,ferrisgit_api=debug` | Niveau des journaux. |
 
-Une valeur vide est traitée comme une valeur absente pour `FERRISGIT_BOOTSTRAP_ADMIN_USERNAME` et `FERRISGIT_BOOTSTRAP_ADMIN_PASSWORD`, et pour `TRUSTED_PROXY_CIDRS` (aucun proxy de confiance).
+Une valeur vide est traitée comme une valeur absente pour `FERRISGIT_BOOTSTRAP_ADMIN_USERNAME` et `FERRISGIT_BOOTSTRAP_ADMIN_PASSWORD`, pour `TRUSTED_PROXY_CIDRS` (aucun proxy de confiance) et pour `JOB_SERVER_URL` (l'adresse publique).
 
 D'autres variables apparaissent dans les fichiers de déploiement sans être lues par le serveur :
 
@@ -48,6 +48,7 @@ Le serveur contrôle ses variables dans cet ordre et s'arrête au premier probl�
 | `PUBLIC_URL is not a valid origin (…), got "…"` | URL non analysable. |
 | `PUBLIC_URL must contain a host, got "…"` | Pas d'hôte. |
 | `PUBLIC_URL must be a bare origin (scheme, host and optional port; no path, query, fragment or credentials), got "…"` | Chemin, paramètres, fragment ou identifiants dans la valeur. |
+| Les messages de `PUBLIC_URL` sur la forme de la valeur, avec `JOB_SERVER_URL` | Mêmes causes, pour `JOB_SERVER_URL`. |
 | `TRUSTED_PROXY_CIDRS: invalid entry "…" (…)` | Une entrée n'est pas une adresse IP (`not an IP address`) ou son préfixe est hors limites (`the prefix length must be a number from 0 to 32` pour IPv4, `0 to 128` pour IPv6). |
 | `DATABASE_URL must be set` | La variable est absente. |
 | `failed to connect to postgres` | La base est injoignable ou l'URL est incorrecte. Il n'y a pas de nouvelle tentative : le processus s'arrête, à l'orchestrateur de le relancer. |
@@ -63,7 +64,7 @@ C'est l'origine exacte que les navigateurs utilisent, par exemple `https://git.e
 
 Elle sert à deux choses :
 
-- les liens des e-mails : `PUBLIC_URL/activate#token=…` pour une invitation et `PUBLIC_URL/reset-password#token=…` pour une réinitialisation de mot de passe ;
+- les liens des e-mails : `PUBLIC_URL/invitation#token=…` pour une invitation, `PUBLIC_URL/activate#token=…` pour une inscription et `PUBLIC_URL/reset-password#token=…` pour une réinitialisation de mot de passe ;
 - les clés d'accès (passkeys) : elles sont liées à l'hôte et à l'origine.
 
 Les clés d'accès sont indisponibles, sans empêcher le démarrage, quand `PUBLIC_URL` est en `http://` sur un hôte autre que `localhost` ou `*.localhost`, ou quand son hôte est une adresse IP. Les routes de clés d'accès répondent alors 503 et la double authentification par application reste possible. Changer l'hôte de `PUBLIC_URL` rend inutilisables les clés d'accès déjà enregistrées.
@@ -87,10 +88,11 @@ Elle chiffre (AES-256-GCM, avec un nonce aléatoire par valeur) :
 
 - les variables CI des dépôts ;
 - les secrets des webhooks ;
+- les mots de passe des miroirs de push ;
 - le mot de passe SMTP ;
 - les secrets TOTP des utilisateur·rices.
 
-> **Attention** : cette clé ne peut pas être changée en place. Il n'y a pas de rechiffrement. Avec une autre clé, ou en restaurant une sauvegarde de la base sur une instance dotée d'une autre clé, ces valeurs deviennent illisibles : il faut ressaisir les variables CI, les secrets de webhooks et le mot de passe SMTP, et réinitialiser la double authentification des utilisateur·rices dont le secret TOTP ne peut plus être lu (leur connexion échoue avec une erreur serveur). Conservez la clé avec vos sauvegardes.
+> **Attention** : cette clé ne peut pas être changée en place. Il n'y a pas de rechiffrement. Avec une autre clé, ou en restaurant une sauvegarde de la base sur une instance dotée d'une autre clé, ces valeurs deviennent illisibles : il faut ressaisir les variables CI, les secrets de webhooks, les mots de passe des miroirs de push et le mot de passe SMTP, et réinitialiser la double authentification des utilisateur·rices dont le secret TOTP ne peut plus être lu (leur connexion échoue avec une erreur serveur). Conservez la clé avec vos sauvegardes.
 
 ## JWT_SECRET
 
@@ -104,7 +106,8 @@ Répertoire où le serveur écrit. Il doit être accessible en écriture par l'u
 
 - les dépôts Git nus, dans un répertoire par propriétaire (`<identifiant>/<nom>.git`) ;
 - les wikis, à côté de leur dépôt (`<nom>.wiki.git`) ;
-- les fichiers joints aux releases, sous `release-assets/`.
+- les fichiers joints aux releases, sous `release-assets/` ;
+- les artefacts des jobs, sous `job-artifacts/`.
 
 Montez un volume persistant dessus et sauvegardez-le avec la base : voir [Sauvegardes et mises à jour](/docs/administration/sauvegardes-et-mises-a-jour). Le défaut `./data` est relatif au répertoire de travail du processus (`/app/data` dans l'image) : définissez toujours `STORAGE_ROOT` explicitement.
 
