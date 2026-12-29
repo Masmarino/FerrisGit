@@ -28,7 +28,7 @@ impl CreateRepositoryUseCase {
 
     /// The bare repo is initialised on disk before the row is created, so a failure there never leaves an orphaned row.
     /// `settings_update` is applied on top of the default settings.
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments)]
     pub async fn execute(
         &self,
         owner_id: Uuid,

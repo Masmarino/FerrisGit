@@ -35,7 +35,7 @@ pub struct PodWatcher {
 }
 
 impl PodWatcher {
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments)]
     pub fn new(
         client: kube::Client,
         namespace: String,

@@ -4,7 +4,7 @@ use crate::cli::{IssueCommand, StateFilter};
 use crate::client::Client;
 use crate::context::{Context, Repo};
 use crate::error::{CliError, Result};
-use crate::model::{Collaborator, Comment, Issue, Label, Milestone, UserSearch};
+use crate::model::{Collaborator, Comment, Issue, Label, Milestone, UserSearch, username};
 use crate::output::{clean, clean_keeping_lines, required};
 
 fn matches_state(issue: &Issue, state: StateFilter) -> bool {
@@ -14,11 +14,6 @@ fn matches_state(issue: &Issue, state: StateFilter) -> bool {
         // An issue has no merged state, so that filter reads as closed too.
         StateFilter::Closed | StateFilter::Merged => issue.status == "done",
     }
-}
-
-fn username(user: &Option<crate::model::UserRef>) -> String {
-    user.as_ref()
-        .map_or_else(String::new, |u| u.username.clone())
 }
 
 pub async fn run(context: &Context, command: IssueCommand) -> Result<()> {

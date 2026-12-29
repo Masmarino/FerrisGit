@@ -7,7 +7,7 @@ use crate::error::DomainError;
 /// branches are left alone, and `content` is written as is, with the regular file mode.
 #[async_trait]
 pub trait BranchFileWriterPort: Send + Sync {
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments)]
     async fn commit_file_to_new_branch(
         &self,
         repository_disk_path: &str,

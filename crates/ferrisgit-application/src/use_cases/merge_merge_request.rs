@@ -71,7 +71,7 @@ pub struct MergeMergeRequestUseCase {
 }
 
 impl MergeMergeRequestUseCase {
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments)]
     pub fn new(
         merge_requests: Arc<dyn MergeRequestStorePort>,
         merge_request_reviews: Arc<dyn MergeRequestReviewPort>,

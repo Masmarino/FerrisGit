@@ -96,7 +96,7 @@ pub struct JobEnvironments {
 }
 
 impl JobEnvironments {
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments)]
     pub fn new(
         pipelines: Arc<dyn PipelineStorePort>,
         repositories: Arc<dyn RepositoryStorePort>,

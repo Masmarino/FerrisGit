@@ -30,7 +30,7 @@ pub struct KubernetesPodExecutor {
 }
 
 impl KubernetesPodExecutor {
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments)]
     pub fn new(
         client: kube::Client,
         pipelines: Arc<dyn PipelineStorePort>,

@@ -25,7 +25,7 @@ impl SaveWikiPageUseCase {
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments)]
     pub async fn execute(
         &self,
         repository_id: Uuid,

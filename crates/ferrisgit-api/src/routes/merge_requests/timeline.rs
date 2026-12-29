@@ -44,7 +44,7 @@ impl From<ExcerptLine> for ExcerptLineResponse {
 }
 
 // Built once per entry and serialized right away, so boxing the large variant would only add an allocation.
-#[allow(clippy::large_enum_variant)]
+#[expect(clippy::large_enum_variant)]
 #[derive(Serialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "camelCase")]
 enum TimelineItemResponse {

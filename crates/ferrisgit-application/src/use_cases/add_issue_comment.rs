@@ -23,7 +23,6 @@ pub struct AddIssueCommentUseCase {
 }
 
 impl AddIssueCommentUseCase {
-    #[allow(clippy::too_many_arguments)]
     pub fn new(
         issues: Arc<dyn IssueStorePort>,
         issue_comments: Arc<dyn IssueCommentPort>,

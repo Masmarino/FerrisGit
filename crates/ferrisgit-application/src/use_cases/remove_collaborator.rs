@@ -25,7 +25,6 @@ pub struct RemoveCollaboratorUseCase {
 }
 
 impl RemoveCollaboratorUseCase {
-    #[allow(clippy::too_many_arguments)]
     pub fn new(
         collaborators: Arc<dyn RepositoryCollaboratorStorePort>,
         repositories: Arc<dyn RepositoryStorePort>,

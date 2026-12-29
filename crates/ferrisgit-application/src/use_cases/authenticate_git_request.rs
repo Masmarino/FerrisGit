@@ -41,7 +41,7 @@ pub struct AuthenticateGitRequestUseCase {
 }
 
 impl AuthenticateGitRequestUseCase {
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments)]
     pub fn new(
         api_tokens: Arc<dyn ApiTokenRepositoryPort>,
         access_tokens: Arc<dyn AccessTokenRepositoryPort>,

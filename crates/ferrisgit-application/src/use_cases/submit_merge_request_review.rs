@@ -26,7 +26,6 @@ pub struct SubmitMergeRequestReviewUseCase {
 }
 
 impl SubmitMergeRequestReviewUseCase {
-    #[allow(clippy::too_many_arguments)]
     pub fn new(
         merge_requests: Arc<dyn MergeRequestStorePort>,
         merge_request_reviews: Arc<dyn MergeRequestReviewPort>,

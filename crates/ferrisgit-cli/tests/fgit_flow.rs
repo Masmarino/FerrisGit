@@ -3,7 +3,6 @@
 //! and merging it from the terminal. The others go through every other command, so that the typed models meet real answers.
 
 #[path = "../../ferrisgit-api/tests/common/mod.rs"]
-#[allow(clippy::duplicate_mod)]
 mod common;
 
 use std::net::SocketAddr;

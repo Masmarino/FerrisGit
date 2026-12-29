@@ -27,7 +27,6 @@ pub struct AddCollaboratorUseCase {
 }
 
 impl AddCollaboratorUseCase {
-    #[allow(clippy::too_many_arguments)]
     pub fn new(
         collaborators: Arc<dyn RepositoryCollaboratorStorePort>,
         users: Arc<dyn UserRepositoryPort>,

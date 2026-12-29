@@ -11,6 +11,12 @@ pub struct UserRef {
     pub username: String,
 }
 
+/// The name of `user`; empty for a deleted account.
+pub fn username(user: &Option<UserRef>) -> String {
+    user.as_ref()
+        .map_or_else(String::new, |user| user.username.clone())
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Me {

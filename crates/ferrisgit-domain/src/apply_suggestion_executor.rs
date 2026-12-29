@@ -10,7 +10,7 @@ use crate::error::DomainError;
 /// be silently mangled. The whole diff and comment code assumes UTF-8.
 #[async_trait]
 pub trait ApplySuggestionExecutorPort: Send + Sync {
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments)]
     async fn apply_replacement(
         &self,
         repository_disk_path: &str,

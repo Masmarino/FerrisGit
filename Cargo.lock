@@ -1629,6 +1629,7 @@ name = "ferrisgit-runner"
 version = "0.1.9"
 dependencies = [
  "axum",
+ "ferrisgit-domain",
  "flate2",
  "nix",
  "process-wrap",

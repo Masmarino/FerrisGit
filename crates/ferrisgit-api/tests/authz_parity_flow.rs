@@ -112,7 +112,7 @@ async fn require_role_by_id_and_git_effective_role_agree_on_every_scenario(pool:
         get_json(&client, addr, &colead_jwt, "/resolve/roleco/eng/svc").await;
     let repository_id = resolve_res["repositoryId"].as_str().unwrap().to_string();
 
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments)]
     async fn assert_parity(
         client: &reqwest::Client,
         addr: std::net::SocketAddr,
