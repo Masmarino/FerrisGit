@@ -339,7 +339,7 @@ async fn test_endpoint_without_configuration_reports_it(pool: PgPool) {
         body["error"]
             .as_str()
             .unwrap()
-            .contains("SMTP non configuré"),
+            .contains("SMTP is not configured"),
         "got {body}"
     );
 }

@@ -41,7 +41,7 @@ fn build_message(
 ) -> Result<Message, DomainError> {
     let from_address: Address = from_address.parse().map_err(|_| {
         DomainError::Infrastructure(
-            "l'adresse d'expédition SMTP configurée n'est pas une adresse valide".to_string(),
+            "the configured SMTP sender address is not a valid address".to_string(),
         )
     })?;
     // lettre adds Date but not Message-ID. A bare relay (in-cluster Postfix) won't add one, and Gmail and
@@ -49,9 +49,7 @@ fn build_message(
     let message_id = format!("<{}@{}>", uuid::Uuid::new_v4(), from_address.domain());
     let from = Mailbox::new(Some(from_name.to_string()), from_address);
     let to: Mailbox = to.parse().map_err(|_| {
-        DomainError::Infrastructure(
-            "l'adresse du destinataire n'est pas une adresse valide".to_string(),
-        )
+        DomainError::Infrastructure("the recipient address is not a valid address".to_string())
     })?;
 
     let mut html_part = MultiPart::related().singlepart(SinglePart::html(html_body.to_string()));
@@ -59,7 +57,7 @@ fn build_message(
         let logo = Attachment::new_inline(LOGO_CID.to_string()).body(
             Body::new(LOGO_BYTES.to_vec()),
             LOGO_CONTENT_TYPE.parse().map_err(|_| {
-                DomainError::Infrastructure("le type de contenu du logo est invalide".to_string())
+                DomainError::Infrastructure("the content type of the logo is invalid".to_string())
             })?,
         );
         html_part = html_part.singlepart(logo);
@@ -74,9 +72,7 @@ fn build_message(
         .message_id(Some(message_id))
         .subject(subject)
         .multipart(body)
-        .map_err(|e| {
-            DomainError::Infrastructure(format!("échec de la construction de l'e-mail : {e}"))
-        })
+        .map_err(|e| DomainError::Infrastructure(format!("failed to build the e-mail: {e}")))
 }
 
 /// Only authenticate when there is both a username and a password.
@@ -104,7 +100,7 @@ fn build_transport(
         )),
     }
     .map_err(|e| {
-        DomainError::Infrastructure(format!("échec de la création du transport SMTP : {e}"))
+        DomainError::Infrastructure(format!("failed to create the SMTP transport: {e}"))
     })?;
     let builder = builder.port(settings.port).timeout(Some(SMTP_TIMEOUT));
     let builder = match credentials_for(settings) {
@@ -125,7 +121,7 @@ impl EmailPort for SmtpEmailSender {
     ) -> Result<(), DomainError> {
         let Some(settings) = self.settings.get().await? else {
             return Err(DomainError::Infrastructure(
-                "SMTP non configuré".to_string(),
+                "SMTP is not configured".to_string(),
             ));
         };
         let message = build_message(
@@ -139,9 +135,7 @@ impl EmailPort for SmtpEmailSender {
         build_transport(&settings)?
             .send(message)
             .await
-            .map_err(|e| {
-                DomainError::Infrastructure(format!("échec de l'envoi de l'e-mail : {e}"))
-            })?;
+            .map_err(|e| DomainError::Infrastructure(format!("failed to send the e-mail: {e}")))?;
         Ok(())
     }
 }
@@ -187,7 +181,10 @@ mod tests {
             .await
             .unwrap_err();
 
-        assert!(err.to_string().contains("SMTP non configuré"), "got: {err}");
+        assert!(
+            err.to_string().contains("SMTP is not configured"),
+            "got: {err}"
+        );
     }
 
     #[test]
@@ -202,10 +199,7 @@ mod tests {
         )
         .unwrap_err();
 
-        assert!(
-            err.to_string().contains("adresse d'expédition"),
-            "got: {err}"
-        );
+        assert!(err.to_string().contains("sender address"), "got: {err}");
     }
 
     #[test]
@@ -220,10 +214,7 @@ mod tests {
         )
         .unwrap_err();
 
-        assert!(
-            err.to_string().contains("adresse du destinataire"),
-            "got: {err}"
-        );
+        assert!(err.to_string().contains("recipient address"), "got: {err}");
     }
 
     #[test]

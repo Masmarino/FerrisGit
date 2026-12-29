@@ -17,7 +17,7 @@ impl UpdateEmailUseCase {
         let email = email.trim();
         if email.is_empty() || !email.contains('@') {
             return Err(DomainError::Validation(
-                "email must be a valid address".to_string(),
+                "email is not a valid address".to_string(),
             ));
         }
         self.users.update_email(user_id, email.to_string()).await

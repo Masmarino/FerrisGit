@@ -182,6 +182,12 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Fixed
 
+- On Kubernetes, the pipeline of a merge request finds its commit. It runs on a merge commit that no branch holds, so the
+  clone didn't bring it and every job failed before its script.
+- In the log of a Docker runner, a masked value that contains a shorter one is masked whole. Its end could stay readable.
+- The reason a test e-mail could not be sent is in English like every message of the server, instead of French.
+- The documentation is checked against the code, page by page: missing errors, fields and limits are added, and what the
+  latest features changed is corrected.
 - The description and the comments of a merge request are shown as the Markdown they are written in, like those of a
   ticket. A single line break stays one.
 - Some twenty labels stayed in French in the other languages: the links to a group's members, the state of a webhook or

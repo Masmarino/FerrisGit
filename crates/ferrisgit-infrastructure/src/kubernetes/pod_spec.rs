@@ -105,11 +105,14 @@ fn is_secret_env_name(name: &str) -> bool {
 }
 
 /// Clones the commit into the workspace, then removes `.git`: the job gets the files, never the token. The token goes in
-/// a header rather than the URL, so git never prints it.
+/// a header rather than the URL, so git never prints it. A merge request pipeline runs on a merge that no branch points
+/// to: the clone doesn't have it, so it is fetched by its id.
 const CLONE_SCRIPT: &str = r#"set -e
 auth="$(printf 'job:%s' "$FERRISGIT_CLONE_TOKEN" | base64 | tr -d '\n')"
 git -c http.extraHeader="Authorization: Basic $auth" clone --quiet "$FERRISGIT_CLONE_URL" /workspace
 cd /workspace
+git cat-file -e "$FERRISGIT_COMMIT^{commit}" 2>/dev/null ||
+  git -c http.extraHeader="Authorization: Basic $auth" fetch --quiet origin "$FERRISGIT_COMMIT"
 git -c advice.detachedHead=false checkout --quiet "$FERRISGIT_COMMIT"
 rm -rf .git"#;
 
@@ -545,6 +548,59 @@ mod tests {
             .find(|m| m.mount_path == WORKSPACE_DIR)
             .unwrap();
         assert_eq!(workspace.read_only, Some(true));
+    }
+
+    /// A server's repository, with a commit on `main` and the merge of a merge request behind its hidden ref, like
+    /// `git_backend` serves it. Returns both commits.
+    #[cfg(unix)]
+    fn served_repository(bare: &std::path::Path) -> (String, String) {
+        let git = |args: &[&str]| {
+            let output = std::process::Command::new("git")
+                .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+                .arg("--git-dir")
+                .arg(bare)
+                .args(args)
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{args:?}: {output:?}");
+            String::from_utf8(output.stdout).unwrap().trim().to_string()
+        };
+        git(&["init", "--quiet", "--bare", "--initial-branch=main"]);
+        git(&["config", "uploadpack.hideRefs", "refs/merge-requests"]);
+        git(&["config", "uploadpack.allowTipSHA1InWant", "true"]);
+        let empty_tree = git(&["hash-object", "-t", "tree", "-w", "/dev/null"]);
+        let main = git(&["commit-tree", "-m", "main", &empty_tree]);
+        let merge = git(&["commit-tree", "-m", "merge", "-p", &main, &empty_tree]);
+        git(&["update-ref", "refs/heads/main", &main]);
+        git(&["update-ref", "refs/merge-requests/1/merge", &merge]);
+        (main, merge)
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_clone_script_finds_the_commit_of_a_branch_and_the_merge_of_a_merge_request() {
+        let root = tempfile::tempdir().unwrap();
+        let bare = root.path().join("widget.git");
+        let (main, merge) = served_repository(&bare);
+
+        for (name, commit) in [("branch", main), ("merge-request", merge)] {
+            let workspace = root.path().join(name);
+            // `HEAD` is read before the script removes `.git`.
+            let script = CLONE_SCRIPT
+                .replace("/workspace", workspace.to_str().unwrap())
+                .replace("rm -rf .git", "git rev-parse HEAD; rm -rf .git");
+            let output = std::process::Command::new("sh")
+                .args(["-c", &script])
+                .env("FERRISGIT_CLONE_URL", format!("file://{}", bare.display()))
+                .env("FERRISGIT_COMMIT", &commit)
+                .env("FERRISGIT_CLONE_TOKEN", "token")
+                .output()
+                .unwrap();
+
+            assert!(output.status.success(), "{name}: {output:?}");
+            assert_eq!(String::from_utf8(output.stdout).unwrap().trim(), commit);
+            assert!(!workspace.join(".git").exists());
+        }
     }
 
     /// Runs the artifacts container's script with `sh`, the paths moved to a temporary folder and `wget` replaced by a
