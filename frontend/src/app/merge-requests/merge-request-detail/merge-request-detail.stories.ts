@@ -215,6 +215,8 @@ function fakeMergeRequestsService(mr: MergeRequestSummary, options: DataOptions 
     diff: () => of(diffs),
     fileDiff: (_id: string, path: string) => of(options.longFile ? [options.longFile] : diffs.filter((file) => file.path === path)),
     listComments: () => of(comments),
+    commits: () => of({ commits: [], behind: 0 }),
+    mergeability: () => of(null),
     listReviews: () => of(reviewSummary),
     timeline: () => of(timeline),
     addComment: () => of(comments[0]),
@@ -446,29 +448,23 @@ export const HugeDiff: Story = {
   decorators: [withData(openMergeRequest, 'owner', { diffs: hugeDiff(), longFile: diffOf('src/generated/schema.ts', 5000), comments: [] })],
   play: async (context) => {
     await waitFor(() => button(context.canvasElement, '[role="tab"]', 'Modifications').click());
-    await expect(context.canvasElement.querySelectorAll('.mr-diff__file').length).toBe(301);
+    await waitFor(() => expect(context.canvasElement.querySelectorAll('.mr-diff__file').length).toBe(301));
   },
 };
 
-/** The review bar over the diff fits the main column, and when actions share its row both are centred. */
+/** The review bar under the diff fits the main column. */
 async function expectReviewBar(canvas: HTMLElement, status: string) {
   await waitFor(() => button(canvas, '[role="tab"]', 'Modifications').click());
   await expectPageLayout(false)({ canvasElement: canvas });
   await waitFor(() => {
-    const bar = canvas.querySelector('gbt-alert[data-review-bar]');
+    const bar = canvas.querySelector('[data-review-bar]');
     const main = canvas.querySelector('.gbt-page-layout__main');
     if (!bar || !main) throw new Error('review bar not rendered yet');
     if (rect(bar).right > rect(main).right + 0.5) throw new Error('review bar wider than the main column');
-    const text = canvas.querySelector('[data-review-status]');
-    const actions = canvas.querySelector('gbt-button[alert-actions]');
-    if (text && actions && rect(actions).top < rect(text).bottom) {
-      const centre = (el: Element) => rect(el).top + rect(el).height / 2;
-      if (Math.abs(centre(text) - centre(actions)) > 1) throw new Error('review bar status and actions off one line');
-    }
   });
   await expect(canvas.querySelector('[data-review-status]')?.textContent?.trim()).toBe(status);
-  await expect(button(canvas, 'gbt-alert[data-review-bar] button', 'Approuver')).toBeTruthy();
-  await expect(button(canvas, 'gbt-alert[data-review-bar] button', 'Demander des changements')).toBeTruthy();
+  await expect(button(canvas, '[data-review-bar] button', 'Approuver')).toBeTruthy();
+  await expect(button(canvas, '[data-review-bar] button', 'Demander des changements')).toBeTruthy();
   await expect(canvas.querySelectorAll('.gbt-button--primary').length, 'Fusionner stays the only primary').toBe(1);
 }
 

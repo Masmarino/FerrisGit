@@ -162,7 +162,9 @@ function quoted(query: string): string {
 @Component({
   selector: 'fg-search-results',
   standalone: true,
-  imports: [PersonHue, TranslocoPipe, 
+  imports: [
+    PersonHue,
+    TranslocoPipe,
     RouterLink,
     Badge,
     Button,
@@ -195,6 +197,10 @@ export class SearchResults implements OnInit {
   protected query = signal('');
   protected results = signal<SearchResponse>(EMPTY_RESULTS);
   protected state = signal<SearchState>('idle');
+
+  constructor() {
+    effect(() => this.pageTitle.set(this.title()));
+  }
 
   ngOnInit(): void {
     // switchMap drops a slower in-flight search so a stale response can't overwrite newer results.
@@ -234,7 +240,6 @@ export class SearchResults implements OnInit {
 
   protected title = computed(() => (this.query() ? t('search.titleFor', { query: quoted(this.query()) }) : t('search.title')));
 
-  private shellTitle = effect(() => this.pageTitle.set(this.title()));
   protected quotedQuery = computed(() => quoted(this.query()));
 
   private total = computed(() => {

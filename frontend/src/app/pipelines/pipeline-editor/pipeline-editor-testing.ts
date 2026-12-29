@@ -2,8 +2,11 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { PipelineEditor } from './pipeline-editor';
+import { PipelineProposal } from './pipeline-proposal';
+import { RepositorySecrets } from './pipeline-repository-secrets';
 import { DefinitionDto, ParsedPipeline, RenderedPipeline, RepositoryPipelineFile } from './pipeline-definitions.service';
 import { RepositoryContextService } from '../../repositories/repository-context.service';
 import { SettingsService } from '../../settings/settings.service';
@@ -48,16 +51,11 @@ export interface Internals {
   setMode(mode: 'cards' | 'yaml'): void;
   typeYaml(yaml: string): void;
   openSave(): void;
-  save(): void;
-  saveTitle: { set(title: string): void };
   canSave(): boolean;
   chooseTile(tile: unknown, values?: Record<string, unknown>): void;
   chooseTemplate(template: unknown): void;
   pickerStage: { (): string | null; set(stage: string | null): void };
-  convertToSecret(job: string, index: number): void;
-  missingSecretUses(): { name: string; jobs: string[] }[];
-  existingSecretUses(): { name: string; jobs: string[] }[];
-  secrets(): string[] | null;
+  secrets: Pick<RepositorySecrets, 'names' | 'missing' | 'existing' | 'convert'>;
   doc: { modeOptions(): { value: string; disabled: boolean }[] };
   undo(): boolean;
   redo(): boolean;
@@ -87,7 +85,9 @@ export function setup(role: Role | null = 'contributor', engine: string | null =
   const http = TestBed.inject(HttpTestingController);
   const el = fixture.nativeElement as HTMLElement;
   const internals = fixture.componentInstance as unknown as Internals;
-  return { fixture, http, el, internals };
+  /** The members of the proposal's dialog, protected as well. */
+  const proposal = () => fixture.debugElement.query(By.directive(PipelineProposal)).componentInstance as unknown as { save(): void; title: { set(title: string): void } };
+  return { fixture, http, el, internals, proposal };
 }
 
 /** The file exists and parses to `result`. */

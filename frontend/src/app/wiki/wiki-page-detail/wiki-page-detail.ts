@@ -31,7 +31,9 @@ const RECENT_REVISIONS = 3;
 @Component({
   selector: 'fg-wiki-page-detail',
   standalone: true,
-  imports: [PersonHue, TranslocoPipe, 
+  imports: [
+    PersonHue,
+    TranslocoPipe,
     RouterLink,
     Avatar,
     Button,

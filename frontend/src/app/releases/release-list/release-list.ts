@@ -62,7 +62,10 @@ function assetLabel(count: number): string | null {
 @Component({
   selector: 'fg-release-list',
   standalone: true,
-  imports: [PersonHue, ListFilters, TranslocoPipe, 
+  imports: [
+    PersonHue,
+    ListFilters,
+    TranslocoPipe,
     FormsModule,
     RouterLink,
     GbtDateTimePipe,

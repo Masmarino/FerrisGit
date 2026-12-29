@@ -1,0 +1,31 @@
+<gbt-modal [isOpen]="isOpen()" [heading]="'pipelines.editor.propose' | transloco" [closeLabel]="'common.close' | transloco" [busy]="saving()" [busyLabel]="'common.sending' | transloco" (closed)="close()">
+  <form class="pipeline-proposal" (submit)="$event.preventDefault(); save()">
+    <p>
+      {{ 'pipelines.editor.saveFileBefore' | transloco }} <code>{{ doc().filePath() }}</code> {{ 'pipelines.editor.saveFileMiddle' | transloco }} <code>{{ doc().file()?.branch }}</code>.
+    </p>
+    <gbt-input [label]="'common.title' | transloco" [ngModel]="title()" (ngModelChange)="title.set($event)" [ngModelOptions]="{ standalone: true }" />
+    <gbt-textarea [label]="'common.description' | transloco" [rows]="3" [ngModel]="description()" (ngModelChange)="description.set($event)" [ngModelOptions]="{ standalone: true }" />
+    @if (failure(); as failure) {
+      <gbt-alert variant="error" appearance="subtle" iconAlign="start">
+        @switch (failure.kind) {
+          @case ('changed') {
+            {{ 'pipelines.editor.changedBefore' | transloco }} <code>{{ doc().file()?.branch }}</code> {{ 'pipelines.editor.changedAfter' | transloco }}
+          }
+          @case ('refused') {
+            {{ 'pipelines.editor.refused' | transloco: { detail: failure.detail } }}
+          }
+          @default {
+            {{ 'pipelines.editor.saveFailed' | transloco }}
+          }
+        }
+        @if (failure.kind === 'changed') {
+          <gbt-button variant="secondary" size="small" [text]="'pipelines.editor.reopen' | transloco" (clicked)="reopen.emit()" />
+        }
+      </gbt-alert>
+    }
+    <div class="pipeline-proposal__actions">
+      <gbt-button variant="secondary" [text]="'common.cancel' | transloco" [disabled]="saving()" (clicked)="close()" />
+      <gbt-button type="submit" variant="primary" [text]="'pipelines.editor.propose' | transloco" [disabled]="saving()" />
+    </div>
+  </form>
+</gbt-modal>

@@ -2,7 +2,7 @@ import contract from './repository-profile.contract.json';
 import { DetectedProject, NodeFramework, PackageManager, PythonTool, RepositoryProfile, TestRunner } from './pipeline-definitions.service';
 
 /**
- * The editor's types for the repository profile mirror the server's (repository_profile.rs). The server's tests keep
+ * The editor's types for the repository profile mirror the server's (repository_profile). The server's tests keep
  * repository-profile.contract.json in step with what it sends, and these tests check the types against that file, so
  * that neither side can change alone.
  */

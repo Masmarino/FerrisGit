@@ -1,0 +1,15 @@
+.pipeline-proposal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  p {
+    margin: 0;
+  }
+}
+
+.pipeline-proposal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}

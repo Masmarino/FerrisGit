@@ -35,7 +35,10 @@ const roleLegend = (): DescriptionListEntry[] => [
 @Component({
   selector: 'fg-group-members',
   standalone: true,
-  imports: [PersonHue, TranslocoCountPipe, TranslocoPipe, 
+  imports: [
+    PersonHue,
+    TranslocoCountPipe,
+    TranslocoPipe,
     FormsModule,
     RouterLink,
     Alert,

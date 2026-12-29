@@ -6,7 +6,7 @@
 
 <gbt-page-layout width="wide" asideWidth="sm">
   <div class="admin-users__main">
-    @if (mailFailure(); as failure) {
+    @if (accounts.mailFailure(); as failure) {
       <fg-link-mail-failed
         class="admin-users__mail-failed"
         dismissible
@@ -14,7 +14,7 @@
         [username]="failure.username"
         [emailError]="failure.emailError"
         [url]="failure.url"
-        (dismissed)="dismissMailFailure()"
+        (dismissed)="accounts.dismissMailFailure()"
       />
     }
 
@@ -90,15 +90,15 @@
                   } @else {
                     <gbt-menu class="admin-users__menu" [label]="row.menuLabel" triggerIcon="ellipsis-vertical" align="end">
                       @if (row.canResend) {
-                        <button gbtMenuItem icon="send" (click)="resend(row.user)">{{ 'admin.users.resendInvitation' | transloco }}</button>
+                        <button gbtMenuItem icon="send" (click)="accounts.resend(row.user)">{{ 'admin.users.resendInvitation' | transloco }}</button>
                       }
                       @if (row.canResetPassword) {
-                        <button gbtMenuItem icon="key" (click)="askPasswordReset(row.user)">{{ 'admin.users.resetPassword' | transloco }}</button>
+                        <button gbtMenuItem icon="key" (click)="accounts.ask('password', row.user)">{{ 'admin.users.resetPassword' | transloco }}</button>
                       }
                       @if (row.canReset) {
-                        <button gbtMenuItem icon="shield-alert" (click)="askReset(row.user)">{{ 'admin.users.resetMfa' | transloco }}</button>
+                        <button gbtMenuItem icon="shield-alert" (click)="accounts.ask('mfa', row.user)">{{ 'admin.users.resetMfa' | transloco }}</button>
                       }
-                      <button gbtMenuItem [icon]="row.adminAction.icon" (click)="toggleAdmin(row.user)">{{ row.adminAction.label }}</button>
+                      <button gbtMenuItem [icon]="row.adminAction.icon" (click)="accounts.toggleAdmin(row.user)">{{ row.adminAction.label }}</button>
                     </gbt-menu>
                   }
                 </span>
@@ -136,50 +136,4 @@
   <fg-invite-user-modal (close)="closeInvite()" (invited)="onInvited()" />
 }
 
-@if (resetTarget(); as target) {
-  <gbt-confirm-danger-modal
-    [isOpen]="true"
-    [heading]="'admin.users.resetMfa' | transloco"
-    [message]="resetMessage()"
-    [confirmLabel]="'common.reset' | transloco"
-    confirmIcon="refresh-cw"
-    [cancelLabel]="'common.cancel' | transloco"
-    [closeLabel]="'common.close' | transloco"
-    [busyLabel]="'common.resetting' | transloco"
-    [busy]="resetting()"
-    (confirmed)="confirmReset()"
-    (closed)="cancelReset()"
-  />
-}
-
-@if (passwordResetTarget(); as target) {
-  <gbt-confirm-danger-modal
-    [isOpen]="true"
-    [heading]="'admin.users.resetPassword' | transloco"
-    [message]="passwordResetMessage()"
-    [confirmLabel]="'common.reset' | transloco"
-    confirmIcon="key"
-    [cancelLabel]="'common.cancel' | transloco"
-    [closeLabel]="'common.close' | transloco"
-    [busyLabel]="'common.resetting' | transloco"
-    [busy]="resettingPassword()"
-    (confirmed)="confirmPasswordReset()"
-    (closed)="cancelPasswordReset()"
-  />
-}
-
-@if (demoteTarget(); as target) {
-  <gbt-confirm-danger-modal
-    [isOpen]="true"
-    [heading]="demoteHeading"
-    [message]="demoteMessage()"
-    [confirmLabel]="'admin.users.removeRights' | transloco"
-    confirmIcon="shield-off"
-    [cancelLabel]="'common.cancel' | transloco"
-    [closeLabel]="'common.close' | transloco"
-    [busyLabel]="'admin.users.removing' | transloco"
-    [busy]="demoting()"
-    (confirmed)="confirmDemote()"
-    (closed)="cancelDemote()"
-  />
-}
+<fg-account-action-dialog [actions]="accounts" />

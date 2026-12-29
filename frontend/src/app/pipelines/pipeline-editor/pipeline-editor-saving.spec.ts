@@ -72,8 +72,8 @@ describe('PipelineEditor saving', () => {
 
       ctx.internals.openSave();
       ctx.fixture.detectChanges();
-      ctx.internals.saveTitle.set('Run the build');
-      ctx.internals.save();
+      ctx.proposal().title.set('Run the build');
+      ctx.proposal().save();
       const request = ctx.http.expectOne(PROPOSAL_URL);
       request.flush({ branch: 'pipeline-editor/abc', commitSha: 'c1', mergeRequestId: 'mr-9' });
 
@@ -81,10 +81,24 @@ describe('PipelineEditor saving', () => {
       expect(navigate).toHaveBeenCalledWith(['/repositories', 'acme', 'widget', '-', 'merge-requests', 'mr-9']);
     });
 
+    it('goes to the merge request even when the editor was left while it was being sent', async () => {
+      const ctx = await edited();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+      ctx.internals.openSave();
+      ctx.fixture.detectChanges();
+      ctx.proposal().save();
+      const request = ctx.http.expectOne(PROPOSAL_URL);
+      ctx.fixture.destroy();
+      request.flush({ branch: 'pipeline-editor/abc', commitSha: 'c1', mergeRequestId: 'mr-9' });
+
+      expect(navigate).toHaveBeenCalledWith(['/repositories', 'acme', 'widget', '-', 'merge-requests', 'mr-9']);
+    });
+
     it('says the file changed under the editor when the server answers 409', async () => {
       const ctx = await edited();
       ctx.internals.openSave();
-      ctx.internals.save();
+      ctx.proposal().save();
 
       ctx.http.expectOne(PROPOSAL_URL).flush({ error: 'changed' }, { status: 409, statusText: 'Conflict' });
       ctx.fixture.detectChanges();
@@ -95,7 +109,7 @@ describe('PipelineEditor saving', () => {
     it("shows the server's reason when it refuses the change", async () => {
       const ctx = await edited();
       ctx.internals.openSave();
-      ctx.internals.save();
+      ctx.proposal().save();
 
       ctx.http.expectOne(PROPOSAL_URL).flush({ error: 'the file is the same' }, { status: 400, statusText: 'Bad Request' });
       ctx.fixture.detectChanges();
@@ -183,7 +197,7 @@ describe('PipelineEditor saving', () => {
       vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
       ctx.internals.openSave();
-      ctx.internals.save();
+      ctx.proposal().save();
       ctx.http.expectOne(PROPOSAL_URL).flush({ mergeRequestId: 'mr-1', branch: 'pipeline-editor/1' });
 
       expect(TestBed.inject(PendingChanges).canLeave()).toBe(true);

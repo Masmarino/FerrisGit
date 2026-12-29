@@ -58,7 +58,8 @@ type View =
 @Component({
   selector: 'fg-repository-path-resolver',
   standalone: true,
-  imports: [TranslocoPipe, 
+  imports: [
+    TranslocoPipe,
     RepositoryDetail,
     GroupDetail,
     PipelineList,

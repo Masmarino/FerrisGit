@@ -50,7 +50,9 @@ function without<T>(set: ReadonlySet<T>, value: T): Set<T> {
 @Component({
   selector: 'fg-repository-tree-view',
   standalone: true,
-  imports: [PersonHue, TranslocoPipe, 
+  imports: [
+    PersonHue,
+    TranslocoPipe,
     RouterLink,
     Alert,
     Badge,

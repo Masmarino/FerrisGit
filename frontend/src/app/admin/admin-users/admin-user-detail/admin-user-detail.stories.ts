@@ -175,7 +175,7 @@ export const DeleteRefusedLastMaintainer: Story = {
   decorators: [withService(fakeUsersService({ refuseDelete: 'the user is the last maintainer of the group acme/platform/infra; promote another member first' }))],
   play: async ({ canvasElement }) => {
     await confirmDeletion(canvasElement);
-    await expect(canvasElement.querySelector('.admin-user-detail__refusal-alert')?.textContent).toContain('dernier mainteneur du groupe acme/platform/infra');
+    await expect(canvasElement.querySelector('.admin-user-detail__refusal-alert')?.textContent).toContain('la seule personne à maintenir le groupe acme/platform/infra');
     await expectDetailLayout(canvasElement);
   },
 };

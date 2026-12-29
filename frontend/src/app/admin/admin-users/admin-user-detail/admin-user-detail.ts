@@ -23,36 +23,11 @@ import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { AdminUser, AdminUserRepository, AdminUsersService } from '../../admin-users.service';
 import { MeService } from '../../../shell/me.service';
 import { PageTitleService } from '../../../shell/page-title.service';
-import { LinkMailFailed, MailFailure } from '../link-mail-failed/link-mail-failed';
+import { AccountActionDialog } from '../account-action-dialog';
+import { AccountActions } from '../account-actions';
+import { LinkMailFailed } from '../link-mail-failed/link-mail-failed';
 import { rowDate } from '../../row-date';
-import {
-  accountGone,
-  accountState,
-  adminAction,
-  alreadyActive,
-  apiMessage,
-  demoteFailed,
-  demoteHeading,
-  demotedToast,
-  demoteMessage,
-  invitationResentToast,
-  lastAdminDemoteRefused,
-  LAST_ADMIN_REFUSED,
-  lastMaintainerGroup,
-  mfaResetDone,
-  mfaResetFailed,
-  mfaPresentation,
-  mfaResetMessage,
-  notActivated,
-  passwordResetFailed,
-  passwordResetMessage,
-  passwordResetToast,
-  PENDING_ACTIVATION_REFUSED,
-  promoteFailed,
-  promotedToast,
-  resendFailed,
-  SUPER_ADMIN,
-} from '../admin-user-presentation';
+import { accountGone, accountState, adminAction, apiMessage, LAST_ADMIN_REFUSED, lastMaintainerGroup, mfaPresentation, SUPER_ADMIN } from '../admin-user-presentation';
 import { activeLocale, t, tn } from '../../../shared/i18n/translator';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -115,10 +90,12 @@ export function deletionRefusal(username: string, message: unknown): string | nu
 @Component({
   selector: 'fg-admin-user-detail',
   standalone: true,
-  imports: [TranslocoPipe, 
+  imports: [
+    TranslocoPipe,
     RouterLink,
     GbtDateTimePipe,
     GbtRelativeTimePipe,
+    AccountActionDialog,
     Alert,
     Badge,
     Button,
@@ -154,6 +131,17 @@ export class AdminUserDetail implements OnInit {
 
   protected userId = signal('');
   protected user = signal<AdminUser | null>(null);
+  private mailFailedAlert = viewChild(LinkMailFailed);
+  protected readonly accounts = new AccountActions({
+    mailAlert: this.mailFailedAlert,
+    patch: (id, patch) => this.user.update((user) => (user?.id === id ? { ...user, ...patch } : user)),
+    reload: () => this.load(),
+    focusActions: () => this.focusActions(),
+    gone: () => {
+      this.accountGone();
+      return true;
+    },
+  });
   protected loadState = signal<LoadState>('loading');
   protected repositories = signal<AdminUserRepository[]>([]);
   protected repositoriesState = signal<LoadState>('loading');
@@ -168,7 +156,6 @@ export class AdminUserDetail implements OnInit {
   });
 
   protected readonly superAdmin = SUPER_ADMIN;
-  protected readonly demoteHeading = demoteHeading();
   protected header = computed(() => {
     const user = this.user();
     if (!user) return null;
@@ -182,7 +169,7 @@ export class AdminUserDetail implements OnInit {
     const invited = user.state === 'invited';
     return { canResend: invited, canResetPassword: !invited, canResetMfa: !invited && user.mfaEnabled, admin: adminAction(user.isAdmin) };
   });
-  protected busy = signal<string | null>(null);
+  protected busy = computed(() => this.accounts.busy().get(this.userId()) ?? null);
 
   protected repositoriesCard = computed<ListCardState>(() => {
     const state = this.repositoriesState();
@@ -210,22 +197,11 @@ export class AdminUserDetail implements OnInit {
     ];
   });
 
-  private mailFailedAlert = viewChild(LinkMailFailed);
-  protected mailFailure = signal<MailFailure | null>(null);
   protected deletionRefused = signal<string | null>(null);
 
-  protected resetOpen = signal(false);
-  protected resetting = signal(false);
-  protected passwordResetOpen = signal(false);
-  protected resettingPassword = signal(false);
-  protected demoteOpen = signal(false);
-  protected demoting = signal(false);
   protected deleteOpen = signal(false);
   protected deleting = signal(false);
 
-  protected resetMessage = computed(() => mfaResetMessage(this.user()?.username ?? '', false));
-  protected passwordResetMessage = computed(() => passwordResetMessage(this.user()?.username ?? ''));
-  protected demoteMessage = computed(() => demoteMessage(this.user()?.username ?? '', false));
   protected deleteMessage = computed(() => deletionMessage(this.user()?.username ?? '', this.repositories()));
   protected canDelete = computed(() => this.meKnown() && this.repositoriesState() === 'loaded');
 
@@ -238,7 +214,7 @@ export class AdminUserDetail implements OnInit {
       this.userId.set(params.get('id') ?? '');
       this.user.set(null);
       this.loadState.set('loading');
-      this.mailFailure.set(null);
+      this.accounts.dismissMailFailure();
       this.deletionRefused.set(null);
       this.load();
       this.loadRepositories();
@@ -286,203 +262,12 @@ export class AdminUserDetail implements OnInit {
     void this.router.navigateByUrl(USERS_LINK);
   }
 
-  private patchUser(patch: Partial<AdminUser>): void {
-    this.user.update((user) => (user ? { ...user, ...patch } : user));
-  }
-
   private focusActions(): void {
     afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>('.admin-user-detail__menu button[aria-haspopup="menu"]')?.focus(), { injector: this.injector });
   }
 
-  private showMailFailure(failure: MailFailure): void {
-    this.mailFailure.set(failure);
-    afterNextRender(() => this.mailFailedAlert()?.focus(), { injector: this.injector });
-  }
-
-  protected dismissMailFailure(): void {
-    this.mailFailure.set(null);
-  }
-
   protected dismissRefusal(): void {
     this.deletionRefused.set(null);
-  }
-
-  resend(): void {
-    const user = this.user();
-    if (!user || this.busy()) return;
-    this.busy.set(t('common.sending'));
-    this.users.resend(user.id).subscribe({
-      next: (result) => {
-        this.busy.set(null);
-        this.user.set(result.user);
-        if (result.emailSent) {
-          this.mailFailure.set(null);
-          this.toast.show(invitationResentToast(result.user.email));
-          this.focusActions();
-        } else {
-          this.showMailFailure({ kind: 'invitation', username: result.user.username, url: result.activationUrl, emailError: result.emailError });
-        }
-      },
-      error: (err: { status?: number }) => {
-        this.busy.set(null);
-        if (err.status === 404) {
-          this.accountGone();
-          return;
-        }
-        this.focusActions();
-        if (err.status === 400) {
-          this.toast.show(alreadyActive(), 'error');
-          this.load();
-        } else {
-          this.toast.show(resendFailed(), 'error');
-        }
-      },
-    });
-  }
-
-  askReset(): void {
-    this.resetOpen.set(true);
-  }
-
-  protected cancelReset(): void {
-    if (!this.resetting()) {
-      this.resetOpen.set(false);
-      this.focusActions();
-    }
-  }
-
-  protected confirmReset(): void {
-    const user = this.user();
-    if (!user || this.resetting()) return;
-    this.resetting.set(true);
-    this.users.resetMfa(user.id).subscribe({
-      next: () => {
-        this.resetting.set(false);
-        this.resetOpen.set(false);
-        this.patchUser({ mfaEnabled: false });
-        this.toast.show(mfaResetDone());
-        this.focusActions();
-      },
-      error: (err: { status?: number }) => {
-        this.resetting.set(false);
-        this.resetOpen.set(false);
-        if (err.status === 404) {
-          this.accountGone();
-          return;
-        }
-        this.toast.show(mfaResetFailed(), 'error');
-        this.focusActions();
-      },
-    });
-  }
-
-  askPasswordReset(): void {
-    this.passwordResetOpen.set(true);
-  }
-
-  protected cancelPasswordReset(): void {
-    if (!this.resettingPassword()) {
-      this.passwordResetOpen.set(false);
-      this.focusActions();
-    }
-  }
-
-  protected confirmPasswordReset(): void {
-    const user = this.user();
-    if (!user || this.resettingPassword()) return;
-    this.resettingPassword.set(true);
-    this.users.resetPassword(user.id).subscribe({
-      next: (result) => {
-        this.resettingPassword.set(false);
-        this.passwordResetOpen.set(false);
-        if (result.emailSent) {
-          this.mailFailure.set(null);
-          this.toast.show(passwordResetToast(user.email));
-          this.focusActions();
-        } else {
-          // The old password no longer works, so this link is the user's only way back in.
-          this.showMailFailure({ kind: 'password-reset', username: user.username, url: result.resetUrl, emailError: result.emailError });
-        }
-      },
-      error: (err: { status?: number; error?: unknown }) => {
-        this.resettingPassword.set(false);
-        this.passwordResetOpen.set(false);
-        if (err.status === 404) {
-          this.accountGone();
-          return;
-        }
-        this.focusActions();
-        if (err.status === 400 && apiMessage(err) === PENDING_ACTIVATION_REFUSED) {
-          this.toast.show(notActivated(), 'error');
-          this.load();
-        } else {
-          this.toast.show(passwordResetFailed(), 'error');
-        }
-      },
-    });
-  }
-
-  toggleAdmin(): void {
-    const user = this.user();
-    if (!user) return;
-    if (user.isAdmin) {
-      this.demoteOpen.set(true);
-    } else {
-      this.promote(user);
-    }
-  }
-
-  private promote(user: AdminUser): void {
-    if (this.busy()) return;
-    this.busy.set(t('common.saving'));
-    this.users.setAdmin(user.id, true).subscribe({
-      next: () => {
-        this.busy.set(null);
-        this.patchUser({ isAdmin: true });
-        this.toast.show(promotedToast(user.username));
-        this.focusActions();
-      },
-      error: (err: { status?: number }) => {
-        this.busy.set(null);
-        this.adminChangeFailed(err, promoteFailed());
-      },
-    });
-  }
-
-  protected cancelDemote(): void {
-    if (!this.demoting()) {
-      this.demoteOpen.set(false);
-      this.focusActions();
-    }
-  }
-
-  protected confirmDemote(): void {
-    const user = this.user();
-    if (!user || this.demoting()) return;
-    this.demoting.set(true);
-    this.users.setAdmin(user.id, false).subscribe({
-      next: () => {
-        this.demoting.set(false);
-        this.demoteOpen.set(false);
-        this.patchUser({ isAdmin: false });
-        this.toast.show(demotedToast(user.username));
-        this.focusActions();
-      },
-      error: (err: { status?: number }) => {
-        this.demoting.set(false);
-        this.demoteOpen.set(false);
-        this.adminChangeFailed(err, demoteFailed());
-      },
-    });
-  }
-
-  private adminChangeFailed(err: { status?: number }, fallback: string): void {
-    if (err.status === 404) {
-      this.accountGone();
-      return;
-    }
-    this.focusActions();
-    this.toast.show(err.status === 409 ? lastAdminDemoteRefused() : fallback, 'error');
   }
 
   askDelete(): void {

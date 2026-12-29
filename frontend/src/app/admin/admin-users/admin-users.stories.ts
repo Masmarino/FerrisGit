@@ -260,7 +260,7 @@ export const PasswordResetConfirm: Story = {
     await waitFor(() => expect(canvasElement.querySelector('gbt-list-row')).not.toBeNull());
     await pickAction(canvasElement, 'bob', 'Réinitialiser le mot de passe');
     await waitFor(() => expect(canvasElement.querySelector('gbt-confirm-danger-modal')).not.toBeNull());
-    await expect(canvasElement.querySelector('.gbt-confirm-danger-modal__message')?.textContent).toContain('cessera de fonctionner immédiatement');
+    await expect(canvasElement.querySelector('.gbt-confirm-danger-modal__message')?.textContent).toContain('sera désactivé et ses sessions fermées');
   },
 };
 
@@ -290,7 +290,7 @@ export const SelfDemote: Story = {
     await waitFor(() => expect(canvasElement.querySelector('gbt-list-row')).not.toBeNull());
     await pickAction(canvasElement, 'alice', 'Retirer les droits de super-administrateur·rice');
     await waitFor(() => expect(canvasElement.querySelector('gbt-confirm-danger-modal')).not.toBeNull());
-    await expect(canvasElement.querySelector('.gbt-confirm-danger-modal__message')?.textContent).toContain('vous retirer vous-même');
+    await expect(canvasElement.querySelector('.gbt-confirm-danger-modal__message')?.textContent).toContain('Vous perdrez immédiatement');
   },
 };
 
@@ -312,7 +312,7 @@ export const Promote: Story = {
 export const NameLinks: Story = {
   play: async ({ canvasElement }) => {
     await waitFor(() => expect(canvasElement.querySelector('gbt-list-row')).not.toBeNull());
-    await expect(canvasElement.querySelector('li[data-user-id="u2"] a.admin-users__user-link')?.getAttribute('href')).toBe('/admin/users/u2');
+    await expect(canvasElement.querySelector<HTMLAnchorElement>('li[data-user-id="u2"] a.admin-users__user-link')?.pathname).toBe('/admin/users/u2');
     await expect(canvasElement.querySelector('li[data-user-id="u1"] a')).toBeNull();
     await expect(canvasElement.querySelector('li[data-user-id="u2"] .gbt-menu__trigger')).not.toBeNull();
     await expectUsersLayout(canvasElement);

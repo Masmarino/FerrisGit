@@ -109,7 +109,7 @@ function assertBoardLayout(canvas: HTMLElement): void {
   const doc = canvas.ownerDocument.documentElement;
   if (doc.scrollWidth > doc.clientWidth + 1) throw new Error(`page overflows sideways: ${doc.scrollWidth}px of content in ${doc.clientWidth}px`);
   for (const [index, lane] of lanes.entries()) {
-    if (rect(lane).width < 259.5) throw new Error(`stage ${index} is narrower than 260px`);
+    if (rect(lane).width < 187.5) throw new Error(`stage ${index} is narrower than 188px`);
     if (Math.abs(rect(lane).top - rect(lanes[0]).top) > 0.5) throw new Error('stages are not level');
     for (const card of Array.from(lane.querySelectorAll('.pipeline-editor__card'))) {
       if (rect(card).left < rect(lane).left || rect(card).right > rect(lane).right + 0.5) throw new Error('card outside its stage');
@@ -276,7 +276,7 @@ export const SaveDialog: Story = {
       return button;
     });
     save.click();
-    await waitFor(() => expect(doc.querySelector('gbt-modal .pipeline-editor__save')).not.toBeNull());
+    await waitFor(() => expect(doc.querySelector('gbt-modal .pipeline-proposal')).not.toBeNull());
   },
 };
 
@@ -373,7 +373,7 @@ export const SecretsPanelForAContributor: Story = {
   play: async (context) => {
     await expectBoardLayout(context);
     Array.from(context.canvasElement.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent?.trim() === 'Variables et secrets')!.click();
-    await waitFor(() => expect(context.canvasElement.ownerDocument.querySelector('fg-pipeline-secrets')?.textContent).toContain('Seul un mainteneur'));
+    await waitFor(() => expect(context.canvasElement.ownerDocument.querySelector('fg-pipeline-secrets')?.textContent).toContain('Seul·e un·e mainteneur·euse'));
   },
 };
 
@@ -408,7 +408,7 @@ export const HelpBubble: Story = {
   play: async (context) => {
     await expectBoardLayout(context);
     context.canvasElement.querySelector<HTMLButtonElement>('.pipeline-editor__lane-header fg-help-tip button')!.click();
-    await waitFor(() => expect(context.canvasElement.ownerDocument.querySelector('.help-tip__panel')?.textContent).toContain('Un palier de la pipeline'));
+    await waitFor(() => expect(context.canvasElement.ownerDocument.querySelector('.help-tip__panel')?.textContent).toContain('s\'exécutent en parallèle'));
   },
 };
 

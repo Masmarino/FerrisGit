@@ -1,7 +1,6 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import fr from '../../../../public/i18n/fr.json';
-import { t } from './translator';
 
 /**
  * The French file is the reference: every key the code names exists in it, and every key in it is used. Keys built at

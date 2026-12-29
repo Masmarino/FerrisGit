@@ -63,7 +63,11 @@ interface IssueRow {
 @Component({
   selector: 'fg-issue-list',
   standalone: true,
-  imports: [PersonHue, ListFilters, TranslocoCountPipe, TranslocoPipe, 
+  imports: [
+    PersonHue,
+    ListFilters,
+    TranslocoCountPipe,
+    TranslocoPipe,
     FormsModule,
     RouterLink,
     GbtDateTimePipe,
