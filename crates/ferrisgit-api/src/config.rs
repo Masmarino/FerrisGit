@@ -1,3 +1,5 @@
+use std::env::VarError;
+
 use crate::client_ip::{Cidr, parse_cidr_list};
 
 #[derive(Clone)]
@@ -54,7 +56,12 @@ fn parse_public_url(raw: &str) -> Result<String, String> {
 
 impl Config {
     pub fn from_env() -> Self {
-        let jwt_secret = std::env::var("JWT_SECRET").expect("JWT_SECRET must be set");
+        Self::read(|name| std::env::var(name))
+    }
+
+    /// `var` stands for the environment, so that the tests don't change the one all of them share.
+    fn read(var: impl Fn(&str) -> Result<String, VarError>) -> Self {
+        let jwt_secret = var("JWT_SECRET").expect("JWT_SECRET must be set");
         assert!(
             jwt_secret.len() >= 32,
             "JWT_SECRET must be at least 32 characters long, got {}",
@@ -62,7 +69,7 @@ impl Config {
         );
 
         let settings_encryption_key_raw =
-            std::env::var("SETTINGS_ENCRYPTION_KEY").expect("SETTINGS_ENCRYPTION_KEY must be set");
+            var("SETTINGS_ENCRYPTION_KEY").expect("SETTINGS_ENCRYPTION_KEY must be set");
         assert_eq!(
             settings_encryption_key_raw.len(),
             32,
@@ -72,11 +79,11 @@ impl Config {
         let mut settings_encryption_key = [0u8; 32];
         settings_encryption_key.copy_from_slice(settings_encryption_key_raw.as_bytes());
 
-        let public_url_raw = std::env::var("PUBLIC_URL").expect("PUBLIC_URL must be set");
+        let public_url_raw = var("PUBLIC_URL").expect("PUBLIC_URL must be set");
         let public_url = parse_public_url(&public_url_raw)
             .unwrap_or_else(|reason| panic!("{reason}, got {public_url_raw:?}"));
 
-        let job_server_url = match std::env::var("JOB_SERVER_URL")
+        let job_server_url = match var("JOB_SERVER_URL")
             .ok()
             .filter(|raw| !raw.trim().is_empty())
         {
@@ -86,20 +93,19 @@ impl Config {
             None => public_url.clone(),
         };
 
-        let trusted_proxy_cidrs =
-            parse_cidr_list(&std::env::var("TRUSTED_PROXY_CIDRS").unwrap_or_default())
-                .unwrap_or_else(|reason| panic!("TRUSTED_PROXY_CIDRS: {reason}"));
+        let trusted_proxy_cidrs = parse_cidr_list(&var("TRUSTED_PROXY_CIDRS").unwrap_or_default())
+            .unwrap_or_else(|reason| panic!("TRUSTED_PROXY_CIDRS: {reason}"));
 
         Self {
-            database_url: std::env::var("DATABASE_URL").expect("DATABASE_URL must be set"),
+            database_url: var("DATABASE_URL").expect("DATABASE_URL must be set"),
             jwt_secret,
-            storage_root: std::env::var("STORAGE_ROOT").unwrap_or_else(|_| "./data".to_string()),
-            bind_addr: std::env::var("BIND_ADDR").unwrap_or_else(|_| "0.0.0.0:8080".to_string()),
-            static_dir: std::env::var("STATIC_DIR").unwrap_or_else(|_| "./static".to_string()),
-            bootstrap_admin_username: std::env::var("FERRISGIT_BOOTSTRAP_ADMIN_USERNAME")
+            storage_root: var("STORAGE_ROOT").unwrap_or_else(|_| "./data".to_string()),
+            bind_addr: var("BIND_ADDR").unwrap_or_else(|_| "0.0.0.0:8080".to_string()),
+            static_dir: var("STATIC_DIR").unwrap_or_else(|_| "./static".to_string()),
+            bootstrap_admin_username: var("FERRISGIT_BOOTSTRAP_ADMIN_USERNAME")
                 .ok()
                 .filter(|s| !s.is_empty()),
-            bootstrap_admin_password: std::env::var("FERRISGIT_BOOTSTRAP_ADMIN_PASSWORD")
+            bootstrap_admin_password: var("FERRISGIT_BOOTSTRAP_ADMIN_PASSWORD")
                 .ok()
                 .filter(|s| !s.is_empty()),
             settings_encryption_key,
@@ -113,86 +119,69 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Mutex;
 
-    /// These tests change the process environment, so they can't run in parallel.
-    static ENV_LOCK: Mutex<()> = Mutex::new(());
+    const VALID: [(&str, &str); 4] = [
+        ("DATABASE_URL", "postgres://x"),
+        ("JWT_SECRET", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+        (
+            "SETTINGS_ENCRYPTION_KEY",
+            "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+        ),
+        ("PUBLIC_URL", "https://app.example.com"),
+    ];
 
-    fn env_lock() -> std::sync::MutexGuard<'static, ()> {
-        // A should_panic test poisons the lock on purpose.
-        ENV_LOCK
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    /// The configuration read from a valid environment where `changes` replace or add variables.
+    fn read_with(changes: &[(&str, &str)]) -> Config {
+        Config::read(|name| {
+            changes
+                .iter()
+                .chain(&VALID)
+                .find(|(key, _)| *key == name)
+                .map(|(_, value)| value.to_string())
+                .ok_or(VarError::NotPresent)
+        })
     }
 
     #[test]
     #[should_panic(expected = "JWT_SECRET must be at least")]
-    fn from_env_panics_on_a_too_short_jwt_secret() {
-        let _guard = env_lock();
-        unsafe {
-            std::env::set_var("DATABASE_URL", "postgres://x");
-            std::env::set_var("JWT_SECRET", "short");
-        }
-        let _ = Config::from_env();
+    fn a_too_short_jwt_secret_is_refused() {
+        read_with(&[("JWT_SECRET", "short")]);
     }
 
     #[test]
     #[should_panic(expected = "SETTINGS_ENCRYPTION_KEY must be exactly 32 bytes")]
-    fn from_env_panics_on_a_wrong_length_settings_encryption_key() {
-        let _guard = env_lock();
-        unsafe {
-            std::env::set_var("DATABASE_URL", "postgres://x");
-            std::env::set_var("JWT_SECRET", "a".repeat(32));
-            std::env::set_var("SETTINGS_ENCRYPTION_KEY", "too-short");
-        }
-        let _ = Config::from_env();
-    }
-
-    /// Everything `from_env` reads before `PUBLIC_URL`, so the test gets that far.
-    fn set_valid_env_except_public_url() {
-        unsafe {
-            std::env::set_var("DATABASE_URL", "postgres://x");
-            std::env::set_var("JWT_SECRET", "a".repeat(32));
-            std::env::set_var("SETTINGS_ENCRYPTION_KEY", "k".repeat(32));
-            // Left invalid by the should_panic test on it, which can run first.
-            std::env::remove_var("TRUSTED_PROXY_CIDRS");
-        }
+    fn a_settings_encryption_key_of_the_wrong_length_is_refused() {
+        read_with(&[("SETTINGS_ENCRYPTION_KEY", "too-short")]);
     }
 
     #[test]
     #[should_panic(expected = "PUBLIC_URL must be set")]
-    fn from_env_panics_when_public_url_is_missing() {
-        let _guard = env_lock();
-        set_valid_env_except_public_url();
-        unsafe { std::env::remove_var("PUBLIC_URL") };
-        let _ = Config::from_env();
+    fn a_missing_public_url_is_refused() {
+        Config::read(|name| match name {
+            "PUBLIC_URL" => Err(VarError::NotPresent),
+            _ => VALID
+                .iter()
+                .find(|(key, _)| *key == name)
+                .map(|(_, value)| value.to_string())
+                .ok_or(VarError::NotPresent),
+        });
     }
 
     #[test]
     #[should_panic(expected = "PUBLIC_URL must start with http:// or https://")]
-    fn from_env_panics_on_a_public_url_with_another_scheme() {
-        let _guard = env_lock();
-        set_valid_env_except_public_url();
-        unsafe { std::env::set_var("PUBLIC_URL", "ftp://x") };
-        let _ = Config::from_env();
+    fn a_public_url_with_another_scheme_is_refused() {
+        read_with(&[("PUBLIC_URL", "ftp://x")]);
     }
 
     #[test]
     #[should_panic(expected = "PUBLIC_URL must be a bare origin")]
-    fn from_env_panics_on_a_public_url_with_a_path() {
-        let _guard = env_lock();
-        set_valid_env_except_public_url();
-        unsafe { std::env::set_var("PUBLIC_URL", "https://app.example.com/ferrisgit") };
-        let _ = Config::from_env();
+    fn a_public_url_with_a_path_is_refused() {
+        read_with(&[("PUBLIC_URL", "https://app.example.com/ferrisgit")]);
     }
 
     #[test]
-    fn from_env_accepts_a_valid_public_url_and_strips_the_trailing_slash() {
-        let _guard = env_lock();
-        set_valid_env_except_public_url();
-        unsafe { std::env::set_var("PUBLIC_URL", "https://app.example.com/") };
-        let config = Config::from_env();
-        unsafe { std::env::remove_var("PUBLIC_URL") };
+    fn a_valid_public_url_loses_its_trailing_slash() {
+        let config = read_with(&[("PUBLIC_URL", "https://app.example.com/")]);
         assert_eq!(config.public_url, "https://app.example.com");
     }
 
@@ -269,39 +258,20 @@ mod tests {
 
     #[test]
     fn trusted_proxy_cidrs_default_to_none() {
-        let _guard = env_lock();
-        set_valid_env_except_public_url();
-        unsafe {
-            std::env::set_var("PUBLIC_URL", "https://app.example.com");
-            std::env::remove_var("TRUSTED_PROXY_CIDRS");
-        }
-        let unset = Config::from_env();
-        unsafe { std::env::set_var("TRUSTED_PROXY_CIDRS", "  ") };
-        let blank = Config::from_env();
-        unsafe {
-            std::env::remove_var("TRUSTED_PROXY_CIDRS");
-            std::env::remove_var("PUBLIC_URL");
-        }
         assert!(
-            unset.trusted_proxy_cidrs.is_empty(),
+            read_with(&[]).trusted_proxy_cidrs.is_empty(),
             "X-Forwarded-For is never trusted unless configured"
         );
-        assert!(blank.trusted_proxy_cidrs.is_empty());
+        assert!(
+            read_with(&[("TRUSTED_PROXY_CIDRS", "  ")])
+                .trusted_proxy_cidrs
+                .is_empty()
+        );
     }
 
     #[test]
-    fn trusted_proxy_cidrs_are_parsed_from_the_environment() {
-        let _guard = env_lock();
-        set_valid_env_except_public_url();
-        unsafe {
-            std::env::set_var("PUBLIC_URL", "https://app.example.com");
-            std::env::set_var("TRUSTED_PROXY_CIDRS", "10.2.0.0/16, fd00::/8");
-        }
-        let config = Config::from_env();
-        unsafe {
-            std::env::remove_var("TRUSTED_PROXY_CIDRS");
-            std::env::remove_var("PUBLIC_URL");
-        }
+    fn trusted_proxy_cidrs_are_parsed() {
+        let config = read_with(&[("TRUSTED_PROXY_CIDRS", "10.2.0.0/16, fd00::/8")]);
         assert_eq!(config.trusted_proxy_cidrs.len(), 2);
         assert!(config.trusted_proxy_cidrs[0].contains("10.2.0.9".parse().unwrap()));
         assert!(config.trusted_proxy_cidrs[1].contains("fd00::1".parse().unwrap()));
@@ -309,13 +279,7 @@ mod tests {
 
     #[test]
     #[should_panic(expected = "TRUSTED_PROXY_CIDRS: invalid entry \"10.2.0.0/40\"")]
-    fn from_env_panics_naming_an_invalid_trusted_proxy_cidr() {
-        let _guard = env_lock();
-        set_valid_env_except_public_url();
-        unsafe {
-            std::env::set_var("PUBLIC_URL", "https://app.example.com");
-            std::env::set_var("TRUSTED_PROXY_CIDRS", "10.2.0.0/16,10.2.0.0/40");
-        }
-        let _ = Config::from_env();
+    fn an_invalid_trusted_proxy_cidr_is_named() {
+        read_with(&[("TRUSTED_PROXY_CIDRS", "10.2.0.0/16,10.2.0.0/40")]);
     }
 }

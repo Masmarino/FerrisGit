@@ -56,8 +56,7 @@ jobs:
       - npm run lint
 
   # The integration tests need PostgreSQL, and a job has no service next to it, so the job runs its own in its
-  # container. sqlx::test creates a database per test, so the role needs CREATEDB, which the postgres superuser has. One
-  # test thread, because the from_env tests of ferrisgit-api's config.rs change environment variables.
+  # container. sqlx::test creates a database per test, so the role needs CREATEDB, which the postgres superuser has.
   rust-test:
     stage: test
     image: rust:1.100.1@sha256:d8efef4176c256ac3b3a94cb964ce570e37906df5a818b4e8a0993a886b5932f
@@ -70,7 +69,7 @@ jobs:
       - apt-get install -y -qq postgresql > /dev/null
       - pg_ctlcluster "$(ls /etc/postgresql)" main start
       - runuser -u postgres -- psql -q -c "ALTER USER postgres PASSWORD 'postgres'"
-      - cargo test --workspace --locked -- --test-threads=1
+      - cargo test --workspace --locked
 
   frontend-test:
     stage: test

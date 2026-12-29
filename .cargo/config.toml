@@ -1,0 +1,4 @@
+# `sqlx::test` shares 20 connections between all the tests of a program, and each test may hold 5. With one thread per
+# core, a computer with many of them runs out, and tests fail with `PoolTimedOut`. Set the variable to override this.
+[env]
+RUST_TEST_THREADS = "4"
