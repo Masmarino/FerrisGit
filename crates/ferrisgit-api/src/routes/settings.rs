@@ -351,6 +351,31 @@ fn default_masked() -> bool {
 const MAX_CI_VARIABLES: usize = 200;
 const MAX_CI_VARIABLE_BYTES: usize = 64 * 1024;
 
+/// What a variable and a secret have in common: they are the same rows.
+async fn check_ci_variable(
+    state: &AppState,
+    repository_id: Uuid,
+    key: &str,
+    value: &str,
+) -> Result<(), DomainError> {
+    if value.len() > MAX_CI_VARIABLE_BYTES {
+        return Err(DomainError::Validation(format!(
+            "the value of a CI variable is {} KiB at most",
+            MAX_CI_VARIABLE_BYTES / 1024
+        )));
+    }
+    let variables = state
+        .repository_settings
+        .list_ci_variables(repository_id)
+        .await?;
+    if variables.len() >= MAX_CI_VARIABLES && !variables.iter().any(|v| v.key == key) {
+        return Err(DomainError::Validation(format!(
+            "a repository has {MAX_CI_VARIABLES} CI variables at most, secrets included"
+        )));
+    }
+    Ok(())
+}
+
 async fn set_ci_variable(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
@@ -364,23 +389,7 @@ async fn set_ci_variable(
         )
         .into());
     }
-    if req.value.len() > MAX_CI_VARIABLE_BYTES {
-        return Err(DomainError::Validation(format!(
-            "the value of a CI variable is {} KiB at most",
-            MAX_CI_VARIABLE_BYTES / 1024
-        ))
-        .into());
-    }
-    let variables = state
-        .repository_settings
-        .list_ci_variables(repository_id)
-        .await?;
-    if variables.len() >= MAX_CI_VARIABLES && !variables.iter().any(|v| v.key == req.key) {
-        return Err(DomainError::Validation(format!(
-            "a repository has {MAX_CI_VARIABLES} CI variables at most"
-        ))
-        .into());
-    }
+    check_ci_variable(&state, repository_id, &req.key, &req.value).await?;
     let variable = state
         .repository_settings
         .set_ci_variable(NewCiVariable {
@@ -485,6 +494,7 @@ async fn set_ci_secret(
     if req.value.is_empty() {
         return Err(DomainError::Validation("a CI secret can't be empty".to_string()).into());
     }
+    check_ci_variable(&state, repository_id, &key, &req.value).await?;
     let secret = state
         .repository_settings
         .set_ci_secret(repository_id, &key, &req.value, req.protected)

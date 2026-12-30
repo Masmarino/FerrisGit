@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use gix::prelude::ObjectIdExt;
 
-use super::limits::{MAX_TEXT_BYTES, WalkBudget, load, object_size};
+use super::limits::{MAX_TEXT_BYTES, WalkBudget, load};
 use super::{
     DiffLineKindRaw, DiffLineRaw, FileChangeKindRaw, FileDiffRaw, GitReadError,
     GixRepositoryReader, HunkRaw, commit_by_sha, history::resolve_commit_in, open,
@@ -81,7 +81,7 @@ impl GixRepositoryReader {
                     (Some(tree_of(base)?), Some(tree_of(side)?)),
                     ("", 0),
                     &mut budget,
-                    &mut BTreeMap::new(),
+                    &mut |_, _| {},
                 )?;
             }
         }
@@ -150,17 +150,23 @@ impl GixRepositoryReader {
             }
             let mut size = 0;
             let mut largest = 0;
+            let mut submodule = false;
             for id in [old, new].into_iter().flatten() {
-                let bytes = object_size(&repo, id)?;
-                size += bytes;
-                largest = largest.max(bytes);
+                match repo.try_find_header(id).map_err(GitReadError::other)? {
+                    Some(header) => {
+                        size += header.size();
+                        largest = largest.max(header.size());
+                    }
+                    // The commit of another repository.
+                    None => submodule = true,
+                }
             }
             let not_compared = |path| FileDiffRaw {
                 path,
                 change: FileChangeKindRaw::TooLarge,
                 hunks: vec![],
             };
-            if largest > MAX_TEXT_BYTES || size > bytes_left {
+            if submodule || largest > MAX_TEXT_BYTES || size > bytes_left {
                 diffs.push(not_compared(path));
                 continue;
             }
@@ -259,7 +265,9 @@ fn changed_files(
         (Some(old), Some(new)),
         ("", 0),
         &mut WalkBudget::new(),
-        &mut files,
+        &mut |path, ids| {
+            files.insert(path, ids);
+        },
     )?;
     Ok(files)
 }
@@ -296,7 +304,7 @@ fn collect_changed_files(
     (old_tree, new_tree): (Option<gix::ObjectId>, Option<gix::ObjectId>),
     (prefix, depth): (&str, usize),
     budget: &mut WalkBudget,
-    out: &mut BTreeMap<String, FileIds>,
+    found: &mut dyn FnMut(String, FileIds),
 ) -> Result<(), GitReadError> {
     budget.depth(depth)?;
     let old_entries = tree_entries(repo, old_tree, budget)?;
@@ -318,7 +326,7 @@ fn collect_changed_files(
             |side: Option<&TreeEntry>| side.filter(|(_, mode)| mode.is_tree()).map(|(id, _)| *id);
         let folders = (folder_of(old), folder_of(new));
         if folders != (None, None) {
-            collect_changed_files(repo, folders, (&path, depth + 1), budget, out)?;
+            collect_changed_files(repo, folders, (&path, depth + 1), budget, found)?;
         }
         // A file on either side has changed, even when a folder took its place.
         let file_of =
@@ -328,7 +336,7 @@ fn collect_changed_files(
             new: file_of(new),
         };
         if ids.old.is_some() || ids.new.is_some() {
-            out.insert(path, ids);
+            found(path, ids);
         }
     }
     Ok(())

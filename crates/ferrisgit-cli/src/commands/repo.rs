@@ -93,6 +93,19 @@ fn print_repository(context: &Context, repository: &Repository) {
     ]);
 }
 
+/// The folder of a clone, from the name the server gives: only ever a new one, right here.
+fn folder_of(name: &str) -> Result<std::path::PathBuf> {
+    let plain = name
+        .chars()
+        .all(|c| c.is_alphanumeric() || matches!(c, '.' | '-' | '_'));
+    if !plain || name.starts_with(['.', '-']) || name.is_empty() {
+        return Err(CliError::Refused(format!(
+            "the server calls this repository {name:?}, which is no folder name: give one yourself"
+        )));
+    }
+    Ok(name.into())
+}
+
 async fn clone(
     context: &Context,
     repository: &str,
@@ -107,9 +120,10 @@ async fn clone(
     let repo = resolve(&client, &reference).await?;
 
     let url = git::clone_url(&instance, &repo.path);
-    let target = directory.unwrap_or_else(|| {
-        std::path::PathBuf::from(repo.path.last().map_or("repository", String::as_str))
-    });
+    let target = match directory {
+        Some(directory) => directory,
+        None => folder_of(repo.path.last().map_or("repository", String::as_str))?,
+    };
     let target_text = target.to_str().ok_or_else(|| {
         CliError::Usage(format!("not a usable directory name: {}", target.display()))
     })?;
@@ -131,4 +145,20 @@ async fn clone(
     }
     context.out.message(&format!("Cloned into {target_text}."));
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_clone_only_goes_in_a_folder_right_here() {
+        assert_eq!(
+            folder_of("my-app_2.0").unwrap(),
+            std::path::Path::new("my-app_2.0")
+        );
+        for name in ["..", ".git", "-x", "", "/etc", "a/b", "a\\b", "C:x"] {
+            assert!(folder_of(name).is_err(), "{name}");
+        }
+    }
 }

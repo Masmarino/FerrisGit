@@ -293,6 +293,12 @@ async fn upload_artifacts(
         return Err(DomainError::NotFound("job".to_string()).into());
     }
 
+    if state.storage_health.check().await.is_nearly_full() {
+        return Err(DomainError::ServiceUnavailable(
+            "the disk of the server is nearly full, the artifacts can't be kept".to_string(),
+        )
+        .into());
+    }
     let artifacts = state.job_artifacts_use_case();
     let upload = artifacts.start_upload(&job).await?;
     let size = match receive(&upload, body).await {

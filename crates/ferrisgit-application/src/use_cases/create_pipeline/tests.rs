@@ -897,3 +897,35 @@ impl JobExecutionPort for FailingExecution {
         unimplemented!()
     }
 }
+
+#[tokio::test]
+async fn past_the_most_that_can_wait_a_push_gets_a_failed_pipeline_and_a_person_an_error() {
+    let setup = setup_with_file(Some(COMPILE_ONLY_YAML.to_vec()));
+    let first = push(&setup).await.unwrap();
+    assert_eq!(first.status, PipelineStatus::Pending);
+    for _ in 1..MAX_ACTIVE_PIPELINES {
+        setup.pipelines.insert(Pipeline {
+            id: Uuid::new_v4(),
+            ..first.clone()
+        });
+    }
+
+    let refused = push(&setup).await.unwrap();
+    assert_eq!(refused.status, PipelineStatus::Failed);
+    assert!(refused.error.unwrap().contains("already waiting"));
+    assert!(matches!(
+        run_by_hand(&setup, &[]).await,
+        Err(DomainError::Conflict(_))
+    ));
+
+    setup
+        .pipelines
+        .update_status(first.id, PipelineStatus::Success)
+        .await
+        .unwrap();
+    assert_eq!(
+        push(&setup).await.unwrap().status,
+        PipelineStatus::Pending,
+        "one ended, so there is room for another"
+    );
+}

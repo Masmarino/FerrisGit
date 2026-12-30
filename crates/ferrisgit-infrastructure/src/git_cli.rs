@@ -13,8 +13,12 @@ use crate::error::infra;
 
 /// What a `git` command may take. Whoever can push chooses what it works on, so it is stopped rather than waited for.
 const TIMEOUT: Duration = Duration::from_secs(120);
-#[cfg(target_os = "linux")]
-const MAX_MEMORY_BYTES: libc::rlim_t = 1024 * 1024 * 1024;
+const MAX_MEMORY_BYTES: u64 = 1024 * 1024 * 1024;
+/// For serving and receiving whole repositories: git keeps something for each object it sends.
+pub(crate) const MAX_TRANSFER_MEMORY_BYTES: u64 = 2 * MAX_MEMORY_BYTES;
+
+/// How long a command waits for its turn before its caller is told to come back later.
+const TURN_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// How many run at once. The others wait for their turn.
 static PLACES: Semaphore = Semaphore::const_new(8);
@@ -52,11 +56,12 @@ pub(crate) fn identity_env<'a>(name: &'a str, email: &'a str) -> [(&'a str, &'a 
     ]
 }
 
+/// The most each process of the command may take, those that git starts itself included.
 #[cfg(target_os = "linux")]
-fn limit_memory(command: &mut Command) {
+pub(crate) fn limit_memory(command: &mut Command, bytes: u64) {
     let limit = libc::rlimit {
-        rlim_cur: MAX_MEMORY_BYTES,
-        rlim_max: MAX_MEMORY_BYTES,
+        rlim_cur: bytes as libc::rlim_t,
+        rlim_max: bytes as libc::rlim_t,
     };
     // Safety: between fork and exec only `setrlimit` is called, which is async-signal-safe, on a copied value. Packs are
     // mapped read-only, which this limit doesn't count.
@@ -69,7 +74,7 @@ fn limit_memory(command: &mut Command) {
 }
 
 #[cfg(not(target_os = "linux"))]
-fn limit_memory(_command: &mut Command) {}
+pub(crate) fn limit_memory(_command: &mut Command, _bytes: u64) {}
 
 /// A failing exit status is reported in the output; failing to run git at all, or in time, is an error.
 pub(crate) async fn run(
@@ -78,7 +83,12 @@ pub(crate) async fn run(
     env: &[(&str, &str)],
     stdin: Option<&[u8]>,
 ) -> Result<GitOutput, DomainError> {
-    let _place = PLACES.acquire().await.map_err(infra)?;
+    let _place = tokio::time::timeout(TURN_TIMEOUT, PLACES.acquire())
+        .await
+        .map_err(|_| {
+            DomainError::ServiceUnavailable("the server is busy, try again later".to_string())
+        })?
+        .map_err(infra)?;
     tokio::time::timeout(TIMEOUT, run_now(repo_path, args, env, stdin))
         .await
         .map_err(|_| {
@@ -103,7 +113,7 @@ async fn run_now(
         .envs([NO_REPLACEMENTS])
         .envs(env.iter().copied())
         .kill_on_drop(true);
-    limit_memory(&mut command);
+    limit_memory(&mut command, MAX_MEMORY_BYTES);
     let output = match stdin {
         None => command.output().await.map_err(infra)?,
         Some(data) => {
@@ -140,6 +150,20 @@ pub(crate) fn is_plausible_commit_sha(value: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Git starts others, that do the work: they have the same limit.
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn the_memory_limit_holds_for_what_the_command_starts() {
+        let mut command = Command::new("sh");
+        command.args(["-c", "sh -c 'ulimit -d'"]);
+        limit_memory(&mut command, MAX_TRANSFER_MEMORY_BYTES);
+
+        let output = command.output().await.unwrap();
+
+        let kilobytes = (MAX_TRANSFER_MEMORY_BYTES / 1024).to_string();
+        assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), kilobytes);
+    }
 
     #[test]
     fn is_plausible_commit_sha_accepts_short_and_full_lowercase_hex_and_rejects_everything_else() {

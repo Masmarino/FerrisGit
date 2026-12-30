@@ -44,6 +44,8 @@ purify.addHook('uponSanitizeAttribute', (_node, data) => {
 });
 
 const SANITIZE_CONFIG: Config = {
+  // Neither SVG nor MathML, which Markdown never produces: most of the ways around a sanitizer go through them.
+  USE_PROFILES: { html: true },
   FORBID_TAGS: ['style', 'form', 'button', 'textarea', 'select', 'option', 'optgroup', 'fieldset', 'dialog'],
   // `for` and aria IDREFs could point at the page's own controls (a <label for> toggling a real switch), and tabindex
   // could hijack the tab order.
@@ -237,6 +239,18 @@ export class MarkdownView {
 
   // marked.parse is synchronous unless an async extension is registered (none is), so the cast is safe. A `walkTokens`
   // passed per call only applies to that call.
+  private toHtml(walkTokens: ((token: Token) => void) | null): string {
+    try {
+      return marked.parse(this.content(), { async: false, breaks: this.lineBreaks(), walkTokens }) as string;
+    } catch {
+      // `marked` calls itself for each level of nesting: thousands of them must not take the whole page down. Shown as it
+      // was written.
+      const text = document.createElement('p');
+      text.textContent = this.content();
+      return text.outerHTML;
+    }
+  }
+
   protected renderedHtml = computed<SafeHtml>(() => {
     const offset = this.headingOffset();
     const walkTokens =
@@ -247,8 +261,7 @@ export class MarkdownView {
             }
           }
         : null;
-    const rawHtml = marked.parse(this.content(), { async: false, breaks: this.lineBreaks(), walkTokens }) as string;
-    const cleanHtml = purify.sanitize(rawHtml, SANITIZE_CONFIG);
+    const cleanHtml = purify.sanitize(this.toHtml(walkTokens), SANITIZE_CONFIG);
     return this.sanitizer.bypassSecurityTrustHtml(cleanHtml);
   });
 }

@@ -6,7 +6,7 @@ use ferrisgit_domain::pipeline::{NewPipeline, Pipeline, PipelineStatus};
 use ferrisgit_domain::pipeline_events::{JobEvent, PipelineEvent};
 use uuid::Uuid;
 
-use super::CreatePipelineUseCase;
+use super::{CreatePipelineUseCase, MAX_ACTIVE_PIPELINES, too_many_active_pipelines};
 use crate::use_cases::report_job_result::{ReportJobResultUseCase, notify_pipeline_failure};
 
 /// A job of a pipeline about to be created.
@@ -33,6 +33,9 @@ impl CreatePipelineUseCase {
             return Err(DomainError::Validation(
                 "CI is turned off for this repository".to_string(),
             ));
+        }
+        if self.pipelines.count_active(original.repository_id).await? >= MAX_ACTIVE_PIPELINES {
+            return Err(DomainError::Conflict(too_many_active_pipelines()));
         }
         let engine = self.system_settings.get().await?.execution_engine;
         let refusal = jobs.iter().find_map(|planned| match planned {

@@ -214,6 +214,16 @@ impl PipelineStorePort for PostgresPipelineStore {
         Ok(rows.into_iter().collect())
     }
 
+    async fn count_active(&self, repository_id: Uuid) -> Result<i64, DomainError> {
+        sqlx::query_scalar(
+            "SELECT COUNT(*) FROM pipelines WHERE repository_id = $1 AND status IN ('pending', 'running')",
+        )
+        .bind(repository_id)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(infra)
+    }
+
     async fn count_created_since(
         &self,
         since: chrono::DateTime<chrono::Utc>,
@@ -303,6 +313,14 @@ mod tests {
         let found = store.find_by_id(created.id).await.unwrap().unwrap();
         assert_eq!(found.commit_sha, "abc123");
         assert_eq!(found.status, PipelineStatus::Pending);
+
+        assert_eq!(store.count_active(repository_id).await.unwrap(), 1);
+        assert_eq!(store.count_active(Uuid::new_v4()).await.unwrap(), 0);
+        store
+            .update_status(created.id, PipelineStatus::Success)
+            .await
+            .unwrap();
+        assert_eq!(store.count_active(repository_id).await.unwrap(), 0);
     }
 
     #[sqlx::test(migrations = "../../migrations")]

@@ -173,6 +173,10 @@ pub const MAX_JOBS: usize = 500;
 const MAX_STAGES: usize = 100;
 /// The path patterns of every `rules: changes` together: each is compared with each changed file.
 const MAX_CHANGES_PATTERNS: usize = 1000;
+/// Each distinct key is a volume that stays on the cluster.
+const MAX_CACHE_KEYS: usize = 20;
+/// The name of a job or a stage. A job repeats the names of those it needs.
+const MAX_NAME_CHARS: usize = 100;
 /// Past this, the first problems are enough to go on with.
 const MAX_PROBLEMS: usize = 100;
 
@@ -222,8 +226,40 @@ fn is_valid_cache_key(key: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
+impl JobDefinition {
+    /// About what the job takes once stored, in bytes.
+    pub(crate) fn weight(&self) -> usize {
+        let artifacts = self.artifacts.iter().flat_map(|a| &a.paths);
+        let texts = [&self.script, &self.needs, &self.tags, &self.cache]
+            .into_iter()
+            .flatten()
+            .chain(artifacts)
+            .chain(&self.image);
+        weight_of(texts) + weight_of(self.variables.iter().flat_map(|(key, value)| [key, value]))
+    }
+}
+
+pub(crate) fn weight_of<'a>(texts: impl IntoIterator<Item = &'a String>) -> usize {
+    texts
+        .into_iter()
+        .map(|text| text.len() + size_of::<String>())
+        .sum()
+}
+
 impl PipelineDefinition {
     fn check_size(&self) -> Option<PipelineDefinitionError> {
+        let cache_keys: BTreeSet<&String> = self.jobs.values().flat_map(|job| &job.cache).collect();
+        let long_name = self
+            .jobs
+            .keys()
+            .chain(&self.stages)
+            .find(|name| name.chars().count() > MAX_NAME_CHARS);
+        if let Some(name) = long_name {
+            let start: String = name.chars().take(20).collect();
+            return Some(PipelineDefinitionError::TooLarge(format!(
+                "the name '{start}…' is too long: {MAX_NAME_CHARS} characters is the most a job or a stage can have"
+            )));
+        }
         let patterns: usize = self
             .jobs
             .values()
@@ -238,6 +274,7 @@ impl PipelineDefinition {
                 MAX_CHANGES_PATTERNS,
                 "patterns in `rules: changes`",
             ),
+            (cache_keys.len(), MAX_CACHE_KEYS, "cache keys"),
         ]
         .into_iter()
         .find(|(count, most, _)| count > most)
@@ -1269,6 +1306,28 @@ jobs:
             .jobs
             .insert("one-more".to_string(), job("nowhere", &[]));
         assert!(refused(&large));
+
+        let mut keys = job("build", &[]);
+        keys.cache = (0..MAX_CACHE_KEYS).map(|i| format!("key{i}")).collect();
+        let mut cached = definition(&["build"], vec![("a", keys.clone()), ("b", keys)]);
+        assert!(!refused(&cached), "a key shared by two jobs is one key");
+        cached
+            .jobs
+            .get_mut("b")
+            .unwrap()
+            .cache
+            .push("other".to_string());
+        assert!(refused(&cached));
+
+        let long = "é".repeat(MAX_NAME_CHARS + 1);
+        assert!(refused(&definition(
+            &["build"],
+            vec![(&long, job("build", &[]))]
+        )));
+        assert!(refused(&definition(
+            &["build", &long],
+            vec![("a", job("build", &[]))]
+        )));
 
         let stages: Vec<String> = (0..=MAX_STAGES).map(|i| format!("s{i}")).collect();
         let stages: Vec<&str> = stages.iter().map(String::as_str).collect();

@@ -275,6 +275,13 @@ async fn status(context: &Context) -> Result<()> {
 
     let mut statuses = Vec::new();
     for host in instances {
+        // The same rule as for the other commands: a remote alone doesn't get a token over plain HTTP.
+        if sends_token_in_clear(&host)
+            && !context.store.knows(&host)
+            && env_host()?.as_deref() != Some(host.as_str())
+        {
+            continue;
+        }
         let Some((token, source)) = context.store.token_for(&host).await? else {
             continue;
         };

@@ -35,7 +35,7 @@ impl Output {
 
     /// A status for the person watching. Never part of the result.
     pub fn message(&self, text: &str) {
-        eprintln!("{text}");
+        eprintln!("{}", clean_keeping_lines(text));
     }
 
     /// `human` only runs without `--json`, so it can print freely.
@@ -124,14 +124,25 @@ impl Output {
 /// What other people wrote (a title, a branch, a client name) mustn't be able to drive the terminal it is shown in.
 pub fn clean(text: &str) -> String {
     text.chars()
-        .map(|c| if c.is_control() { ' ' } else { c })
+        .map(|c| {
+            if c.is_control() || reorders(c) {
+                ' '
+            } else {
+                c
+            }
+        })
         .collect()
 }
 
 pub fn clean_keeping_lines(text: &str) -> String {
     text.chars()
-        .filter(|c| !c.is_control() || matches!(c, '\n' | '\t'))
+        .filter(|&c| !(c.is_control() || reorders(c)) || matches!(c, '\n' | '\t'))
         .collect()
+}
+
+/// The invisible characters that change the order a line is read in: with them, a text shows something else than it says.
+fn reorders(c: char) -> bool {
+    matches!(c, '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
 }
 
 fn unexpected(e: impl std::fmt::Display) -> CliError {

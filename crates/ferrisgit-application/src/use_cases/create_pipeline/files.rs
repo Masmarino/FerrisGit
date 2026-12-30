@@ -118,7 +118,12 @@ impl CreatePipelineUseCase {
         {
             Ok(None) => return Ok(None),
             Ok(Some(bytes)) => match String::from_utf8(bytes) {
-                Ok(yaml) => parse_pipeline_definition(&yaml).map_err(|e| e.to_string()),
+                // Off the async threads: a file within the limits can still take a while.
+                Ok(yaml) => tokio::task::spawn_blocking(move || {
+                    parse_pipeline_definition(&yaml).map_err(|e| e.to_string())
+                })
+                .await
+                .map_err(|e| DomainError::Infrastructure(e.to_string()))?,
                 Err(e) => Err(format!("pipeline file is not valid UTF-8: {e}")),
             },
             // Too large to be read: said like any other mistake in the file.

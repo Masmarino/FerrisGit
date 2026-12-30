@@ -211,6 +211,8 @@ pub trait PipelineStorePort: Send + Sync {
     /// The variables the pipeline was started with, by key.
     async fn variables(&self, id: Uuid) -> Result<BTreeMap<String, String>, DomainError>;
     async fn count_created_since(&self, since: DateTime<Utc>) -> Result<i64, DomainError>;
+    /// The pipelines of the repository that wait or run.
+    async fn count_active(&self, repository_id: Uuid) -> Result<i64, DomainError>;
     /// The pipelines of a merge request, newest first.
     async fn list_for_merge_request(
         &self,

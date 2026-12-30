@@ -277,8 +277,6 @@ pub struct AppState {
     /// Tests only: nothing at runtime changes it, so production can't turn MFA off. Tests that aren't about MFA set
     /// it to false so login returns a plain session.
     pub mfa_enforced: bool,
-    /// Caps the pushes buffered at once (see `MAX_BUFFERED_GIT_BODY_MB`).
-    pub git_body_semaphore: Arc<tokio::sync::Semaphore>,
     pub git_places: Arc<crate::routes::git_http::GitPlaces>,
     pub metrics_snapshots: Arc<dyn MetricsSnapshotRepositoryPort>,
     pub health_check: Arc<dyn HealthCheckPort>,
@@ -701,9 +699,6 @@ impl AppState {
             first_setup_locks: Arc::new(FirstSetupLocks::default()),
             mfa_limiter: Arc::new(MfaRateLimiter::default()),
             mfa_enforced: true,
-            git_body_semaphore: Arc::new(tokio::sync::Semaphore::new(
-                crate::routes::git_http::MAX_CONCURRENT_GIT_BODY_BUFFERS,
-            )),
             git_places: Arc::default(),
             metrics_snapshots,
             health_check,

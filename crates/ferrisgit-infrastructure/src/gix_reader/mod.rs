@@ -16,12 +16,15 @@ use schemars::JsonSchema;
 use std::collections::BTreeSet;
 use std::fmt::Display;
 use std::path::Path;
+use std::time::Duration;
 
 use chrono::{DateTime, NaiveDate, Utc};
 use ferrisgit_domain::error::DomainError;
 use serde::Serialize;
+use tokio::sync::Semaphore;
 
 pub use limits::MAX_TEXT_BYTES;
+pub use refs::MAX_REFS;
 
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
@@ -158,10 +161,27 @@ impl From<GitReadError> for DomainError {
     }
 }
 
+/// How many reads run at once: each one has limits, on the memory it takes among others, and they add up.
+static READ_PLACES: Semaphore = Semaphore::const_new(16);
+/// How long a read waits for its turn before its caller is told to come back later.
+const READ_TURN_TIMEOUT: Duration = Duration::from_secs(30);
+
 /// Runs a read off the async executor: it is synchronous disk work, and once deadlocked a `#[sqlx::test]` runtime.
-pub(crate) async fn reading<T: Send + 'static>(
+/// Every read goes through here.
+pub async fn reading<T: Send + 'static>(
     work: impl FnOnce() -> Result<T, GitReadError> + Send + 'static,
 ) -> Result<T, DomainError> {
+    let place = tokio::time::timeout(READ_TURN_TIMEOUT, READ_PLACES.acquire())
+        .await
+        .map_err(|_| {
+            DomainError::ServiceUnavailable("the server is busy, try again later".to_string())
+        })?
+        .map_err(crate::error::infra)?;
+    // The place goes with the work, which nothing stops: a client that leaves doesn't make room for another read.
+    let work = move || {
+        let _place = place;
+        work()
+    };
     tokio::task::spawn_blocking(work)
         .await
         .map_err(crate::error::infra)?

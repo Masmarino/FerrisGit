@@ -1,5 +1,6 @@
 use axum::Json;
 use axum::body::Body;
+use axum::extract::multipart::{Field, MultipartError};
 use axum::extract::{Multipart, Path, State};
 use axum::http::header;
 use axum::response::{IntoResponse, NoContent, Response};
@@ -11,6 +12,7 @@ use ferrisgit_application::use_cases::delete_tag::DeleteTagUseCase;
 use ferrisgit_application::use_cases::upload_release_asset::UploadReleaseAssetUseCase;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::release::{Release, ReleaseAsset, ReleaseUpdate};
+use ferrisgit_domain::release_asset_storage::IncomingFile;
 use ferrisgit_domain::repository::Repository;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
 use schemars::JsonSchema;
@@ -454,6 +456,18 @@ async fn delete(
     Ok(NoContent)
 }
 
+struct UploadedField<'a>(Field<'a>);
+
+#[async_trait::async_trait]
+impl IncomingFile for UploadedField<'_> {
+    async fn next_piece(&mut self) -> Result<Option<axum::body::Bytes>, DomainError> {
+        self.0
+            .chunk()
+            .await
+            .map_err(|e| DomainError::Validation(e.to_string()))
+    }
+}
+
 async fn upload_asset(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
@@ -467,47 +481,46 @@ async fn upload_asset(
         .await?
         .ok_or_else(|| DomainError::NotFound("release".to_string()))?;
 
-    let mut filename = None;
-    let mut content_type = None;
-    let mut data = None;
-    while let Some(field) = multipart
-        .next_field()
-        .await
-        .map_err(|e| DomainError::Validation(e.to_string()))?
-    {
-        if field.name() == Some("file") {
-            filename = field.file_name().map(|s| s.to_string());
-            content_type = field.content_type().map(|s| s.to_string());
-            data = Some(
-                field
-                    .bytes()
-                    .await
-                    .map_err(|e| DomainError::Validation(e.to_string()))?,
-            );
-        }
-    }
-    let filename = filename.ok_or_else(|| {
-        DomainError::Validation(
-            "multipart upload is missing a 'file' field with a filename".to_string(),
+    if state.storage_health.check().await.is_nearly_full() {
+        return Err(DomainError::ServiceUnavailable(
+            "the disk of the server is nearly full: nothing can be uploaded until its administrator makes room"
+                .to_string(),
         )
-    })?;
-    let data = data.ok_or_else(|| {
-        DomainError::Validation("multipart upload is missing a 'file' field".to_string())
-    })?;
-    let content_type = content_type.unwrap_or_else(|| "application/octet-stream".to_string());
+        .into());
+    }
 
+    let broken_off = |e: MultipartError| DomainError::Validation(e.to_string());
     let use_case =
         UploadReleaseAssetUseCase::new(state.releases.clone(), state.release_asset_storage.clone());
-    let asset = use_case
-        .execute(
-            repository_id,
-            release.id,
-            filename,
-            content_type,
-            data,
-            user_id,
-        )
-        .await?;
+    let mut uploaded = None;
+    while let Some(field) = multipart.next_field().await.map_err(broken_off)? {
+        if uploaded.is_some() || field.name() != Some("file") {
+            continue;
+        }
+        let filename = field.file_name().map(str::to_string).ok_or_else(|| {
+            DomainError::Validation(
+                "multipart upload is missing a 'file' field with a filename".to_string(),
+            )
+        })?;
+        let content_type = field
+            .content_type()
+            .unwrap_or("application/octet-stream")
+            .to_string();
+        let asset = use_case
+            .execute(
+                repository_id,
+                release.id,
+                filename,
+                content_type,
+                &mut UploadedField(field),
+                user_id,
+            )
+            .await?;
+        uploaded = Some(asset);
+    }
+    let asset = uploaded.ok_or_else(|| {
+        DomainError::Validation("multipart upload is missing a 'file' field".to_string())
+    })?;
     let uploader = load_user_refs(&state, asset.uploaded_by)
         .await
         .into_values()

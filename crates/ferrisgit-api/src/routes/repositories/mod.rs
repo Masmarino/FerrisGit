@@ -2,6 +2,7 @@ use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::response::NoContent;
 use chrono::{DateTime, Utc};
+use ferrisgit_application::use_cases::cancel_pipeline::CancelPipelineUseCase;
 use ferrisgit_application::use_cases::create_repository::CreateRepositoryUseCase;
 use ferrisgit_application::use_cases::delete_repository::DeleteRepositoryUseCase;
 use ferrisgit_application::use_cases::relocate_repository::RelocateRepositoryUseCase;
@@ -511,6 +512,21 @@ async fn delete_by_id(
     Path(id): Path<Uuid>,
 ) -> Result<NoContent, ApiError> {
     require_role_by_id(&state, user_id, id, CollaboratorRole::Maintainer).await?;
+
+    // Once their rows are gone, nothing knows of the jobs that run on Kubernetes any more, nor of the secrets they hold.
+    let cancel = CancelPipelineUseCase::new(
+        state.pipelines.clone(),
+        state.jobs.clone(),
+        state.job_execution.clone(),
+        state.pipeline_events.clone(),
+    );
+    for pipeline in state.pipelines.list_for_repository(id).await? {
+        if pipeline.status.is_active()
+            && let Err(err) = cancel.execute(pipeline.id).await
+        {
+            tracing::warn!(error = %err, pipeline_id = %pipeline.id, "failed to stop a pipeline of a repository that is deleted");
+        }
+    }
 
     let use_case = DeleteRepositoryUseCase::new(
         state.repositories.clone(),

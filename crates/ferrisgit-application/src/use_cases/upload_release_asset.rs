@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::release::{NewReleaseAsset, ReleaseAsset, ReleaseStorePort};
-use ferrisgit_domain::release_asset_storage::ReleaseAssetStoragePort;
+use ferrisgit_domain::release_asset_storage::{IncomingFile, ReleaseAssetStoragePort};
 use uuid::Uuid;
 
 pub struct UploadReleaseAssetUseCase {
@@ -28,26 +28,32 @@ impl UploadReleaseAssetUseCase {
         release_id: Uuid,
         filename: String,
         content_type: String,
-        data: bytes::Bytes,
+        file: &mut dyn IncomingFile,
         uploaded_by: Uuid,
     ) -> Result<ReleaseAsset, DomainError> {
         let asset_id = Uuid::new_v4();
-        let size_bytes = data.len() as i64;
-        let disk_path = self
+        let (disk_path, size) = self
             .asset_storage
-            .write(repository_id, release_id, asset_id, &filename, data)
+            .write(repository_id, release_id, asset_id, &filename, file)
             .await?;
-        self.releases
+        let asset = self
+            .releases
             .create_asset(NewReleaseAsset {
                 id: asset_id,
                 release_id,
                 filename,
                 content_type,
-                size_bytes,
-                disk_path,
+                size_bytes: size as i64,
+                disk_path: disk_path.clone(),
                 uploaded_by,
             })
-            .await
+            .await;
+        if asset.is_err()
+            && let Err(err) = self.asset_storage.delete(&disk_path).await
+        {
+            tracing::warn!(error = %err, disk_path, "a file that belongs to no release is left on the disk");
+        }
+        asset
     }
 }
 
@@ -56,6 +62,16 @@ mod tests {
     use super::*;
 
     use crate::test_support::{FakeReleases, FakeStorage};
+
+    struct Hello(bool);
+
+    #[async_trait::async_trait]
+    impl IncomingFile for Hello {
+        async fn next_piece(&mut self) -> Result<Option<bytes::Bytes>, DomainError> {
+            let first = std::mem::take(&mut self.0);
+            Ok(first.then(|| bytes::Bytes::from_static(b"hello")))
+        }
+    }
 
     #[tokio::test]
     async fn uploading_an_asset_writes_the_file_then_the_row_with_the_same_id() {
@@ -71,7 +87,7 @@ mod tests {
                 release_id,
                 "binary.tar.gz".to_string(),
                 "application/gzip".to_string(),
-                bytes::Bytes::from_static(b"hello"),
+                &mut Hello(true),
                 Uuid::new_v4(),
             )
             .await

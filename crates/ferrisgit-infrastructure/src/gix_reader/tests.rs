@@ -1573,3 +1573,61 @@ fn a_very_large_folder_is_listed_without_its_last_commits() {
     assert_eq!(entries.len(), 5_001);
     assert!(entries.iter().all(|entry| entry.last_commit.is_none()));
 }
+
+#[test]
+fn a_repository_has_room_for_so_many_refs() {
+    let tmp = tempfile::tempdir().unwrap();
+    init_repo_with_one_commit(tmp.path());
+    git(tmp.path(), &["tag", "v1"]);
+    let room_for = |created| GixRepositoryReader.check_room_for_refs(tmp.path(), created);
+
+    // A branch and a tag are there already.
+    room_for(MAX_REFS - 2).unwrap();
+    assert!(matches!(
+        room_for(MAX_REFS - 1),
+        Err(GitReadError::TooLarge(_))
+    ));
+}
+
+#[test]
+fn a_tag_of_a_tag_is_followed_and_a_long_chain_is_not() {
+    let tmp = tempfile::tempdir().unwrap();
+    init_repo_with_one_commit(tmp.path());
+    let head = rev_parse(tmp.path(), "HEAD");
+    git(tmp.path(), &["tag", "-a", "-m", "x", "t0", "HEAD"]);
+    for n in 1..=12 {
+        let (name, target) = (format!("t{n}"), format!("t{}", n - 1));
+        git(tmp.path(), &["tag", "-a", "-m", "x", &name, &target]);
+    }
+
+    let tags = GixRepositoryReader.list_tags(tmp.path()).unwrap();
+    let target_of = |name: &str| {
+        let tag = tags.iter().find(|tag| tag.name == name).unwrap();
+        tag.target_sha.clone()
+    };
+
+    assert_eq!(target_of("t0"), head);
+    assert_eq!(target_of("t9"), head);
+    assert_eq!(target_of("t12"), rev_parse(tmp.path(), "t2"));
+}
+
+#[test]
+fn a_submodule_that_moves_is_named_and_not_compared() {
+    let tmp = tempfile::tempdir().unwrap();
+    init_repo_with_one_commit(tmp.path());
+    git(tmp.path(), &["checkout", "-q", "-b", "feature"]);
+    let submodule = format!("160000,{},vendor", "1".repeat(40));
+    git(
+        tmp.path(),
+        &["update-index", "--add", "--cacheinfo", &submodule],
+    );
+    git(tmp.path(), &["commit", "-q", "-m", "add a submodule"]);
+
+    let diff = GixRepositoryReader
+        .diff_branches(tmp.path(), "feature", "main")
+        .unwrap();
+
+    assert_eq!(diff.len(), 1);
+    assert_eq!(diff[0].path, "vendor");
+    assert_eq!(diff[0].change, FileChangeKindRaw::TooLarge);
+}

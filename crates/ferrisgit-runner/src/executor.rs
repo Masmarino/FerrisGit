@@ -8,7 +8,7 @@ use uuid::Uuid;
 
 use crate::artifacts;
 use crate::client::{ClaimedJob, JobResultStatus, RunnerClient, build_clone_url};
-use crate::config::{Executor, RunnerConfig};
+use crate::config::{Executor, RunnerConfig, prepare_workdir_root};
 use crate::host::{self, Hook};
 use crate::log::JobLog;
 use crate::process::{Interrupt, Interruption, Outcome};
@@ -203,7 +203,7 @@ pub async fn run_job(
 
 fn create_workdir(workdir: &Path, executor: Executor) -> std::io::Result<()> {
     if let Some(root) = workdir.parent() {
-        std::fs::create_dir_all(root)?;
+        prepare_workdir_root(root)?;
     }
     std::fs::create_dir(workdir)?;
     // Other users of the machine have no business in it. A container may run as any user, so there it stays open.
@@ -333,6 +333,11 @@ async fn run_in_docker(
             .await;
         return JobEnd::Failed;
     };
+    // `docker` would take it for an option. The server refuses it too.
+    if image.starts_with('-') {
+        log.line("This job's image is not a valid name.").await;
+        return JobEnd::Failed;
+    }
     if !check_out(client, job, workdir, log).await {
         return JobEnd::Failed;
     }

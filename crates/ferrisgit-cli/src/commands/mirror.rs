@@ -5,7 +5,7 @@ use crate::client::Client;
 use crate::context::{Context, Repo, short_id, unique_match};
 use crate::error::{CliError, Result};
 use crate::model::PushMirror;
-use crate::output::{confirm, read_stdin};
+use crate::output::{clean, confirm, read_stdin};
 
 pub async fn run(context: &Context, command: MirrorCommand) -> Result<()> {
     let (client, repo) = context.repo().await?;
@@ -102,8 +102,10 @@ pub async fn run(context: &Context, command: MirrorCommand) -> Result<()> {
             context.out.result(&synced, || match &synced.last_error {
                 Some(error) => context
                     .out
-                    .line(&format!("Push to {} failed: {error}", synced.url)),
-                None => context.out.line(&format!("Pushed to {}.", synced.url)),
+                    .line(&clean(&format!("Push to {} failed: {error}", synced.url))),
+                None => context
+                    .out
+                    .line(&clean(&format!("Pushed to {}.", synced.url))),
             })?;
             match synced.last_error {
                 Some(error) => Err(CliError::Other(format!("the push failed: {error}"))),

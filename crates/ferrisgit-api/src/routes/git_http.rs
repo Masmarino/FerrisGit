@@ -1,23 +1,33 @@
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::net::{IpAddr, SocketAddr};
+use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
 use axum::body::{Body, Bytes};
+use axum::extract::ConnectInfo;
 use axum::http::{Method, StatusCode};
 use axum::response::{IntoResponse, Response};
+use ferrisgit_application::token_hash::hash_token;
 use ferrisgit_application::use_cases::authenticate_git_request::{
     AuthenticateGitRequestUseCase, GitAccess,
 };
 use ferrisgit_application::use_cases::create_pipeline::pipelines_of_push;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::merge_request::MergeRequestStatus;
+use ferrisgit_domain::protected_branch::RefUpdate;
+use ferrisgit_domain::repository::{Repository, RepositoryVisibility};
 use ferrisgit_domain::wiki::{NewWiki, wiki_disk_path_for};
 use ferrisgit_infrastructure::git_backend::SmartHttpRequest;
-use ferrisgit_infrastructure::git_receive_pack::{is_push_probe, parse_commands, refusal_response};
+use ferrisgit_infrastructure::git_receive_pack::{
+    ReceivePackCommands, declined_response, is_push_probe, parse_commands, refusal_response,
+};
 use futures_util::StreamExt;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use uuid::Uuid;
 
 use crate::git_auth::parse_basic_auth;
+use crate::routes::auth::client_ip;
+use crate::routes::repositories::read_git;
 use crate::state::AppState;
 
 /// There has to be at least one segment (owner or group) before the `.git` one.
@@ -99,18 +109,10 @@ const MAX_PIPELINES_PER_PUSH: usize = 20;
 /// swallowed.
 async fn trigger_pipeline_creation(
     state: &AppState,
-    repo: &ferrisgit_domain::repository::Repository,
+    repo: &Repository,
     triggered_by: Uuid,
-    body: &[u8],
+    updates: &[RefUpdate],
 ) {
-    let updates = match parse_commands(body) {
-        Ok(commands) => commands.updates,
-        // Not worth more than a debug line: git sends a request with no command to probe the server before a large push.
-        Err(err) => {
-            tracing::debug!(error = %err, repository_id = %repo.id, "a push with no readable command creates no pipeline");
-            return;
-        }
-    };
     let refs = tokio::try_join!(
         state.branch_reader.list_branches(&repo.disk_path),
         state.tags.list_tags(&repo.disk_path),
@@ -127,7 +129,7 @@ async fn trigger_pipeline_creation(
         repo.id,
         updates.iter().map(|u| u.ref_name.clone()).collect(),
     );
-    let mut pushed = pipelines_of_push(&updates, &branches, &tags);
+    let mut pushed = pipelines_of_push(updates, &branches, &tags);
     if pushed.len() > MAX_PIPELINES_PER_PUSH {
         tracing::warn!(repository_id = %repo.id, refs = pushed.len(), "a push moved more refs than get a pipeline");
         pushed.truncate(MAX_PIPELINES_PER_PUSH);
@@ -156,36 +158,36 @@ fn is_receive_pack_rpc(access: &GitAccess, rest: &str) -> bool {
     matches!(access, GitAccess::Write) && rest == "git-receive-pack"
 }
 
-/// Checks a push against the repository's protected branches before `git http-backend` sees it, and answers in its
-/// place when the push is refused: every ref is reported `ng`, with the reason, so `git push` prints why. `None` lets
-/// the push through. A push whose commands can't be read is refused outright while the repository protects a branch,
-/// since there is no telling what it would move. The probe that comes before a large push moves nothing and passes:
-/// refusing it would refuse the push behind it, whichever branch that one updates.
-async fn refuse_protected_branch_updates(
+/// Checks a push before `git http-backend` sees it, and answers in its place when the push is refused: every ref is
+/// reported `ng`, with the reason, so `git push` prints why. `None` lets the push through.
+async fn refuse_updates(
     state: &AppState,
-    repo: &ferrisgit_domain::repository::Repository,
+    repo: &Repository,
+    is_wiki: bool,
+    disk_path: &str,
     pusher_id: Option<Uuid>,
-    body: &[u8],
+    commands: &ReceivePackCommands,
 ) -> Option<Response> {
-    if is_push_probe(body) {
+    let created = commands.updates.iter().filter(|u| u.is_creation()).count();
+    if created > 0 {
+        let room = read_git(state, disk_path, move |git, path| {
+            git.check_room_for_refs(path, created)
+        });
+        match room.await {
+            Ok(()) => {}
+            Err(DomainError::Validation(reason)) => {
+                let answer = declined_response(commands, &reason);
+                return Some(refusal(commands, answer, &reason));
+            }
+            Err(err) => {
+                tracing::error!(error = %err, repository_id = %repo.id, "failed to count the refs of a repository");
+                return Some(crate::error::ApiError(err).into_response());
+            }
+        }
+    }
+    if is_wiki {
         return None;
     }
-    let forbidden = |message: String| Some((StatusCode::FORBIDDEN, message).into_response());
-    let commands = match parse_commands(body) {
-        Ok(commands) => commands,
-        Err(err) => {
-            return match state.protected_branches.list(repo.id).await {
-                Ok(rules) if rules.is_empty() => None,
-                Ok(_) => forbidden(format!(
-                    "this repository has protected branches and the push could not be checked: {err}"
-                )),
-                Err(err) => {
-                    tracing::error!(error = %err, repository_id = %repo.id, "failed to read the protected branches of a repository");
-                    Some(StatusCode::INTERNAL_SERVER_ERROR.into_response())
-                }
-            };
-        }
-    };
     // Only a user token pushes: runner tokens are refused before this point.
     let pusher_id = pusher_id?;
     let refusals = match state
@@ -202,36 +204,32 @@ async fn refuse_protected_branch_updates(
     if refusals.is_empty() {
         return None;
     }
+    let reasons: Vec<&str> = refusals.iter().map(|r| r.reason.as_str()).collect();
+    let answer = refusal_response(commands, &refusals);
+    Some(refusal(commands, answer, &reasons.join("\n")))
+}
+
+/// `answer` for a client that asked for a status per ref, `reason` as plain text for another one.
+fn refusal(commands: &ReceivePackCommands, answer: Vec<u8>, reason: &str) -> Response {
     if !commands.wants_report_status() {
-        let reasons: Vec<&str> = refusals.iter().map(|r| r.reason.as_str()).collect();
-        return forbidden(reasons.join("\n"));
+        return (StatusCode::FORBIDDEN, reason.to_string()).into_response();
     }
-    let response = Response::builder()
-        .status(StatusCode::OK)
-        .header(
-            axum::http::header::CONTENT_TYPE,
-            "application/x-git-receive-pack-result",
-        )
-        .header(axum::http::header::CACHE_CONTROL, "no-cache")
-        .body(axum::body::Body::from(refusal_response(
-            &commands, &refusals,
-        )));
-    match response {
-        Ok(response) => Some(response),
-        Err(err) => {
-            tracing::error!(error = %err, "failed to build a push refusal");
-            Some(StatusCode::INTERNAL_SERVER_ERROR.into_response())
-        }
-    }
+    (
+        [
+            (
+                axum::http::header::CONTENT_TYPE,
+                "application/x-git-receive-pack-result",
+            ),
+            (axum::http::header::CACHE_CONTROL, "no-cache"),
+        ],
+        answer,
+    )
+        .into_response()
 }
 
 /// The journal keeps the last tip seen per source branch: the first sighting only stores it, a changed tip records
 /// the move. Failures are logged and swallowed.
-async fn record_pushed_commits(
-    state: &AppState,
-    repo: &ferrisgit_domain::repository::Repository,
-    actor: Uuid,
-) {
+async fn record_pushed_commits(state: &AppState, repo: &Repository, actor: Uuid) {
     let branches = match state.branch_reader.list_branches(&repo.disk_path).await {
         Ok(branches) => branches,
         Err(err) => {
@@ -250,15 +248,16 @@ async fn record_pushed_commits(
             return;
         }
     };
+    let tips: HashMap<&str, &str> = branches
+        .iter()
+        .map(|b| (b.name.as_str(), b.tip_sha.as_str()))
+        .collect();
+    let mut pipelines = 0;
     for merge_request in merge_requests
         .iter()
         .filter(|mr| mr.status == MergeRequestStatus::Open)
     {
-        let Some(tip) = branches
-            .iter()
-            .find(|b| b.name == merge_request.source_branch)
-            .map(|b| b.tip_sha.as_str())
-        else {
+        let Some(tip) = tips.get(merge_request.source_branch.as_str()).copied() else {
             continue;
         };
         match state.merge_request_events.head_sha(merge_request.id).await {
@@ -276,13 +275,17 @@ async fn record_pushed_commits(
                     .merge_request_activity
                     .commits_pushed(merge_request.id, actor, &previous, tip)
                     .await;
-                crate::routes::merge_requests::run_merge_request_pipeline(
-                    state,
-                    merge_request,
-                    repo,
-                    actor,
-                )
-                .await;
+                // Many merge requests can come from the same branch.
+                if pipelines < MAX_PIPELINES_PER_PUSH {
+                    pipelines += 1;
+                    crate::routes::merge_requests::run_merge_request_pipeline(
+                        state,
+                        merge_request,
+                        repo,
+                        actor,
+                    )
+                    .await;
+                }
                 if let Err(err) = state
                     .merge_request_events
                     .set_head_sha(merge_request.id, tip)
@@ -387,6 +390,10 @@ pub async fn git_smart_http(state: AppState, req: axum::extract::Request) -> Res
     };
 
     let credentials = parse_basic_auth(&parts.headers);
+    let token_hash = credentials
+        .as_ref()
+        .map(|(_, token)| hash_token(token))
+        .unwrap_or_default();
 
     let use_case = AuthenticateGitRequestUseCase::new(
         state.api_tokens.clone(),
@@ -414,10 +421,74 @@ pub async fn git_smart_http(state: AppState, req: axum::extract::Request) -> Res
         Some(_) => return StatusCode::UNSUPPORTED_MEDIA_TYPE.into_response(),
     };
 
-    // Only now: until here anyone can be asking, and a body costs memory and a place in the queue. The place is kept as
-    // long as the body is.
+    let client = match pusher_id {
+        Some(user_id) => GitClient::User(user_id),
+        // Read without looking at the credentials.
+        None if repo.visibility == RepositoryVisibility::Public => {
+            let peer = parts.extensions.get::<ConnectInfo<SocketAddr>>();
+            GitClient::Address(client_ip(&state, peer.map(|peer| peer.0), &parts.headers))
+        }
+        None => GitClient::Token(token_hash),
+    };
+    let request = GitRequest {
+        method: parts.method.to_string(),
+        rest,
+        query_string,
+        content_type: parts
+            .headers
+            .get(axum::http::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+            .to_string(),
+        gzip,
+        access,
+        is_wiki,
+        repo,
+        pusher_id,
+        client,
+    };
+    // In a task of its own, that goes on when the client leaves: otherwise what follows a push would be lost, and git
+    // would still be at work after its place went to somebody else.
+    match tokio::spawn(serve(state, request, body)).await {
+        Ok(response) => response,
+        Err(err) => {
+            tracing::error!(error = %err, "a git request failed");
+            StatusCode::INTERNAL_SERVER_ERROR.into_response()
+        }
+    }
+}
+
+/// A request of the Git protocol, once it is known who sends it and that they may.
+struct GitRequest {
+    method: String,
+    rest: String,
+    query_string: String,
+    content_type: String,
+    gzip: bool,
+    access: GitAccess,
+    is_wiki: bool,
+    repo: Repository,
+    pusher_id: Option<Uuid>,
+    client: GitClient,
+}
+
+async fn serve(state: AppState, request: GitRequest, body: Body) -> Response {
+    let GitRequest {
+        method,
+        rest,
+        query_string,
+        content_type,
+        gzip,
+        access,
+        is_wiki,
+        repo,
+        pusher_id,
+        client,
+    } = request;
+    let is_push = is_receive_pack_rpc(&access, &rest);
+
+    // Only now: until here anyone can be asking, and a body costs memory and a place in the queue.
     let mut places = Vec::new();
-    let mut push_place = None;
     let body_bytes = match rest.as_str() {
         RECEIVE_PACK => {
             let max_push_size_mb = match state.system_settings.get().await {
@@ -427,20 +498,42 @@ pub async fn git_smart_http(state: AppState, req: axum::extract::Request) -> Res
                     return StatusCode::INTERNAL_SERVER_ERROR.into_response();
                 }
             };
-            push_place = match take_place(&state.git_body_semaphore).await {
-                Ok(place) => Some(place),
-                Err(busy) => return busy,
-            };
+            if state.storage_health.check().await.is_nearly_full() {
+                return (StatusCode::INSUFFICIENT_STORAGE, STORAGE_FULL).into_response();
+            }
+            let share = state.git_places.share_of(client, GitWork::Push);
+            for queue in [&share, &state.git_places.pushes] {
+                match take_place(queue).await {
+                    Ok(place) => places.push(place),
+                    Err(busy) => return busy,
+                }
+            }
             read_body(body, push_limit(max_push_size_mb), BODY_TIMEOUT).await
         }
         UPLOAD_PACK => {
-            match take_place(&state.git_places.fetch_bodies).await {
+            let fetches = state.git_places.fetches_of(&client);
+            let share = state.git_places.share_of(client.clone(), GitWork::Fetch);
+            for queue in [&share, &fetches.bodies] {
+                match take_place(queue).await {
+                    Ok(place) => places.push(place),
+                    Err(busy) => return busy,
+                }
+            }
+            let body = read_body(body, MAX_FETCH_BODY_BYTES, FETCH_BODY_TIMEOUT).await;
+            match take_place(&fetches.answers).await {
                 Ok(place) => places.push(place),
                 Err(busy) => return busy,
             }
-            read_body(body, MAX_FETCH_BODY_BYTES, FETCH_BODY_TIMEOUT).await
+            body
         }
-        _ => Ok(Bytes::new()),
+        // The list of the refs: its answer is read here, so that a slow client doesn't hold the place.
+        _ => {
+            match take_place(&state.git_places.discoveries).await {
+                Ok(place) => places.push(place),
+                Err(busy) => return busy,
+            }
+            Ok(Bytes::new())
+        }
     };
     let body_bytes = match body_bytes {
         Ok(bytes) => bytes,
@@ -487,34 +580,35 @@ pub async fn git_smart_http(state: AppState, req: axum::extract::Request) -> Res
         repo.disk_path.clone()
     };
 
-    if !is_wiki
-        && is_receive_pack_rpc(&access, &rest)
-        && let Some(refusal) =
-            refuse_protected_branch_updates(&state, &repo, pusher_id, &body_bytes).await
-    {
-        return refusal;
-    }
-
-    let content_type = parts
-        .headers
-        .get(axum::http::header::CONTENT_TYPE)
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("")
-        .to_string();
-
-    if push_place.is_none() {
-        match take_place(&state.git_places.reads).await {
-            Ok(place) => places.push(place),
-            Err(busy) => return busy,
+    let mut updates = Vec::new();
+    // The probe that comes before a large push moves nothing: refusing it would refuse the push behind it.
+    if is_push && !is_push_probe(&body_bytes) {
+        let commands = match parse_commands(&body_bytes) {
+            Ok(commands) => commands,
+            // What it would move can't be told, so neither can whether it may.
+            Err(err) => {
+                return (
+                    StatusCode::FORBIDDEN,
+                    format!("the push could not be checked: {err}"),
+                )
+                    .into_response();
+            }
+        };
+        if let Some(refusal) =
+            refuse_updates(&state, &repo, is_wiki, &disk_path, pusher_id, &commands).await
+        {
+            return refusal;
         }
+        updates = commands.updates;
     }
+
     let smart_http_request = SmartHttpRequest {
         path_info: format!("/{rest}"),
-        method: parts.method.to_string(),
+        method,
         query_string,
         content_type,
         gzip,
-        body: body_bytes.clone(),
+        body: body_bytes,
         places,
     };
 
@@ -525,11 +619,11 @@ pub async fn git_smart_http(state: AppState, req: axum::extract::Request) -> Res
     {
         Ok(response) => {
             // The answer to a push is short, and its refs have moved once it is over. A clone goes out as git writes it.
-            let answer = if push_place.is_some() {
+            let answer = if rest != UPLOAD_PACK {
                 match response.body.read_all().await {
                     Ok(answer) => Body::from(answer),
                     Err(err) => {
-                        tracing::error!(error = %err, disk_path, "the answer to a push was cut");
+                        tracing::error!(error = %err, disk_path, "the answer to a git client was cut");
                         return StatusCode::INTERNAL_SERVER_ERROR.into_response();
                     }
                 }
@@ -539,7 +633,7 @@ pub async fn git_smart_http(state: AppState, req: axum::extract::Request) -> Res
             if !is_wiki && should_trigger_pipeline_creation(&access, &rest, response.status) {
                 heal_repo_head_after_push(&state, &disk_path).await;
                 if let Some(pusher_id) = pusher_id {
-                    trigger_pipeline_creation(&state, &repo, pusher_id, &body_bytes).await;
+                    trigger_pipeline_creation(&state, &repo, pusher_id, &updates).await;
                     record_pushed_commits(&state, &repo, pusher_id).await;
                 }
             }
@@ -573,10 +667,6 @@ pub async fn git_smart_http(state: AppState, req: axum::extract::Request) -> Res
 /// `max_push_size_mb` says. Checking Content-Length instead wouldn't help, git clients send large pushes chunked.
 const MAX_BUFFERED_GIT_BODY_MB: usize = 600;
 
-/// Caps the pushes held at once, from their first byte until git has stored them. Eight at the ceiling is about 4.7 GiB
-/// worst case.
-pub const MAX_CONCURRENT_GIT_BODY_BUFFERS: usize = 8;
-
 /// What a client asks for when it fetches: the ids it wants and those it has, compressed. Anyone can send one to a public
 /// repository. Git itself refuses more (`http.maxRequestBuffer`).
 const MAX_FETCH_BODY_BYTES: usize = 10 * 1024 * 1024;
@@ -585,20 +675,86 @@ const FETCH_BODY_TIMEOUT: Duration = Duration::from_secs(2 * 60);
 /// How long a request waits for a place before it is told to come back later.
 const PLACE_TIMEOUT: Duration = Duration::from_secs(60);
 
-/// How many clients are served at once, apart from pushes, which have their own places.
-pub struct GitPlaces {
-    /// Bodies of fetches being read or held.
-    pub fetch_bodies: Arc<Semaphore>,
+const STORAGE_FULL: &str = "the disk of the server is nearly full: nothing can be pushed until its administrator makes room";
+
+/// Who a request comes from, as far as sharing the places goes.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum GitClient {
+    User(Uuid),
+    /// A runner, or a Kubernetes job.
+    Token(String),
+    Address(IpAddr),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum GitWork {
+    Fetch,
+    Push,
+}
+
+/// The places of the requests that send the content of a repository.
+pub struct FetchPlaces {
+    /// Bodies being read or held.
+    bodies: Arc<Semaphore>,
     /// `git` processes preparing or sending an answer.
-    pub reads: Arc<Semaphore>,
+    answers: Arc<Semaphore>,
+}
+
+impl FetchPlaces {
+    fn new(bodies: usize, answers: usize) -> Self {
+        Self {
+            bodies: Arc::new(Semaphore::new(bodies)),
+            answers: Arc::new(Semaphore::new(answers)),
+        }
+    }
+}
+
+/// How many clients are served at once. A client can take hours to read an answer, so nobody can have all the places, and
+/// those who don't sign in have their own.
+pub struct GitPlaces {
+    /// Held from the first byte of a push until git has stored it. Eight at the ceiling is about 4.7 GiB worst case.
+    pushes: Arc<Semaphore>,
+    /// Lists of refs. None waits for its client, and pushes start with one.
+    discoveries: Arc<Semaphore>,
+    signed_in: FetchPlaces,
+    anonymous: FetchPlaces,
+    /// The share of each client that has a request under way.
+    shares: Mutex<HashMap<(GitClient, GitWork), Weak<Semaphore>>>,
 }
 
 impl Default for GitPlaces {
     fn default() -> Self {
         Self {
-            fetch_bodies: Arc::new(Semaphore::new(64)),
-            reads: Arc::new(Semaphore::new(32)),
+            pushes: Arc::new(Semaphore::new(8)),
+            discoveries: Arc::new(Semaphore::new(16)),
+            signed_in: FetchPlaces::new(64, 32),
+            anonymous: FetchPlaces::new(32, 16),
+            shares: Mutex::default(),
         }
+    }
+}
+
+impl GitPlaces {
+    fn fetches_of(&self, client: &GitClient) -> &FetchPlaces {
+        match client {
+            GitClient::User(_) | GitClient::Token(_) => &self.signed_in,
+            GitClient::Address(_) => &self.anonymous,
+        }
+    }
+
+    fn share_of(&self, client: GitClient, work: GitWork) -> Arc<Semaphore> {
+        let mut shares = self.shares.lock().unwrap_or_else(|e| e.into_inner());
+        shares.retain(|_, share| share.strong_count() > 0);
+        let key = (client, work);
+        if let Some(share) = shares.get(&key).and_then(Weak::upgrade) {
+            return share;
+        }
+        let share = Arc::new(Semaphore::new(match work {
+            GitWork::Fetch => 8,
+            GitWork::Push => 3,
+        }));
+        shares.insert(key, Arc::downgrade(&share));
+        share
     }
 }
 
@@ -645,6 +801,28 @@ mod git_http_tests {
         assert!(rpc(&Method::GET, "git-receive-pack").is_none());
         assert!(rpc(&Method::POST, "x/git-receive-pack").is_none());
         assert!(rpc(&Method::GET, "HEAD").is_none());
+    }
+
+    #[tokio::test]
+    async fn no_client_can_have_all_the_places() {
+        let places = GitPlaces::default();
+        let alice = GitClient::User(Uuid::new_v4());
+        let share = places.share_of(alice.clone(), GitWork::Push);
+        let held: Vec<_> = std::iter::from_fn(|| share.clone().try_acquire_owned().ok()).collect();
+        assert!(held.len() < places.pushes.available_permits());
+        drop(share);
+
+        let again = places.share_of(alice.clone(), GitWork::Push);
+        assert_eq!(
+            again.available_permits(),
+            0,
+            "the same share while it is used"
+        );
+        let free = |client, work| places.share_of(client, work).available_permits() > 0;
+        assert!(free(alice.clone(), GitWork::Fetch));
+        assert!(free(GitClient::User(Uuid::new_v4()), GitWork::Push));
+        drop((held, again));
+        assert!(free(alice, GitWork::Push));
     }
 
     #[tokio::test]

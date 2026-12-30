@@ -103,6 +103,9 @@ impl BranchFileWriterPort for GitBranchFileWriter {
             )));
         }
 
+        let path = repo_path.clone();
+        reading(move || GixRepositoryReader.check_room_for_refs(&path, 1)).await?;
+
         let blob_oid = git_ok(
             &repo_path,
             &["hash-object", "-w", "--stdin"],

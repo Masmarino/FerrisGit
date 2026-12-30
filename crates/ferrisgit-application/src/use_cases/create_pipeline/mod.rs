@@ -14,7 +14,7 @@ use ferrisgit_domain::pipeline::{
     MergeRequestPipeline, NewPipeline, Pipeline, PipelineRef, PipelineSource, PipelineStatus,
     PipelineStorePort, PipelineWorkflow,
 };
-use ferrisgit_domain::pipeline_definition::{MAX_JOBS, PipelineDefinition};
+use ferrisgit_domain::pipeline_definition::PipelineDefinition;
 use ferrisgit_domain::pipeline_events::{PipelineEvent, PipelineEventPublisherPort};
 use ferrisgit_domain::pipeline_file_reader::PipelineFileReaderPort;
 use ferrisgit_domain::pipeline_rules::{JobRules, RuleEvent, reads_changed_paths, select_jobs};
@@ -24,7 +24,9 @@ use ferrisgit_domain::settings::{RepositorySettingsStorePort, SystemSettingsStor
 use ferrisgit_domain::tag::TagInfo;
 use ferrisgit_domain::user::UserRepositoryPort;
 use ferrisgit_domain::webhook_dispatcher::WebhookDispatcherPort;
-use ferrisgit_domain::workflow::{CalledWorkflow, Trigger, expand_calls};
+use ferrisgit_domain::workflow::{
+    CalledWorkflow, MAX_CALLED_WORKFLOWS, Trigger, calls_problem, expand_calls,
+};
 use uuid::Uuid;
 
 use crate::job_execution_resolver::JobExecutionResolver;
@@ -127,6 +129,16 @@ pub fn pipelines_of_push(
 
 /// More files than that aren't compared with the patterns of `rules: changes`: the jobs run.
 const MAX_CHANGED_PATHS: usize = 10_000;
+
+/// The pipelines of a repository that can wait or run at once. Past it, the oldest ones have to end first: every job that
+/// waits costs something to each runner that asks for one.
+pub const MAX_ACTIVE_PIPELINES: i64 = 500;
+
+fn too_many_active_pipelines() -> String {
+    format!(
+        "{MAX_ACTIVE_PIPELINES} pipelines of this repository are already waiting or running: cancel some, or wait for them to end"
+    )
+}
 
 /// What a pipeline is being created for, whatever its file.
 struct Run<'a> {
@@ -394,6 +406,15 @@ impl CreatePipelineUseCase {
             Ok(definition) => definition,
             Err(message) => return self.record_invalid_pipeline(new_pipeline, &message).await,
         };
+        if self.pipelines.count_active(run.repository_id).await? >= MAX_ACTIVE_PIPELINES {
+            let message = too_many_active_pipelines();
+            return match run.source {
+                PipelineSource::Web | PipelineSource::Schedule(_) => {
+                    Err(DomainError::Conflict(message))
+                }
+                _ => self.record_invalid_pipeline(new_pipeline, &message).await,
+            };
+        }
 
         let event = match (&run.source, &run.trigger) {
             (PipelineSource::Schedule(_), PipelineTrigger::Branch { name, .. }) => {
@@ -409,6 +430,12 @@ impl CreatePipelineUseCase {
         for (name, job) in &definition.jobs {
             let Some(key) = &job.workflow else { continue };
             if !read.contains_key(key.as_str()) {
+                if read.len() == MAX_CALLED_WORKFLOWS {
+                    let message = format!(
+                        "the pipeline calls more than {MAX_CALLED_WORKFLOWS} different workflows"
+                    );
+                    return self.record_invalid_pipeline(new_pipeline, &message).await;
+                }
                 let file = self
                     .read_workflow(run.repository_disk_path, run.commit_sha, key)
                     .await?;
@@ -435,12 +462,13 @@ impl CreatePipelineUseCase {
             }
         }
 
-        let brought: usize = calls.values().map(|(called, _)| called.jobs.len()).sum();
-        let jobs = definition.jobs.len() - calls.len() + brought;
-        if jobs > MAX_JOBS {
-            let message = format!(
-                "the pipeline has {jobs} jobs with those of the workflows it calls, and {MAX_JOBS} is the most it can have"
-            );
+        let problem = calls_problem(
+            &definition,
+            calls
+                .iter()
+                .map(|(name, (called, inputs))| (name.as_str(), called.as_ref(), inputs)),
+        );
+        if let Some(message) = problem {
             return self.record_invalid_pipeline(new_pipeline, &message).await;
         }
 

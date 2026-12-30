@@ -9,7 +9,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::process::Command;
 use tokio::sync::{OwnedSemaphorePermit, mpsc};
 
-use crate::git_cli::NO_REPLACEMENTS;
+use crate::git_cli::{MAX_TRANSFER_MEMORY_BYTES, NO_REPLACEMENTS, limit_memory};
 
 #[derive(Debug, thiserror::Error)]
 pub enum GitBackendError {
@@ -94,7 +94,7 @@ pub const MERGE_REQUEST_REFS: &str = "refs/merge-requests";
 /// Only branches and tags are pushed: receive-pack refuses an update of a hidden ref. The others would escape the
 /// protected branches (`refs/replace/`), or pass for something else (a branch named `HEAD` or `refs/heads/main`). The last
 /// line that matches a ref wins.
-const SMART_HTTP_CONFIG: [(&str, &str); 8] = [
+const SMART_HTTP_CONFIG: [(&str, &str); 11] = [
     ("core.useReplaceRefs", "false"),
     ("uploadpack.hideRefs", MERGE_REQUEST_REFS),
     ("uploadpack.allowTipSHA1InWant", "true"),
@@ -103,6 +103,10 @@ const SMART_HTTP_CONFIG: [(&str, &str); 8] = [
     ("receive.hideRefs", "!refs/tags"),
     ("receive.hideRefs", "refs/heads/HEAD"),
     ("receive.hideRefs", "refs/heads/refs"),
+    // Without these, preparing a clone takes one thread per core, each with as much memory as the largest files need.
+    ("pack.threads", "2"),
+    ("pack.windowMemory", "256m"),
+    ("core.bigFileThreshold", "50m"),
 ];
 
 impl GitBackend {
@@ -258,7 +262,8 @@ impl GitBackend {
         req: SmartHttpRequest,
     ) -> Result<SmartHttpResponse, GitBackendError> {
         let full_path = self.storage_root.join(disk_path);
-        let mut child = Command::new("git")
+        let mut command = Command::new("git");
+        command
             .arg("http-backend")
             .env("GIT_PROJECT_ROOT", &self.storage_root)
             .env("GIT_HTTP_EXPORT_ALL", "1")
@@ -284,8 +289,9 @@ impl GitBackend {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
-            .kill_on_drop(true)
-            .spawn()?;
+            .kill_on_drop(true);
+        limit_memory(&mut command, MAX_TRANSFER_MEMORY_BYTES);
+        let mut child = command.spawn()?;
 
         let mut stdin = child.stdin.take().expect("stdin piped");
         let body = req.body;

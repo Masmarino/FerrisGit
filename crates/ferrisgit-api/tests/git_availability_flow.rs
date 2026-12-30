@@ -2,10 +2,14 @@
 
 mod common;
 
+use std::sync::Arc;
 use std::time::Duration;
 
-use common::{Options, spawn_with};
+use common::http::{login, post_json};
+use common::{ADMIN_PASSWORD, Options, spawn_app_with, spawn_with};
+use ferrisgit_domain::health::{ComponentHealth, StorageHealth, StorageHealthCheckPort};
 use reqwest::StatusCode;
+use serde_json::json;
 use sqlx::PgPool;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
@@ -80,4 +84,44 @@ async fn only_the_requests_of_the_git_protocol_are_served(pool: PgPool) {
             .unwrap();
         assert_eq!(response.status(), StatusCode::NOT_FOUND, "{path}");
     }
+}
+
+struct FullDisk;
+
+#[async_trait::async_trait]
+impl StorageHealthCheckPort for FullDisk {
+    async fn check(&self) -> StorageHealth {
+        StorageHealth {
+            status: ComponentHealth::Up,
+            used_bytes: 999,
+            free_bytes: 1,
+            total_bytes: 1000,
+        }
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn nothing_large_is_taken_once_the_disk_is_nearly_full(pool: PgPool) {
+    let server = spawn_app_with(pool, Options::default(), |state| {
+        state.storage_health = Arc::new(FullDisk);
+    })
+    .await;
+    let client = reqwest::Client::new();
+    let session = login(&client, server.addr, "admin", ADMIN_PASSWORD).await;
+    let repository = json!({ "name": "hello", "visibility": "private" });
+    post_json(&client, server.addr, &session, "/repositories", &repository).await;
+    let token = json!({ "name": "git" });
+    let token = post_json(&client, server.addr, &session, "/tokens", &token).await;
+
+    let push = client
+        .post(format!(
+            "http://{}/admin/hello.git/git-receive-pack",
+            server.addr
+        ))
+        .basic_auth("admin", token["token"].as_str())
+        .body("0000")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(push.status(), StatusCode::INSUFFICIENT_STORAGE);
 }

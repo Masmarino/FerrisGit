@@ -7,7 +7,7 @@ use crate::context::{Context, Repo, short_id, unique_match};
 use crate::error::{CliError, Result};
 use crate::git::current_branch;
 use crate::model::{Pipeline, Schedule};
-use crate::output::confirm;
+use crate::output::{clean, confirm};
 
 pub async fn run(context: &Context, command: ScheduleCommand) -> Result<()> {
     let (client, repo) = context.repo().await?;
@@ -115,7 +115,7 @@ pub async fn run(context: &Context, command: ScheduleCommand) -> Result<()> {
             let schedule = find(&client, &repo, &id).await?;
             confirm(
                 context.global.yes,
-                &format!("Delete the schedule \"{}\"?", schedule.description),
+                &format!("Delete the schedule \"{}\"?", clean(&schedule.description)),
             )?;
             client.delete(&format!("{route}/{}", schedule.id)).await?;
             context

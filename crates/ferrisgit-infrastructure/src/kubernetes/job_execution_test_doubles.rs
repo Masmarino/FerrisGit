@@ -45,6 +45,9 @@ impl PipelineStorePort for FakePipelines {
     async fn update_status(&self, _id: Uuid, _status: PipelineStatus) -> Result<(), DomainError> {
         Ok(())
     }
+    async fn count_active(&self, _repository_id: Uuid) -> Result<i64, DomainError> {
+        unimplemented!()
+    }
     async fn count_created_since(
         &self,
         _since: chrono::DateTime<chrono::Utc>,

@@ -341,6 +341,13 @@ impl PipelineStorePort for FakePipelines {
             .unwrap_or_default())
     }
 
+    async fn count_active(&self, repository_id: Uuid) -> Result<i64, DomainError> {
+        let active = filter_in(&self.pipelines, |p| {
+            p.repository_id == repository_id && p.status.is_active()
+        });
+        Ok(active.len() as i64)
+    }
+
     async fn count_created_since(&self, since: DateTime<Utc>) -> Result<i64, DomainError> {
         Ok(self
             .pipelines

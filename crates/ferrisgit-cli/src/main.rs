@@ -35,7 +35,9 @@ async fn main() -> ExitCode {
     match run(cli).await {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("error: {error}");
+            // It may quote the server, or a file.
+            let message = output::clean_keeping_lines(&error.to_string());
+            eprintln!("error: {message}");
             ExitCode::from(error.exit_code())
         }
     }

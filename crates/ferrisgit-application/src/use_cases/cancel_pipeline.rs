@@ -56,6 +56,8 @@ impl CancelPipelineUseCase {
             .await
             .ok();
 
+        // A job that can't be stopped doesn't keep the others going.
+        let mut outcome = Ok(());
         let jobs = self.jobs.list_for_pipeline(pipeline_id).await?;
         for job in jobs {
             if !matches!(
@@ -64,7 +66,10 @@ impl CancelPipelineUseCase {
             ) {
                 continue;
             }
-            self.jobs.update_status(job.id, JobStatus::Canceled).await?;
+            if let Err(err) = self.jobs.update_status(job.id, JobStatus::Canceled).await {
+                outcome = outcome.and(Err(err));
+                continue;
+            }
             self.events
                 .publish_job_event(
                     job.id,
@@ -76,13 +81,15 @@ impl CancelPipelineUseCase {
                 .ok();
             // A manual job that nobody started was never handed to the engine.
             if job.status != JobStatus::Manual {
-                self.job_execution
+                let stopped = self
+                    .job_execution
                     .resolve(pipeline.execution_engine, &job)
                     .cancel(&job)
-                    .await?;
+                    .await;
+                outcome = outcome.and(stopped);
             }
         }
-        Ok(())
+        outcome
     }
 }
 

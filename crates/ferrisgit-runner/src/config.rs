@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Where the jobs run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -64,6 +64,31 @@ impl RunnerConfig {
     }
 }
 
+/// Where the folders of the jobs go. The default one is in a folder that every user of the machine can write to: it has
+/// to be this user's, and closed to the others, or one of them could read a job's files or slip some in.
+pub fn prepare_workdir_root(root: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(root)?;
+    #[cfg(unix)]
+    if root == default_workdir_root() {
+        close_to_others(root)?;
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+fn close_to_others(folder: &Path) -> std::io::Result<()> {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    // Not through a link, which could name any other folder.
+    let found = std::fs::symlink_metadata(folder)?;
+    if !found.is_dir() || found.uid() != nix::unistd::geteuid().as_raw() {
+        return Err(std::io::Error::other(format!(
+            "{} is not a folder of the user the runner runs as: remove it, or set FERRISGIT_WORKDIR_ROOT",
+            folder.display()
+        )));
+    }
+    std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o700))
+}
+
 fn default_workdir_root() -> PathBuf {
     if cfg!(windows) {
         std::env::temp_dir().join("ferrisgit-runner")
@@ -94,6 +119,24 @@ fn parse_tags(raw: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn the_folder_of_the_jobs_is_closed_and_is_not_a_link() {
+        use std::os::unix::fs::PermissionsExt;
+        let tmp = tempfile::tempdir().unwrap();
+        let folder = tmp.path().join("jobs");
+        std::fs::create_dir(&folder).unwrap();
+        std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o777)).unwrap();
+
+        close_to_others(&folder).unwrap();
+        let mode = std::fs::metadata(&folder).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o700);
+
+        let link = tmp.path().join("link");
+        std::os::unix::fs::symlink(&folder, &link).unwrap();
+        assert!(close_to_others(&link).is_err());
+    }
 
     #[test]
     fn parse_tags_splits_trims_and_drops_empty_entries() {

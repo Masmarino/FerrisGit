@@ -7,6 +7,7 @@ use ferrisgit_domain::job::{
 };
 use ferrisgit_domain::job_artifacts::{ArtifactsWhen, JobArtifactsSpec};
 use ferrisgit_domain::runner::{RunnerAudience, RunnerExecutor, RunnerScope};
+use ferrisgit_domain::settings::ExecutionEngine;
 use sqlx::PgPool;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use uuid::Uuid;
@@ -57,6 +58,8 @@ const LOG_END_LEFT_OUT: &str = "\n[This log has reached 4 MiB: what comes next i
 const LOG_START_LEFT_OUT: &str =
     "[The logs of this pipeline are too large to be sent whole: this is the end of this one.]\n";
 /// The logs of a pipeline sent together.
+/// How many pipelines a runner's claim looks into at a time, oldest first.
+const PIPELINES_PER_CLAIM_READ: usize = 20;
 const MAX_PIPELINE_LOG_BYTES: i64 = 32 * 1024 * 1024;
 
 /// Everything but `logs`, which can be large.
@@ -83,11 +86,32 @@ impl PostgresJobStore {
     }
 }
 
+impl PostgresJobStore {
+    /// What `runnable_jobs` and `Turn::takes` look at in the jobs of the given pipelines, in the same order: no script, no
+    /// variables and no log.
+    async fn pipelines_jobs_to_sort_out(
+        &self,
+        pipeline_ids: &[Uuid],
+    ) -> Result<Vec<Job>, DomainError> {
+        let rows: Vec<Row> = sqlx::query_as(
+            "SELECT id, pipeline_id, stage, name, image, '[]'::jsonb AS script, '{}'::jsonb AS variables, needs, tags, cache, status, runner_id, ''::text AS logs, created_at, started_at, finished_at, manual, started_by, NULL::text[] AS secrets, artifact_paths, artifact_when, artifact_expire_seconds FROM jobs \
+             WHERE pipeline_id = ANY($1) ORDER BY created_at",
+        )
+        .bind(pipeline_ids)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(infra)?;
+        rows.into_iter().map(Job::try_from).collect()
+    }
+}
+
 /// Whose turn it is: what a runner asking for a job may take, given its scope and the closer runners ready to work.
 struct Turn {
     scope: RunnerScope,
     executor: RunnerExecutor,
     audiences: HashMap<Uuid, RunnerAudience>,
+    /// The pipelines that Kubernetes runs too: it has their jobs without tags.
+    shared_with_kubernetes: HashSet<Uuid>,
     ready: Vec<ReadyRunner>,
 }
 
@@ -110,6 +134,10 @@ impl Turn {
         self.audiences
             .get(&pipeline_id)
             .is_some_and(|audience| audience.is_served_by(self.scope))
+    }
+
+    fn takes_jobs_without_tags(&self, pipeline_id: Uuid) -> bool {
+        !self.shared_with_kubernetes.contains(&pipeline_id)
     }
 
     /// Whether the runner takes this job, rather than leave it to a closer one or to one that runs jobs where it needs.
@@ -148,14 +176,17 @@ impl PostgresJobStore {
         else {
             return Ok(None);
         };
-        let pipelines = sqlx::query!(
-            "SELECT id, repository_id FROM pipelines WHERE id = ANY($1)",
-            pipeline_ids
+        let pipelines: Vec<(Uuid, Uuid, String)> = sqlx::query_as(
+            "SELECT id, repository_id, execution_engine FROM pipelines WHERE id = ANY($1)",
         )
+        .bind(pipeline_ids)
         .fetch_all(&self.pool)
         .await
         .map_err(infra)?;
-        let mut repository_ids: Vec<Uuid> = pipelines.iter().map(|p| p.repository_id).collect();
+        let mut repository_ids: Vec<Uuid> = pipelines
+            .iter()
+            .map(|(_, repository_id, _)| *repository_id)
+            .collect();
         repository_ids.sort();
         repository_ids.dedup();
         let by_repository: HashMap<Uuid, RunnerAudience> =
@@ -179,9 +210,16 @@ impl PostgresJobStore {
         Ok(Some(Turn {
             scope: scope_from(runner.group_id, runner.repository_id, runner.user_id),
             executor: executor_from(runner.executor)?,
+            shared_with_kubernetes: pipelines
+                .iter()
+                .filter(|(_, _, engine)| engine != ExecutionEngine::DockerRunners.as_str())
+                .map(|(id, _, _)| *id)
+                .collect(),
             audiences: pipelines
                 .into_iter()
-                .filter_map(|p| Some((p.id, by_repository.get(&p.repository_id)?.clone())))
+                .filter_map(|(id, repository_id, _)| {
+                    Some((id, by_repository.get(&repository_id)?.clone()))
+                })
                 .collect(),
             ready: ready
                 .into_iter()
@@ -352,67 +390,68 @@ impl JobStorePort for PostgresJobStore {
     /// read the candidates first, then claim with a conditional `UPDATE ... WHERE status = 'pending'`: if another
     /// runner got there first, try the next candidate. A stale read only errs on the side of waiting, since a
     /// success never goes back.
+    ///
+    /// Every runner asks every few seconds, whatever waits: only ids are read of all the pipelines, the jobs of a few
+    /// pipelines at a time, and a script only once its job is claimed.
     async fn claim_next(
         &self,
         runner_id: Uuid,
         runner_tags: &[String],
     ) -> Result<Option<Job>, DomainError> {
-        let candidates: Vec<Row> = sqlx::query_as(select_without_logs!(
-            "WHERE status = 'pending' AND tags <@ $1::text[] \
-             AND EXISTS (SELECT 1 FROM pipelines p WHERE p.id = pipeline_id AND (p.execution_engine = 'docker-runners' \
-             OR (p.execution_engine = 'kubernetes-and-runners' AND cardinality(jobs.tags) > 0))) \
-             ORDER BY created_at"
-        ))
+        let mut pipeline_ids: Vec<Uuid> = sqlx::query_scalar(
+            "SELECT jobs.pipeline_id FROM jobs JOIN pipelines p ON p.id = jobs.pipeline_id \
+             WHERE jobs.status = 'pending' AND jobs.tags <@ $1::text[] \
+             AND (p.execution_engine = 'docker-runners' \
+             OR (p.execution_engine = 'kubernetes-and-runners' AND cardinality(jobs.tags) > 0)) \
+             GROUP BY jobs.pipeline_id ORDER BY MIN(jobs.created_at)",
+        )
         .bind(runner_tags)
         .fetch_all(&self.pool)
         .await
         .map_err(infra)?;
-        if candidates.is_empty() {
+        if pipeline_ids.is_empty() {
             return Ok(None);
         }
-
-        let mut pipeline_ids: Vec<Uuid> = candidates.iter().map(|c| c.pipeline_id).collect();
-        pipeline_ids.sort();
-        pipeline_ids.dedup();
         let Some(turn) = self.turn_of(runner_id, &pipeline_ids).await? else {
             return Ok(None);
         };
         pipeline_ids.retain(|id| turn.serves(*id));
-        let pipelines_jobs = self.pipelines_jobs(&pipeline_ids).await?;
-        let runnable: HashSet<Uuid> = pipeline_ids
-            .iter()
-            .flat_map(|pipeline_id| {
-                let jobs: Vec<Job> = pipelines_jobs
-                    .iter()
-                    .filter(|j| &j.pipeline_id == pipeline_id)
-                    .cloned()
-                    .collect();
-                runnable_jobs(&jobs)
-                    .into_iter()
-                    .map(|j| j.id)
-                    .collect::<Vec<_>>()
-            })
-            .collect();
 
-        for candidate in candidates.iter().filter(|c| {
-            runnable.contains(&c.id) && turn.takes(c.pipeline_id, c.image.as_deref(), &c.tags)
-        }) {
-            let claimed: Option<Row> = sqlx::query_as(
-                "UPDATE jobs SET status = 'running', runner_id = $1, started_at = now() WHERE id = $2 AND status = 'pending' RETURNING *",
-            )
-            .bind(runner_id)
-            .bind(candidate.id)
-            .fetch_optional(&self.pool)
-            .await
-            .map_err(infra)?;
-            if let Some(row) = claimed {
-                return Job::try_from(row).map(Some);
+        for some in pipeline_ids.chunks(PIPELINES_PER_CLAIM_READ) {
+            let mut jobs_of: HashMap<Uuid, Vec<Job>> = HashMap::new();
+            for job in self.pipelines_jobs_to_sort_out(some).await? {
+                jobs_of.entry(job.pipeline_id).or_default().push(job);
+            }
+            let mut candidates: Vec<&Job> = jobs_of
+                .values()
+                .flat_map(|jobs| runnable_jobs(jobs))
+                .filter(|job| {
+                    job.tags.iter().all(|tag| runner_tags.contains(tag))
+                        && (!job.tags.is_empty() || turn.takes_jobs_without_tags(job.pipeline_id))
+                        && turn.takes(job.pipeline_id, job.image.as_deref(), &job.tags)
+                })
+                .collect();
+            candidates.sort_by_key(|job| job.created_at);
+            for candidate in candidates {
+                let claimed: Option<Row> = sqlx::query_as(
+                    "UPDATE jobs SET status = 'running', runner_id = $1, started_at = now() WHERE id = $2 AND status = 'pending' RETURNING *",
+                )
+                .bind(runner_id)
+                .bind(candidate.id)
+                .fetch_optional(&self.pool)
+                .await
+                .map_err(infra)?;
+                if let Some(row) = claimed {
+                    return Job::try_from(row).map(Some);
+                }
             }
         }
         Ok(None)
     }
 
     async fn append_logs(&self, id: Uuid, chunk: &str) -> Result<(), DomainError> {
+        // PostgreSQL has no NUL in its texts, and refuses the whole piece for one.
+        let chunk = chunk.replace('\0', "");
         sqlx::query(
             "UPDATE jobs SET logs = CASE WHEN octet_length(logs) + octet_length($2) <= $3 THEN logs || $2 \
              ELSE logs || left($2, $3 - octet_length(logs)) || $4 END \
@@ -526,7 +565,7 @@ mod tests {
     use crate::postgres::pipeline_store::PostgresPipelineStore;
     use ferrisgit_domain::pipeline::{NewPipeline, PipelineStorePort};
     use ferrisgit_domain::repository::{NewRepository, RepositoryStorePort, RepositoryVisibility};
-    use ferrisgit_domain::settings::ExecutionEngine;
+
     use ferrisgit_domain::user::{NewUser, UserRepositoryPort};
 
     async fn seed_pipeline(pool: &PgPool) -> Uuid {
@@ -792,7 +831,7 @@ mod tests {
             .unwrap();
 
         store.append_logs(created.id, "line one\n").await.unwrap();
-        store.append_logs(created.id, "line two\n").await.unwrap();
+        store.append_logs(created.id, "line\0 two\n").await.unwrap();
 
         let found = store.find_by_id(created.id).await.unwrap().unwrap();
         assert_eq!(found.logs, "line one\nline two\n");
@@ -1119,6 +1158,46 @@ mod tests {
         assert_eq!(first.name, "compile");
         let second = store.claim_next(runner_id, &[]).await.unwrap().unwrap();
         assert_eq!(second.id, other.id);
+        assert!(store.claim_next(runner_id, &[]).await.unwrap().is_none());
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn a_claim_goes_past_the_pipelines_that_have_nothing_for_it_and_brings_the_script(
+        pool: PgPool,
+    ) {
+        let first = seed_pipeline(&pool).await;
+        let runner_id = seed_runner(&pool).await;
+        let others: Vec<Uuid> = sqlx::query_scalar(
+            "INSERT INTO pipelines (repository_id, commit_sha, execution_engine, triggered_by) \
+             SELECT repository_id, 'def', execution_engine, triggered_by FROM pipelines, generate_series(1, $2) WHERE id = $1 RETURNING id",
+        )
+        .bind(first)
+        .bind(PIPELINES_PER_CLAIM_READ as i32 + 1)
+        .fetch_all(&pool)
+        .await
+        .unwrap();
+        let store = PostgresJobStore::new(pool.clone());
+        // Blocked: each waits for a job that waits for a person.
+        for id in &others {
+            let wait = NewJob {
+                manual: true,
+                ..job(*id, "wait", vec![], vec![])
+            };
+            store.create(wait).await.unwrap();
+            store
+                .create(job(*id, "after", vec!["wait".to_string()], vec![]))
+                .await
+                .unwrap();
+        }
+        let last = store
+            .create(job(first, "build", vec![], vec![]))
+            .await
+            .unwrap();
+
+        let claimed = store.claim_next(runner_id, &[]).await.unwrap().unwrap();
+
+        assert_eq!(claimed.id, last.id);
+        assert_eq!(claimed.script, ["echo hi"]);
         assert!(store.claim_next(runner_id, &[]).await.unwrap().is_none());
     }
 

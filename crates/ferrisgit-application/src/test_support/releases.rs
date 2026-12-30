@@ -260,17 +260,21 @@ impl ReleaseAssetStoragePort for FakeStorage {
         release_id: Uuid,
         asset_id: Uuid,
         sanitized_filename: &str,
-        _data: bytes::Bytes,
-    ) -> Result<String, DomainError> {
+        file: &mut dyn ferrisgit_domain::release_asset_storage::IncomingFile,
+    ) -> Result<(String, u64), DomainError> {
+        let mut size = 0;
+        while let Some(piece) = file.next_piece().await? {
+            size += piece.len() as u64;
+        }
         self.writes.lock().unwrap().push((
             repository_id,
             release_id,
             asset_id,
             sanitized_filename.to_string(),
         ));
-        Ok(format!(
-            "release-assets/{repository_id}/{release_id}/{asset_id}-{sanitized_filename}"
-        ))
+        let disk_path =
+            format!("release-assets/{repository_id}/{release_id}/{asset_id}-{sanitized_filename}");
+        Ok((disk_path, size))
     }
 
     fn absolute_path(&self, disk_path: &str) -> std::path::PathBuf {

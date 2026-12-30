@@ -134,6 +134,38 @@ async fn a_bad_name_or_an_empty_value_is_refused(pool: PgPool) {
 }
 
 #[sqlx::test]
+async fn secrets_have_the_same_limits_as_variables(pool: PgPool) {
+    let s = Setup::new(pool).await;
+
+    let too_long = "x".repeat(64 * 1024 + 1);
+    assert_error(
+        s.put_secret("TOKEN", &too_long).await,
+        400,
+        "the value of a CI variable is 64 KiB at most",
+    )
+    .await;
+
+    for n in 0..200 {
+        assert!(
+            s.put_secret(&format!("KEY_{n}"), "v")
+                .await
+                .status()
+                .is_success()
+        );
+    }
+    assert_error(
+        s.put_secret("ONE_MORE", "v").await,
+        400,
+        "a repository has 200 CI variables at most, secrets included",
+    )
+    .await;
+    assert!(
+        s.put_secret("KEY_0", "other").await.status().is_success(),
+        "one that is there can still change"
+    );
+}
+
+#[sqlx::test]
 async fn a_secret_can_not_overwrite_a_plain_variable(pool: PgPool) {
     let s = Setup::new(pool).await;
     assert_eq!(s.post_variable("NAME", "open", false).await.status(), 200);
