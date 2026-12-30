@@ -46,7 +46,7 @@
     "@fontsource/ibm-plex-sans": "^5.3.1",
     "@fontsource/ibm-plex-sans-condensed": "^5.3.1",
     "@types/node": "^26.6.12",
-    "angular-eslint": "22.8.0",
+    "angular-eslint": "22.9.0",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "jsdom": "^31.3.0",
