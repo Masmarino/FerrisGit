@@ -14,7 +14,7 @@ Exit codes:
 
 Environment:
   FERRISGIT_TOKEN  API token to use instead of the stored one
-  FERRISGIT_HOST   instance to use. When set, FERRISGIT_TOKEN only goes to this instance
+  FERRISGIT_HOST   instance to use, and the only one FERRISGIT_TOKEN goes to. Set both
   NO_COLOR         no colour, even in a terminal";
 
 #[derive(Parser)]

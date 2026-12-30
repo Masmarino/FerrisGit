@@ -15,6 +15,7 @@ use ferrisgit_domain::job_reports::{JobReport, MAX_REPORT_BYTES, ReportFormat};
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use std::sync::Mutex;
 use tokio::sync::Semaphore;
 use uuid::Uuid;
 
@@ -74,6 +75,32 @@ static UPLOADS: Semaphore = Semaphore::const_new(8);
 const PLACE_TIMEOUT: Duration = Duration::from_secs(60);
 const UPLOAD_TIMEOUT: Duration = Duration::from_secs(2 * 60);
 
+/// Of the places above, those one job may hold or wait for: eight slow uploads would keep every other job out.
+const TURNS_PER_JOB: usize = 2;
+static TURNS: Mutex<Vec<Uuid>> = Mutex::new(Vec::new());
+
+struct JobTurn(Uuid);
+
+impl JobTurn {
+    fn take(job_id: Uuid) -> Option<Self> {
+        let mut turns = TURNS.lock().unwrap_or_else(|e| e.into_inner());
+        if turns.iter().filter(|id| **id == job_id).count() >= TURNS_PER_JOB {
+            return None;
+        }
+        turns.push(job_id);
+        Some(Self(job_id))
+    }
+}
+
+impl Drop for JobTurn {
+    fn drop(&mut self) {
+        let mut turns = TURNS.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(at) = turns.iter().position(|id| *id == self.0) {
+            turns.swap_remove(at);
+        }
+    }
+}
+
 async fn attach(
     State(state): State<AppState>,
     Path((job_id, format)): Path<(Uuid, String)>,
@@ -99,6 +126,9 @@ async fn attach(
             Json(serde_json::json!({ "error": "too many reports at once, try again later" })),
         )
             .into_response()
+    };
+    let Some(_turn) = JobTurn::take(job_id) else {
+        return Ok(busy());
     };
     let Ok(Ok(_place)) = tokio::time::timeout(PLACE_TIMEOUT, UPLOADS.acquire()).await else {
         return Ok(busy());
@@ -260,5 +290,16 @@ mod tests {
             "test--unit-rust.lcov.info"
         );
         assert_eq!(report_file_name("\"", &report), "job-rust.lcov.info");
+    }
+
+    #[test]
+    fn a_job_sends_two_reports_at_once_and_others_keep_their_turn() {
+        let (job, other) = (Uuid::new_v4(), Uuid::new_v4());
+        let first = JobTurn::take(job).unwrap();
+        let _second = JobTurn::take(job).unwrap();
+        assert!(JobTurn::take(job).is_none());
+        assert!(JobTurn::take(other).is_some());
+        drop(first);
+        assert!(JobTurn::take(job).is_some());
     }
 }

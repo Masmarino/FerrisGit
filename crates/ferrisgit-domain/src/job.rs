@@ -233,6 +233,27 @@ pub fn waiting_on_manual(jobs: &[Job]) -> std::collections::HashSet<Uuid> {
     }
 }
 
+/// Everyone who started by hand `job_id` or a job it runs after, directly or not: what those left behind, a cache or an
+/// artifact, is part of what `job_id` runs on.
+pub fn started_by_before(jobs: &[Job], job_id: Uuid) -> Vec<Uuid> {
+    let dependencies = dependencies(jobs);
+    let mut seen = vec![false; jobs.len()];
+    let mut next: Vec<usize> = jobs
+        .iter()
+        .position(|job| job.id == job_id)
+        .into_iter()
+        .collect();
+    let mut people = Vec::new();
+    while let Some(position) = next.pop() {
+        if std::mem::replace(&mut seen[position], true) {
+            continue;
+        }
+        people.extend(jobs[position].started_by);
+        next.extend(dependencies[position].iter().flatten());
+    }
+    people
+}
+
 /// The status of a pipeline whose jobs are `jobs`, once nothing is left to run without someone starting a manual job:
 /// every job has finished, waits to be started by hand, or waits on such a job. `None` while something still runs or
 /// can start. Failed if any job failed, else canceled if any was canceled, else failed if any was skipped, else success.
@@ -679,5 +700,24 @@ mod tests {
 
         assert_eq!(names(runnable_jobs(&jobs)), ["j0", "j1", "j2", "j3", "j4"]);
         assert!(unreachable_jobs(&jobs).is_empty());
+    }
+
+    #[test]
+    fn who_started_what_a_job_runs_after_is_found_through_the_jobs_in_between() {
+        let (alice, bob, carol) = (Uuid::new_v4(), Uuid::new_v4(), Uuid::new_v4());
+        let started = |name: &str, needs: &[&str], by| Job {
+            started_by: Some(by),
+            ..manual("deploy", name, needs, JobStatus::Success)
+        };
+        let jobs = [
+            job("build", "build", &[], JobStatus::Success),
+            started("prepare", &["build"], bob),
+            started("unrelated", &["build"], carol),
+            job("deploy", "check", &["prepare"], JobStatus::Success),
+            started("deploy", &["check"], alice),
+        ];
+        let people = |at: usize| started_by_before(&jobs, jobs[at].id);
+        assert_eq!(people(4), [alice, bob]);
+        assert!(people(0).is_empty());
     }
 }

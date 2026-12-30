@@ -204,6 +204,25 @@ impl PipelineStorePort for PostgresPipelineStore {
         Ok(result.rows_affected() > 0)
     }
 
+    async fn trust(&self, id: Uuid) -> Result<(), DomainError> {
+        sqlx::query("UPDATE pipelines SET trusted = true WHERE id = $1")
+            .bind(id)
+            .execute(&self.pool)
+            .await
+            .map_err(infra)?;
+        Ok(())
+    }
+
+    async fn is_trusted(&self, id: Uuid) -> Result<bool, DomainError> {
+        let trusted: Option<bool> =
+            sqlx::query_scalar("SELECT trusted FROM pipelines WHERE id = $1")
+                .bind(id)
+                .fetch_optional(&self.pool)
+                .await
+                .map_err(infra)?;
+        Ok(trusted.unwrap_or(false))
+    }
+
     async fn variables(&self, id: Uuid) -> Result<BTreeMap<String, String>, DomainError> {
         let rows: Vec<(String, String)> =
             sqlx::query_as("SELECT key, value FROM pipeline_variables WHERE pipeline_id = $1")

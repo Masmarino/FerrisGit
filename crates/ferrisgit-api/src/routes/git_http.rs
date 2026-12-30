@@ -537,6 +537,16 @@ async fn serve(state: AppState, request: GitRequest, body: Body) -> Response {
             if state.storage_health.check().await.is_nearly_full() {
                 return (StatusCode::INSUFFICIENT_STORAGE, STORAGE_FULL).into_response();
             }
+            match state.is_repository_full(&repo).await {
+                Ok(false) => {}
+                Ok(true) => {
+                    return (StatusCode::INSUFFICIENT_STORAGE, REPOSITORY_FULL).into_response();
+                }
+                Err(err) => {
+                    tracing::error!(error = %err, "failed to measure the repository for its quota");
+                    return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+                }
+            }
             let share = state.git_places.share_of(client, GitWork::Push);
             for queue in [&share, &state.git_places.pushes] {
                 match take_place(queue).await {
@@ -719,6 +729,7 @@ const FETCH_BODY_TIMEOUT: Duration = Duration::from_secs(2 * 60);
 /// How long a request waits for a place before it is told to come back later.
 const PLACE_TIMEOUT: Duration = Duration::from_secs(60);
 
+pub(crate) const REPOSITORY_FULL: &str = "this repository holds as much as this instance allows: delete artifacts, release files or old branches first, or ask the administrator";
 const STORAGE_FULL: &str = "the disk of the server is nearly full: nothing can be pushed until its administrator makes room";
 
 /// Who a request comes from, as far as sharing the places goes.

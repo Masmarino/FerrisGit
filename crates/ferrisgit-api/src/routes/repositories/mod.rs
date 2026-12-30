@@ -199,6 +199,14 @@ async fn create(
     Json(req): Json<CreateRepositoryRequest>,
 ) -> Result<Json<RepositoryResponse>, ApiError> {
     let visibility = RepositoryVisibility::parse(&req.visibility)?;
+    if let Some(limit) = state.system_settings.get().await?.max_repositories_per_user
+        && state.repositories.count_created_by(user_id).await? >= i64::from(limit)
+    {
+        return Err(DomainError::Conflict(format!(
+            "this instance lets each person create {limit} repositories: delete one first, or ask the administrator"
+        ))
+        .into());
+    }
     let settings_update = RepositorySettingsUpdate {
         pipeline_file_path: req.pipeline_file_path,
         ci_enabled: req.ci_enabled,

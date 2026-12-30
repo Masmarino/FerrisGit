@@ -232,6 +232,7 @@ mod tests {
             Arc::new(FakeUsers::new(vec![])),
             Arc::new(FakeNotifications::empty()),
             Arc::new(FakeWebhooks::new()),
+            Arc::new(crate::use_cases::fixtures::no_protections()),
         );
         let use_case = CreateReleaseUseCase::new(
             releases.clone(),

@@ -8,6 +8,7 @@ use ferrisgit_api::{
     pipeline_scheduler, state::AppState,
 };
 use ferrisgit_application::use_cases::bootstrap_admin::BootstrapAdminUseCase;
+use ferrisgit_infrastructure::postgres::secret_context::renew_secrets;
 
 /// Runs for the life of the process. A failed tick is logged and the loop carries on.
 fn spawn_metrics_snapshot_timer(state: &AppState) {
@@ -63,6 +64,22 @@ async fn main() {
         .run(&pool)
         .await
         .expect("failed to run migrations");
+
+    let secrets = renew_secrets(&pool, &config.secret_encryptor())
+        .await
+        .expect("failed to encrypt the stored secrets again");
+    if secrets.renewed > 0 {
+        tracing::info!(
+            secrets.renewed,
+            "encrypted stored secrets again with the current key"
+        );
+    }
+    if secrets.unreadable > 0 {
+        tracing::error!(
+            secrets.unreadable,
+            "stored secrets can't be read with SETTINGS_ENCRYPTION_KEY: if it was replaced, set the former one as SETTINGS_ENCRYPTION_KEY_PREVIOUS"
+        );
+    }
 
     let state = AppState::new(pool, config.clone()).await;
 

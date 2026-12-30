@@ -1,4 +1,5 @@
 use crate::error::infra;
+use crate::postgres::secret_context;
 use async_trait::async_trait;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::merge_executor::MergeMethod;
@@ -21,6 +22,36 @@ impl PostgresRepositorySettingsStore {
     pub fn new(pool: PgPool, encryptor: Arc<dyn SecretEncryptorPort>) -> Self {
         Self { pool, encryptor }
     }
+}
+
+/// Longer than any job runs, even on a runner that lets them run for as long as it can.
+const FORMER_VALUES_KEPT_DAYS: i32 = 7;
+
+/// Keeps the masked value `key` is about to lose, for the logs of the jobs that were given it, and forgets the ones no
+/// job can still have.
+async fn keep_former_value(
+    tx: &mut sqlx::PgTransaction<'_>,
+    repository_id: Uuid,
+    key: &str,
+) -> Result<(), DomainError> {
+    sqlx::query(
+        "DELETE FROM former_ci_secrets WHERE replaced_at < now() - make_interval(days => $1)",
+    )
+    .bind(FORMER_VALUES_KEPT_DAYS)
+    .execute(&mut **tx)
+    .await
+    .map_err(infra)?;
+    sqlx::query(
+        "INSERT INTO former_ci_secrets (repository_id, key, encrypted_value) \
+         SELECT repository_id, key, encrypted_value FROM repository_ci_variables \
+         WHERE repository_id = $1 AND key = $2 AND masked",
+    )
+    .bind(repository_id)
+    .bind(key)
+    .execute(&mut **tx)
+    .await
+    .map_err(infra)?;
+    Ok(())
 }
 
 struct SettingsRow {
@@ -97,8 +128,13 @@ impl RepositorySettingsStorePort for PostgresRepositorySettingsStore {
         &self,
         new_variable: NewCiVariable,
     ) -> Result<CiVariable, DomainError> {
-        let encrypted_value = self.encryptor.encrypt(&new_variable.plaintext_value)?;
-        sqlx::query_as!(
+        let mut tx = self.pool.begin().await.map_err(infra)?;
+        keep_former_value(&mut tx, new_variable.repository_id, &new_variable.key).await?;
+        let encrypted_value = self.encryptor.encrypt(
+            &new_variable.plaintext_value,
+            &secret_context::ci_variable(new_variable.repository_id, &new_variable.key),
+        )?;
+        let variable = sqlx::query_as!(
             CiVariable,
             r#"
             INSERT INTO repository_ci_variables (repository_id, key, encrypted_value, masked, protected)
@@ -114,7 +150,7 @@ impl RepositorySettingsStorePort for PostgresRepositorySettingsStore {
             new_variable.masked,
             new_variable.protected,
         )
-        .fetch_optional(&self.pool)
+        .fetch_optional(&mut *tx)
         .await
         .map_err(infra)?
         .ok_or_else(|| {
@@ -122,7 +158,9 @@ impl RepositorySettingsStorePort for PostgresRepositorySettingsStore {
                 "a secret already has this name: delete it first to make it a plain variable"
                     .to_string(),
             )
-        })
+        })?;
+        tx.commit().await.map_err(infra)?;
+        Ok(variable)
     }
 
     async fn set_ci_secret(
@@ -132,8 +170,13 @@ impl RepositorySettingsStorePort for PostgresRepositorySettingsStore {
         plaintext_value: &str,
         protected: Option<bool>,
     ) -> Result<CiVariable, DomainError> {
-        let encrypted_value = self.encryptor.encrypt(plaintext_value)?;
-        sqlx::query_as!(
+        let mut tx = self.pool.begin().await.map_err(infra)?;
+        keep_former_value(&mut tx, repository_id, key).await?;
+        let encrypted_value = self.encryptor.encrypt(
+            plaintext_value,
+            &secret_context::ci_variable(repository_id, key),
+        )?;
+        let variable = sqlx::query_as!(
             CiVariable,
             r#"
             INSERT INTO repository_ci_variables (repository_id, key, encrypted_value, masked, protected)
@@ -148,7 +191,7 @@ impl RepositorySettingsStorePort for PostgresRepositorySettingsStore {
             encrypted_value,
             protected,
         )
-        .fetch_optional(&self.pool)
+        .fetch_optional(&mut *tx)
         .await
         .map_err(infra)?
         .ok_or_else(|| {
@@ -156,7 +199,9 @@ impl RepositorySettingsStorePort for PostgresRepositorySettingsStore {
                 "a plain variable already has this name: delete it first to make it a secret"
                     .to_string(),
             )
-        })
+        })?;
+        tx.commit().await.map_err(infra)?;
+        Ok(variable)
     }
 
     async fn set_ci_variable_protection(
@@ -183,33 +228,65 @@ impl RepositorySettingsStorePort for PostgresRepositorySettingsStore {
     }
 
     async fn delete_ci_secret(&self, repository_id: Uuid, key: &str) -> Result<(), DomainError> {
+        let mut tx = self.pool.begin().await.map_err(infra)?;
+        keep_former_value(&mut tx, repository_id, key).await?;
         let result = sqlx::query!(
             "DELETE FROM repository_ci_variables WHERE repository_id = $1 AND key = $2 AND masked",
             repository_id,
             key
         )
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await
         .map_err(infra)?;
         if result.rows_affected() == 0 {
             return Err(DomainError::NotFound("ci secret".to_string()));
         }
-        Ok(())
+        tx.commit().await.map_err(infra)
     }
 
     async fn delete_ci_variable(&self, id: Uuid, repository_id: Uuid) -> Result<(), DomainError> {
+        let mut tx = self.pool.begin().await.map_err(infra)?;
+        let key: Option<String> = sqlx::query_scalar(
+            "SELECT key FROM repository_ci_variables WHERE id = $1 AND repository_id = $2",
+        )
+        .bind(id)
+        .bind(repository_id)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(infra)?;
+        if let Some(key) = key {
+            keep_former_value(&mut tx, repository_id, &key).await?;
+        }
         let result = sqlx::query!(
             "DELETE FROM repository_ci_variables WHERE id = $1 AND repository_id = $2",
             id,
             repository_id
         )
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await
         .map_err(infra)?;
         if result.rows_affected() == 0 {
             return Err(DomainError::NotFound("ci variable".to_string()));
         }
-        Ok(())
+        tx.commit().await.map_err(infra)
+    }
+
+    async fn former_masked_values(&self, repository_id: Uuid) -> Result<Vec<String>, DomainError> {
+        let rows: Vec<(String, Vec<u8>)> = sqlx::query_as(
+            "SELECT key, encrypted_value FROM former_ci_secrets \
+             WHERE repository_id = $1 AND replaced_at > now() - make_interval(days => $2) ORDER BY id",
+        )
+        .bind(repository_id)
+        .bind(FORMER_VALUES_KEPT_DAYS)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(infra)?;
+        rows.iter()
+            .map(|(key, value)| {
+                let context = secret_context::ci_variable(repository_id, key);
+                self.encryptor.decrypt(value, &context)
+            })
+            .collect()
     }
 
     async fn resolve_ci_variables_plaintext(
@@ -225,7 +302,10 @@ impl RepositorySettingsStorePort for PostgresRepositorySettingsStore {
         .map_err(infra)?;
         let mut result = BTreeMap::new();
         for row in rows {
-            let value = self.encryptor.decrypt(&row.encrypted_value)?;
+            let value = self.encryptor.decrypt(
+                &row.encrypted_value,
+                &secret_context::ci_variable(repository_id, &row.key),
+            )?;
             result.insert(row.key, value);
         }
         Ok(result)
@@ -239,10 +319,10 @@ mod tests {
 
     struct FakeEncryptor;
     impl SecretEncryptorPort for FakeEncryptor {
-        fn encrypt(&self, plaintext: &str) -> Result<Vec<u8>, DomainError> {
+        fn encrypt(&self, plaintext: &str, _: &str) -> Result<Vec<u8>, DomainError> {
             Ok(plaintext.as_bytes().to_vec())
         }
-        fn decrypt(&self, ciphertext: &[u8]) -> Result<String, DomainError> {
+        fn decrypt(&self, ciphertext: &[u8], _: &str) -> Result<String, DomainError> {
             Ok(String::from_utf8(ciphertext.to_vec()).unwrap())
         }
     }
@@ -428,5 +508,44 @@ mod tests {
             .set_ci_variable_protection(secret.id, Uuid::new_v4(), false)
             .await;
         assert!(matches!(elsewhere, Err(DomainError::NotFound(_))));
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn a_masked_value_is_remembered_for_a_while_after_it_changes(pool: PgPool) {
+        let repository_id = seed_repository(&pool).await;
+        let store = PostgresRepositorySettingsStore::new(pool.clone(), Arc::new(FakeEncryptor));
+        let set = |key: &str, value: &str, masked| {
+            store.set_ci_variable(NewCiVariable {
+                repository_id,
+                key: key.to_string(),
+                plaintext_value: value.to_string(),
+                masked,
+                protected: None,
+            })
+        };
+        set("API_KEY", "first", true).await.unwrap();
+        set("PLAIN", "visible", false).await.unwrap();
+        let former = || async { store.former_masked_values(repository_id).await.unwrap() };
+        assert!(former().await.is_empty());
+
+        let key = set("API_KEY", "second", true).await.unwrap();
+        set("PLAIN", "changed", false).await.unwrap();
+        store
+            .delete_ci_variable(key.id, repository_id)
+            .await
+            .unwrap();
+        assert_eq!(former().await, ["first", "second"]);
+
+        sqlx::query("UPDATE former_ci_secrets SET replaced_at = now() - interval '8 days'")
+            .execute(&pool)
+            .await
+            .unwrap();
+        assert!(former().await.is_empty());
+        set("OTHER", "value", true).await.unwrap();
+        let left: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM former_ci_secrets")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(left, 0);
     }
 }

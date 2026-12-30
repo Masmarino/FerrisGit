@@ -275,3 +275,23 @@ impl ferrisgit_application::use_cases::job_environment::JobEnvironmentSource
         Ok(format!("fgj_{job_id}"))
     }
 }
+
+pub fn protected_branches(
+    pool: &sqlx::PgPool,
+) -> std::sync::Arc<ferrisgit_application::use_cases::protected_branches::ProtectedBranches> {
+    use ferrisgit_infrastructure::postgres as store;
+    std::sync::Arc::new(
+        ferrisgit_application::use_cases::protected_branches::ProtectedBranches::new(
+            std::sync::Arc::new(
+                store::protected_branch_store::PostgresProtectedBranchStore::new(pool.clone()),
+            ),
+            std::sync::Arc::new(
+                store::repository_collaborator_store::PostgresRepositoryCollaboratorStore::new(
+                    pool.clone(),
+                ),
+            ),
+            std::sync::Arc::new(store::group_store::PostgresGroupStore::new(pool.clone())),
+            std::sync::Arc::new(store::group_store::PostgresGroupStore::new(pool.clone())),
+        ),
+    )
+}

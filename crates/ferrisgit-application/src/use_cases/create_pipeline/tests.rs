@@ -79,6 +79,7 @@ fn setup(config: Config) -> Setup {
         Arc::new(FakeUsers::new(vec![owner])),
         notifications.clone(),
         Arc::new(FakeWebhooks::default()),
+        Arc::new(crate::use_cases::fixtures::no_protections()),
     );
     Setup {
         use_case,
@@ -278,6 +279,7 @@ fn setup_with_changed_paths(paths: &[&str]) -> (Setup, CreatePipelineUseCase, Ar
         Arc::new(FakeUsers::new(vec![])),
         setup.notifications.clone(),
         Arc::new(FakeWebhooks::default()),
+        Arc::new(crate::use_cases::fixtures::no_protections()),
     );
     (setup, use_case, reader)
 }
@@ -373,6 +375,7 @@ async fn nothing_is_compared_when_no_job_asks() {
         Arc::new(FakeUsers::new(vec![])),
         setup.notifications.clone(),
         Arc::new(FakeWebhooks::default()),
+        Arc::new(crate::use_cases::fixtures::no_protections()),
     );
 
     run_with(&use_case, &setup, pushed_branch("main")).await;

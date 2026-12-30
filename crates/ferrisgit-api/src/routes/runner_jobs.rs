@@ -25,6 +25,7 @@ use uuid::Uuid;
 use crate::auth_middleware::RunnerAuth;
 use crate::error::ApiError;
 use crate::openapi::{ApiRouter, get, post};
+use crate::routes::git_http::REPOSITORY_FULL;
 use crate::state::AppState;
 
 #[derive(Serialize, JsonSchema)]
@@ -109,11 +110,15 @@ async fn claim(
         .map(|(owner, name)| (owner.to_string(), name.to_string()))
         .ok_or_else(|| DomainError::Infrastructure("repository path without owner".to_string()))?;
 
-    // A runner has no use for the value of a variable its job doesn't get.
+    // A runner has no use for the value of a variable its job doesn't get, but masks each line of one it does.
+    let is_given = |masked: &String| {
+        let mut values = environment.ci_variables.values();
+        values.any(|value| value == masked || value.lines().any(|line| line.trim() == masked))
+    };
     let masked_values = environment
         .masked_values
         .into_iter()
-        .filter(|masked| environment.ci_variables.values().any(|v| v == masked))
+        .filter(is_given)
         .collect();
     let in_a_container = job.image.is_some();
     Ok(Json(ClaimedJobResponse {
@@ -298,6 +303,21 @@ async fn upload_artifacts(
             "the disk of the server is nearly full, the artifacts can't be kept".to_string(),
         )
         .into());
+    }
+    let pipeline = state.pipelines.find_by_id(job.pipeline_id).await?;
+    let repository = match &pipeline {
+        Some(pipeline) => {
+            state
+                .repositories
+                .find_by_id(pipeline.repository_id)
+                .await?
+        }
+        None => None,
+    };
+    if let Some(repository) = &repository
+        && state.is_repository_full(repository).await?
+    {
+        return Err(DomainError::Conflict(REPOSITORY_FULL.to_string()).into());
     }
     let artifacts = state.job_artifacts_use_case();
     let upload = artifacts.start_upload(&job).await?;

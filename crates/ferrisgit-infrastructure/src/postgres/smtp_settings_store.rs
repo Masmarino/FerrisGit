@@ -1,4 +1,5 @@
 use crate::error::infra;
+use crate::postgres::secret_context;
 use async_trait::async_trait;
 use ferrisgit_domain::email::{SmtpSecurity, SmtpSettings, SmtpSettingsPort};
 use ferrisgit_domain::error::DomainError;
@@ -39,7 +40,7 @@ impl SmtpSettingsPort for PostgresSmtpSettingsStore {
         // A row that can't be decrypted (dump restored under another key, or a rotated key) shouldn't lock the admin
         // out of the settings page: report "no password" so they're asked for it again.
         let password = match &row.encrypted_password {
-            Some(ciphertext) => match self.encryptor.decrypt(ciphertext) {
+            Some(ciphertext) => match self.encryptor.decrypt(ciphertext, secret_context::SMTP) {
                 Ok(password) => Some(password),
                 Err(error) => {
                     tracing::warn!(%error, "the stored SMTP password cannot be decrypted (was SETTINGS_ENCRYPTION_KEY changed?); it must be entered again");
@@ -64,7 +65,7 @@ impl SmtpSettingsPort for PostgresSmtpSettingsStore {
 
     async fn save(&self, settings: &SmtpSettings) -> Result<(), DomainError> {
         let encrypted_password = match &settings.password {
-            Some(password) => Some(self.encryptor.encrypt(password)?),
+            Some(password) => Some(self.encryptor.encrypt(password, secret_context::SMTP)?),
             None => None,
         };
         sqlx::query(

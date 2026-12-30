@@ -30,6 +30,7 @@ use ferrisgit_domain::workflow::{
 use uuid::Uuid;
 
 use crate::job_execution_resolver::JobExecutionResolver;
+use crate::use_cases::protected_branches::ProtectedBranches;
 use crate::use_cases::report_job_result::notify_pipeline_failure;
 
 pub use files::PipelineFile;
@@ -163,6 +164,7 @@ pub struct CreatePipelineUseCase {
     users: Arc<dyn UserRepositoryPort>,
     notifications: Arc<dyn NotificationStorePort>,
     webhooks: Arc<dyn WebhookDispatcherPort>,
+    protected_branches: Arc<ProtectedBranches>,
 }
 
 impl CreatePipelineUseCase {
@@ -179,6 +181,7 @@ impl CreatePipelineUseCase {
         users: Arc<dyn UserRepositoryPort>,
         notifications: Arc<dyn NotificationStorePort>,
         webhooks: Arc<dyn WebhookDispatcherPort>,
+        protected_branches: Arc<ProtectedBranches>,
     ) -> Self {
         Self {
             repository_settings,
@@ -192,6 +195,7 @@ impl CreatePipelineUseCase {
             users,
             notifications,
             webhooks,
+            protected_branches,
         }
     }
 

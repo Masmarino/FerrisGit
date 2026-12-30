@@ -7,7 +7,7 @@ use rand::Rng;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::group::GroupStorePort;
 use ferrisgit_domain::group_membership::GroupMembershipPort;
-use ferrisgit_domain::job::Job;
+use ferrisgit_domain::job::{Job, JobStorePort, started_by_before};
 use ferrisgit_domain::job_containers::{DockerInJobsPort, JobCloneTokenPort};
 use ferrisgit_domain::job_reports::{JOB_TOKEN_PREFIX, JobTokenPort};
 use ferrisgit_domain::merge_request::MergeRequestStorePort;
@@ -83,6 +83,7 @@ pub trait JobEnvironmentSource: Send + Sync {
 
 pub struct JobEnvironments {
     pipelines: Arc<dyn PipelineStorePort>,
+    jobs: Arc<dyn JobStorePort>,
     repositories: Arc<dyn RepositoryStorePort>,
     users: Arc<dyn UserRepositoryPort>,
     groups: Arc<dyn GroupStorePort>,
@@ -101,6 +102,7 @@ impl JobEnvironments {
     #[expect(clippy::too_many_arguments)]
     pub fn new(
         pipelines: Arc<dyn PipelineStorePort>,
+        jobs: Arc<dyn JobStorePort>,
         repositories: Arc<dyn RepositoryStorePort>,
         users: Arc<dyn UserRepositoryPort>,
         groups: Arc<dyn GroupStorePort>,
@@ -116,6 +118,7 @@ impl JobEnvironments {
     ) -> Self {
         Self {
             pipelines,
+            jobs,
             repositories,
             users,
             groups,
@@ -135,14 +138,18 @@ impl JobEnvironments {
     /// so it takes a commit that whoever can merely push couldn't have chosen: one on a protected branch, or under a tag
     /// made by a Maintainer, who can change the variables anyway. A merge request pipeline never does, even towards a
     /// protected branch: nobody has reviewed what it runs yet.
-    /// On a tag, who decides is whoever started the job: the one who started the pipeline, or a manual job of it. A
-    /// Contributor starting a deployment on a Maintainer's tag doesn't get the protected variables.
+    /// On a tag, everyone who started something the job runs on has to be one: the pipeline, the job, or a manual job
+    /// before it. A Contributor starting a deployment on a Maintainer's tag doesn't get the protected variables.
+    /// Both have to hold when the pipeline starts, which it records, and still when the job does.
     async fn receives_protected_variables(
         &self,
         job: &Job,
         pipeline: &Pipeline,
         repository: &Repository,
     ) -> Result<bool, DomainError> {
+        if !self.pipelines.is_trusted(pipeline.id).await? {
+            return Ok(false);
+        }
         match &pipeline.git_ref {
             Some(PipelineRef::Branch(branch)) => {
                 let protections = self
@@ -152,15 +159,25 @@ impl JobEnvironments {
                 Ok(is_protected(&protections, branch))
             }
             Some(PipelineRef::Tag(_)) => {
-                let role = effective_repository_role(
-                    self.collaborators.as_ref(),
-                    self.groups.as_ref(),
-                    self.group_membership.as_ref(),
-                    repository,
-                    job.started_by.unwrap_or(pipeline.triggered_by),
-                )
-                .await?;
-                Ok(role >= Some(CollaboratorRole::Maintainer))
+                let jobs = self.jobs.list_for_pipeline(pipeline.id).await?;
+                let mut people = started_by_before(&jobs, job.id);
+                people.push(pipeline.triggered_by);
+                people.sort();
+                people.dedup();
+                for user_id in people {
+                    let role = effective_repository_role(
+                        self.collaborators.as_ref(),
+                        self.groups.as_ref(),
+                        self.group_membership.as_ref(),
+                        repository,
+                        user_id,
+                    )
+                    .await?;
+                    if role < Some(CollaboratorRole::Maintainer) {
+                        return Ok(false);
+                    }
+                }
+                Ok(true)
             }
             None => Ok(false),
         }
@@ -211,7 +228,10 @@ impl JobEnvironmentSource for JobEnvironments {
             .resolve_ci_variables_plaintext(repository.id)
             .await?;
         let mut ci_variables = BTreeMap::new();
-        let mut masked_values = vec![];
+        let mut masked_values = self
+            .repository_settings
+            .former_masked_values(repository.id)
+            .await?;
         let repository_variables = self
             .repository_settings
             .list_ci_variables(repository.id)
@@ -251,6 +271,11 @@ impl JobEnvironmentSource for JobEnvironments {
             protected,
             public_url: &self.public_url,
         }));
+        let lines: Vec<String> = masked_values
+            .iter()
+            .flat_map(|value| lines_to_mask(value))
+            .collect();
+        masked_values.extend(lines);
         Ok(JobEnvironment {
             repository_id: repository.id,
             repository_path,
@@ -261,6 +286,21 @@ impl JobEnvironmentSource for JobEnvironments {
             protected,
         })
     }
+}
+
+/// A shorter line of a masked value, a lone brace for example, would hide half of a log.
+const MIN_MASKED_LINE: usize = 8;
+
+/// The lines of a value that has several, as a key does: a log is written line by line, so it rarely shows up whole.
+fn lines_to_mask(value: &str) -> Vec<String> {
+    if !value.contains('\n') {
+        return vec![];
+    }
+    let lines = value.lines().map(str::trim);
+    lines
+        .filter(|line| line.len() >= MIN_MASKED_LINE)
+        .map(str::to_string)
+        .collect()
 }
 
 /// Every masked value in `text` replaced with `***`. Values that overlap or touch are hidden together: replaced one after
@@ -347,6 +387,16 @@ mod tests {
             repository_path(&users, &groups, &shared).await.unwrap(),
             "acme/team/widget"
         );
+    }
+
+    #[test]
+    fn a_value_of_several_lines_is_masked_line_by_line_too() {
+        let key = "-----BEGIN KEY-----\n  c2VjcmV0c2VjcmV0\r\n}\n";
+        assert_eq!(
+            lines_to_mask(key),
+            ["-----BEGIN KEY-----", "c2VjcmV0c2VjcmV0"]
+        );
+        assert!(lines_to_mask("only one line").is_empty());
     }
 
     #[test]

@@ -91,6 +91,7 @@ async fn canceling_a_kubernetes_pipeline_still_deletes_its_real_pod_after_the_li
         Arc::new(PostgresUserRepository::new(pool.clone())),
         Arc::new(PostgresNotificationStore::new(pool.clone())),
         Arc::new(common::FakeWebhooks),
+        common::protected_branches(&pool),
     );
     let pipeline = create_pipeline
         .execute(

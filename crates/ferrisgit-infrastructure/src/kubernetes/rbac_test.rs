@@ -59,6 +59,7 @@ mod tests {
             ci_variable_names: &names,
             docker: true,
             artifacts_url: "",
+            limits: &Default::default(),
         });
         let pods: Api<Pod> = Api::namespaced(scoped.clone(), &ns.name);
         let created = pods

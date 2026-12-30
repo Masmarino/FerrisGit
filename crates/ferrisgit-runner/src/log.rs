@@ -10,8 +10,8 @@ use uuid::Uuid;
 
 use crate::client::{ClaimedJob, RunnerClient};
 
-/// Lines wait this long, or until there are this many bytes, and go together: the server writes the whole log again for
-/// each piece it gets.
+/// Lines wait this long, or until there are this many bytes, and go together: each piece is a request
+/// to the server.
 const FLUSH_AFTER: Duration = Duration::from_millis(500);
 const FLUSH_BYTES: usize = 32 * 1024;
 /// The end of a longer line is left out.

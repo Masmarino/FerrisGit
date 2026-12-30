@@ -23,6 +23,7 @@ use crate::auth_middleware::AuthUser;
 use crate::authz::require_role_by_id;
 use crate::error::ApiError;
 use crate::openapi::{self, ApiRouter, get, post};
+use crate::routes::git_http::REPOSITORY_FULL;
 use crate::routes::user_ref::{UserRef, load_user_refs};
 use crate::state::AppState;
 
@@ -487,6 +488,15 @@ async fn upload_asset(
                 .to_string(),
         )
         .into());
+    }
+
+    let repository = state
+        .repositories
+        .find_by_id(repository_id)
+        .await?
+        .ok_or_else(|| DomainError::NotFound("repository".to_string()))?;
+    if state.is_repository_full(&repository).await? {
+        return Err(DomainError::Conflict(REPOSITORY_FULL.to_string()).into());
     }
 
     let broken_off = |e: MultipartError| DomainError::Validation(e.to_string());

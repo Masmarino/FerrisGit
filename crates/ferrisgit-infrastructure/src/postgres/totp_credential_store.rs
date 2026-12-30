@@ -1,4 +1,5 @@
 use crate::error::infra;
+use crate::postgres::secret_context;
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use ferrisgit_domain::error::DomainError;
@@ -42,7 +43,9 @@ impl TotpCredentialPort for PostgresTotpCredentialStore {
         row.map(|row| {
             Ok(TotpCredential {
                 user_id: row.user_id,
-                secret: self.encryptor.decrypt(&row.encrypted_secret)?,
+                secret: self
+                    .encryptor
+                    .decrypt(&row.encrypted_secret, &secret_context::totp(row.user_id))?,
                 confirmed: row.confirmed,
                 last_used_step: row.last_used_step,
                 created_at: row.created_at,
@@ -52,7 +55,10 @@ impl TotpCredentialPort for PostgresTotpCredentialStore {
     }
 
     async fn upsert(&self, credential: &TotpCredential) -> Result<bool, DomainError> {
-        let encrypted_secret = self.encryptor.encrypt(&credential.secret)?;
+        let encrypted_secret = self.encryptor.encrypt(
+            &credential.secret,
+            &secret_context::totp(credential.user_id),
+        )?;
         // The WHERE on the conflict branch is what atomically refuses to overwrite a confirmed factor.
         let result = sqlx::query(
             "INSERT INTO totp_credentials (user_id, encrypted_secret, confirmed, last_used_step, created_at) VALUES ($1, $2, $3, $4, $5) \

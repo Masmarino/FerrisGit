@@ -438,7 +438,9 @@ async fn a_script_with_only_a_token_does_the_same_with_no_prompt(pool: PgPool) {
     let runner = new_runner(addr, &session).await;
     let token = new_token(addr, &session, &ALL_SCOPES).await;
 
-    let machine = Machine::new().with_env("FERRISGIT_TOKEN", &token);
+    let machine = Machine::new()
+        .with_env("FERRISGIT_TOKEN", &token)
+        .with_env("FERRISGIT_HOST", &format!("http://{addr}"));
 
     create_a_merge_request_follow_its_pipeline_and_merge_it(&machine, addr, &runner).await;
 
@@ -646,6 +648,23 @@ async fn a_remote_over_plain_http_elsewhere_does_not_get_a_token(pool: PgPool) {
     assert!(refused.stderr.contains("plain HTTP"), "{}", refused.stderr);
 }
 
+#[tokio::test]
+async fn a_remote_alone_does_not_choose_who_receives_the_token_of_the_environment() {
+    let work = tempfile::tempdir().unwrap();
+    let machine = Machine::new().with_env("FERRISGIT_TOKEN", "fga_secret");
+    machine.git(work.path(), &["init", "-q"]).await;
+    let remote = "https://git.example.com/acme/hello.git";
+    machine
+        .git(work.path(), &["remote", "add", "origin", remote])
+        .await;
+
+    let refused = machine.fgit(work.path(), &["mr", "list"]).await;
+
+    assert_eq!(refused.code, 5, "stderr: {}", refused.stderr);
+    let advice = "FERRISGIT_HOST=https://git.example.com";
+    assert!(refused.stderr.contains(advice), "{}", refused.stderr);
+}
+
 /// A repository with a commit on main, through the CLI, and a machine signed in by token.
 async fn repository_with_a_commit(
     addr: SocketAddr,
@@ -653,7 +672,9 @@ async fn repository_with_a_commit(
     let client = reqwest::Client::new();
     let session = login(&client, addr, "admin", ADMIN).await;
     let token = new_token(addr, &session, &ALL_SCOPES).await;
-    let machine = Machine::new().with_env("FERRISGIT_TOKEN", &token);
+    let machine = Machine::new()
+        .with_env("FERRISGIT_TOKEN", &token)
+        .with_env("FERRISGIT_HOST", &format!("http://{addr}"));
     let parent = tempfile::tempdir().unwrap();
     machine
         .fgit(

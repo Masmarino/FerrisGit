@@ -208,6 +208,10 @@ pub trait PipelineStorePort: Send + Sync {
     async fn mark_running(&self, id: Uuid) -> Result<bool, DomainError>;
     /// A finished pipeline back to `Running`, when someone starts one of its manual jobs. `false` if it wasn't finished.
     async fn reopen(&self, id: Uuid) -> Result<bool, DomainError>;
+    /// Records that only a Maintainer could have chosen what the pipeline runs: until then its jobs never get the
+    /// protected CI variables.
+    async fn trust(&self, id: Uuid) -> Result<(), DomainError>;
+    async fn is_trusted(&self, id: Uuid) -> Result<bool, DomainError>;
     /// The variables the pipeline was started with, by key.
     async fn variables(&self, id: Uuid) -> Result<BTreeMap<String, String>, DomainError>;
     async fn count_created_since(&self, since: DateTime<Utc>) -> Result<i64, DomainError>;

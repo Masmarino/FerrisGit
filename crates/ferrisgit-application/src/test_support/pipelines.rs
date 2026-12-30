@@ -207,6 +207,7 @@ impl JobStorePort for FakeJobs {
 pub struct FakePipelines {
     pipelines: Mutex<Vec<Pipeline>>,
     variables: Mutex<HashMap<Uuid, BTreeMap<String, String>>>,
+    trusted: Mutex<Vec<Uuid>>,
 }
 
 impl FakePipelines {
@@ -214,6 +215,7 @@ impl FakePipelines {
         Self {
             pipelines: Mutex::new(pipelines),
             variables: Mutex::default(),
+            trusted: Mutex::default(),
         }
     }
 
@@ -242,6 +244,15 @@ impl Default for FakePipelines {
 
 #[async_trait]
 impl PipelineStorePort for FakePipelines {
+    async fn trust(&self, id: Uuid) -> Result<(), DomainError> {
+        self.trusted.lock().unwrap().push(id);
+        Ok(())
+    }
+
+    async fn is_trusted(&self, id: Uuid) -> Result<bool, DomainError> {
+        Ok(self.trusted.lock().unwrap().contains(&id))
+    }
+
     async fn create(&self, new_pipeline: NewPipeline) -> Result<Pipeline, DomainError> {
         let pipeline = Pipeline {
             workflow: new_pipeline.workflow.clone(),

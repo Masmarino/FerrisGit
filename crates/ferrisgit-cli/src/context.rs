@@ -2,7 +2,9 @@ use std::path::Path;
 
 use crate::cli::{BodyArgs, Global};
 use crate::client::Client;
-use crate::config::{Store, TOKEN_ENV, env_host, normalize_instance, sends_token_in_clear};
+use crate::config::{
+    Store, TOKEN_ENV, env_host, env_token, normalize_instance, sends_token_in_clear,
+};
 use crate::error::{CliError, Result};
 use crate::git;
 use crate::model::Resolved;
@@ -48,7 +50,9 @@ impl Context {
             .await
             .and_then(|remote| remote.instance)
         {
-            return self.refuse_unknown_cleartext(instance);
+            return self
+                .refuse_unknown_cleartext(instance)
+                .and_then(|instance| self.refuse_unknown_for_env_token(instance));
         }
         self.store.default_host().map(str::to_string).ok_or_else(|| {
             CliError::Auth(format!(
@@ -64,6 +68,18 @@ impl Context {
             return Err(CliError::Refused(format!(
                 "the Git remote points at {instance} over plain HTTP, where a token could be read on the way. Use HTTPS, or \
                  name it yourself with --hostname or FERRISGIT_HOST"
+            )));
+        }
+        Ok(instance)
+    }
+
+    /// Nor does any remote get `FERRISGIT_TOKEN` when nothing says which instance it is for: a folder that somebody else
+    /// prepared would choose who receives it.
+    fn refuse_unknown_for_env_token(&self, instance: String) -> Result<String> {
+        if env_token().is_some() && !self.store.knows(&instance) {
+            return Err(CliError::Refused(format!(
+                "{TOKEN_ENV} is set, but not which instance it is for, and this folder's Git remote points at {instance}. If \
+                 that is the one, set FERRISGIT_HOST={instance}"
             )));
         }
         Ok(instance)

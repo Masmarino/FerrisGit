@@ -63,6 +63,16 @@ const PIPELINES_PER_CLAIM_READ: usize = 20;
 const MAX_PIPELINE_LOG_BYTES: i64 = 32 * 1024 * 1024;
 
 /// Everything but `logs`, which can be large.
+/// The whole log of a job: what it held once finished, and the pieces it wrote as it ran.
+macro_rules! whole_log {
+    () => {
+        "logs || COALESCE((SELECT string_agg(content, '' ORDER BY job_log_pieces.id) FROM job_log_pieces WHERE job_id = jobs.id), '')"
+    };
+}
+
+/// A piece is added to the last one until that size, so that a job writing one line at a time doesn't leave a row for each.
+const LOG_PIECE_BYTES: i32 = 8 * 1024;
+
 macro_rules! select_without_logs {
     ($tail:literal) => {
         concat!(
@@ -292,26 +302,25 @@ impl JobStorePort for PostgresJobStore {
         } else {
             JobStatus::Pending
         };
-        let row = sqlx::query_as!(
-            Row,
+        let row: Row = sqlx::query_as(
             "INSERT INTO jobs (pipeline_id, stage, name, image, script, variables, needs, tags, cache, status, manual, started_by, secrets, artifact_paths, artifact_when, artifact_expire_seconds) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) RETURNING *",
-            new_job.pipeline_id,
-            new_job.stage,
-            new_job.name,
-            new_job.image,
-            script,
-            variables,
-            &new_job.needs,
-            &new_job.tags,
-            &new_job.cache,
-            status.as_str(),
-            new_job.manual,
-            new_job.started_by,
-            new_job.secrets.as_deref(),
-            artifact_paths,
-            new_job.artifacts.as_ref().map(|a| a.when.as_str()),
-            new_job.artifacts.as_ref().map(|a| a.expire_in_seconds),
         )
+        .bind(new_job.pipeline_id)
+        .bind(new_job.stage)
+        .bind(new_job.name)
+        .bind(new_job.image)
+        .bind(script)
+        .bind(variables)
+        .bind(&new_job.needs)
+        .bind(&new_job.tags)
+        .bind(&new_job.cache)
+        .bind(status.as_str())
+        .bind(new_job.manual)
+        .bind(new_job.started_by)
+        .bind(new_job.secrets.as_deref())
+        .bind(artifact_paths)
+        .bind(new_job.artifacts.as_ref().map(|a| a.when.as_str()))
+        .bind(new_job.artifacts.as_ref().map(|a| a.expire_in_seconds))
         .fetch_one(&self.pool)
         .await
         .map_err(infra)?;
@@ -320,12 +329,14 @@ impl JobStorePort for PostgresJobStore {
 
     async fn copy_finished(&self, id: Uuid, pipeline_id: Uuid) -> Result<Job, DomainError> {
         let mut tx = self.pool.begin().await.map_err(infra)?;
-        let row: Row = sqlx::query_as(
-            "INSERT INTO jobs (pipeline_id, stage, name, image, script, variables, needs, tags, cache, status, runner_id, logs, started_at, finished_at, manual, started_by, secrets, artifact_paths, artifact_when, artifact_expire_seconds) \
-             SELECT $2, stage, name, image, script, variables, needs, tags, cache, status, runner_id, logs, started_at, finished_at, manual, started_by, secrets, artifact_paths, artifact_when, artifact_expire_seconds \
+        let row: Row = sqlx::query_as(concat!(
+            "INSERT INTO jobs (pipeline_id, stage, name, image, script, variables, needs, tags, cache, status, runner_id, log_bytes, logs, started_at, finished_at, manual, started_by, secrets, artifact_paths, artifact_when, artifact_expire_seconds) \
+             SELECT $2, stage, name, image, script, variables, needs, tags, cache, status, runner_id, log_bytes, ",
+            whole_log!(),
+            ", started_at, finished_at, manual, started_by, secrets, artifact_paths, artifact_when, artifact_expire_seconds \
              FROM jobs WHERE id = $1 AND status IN ('success', 'failed', 'canceled', 'skipped') \
              RETURNING *",
-        )
+        ))
         .bind(id)
         .bind(pipeline_id)
         .fetch_optional(&mut *tx)
@@ -346,7 +357,12 @@ impl JobStorePort for PostgresJobStore {
     }
 
     async fn find_by_id(&self, id: Uuid) -> Result<Option<Job>, DomainError> {
-        let row = sqlx::query_as!(Row, "SELECT * FROM jobs WHERE id = $1", id)
+        let row: Option<Row> = sqlx::query_as(concat!(
+            "SELECT id, pipeline_id, stage, name, image, script, variables, needs, tags, cache, status, runner_id, ",
+            whole_log!(),
+            " AS logs, created_at, started_at, finished_at, manual, started_by, secrets, artifact_paths, artifact_when, artifact_expire_seconds FROM jobs WHERE id = $1"
+        ))
+            .bind(id)
             .fetch_optional(&self.pool)
             .await
             .map_err(infra)?;
@@ -370,11 +386,13 @@ impl JobStorePort for PostgresJobStore {
         &self,
         pipeline_id: Uuid,
     ) -> Result<HashMap<Uuid, String>, DomainError> {
-        let logs: Vec<(Uuid, String)> = sqlx::query_as(
+        let logs: Vec<(Uuid, String)> = sqlx::query_as(concat!(
             "SELECT id, CASE WHEN total <= $2 OR size <= $2 / jobs THEN logs ELSE $3 || right(logs, ($2 / jobs)::int) END \
-             FROM (SELECT id, logs, octet_length(logs) AS size, SUM(octet_length(logs)) OVER () AS total, COUNT(*) OVER () AS jobs \
-             FROM jobs WHERE pipeline_id = $1) AS sized",
-        )
+             FROM (SELECT id, ",
+            whole_log!(),
+            " AS logs, log_bytes AS size, SUM(log_bytes) OVER () AS total, COUNT(*) OVER () AS jobs \
+             FROM jobs WHERE pipeline_id = $1) AS sized"
+        ))
         .bind(pipeline_id)
         .bind(MAX_PIPELINE_LOG_BYTES)
         .bind(LOG_START_LEFT_OUT)
@@ -398,20 +416,28 @@ impl JobStorePort for PostgresJobStore {
         runner_id: Uuid,
         runner_tags: &[String],
     ) -> Result<Option<Job>, DomainError> {
-        let mut pipeline_ids: Vec<Uuid> = sqlx::query_scalar(
-            "SELECT jobs.pipeline_id FROM jobs JOIN pipelines p ON p.id = jobs.pipeline_id \
+        // The repositories that run the least come first, so that one with hundreds of jobs doesn't keep the runners.
+        let pipelines: Vec<(Uuid, i64)> = sqlx::query_as(
+            "WITH running AS ( \
+                 SELECT r.repository_id, COUNT(*) AS jobs FROM jobs j JOIN pipelines r ON r.id = j.pipeline_id \
+                 WHERE j.status = 'running' GROUP BY r.repository_id \
+             ) \
+             SELECT jobs.pipeline_id, COALESCE(MAX(running.jobs), 0) FROM jobs JOIN pipelines p ON p.id = jobs.pipeline_id \
+             LEFT JOIN running ON running.repository_id = p.repository_id \
              WHERE jobs.status = 'pending' AND jobs.tags <@ $1::text[] \
              AND (p.execution_engine = 'docker-runners' \
              OR (p.execution_engine = 'kubernetes-and-runners' AND cardinality(jobs.tags) > 0)) \
-             GROUP BY jobs.pipeline_id ORDER BY MIN(jobs.created_at)",
+             GROUP BY jobs.pipeline_id ORDER BY 2, MIN(jobs.created_at)",
         )
         .bind(runner_tags)
         .fetch_all(&self.pool)
         .await
         .map_err(infra)?;
-        if pipeline_ids.is_empty() {
+        if pipelines.is_empty() {
             return Ok(None);
         }
+        let running: HashMap<Uuid, i64> = pipelines.iter().copied().collect();
+        let mut pipeline_ids: Vec<Uuid> = pipelines.into_iter().map(|(id, _)| id).collect();
         let Some(turn) = self.turn_of(runner_id, &pipeline_ids).await? else {
             return Ok(None);
         };
@@ -431,7 +457,7 @@ impl JobStorePort for PostgresJobStore {
                         && turn.takes(job.pipeline_id, job.image.as_deref(), &job.tags)
                 })
                 .collect();
-            candidates.sort_by_key(|job| job.created_at);
+            candidates.sort_by_key(|job| (running[&job.pipeline_id], job.created_at));
             for candidate in candidates {
                 let claimed: Option<Row> = sqlx::query_as(
                     "UPDATE jobs SET status = 'running', runner_id = $1, started_at = now() WHERE id = $2 AND status = 'pending' RETURNING *",
@@ -451,20 +477,55 @@ impl JobStorePort for PostgresJobStore {
 
     async fn append_logs(&self, id: Uuid, chunk: &str) -> Result<(), DomainError> {
         // PostgreSQL has no NUL in its texts, and refuses the whole piece for one.
-        let chunk = chunk.replace('\0', "");
-        sqlx::query(
-            "UPDATE jobs SET logs = CASE WHEN octet_length(logs) + octet_length($2) <= $3 THEN logs || $2 \
-             ELSE logs || left($2, $3 - octet_length(logs)) || $4 END \
-             WHERE id = $1 AND octet_length(logs) < $3",
+        let mut chunk = chunk.replace('\0', "");
+        if chunk.is_empty() {
+            return Ok(());
+        }
+        let mut tx = self.pool.begin().await.map_err(infra)?;
+        let written: Option<i32> =
+            sqlx::query_scalar("SELECT log_bytes FROM jobs WHERE id = $1 FOR NO KEY UPDATE")
+                .bind(id)
+                .fetch_optional(&mut *tx)
+                .await
+                .map_err(infra)?;
+        let Some(written) = written.and_then(|bytes| usize::try_from(bytes).ok()) else {
+            return Ok(());
+        };
+        let left = MAX_LOG_BYTES.saturating_sub(written);
+        if left == 0 {
+            return Ok(());
+        }
+        let mut size = written + chunk.len();
+        if chunk.len() > left {
+            chunk.truncate(chunk.floor_char_boundary(left));
+            chunk.push_str(LOG_END_LEFT_OUT);
+            size = MAX_LOG_BYTES;
+        }
+        let added = sqlx::query(
+            "UPDATE job_log_pieces SET content = content || $2 \
+             WHERE id = (SELECT MAX(id) FROM job_log_pieces WHERE job_id = $1) AND octet_length(content) < $3",
         )
         .bind(id)
-        .bind(chunk)
-        .bind(MAX_LOG_BYTES as i32)
-        .bind(LOG_END_LEFT_OUT)
-        .execute(&self.pool)
+        .bind(&chunk)
+        .bind(LOG_PIECE_BYTES)
+        .execute(&mut *tx)
         .await
         .map_err(infra)?;
-        Ok(())
+        if added.rows_affected() == 0 {
+            sqlx::query("INSERT INTO job_log_pieces (job_id, content) VALUES ($1, $2)")
+                .bind(id)
+                .bind(&chunk)
+                .execute(&mut *tx)
+                .await
+                .map_err(infra)?;
+        }
+        sqlx::query("UPDATE jobs SET log_bytes = $2 WHERE id = $1")
+            .bind(id)
+            .bind(size as i32)
+            .execute(&mut *tx)
+            .await
+            .map_err(infra)?;
+        tx.commit().await.map_err(infra)
     }
 
     /// The `status NOT IN (...)` predicate keeps "terminal is terminal" in the database instead of a racy
@@ -870,12 +931,12 @@ mod tests {
                 .await
                 .unwrap();
         }
-        sqlx::query("UPDATE jobs SET logs = repeat('x', $1) || 'end' WHERE name <> 'job0'")
+        sqlx::query("UPDATE jobs SET logs = repeat('x', $1) || 'end', log_bytes = $1 + 3 WHERE name <> 'job0'")
             .bind(MAX_LOG_BYTES as i32)
             .execute(&pool)
             .await
             .unwrap();
-        sqlx::query("UPDATE jobs SET logs = 'short' WHERE name = 'job0'")
+        sqlx::query("UPDATE jobs SET logs = 'short', log_bytes = 5 WHERE name = 'job0'")
             .execute(&pool)
             .await
             .unwrap();
@@ -1329,5 +1390,91 @@ mod tests {
             stored.started_at.is_none(),
             "a job back in the queue has not started"
         );
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn a_log_written_in_small_pieces_stays_whole_wherever_it_goes(pool: PgPool) {
+        let pipeline_id = seed_pipeline(&pool).await;
+        let store = PostgresJobStore::new(pool.clone());
+        let created = store
+            .create(job(pipeline_id, "build", vec![], vec![]))
+            .await
+            .unwrap();
+        let mut expected = String::new();
+        for number in 0..60 {
+            let piece = format!("{number}: {}\n", "é".repeat(200));
+            store.append_logs(created.id, &piece).await.unwrap();
+            expected.push_str(&piece);
+        }
+        let pieces: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM job_log_pieces")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert!((2..10).contains(&pieces), "{pieces} rows");
+
+        assert_eq!(find(&store, pipeline_id, created.id).await.id, created.id);
+        let read = store.find_by_id(created.id).await.unwrap().unwrap();
+        assert_eq!(read.logs, expected);
+        let logs = store.logs_of_pipeline(pipeline_id).await.unwrap();
+        assert_eq!(logs[&created.id], expected);
+
+        store
+            .update_status(created.id, JobStatus::Failed)
+            .await
+            .unwrap();
+        let rerun: Uuid = sqlx::query_scalar(
+            "INSERT INTO pipelines (repository_id, commit_sha, triggered_by) \
+             SELECT repository_id, commit_sha, triggered_by FROM pipelines RETURNING id",
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        let copy = store.copy_finished(created.id, rerun).await.unwrap();
+        assert_eq!(copy.logs, expected);
+        store.append_logs(copy.id, "more").await.unwrap();
+        let copy = store.find_by_id(copy.id).await.unwrap().unwrap();
+        assert_eq!(copy.logs, format!("{expected}more"));
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn a_repository_with_nothing_running_goes_before_one_that_keeps_runners_busy(
+        pool: PgPool,
+    ) {
+        let busy = seed_pipeline(&pool).await;
+        let quiet: Uuid = sqlx::query_scalar(
+            "WITH r AS (INSERT INTO repositories (owner_id, name, disk_path) \
+             SELECT owner_id, 'quiet', 'quiet.git' FROM repositories RETURNING id, owner_id) \
+             INSERT INTO pipelines (repository_id, commit_sha, execution_engine, triggered_by) \
+             SELECT id, 'abc', 'docker-runners', owner_id FROM r RETURNING id",
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        let store = PostgresJobStore::new(pool.clone());
+        for name in ["busy-1", "busy-2", "busy-3"] {
+            store.create(job(busy, name, vec![], vec![])).await.unwrap();
+        }
+        store
+            .create(job(quiet, "quiet-1", vec![], vec![]))
+            .await
+            .unwrap();
+        let mut order = Vec::new();
+        for _ in 0..4 {
+            let runner_id: Uuid = sqlx::query_scalar(
+                "INSERT INTO runners (name, token_hash) VALUES ('r', gen_random_uuid()::text) RETURNING id",
+            )
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+            order.push(
+                store
+                    .claim_next(runner_id, &[])
+                    .await
+                    .unwrap()
+                    .unwrap()
+                    .name,
+            );
+        }
+        assert_eq!(order, ["busy-1", "quiet-1", "busy-2", "busy-3"]);
     }
 }

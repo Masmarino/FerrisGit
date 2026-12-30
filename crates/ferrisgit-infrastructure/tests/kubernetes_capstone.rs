@@ -201,6 +201,7 @@ async fn a_two_stage_pipeline_with_a_shared_cache_runs_to_success_entirely_on_ku
         Arc::new(PostgresUserRepository::new(pool.clone())),
         Arc::new(PostgresNotificationStore::new(pool.clone())),
         Arc::new(common::FakeWebhooks),
+        common::protected_branches(&pool),
     );
     let pipeline = create_pipeline
         .execute(

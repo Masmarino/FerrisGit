@@ -17,16 +17,19 @@ const CANCELLATION_POLL: Duration = Duration::from_secs(3);
 /// A hook that never ends would keep the runner from its next job.
 const HOOK_LIMIT: Duration = Duration::from_secs(10 * 60);
 
-/// Watches for what stops a job before its end, and tells its programs: the server no longer wants it, or the runner is
-/// asked to stop. Never ends by itself: it is dropped with the job.
+/// Watches for what stops a job before its end, and tells its programs: the server no longer wants it, it took longer than
+/// `limit`, or the runner is asked to stop. Never ends by itself: it is dropped with the job.
 pub async fn watch_for_interruption(
     client: &RunnerClient,
     job_id: Uuid,
+    limit: Duration,
     mut stop: watch::Receiver<bool>,
     interrupt: watch::Sender<Option<Interruption>>,
 ) -> Infallible {
+    let deadline = tokio::time::Instant::now() + limit;
     let reason = loop {
         tokio::select! {
+            () = tokio::time::sleep_until(deadline) => break Interruption::TookTooLong,
             Ok(_) = stop.wait_for(|stop| *stop) => break Interruption::RunnerStopped,
             () = tokio::time::sleep(CANCELLATION_POLL) => {
                 if let Ok(false) = client.wants(job_id).await {

@@ -304,3 +304,74 @@ async fn the_pipeline_editor_creates_no_protected_branch_for_a_contributor(pool:
     assert!(said.contains("only a Maintainer can create it"), "{said}");
     assert_eq!(w.post(&w.carol, &path, proposal).await.status(), 200);
 }
+
+#[sqlx::test]
+async fn a_repository_and_a_person_can_be_given_a_limit(pool: PgPool) {
+    let w = World::new(pool).await;
+    let settings = |body: Value| {
+        let request = w
+            .api
+            .client
+            .put(format!("http://{}/api/admin/settings", w.api.addr));
+        request.bearer_auth(&w.admin).json(&body).send()
+    };
+    for (body, message) in [
+        (
+            json!({ "maxRepositorySizeMb": 0 }),
+            "max_repository_size_mb must be at least 1",
+        ),
+        (
+            json!({ "maxRepositoriesPerUser": -1 }),
+            "max_repositories_per_user can't be negative",
+        ),
+    ] {
+        assert_error(settings(body).await.unwrap(), 400, message).await;
+    }
+
+    let work = w.dir.path().join("admin");
+    let mut state = 1u32;
+    let noise: Vec<u8> = std::iter::repeat_with(|| {
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+        state as u8
+    })
+    .take(1_500_000)
+    .collect();
+    std::fs::write(work.join("noise.bin"), noise).unwrap();
+    w.commit(&work, "big.md").await;
+    w.git(&["push", "-q", "origin", "HEAD:main"], &work).await;
+
+    let limits = json!({ "maxRepositorySizeMb": 1, "maxRepositoriesPerUser": 1 });
+    let saved = settings(limits).await.unwrap();
+    assert_eq!(saved.status(), 200);
+    w.commit(&work, "after.md").await;
+    let push = tokio::process::Command::new("git")
+        .args(["push", "-q", "origin", "HEAD:main"])
+        .current_dir(&work)
+        .output()
+        .await
+        .unwrap();
+    assert!(
+        !push.status.success(),
+        "the repository already holds more than its limit"
+    );
+    let another = json!({ "name": "another", "visibility": "private" });
+    let refused = post(
+        &w.api.client,
+        w.api.addr,
+        &w.admin,
+        "/repositories",
+        &another,
+    )
+    .await;
+    assert_eq!(refused.status(), 409);
+    w.api.post(&w.alice, "/repositories", another.clone()).await;
+
+    let none = json!({ "maxRepositorySizeMb": null, "maxRepositoriesPerUser": null });
+    let saved = settings(none).await.unwrap();
+    let saved: Value = saved.json().await.unwrap();
+    assert_eq!(saved["maxRepositorySizeMb"], Value::Null);
+    w.git(&["push", "-q", "origin", "HEAD:main"], &work).await;
+    w.api.post(&w.admin, "/repositories", another).await;
+}

@@ -232,14 +232,14 @@ async fn an_empty_registration_token_is_refused_and_a_real_one_only_reports_that
     );
 
     let saved: Value = h
-        .put_settings(json!({ "runnerRegistrationToken": "0123456789abcdef" }))
+        .put_settings(json!({ "runnerRegistrationToken": "0123456789abcdefghij" }))
         .await
         .json()
         .await
         .unwrap();
     assert_eq!(saved["runnerRegistrationTokenConfigured"], true);
     assert!(
-        !saved.to_string().contains("0123456789abcdef"),
+        !saved.to_string().contains("0123456789abcdefghij"),
         "the token never comes back"
     );
 

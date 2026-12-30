@@ -224,6 +224,7 @@ impl MergeMergeRequestUseCase {
                     self.users.clone(),
                     self.notifications.clone(),
                     self.webhooks.clone(),
+                    self.protected_branches.clone(),
                 );
                 if let Err(err) = create_pipeline
                     .execute(

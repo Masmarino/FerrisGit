@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -76,6 +76,8 @@ impl SmartHttpBody {
 const GIT_SILENCE: Duration = Duration::from_secs(600);
 /// A client that stops reading gives its place back.
 const CLIENT_SILENCE: Duration = Duration::from_secs(60);
+/// Longer than any request that writes to a repository.
+pub const LEFTOVER_AGE: Duration = Duration::from_secs(3 * 60 * 60);
 const MAX_ANSWER_TIME: Duration = Duration::from_secs(2 * 60 * 60);
 const MAX_CGI_HEADER_BYTES: usize = 64 * 1024;
 const CHUNK_BYTES: usize = 64 * 1024;
@@ -94,7 +96,7 @@ pub const MERGE_REQUEST_REFS: &str = "refs/merge-requests";
 /// Only branches and tags are pushed: receive-pack refuses an update of a hidden ref. The others would escape the
 /// protected branches (`refs/replace/`), or pass for something else (a branch named `HEAD` or `refs/heads/main`). The last
 /// line that matches a ref wins.
-const SMART_HTTP_CONFIG: [(&str, &str); 11] = [
+const SMART_HTTP_CONFIG: [(&str, &str); 19] = [
     ("core.useReplaceRefs", "false"),
     ("uploadpack.hideRefs", MERGE_REQUEST_REFS),
     ("uploadpack.allowTipSHA1InWant", "true"),
@@ -107,6 +109,16 @@ const SMART_HTTP_CONFIG: [(&str, &str); 11] = [
     ("pack.threads", "2"),
     ("pack.windowMemory", "256m"),
     ("core.bigFileThreshold", "50m"),
+    // Refuses objects made to trick the git of whoever clones. What only old tools got wrong is still accepted: it is in
+    // the history of real projects.
+    ("receive.fsckObjects", "true"),
+    ("receive.fsck.zeroPaddedFilemode", "warn"),
+    ("receive.fsck.missingSpaceBeforeDate", "warn"),
+    ("receive.fsck.missingSpaceBeforeEmail", "warn"),
+    ("receive.fsck.missingNameBeforeEmail", "warn"),
+    ("receive.fsck.missingEmail", "warn"),
+    ("receive.fsck.badTimezone", "warn"),
+    ("receive.fsck.badDate", "warn"),
 ];
 
 impl GitBackend {
@@ -236,6 +248,76 @@ impl GitBackend {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
             Err(e) => Err(e),
         }
+    }
+
+    /// Removes what git leaves in the repositories when it is stopped halfway, once older than anything that still runs:
+    /// a lock, which refuses every later write to the same ref, and the objects of a push that never ended. Returns how
+    /// many.
+    pub fn remove_leftovers(&self, older_than: Duration) -> std::io::Result<u64> {
+        fn is_old(path: &Path, older_than: Duration) -> bool {
+            let modified = std::fs::symlink_metadata(path).and_then(|metadata| metadata.modified());
+            modified.is_ok_and(|at| at.elapsed().is_ok_and(|age| age > older_than))
+        }
+        fn locks(folder: &Path, deep: bool, older_than: Duration) -> u64 {
+            let mut removed = 0;
+            for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+                let path = entry.path();
+                if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+                    if deep {
+                        removed += locks(&path, deep, older_than);
+                    }
+                } else if path
+                    .extension()
+                    .is_some_and(|extension| extension == "lock")
+                    && is_old(&path, older_than)
+                    && std::fs::remove_file(&path).is_ok()
+                {
+                    removed += 1;
+                }
+            }
+            removed
+        }
+        fn unfinished_objects(repository: &Path, older_than: Duration) -> u64 {
+            let objects = repository.join("objects");
+            let mut removed = 0;
+            for (folder, prefix) in [(objects.join("pack"), "tmp_"), (objects, "tmp_objdir-")] {
+                for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+                    let path = entry.path();
+                    if !entry.file_name().to_string_lossy().starts_with(prefix)
+                        || !is_old(&path, older_than)
+                    {
+                        continue;
+                    }
+                    let gone = if path.is_dir() {
+                        std::fs::remove_dir_all(&path)
+                    } else {
+                        std::fs::remove_file(&path)
+                    };
+                    removed += u64::from(gone.is_ok());
+                }
+            }
+            removed
+        }
+        fn walk(folder: &Path, depth: usize, older_than: Duration) -> std::io::Result<u64> {
+            let mut removed = 0;
+            for entry in std::fs::read_dir(folder)? {
+                let entry = entry?;
+                let path = entry.path();
+                if !entry.file_type()?.is_dir() {
+                    continue;
+                }
+                if path.join("HEAD").is_file() && path.join("objects").is_dir() {
+                    removed += locks(&path, false, older_than)
+                        + locks(&path.join("refs"), true, older_than)
+                        + unfinished_objects(&path, older_than);
+                } else if depth > 0 {
+                    // One that goes away meanwhile takes nothing from the others.
+                    removed += walk(&path, depth - 1, older_than).unwrap_or(0);
+                }
+            }
+            Ok(removed)
+        }
+        walk(&self.storage_root, 4, older_than)
     }
 
     /// Total size in bytes under `disk_path`, a plain walk like `du`.
@@ -722,5 +804,41 @@ mod tests {
             .await
             .expect("the place is given back")
             .unwrap();
+    }
+
+    #[test]
+    fn what_a_stopped_git_left_is_removed_once_old_and_nothing_else_is() {
+        let tmp = tempfile::tempdir().unwrap();
+        let backend = GitBackend::new(tmp.path().to_path_buf());
+        backend.init_bare_repo("groups/one/repo.git").unwrap();
+        let repository = tmp.path().join("groups/one/repo.git");
+        let leftovers = [
+            "packed-refs.lock",
+            "refs/heads/feature/x.lock",
+            "objects/pack/tmp_pack_ab",
+            "objects/tmp_objdir-incoming-ab/file",
+        ];
+        let kept = [
+            "refs/heads/feature/y",
+            "objects/pack/pack-1.pack",
+            "../../../other.lock",
+        ];
+        for file in leftovers.iter().chain(&kept) {
+            let file = repository.join(file);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, "x").unwrap();
+        }
+
+        assert_eq!(backend.remove_leftovers(LEFTOVER_AGE).unwrap(), 0);
+        std::thread::sleep(Duration::from_millis(20));
+        let removed = backend.remove_leftovers(Duration::from_millis(1)).unwrap();
+        assert_eq!(removed, 4);
+        for file in leftovers {
+            assert!(!repository.join(file).exists(), "{file}");
+        }
+        for file in kept {
+            assert!(repository.join(file).exists(), "{file}");
+        }
+        assert!(repository.join("HEAD").exists());
     }
 }

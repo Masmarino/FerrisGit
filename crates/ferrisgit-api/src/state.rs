@@ -38,6 +38,7 @@ use ferrisgit_domain::branch::BranchReaderPort;
 use ferrisgit_domain::branch_file_writer::BranchFileWriterPort;
 use ferrisgit_domain::diff::DiffReaderPort;
 use ferrisgit_domain::email::SmtpSettingsPort;
+use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::group::GroupStorePort;
 use ferrisgit_domain::group_membership::GroupMembershipPort;
 use ferrisgit_domain::health::{HealthCheckPort, StorageHealthCheckPort};
@@ -68,7 +69,7 @@ use ferrisgit_domain::push_mirror::{PushMirrorPusherPort, PushMirrorStorePort};
 use ferrisgit_domain::registration::RegistrationSettingsPort;
 use ferrisgit_domain::release::ReleaseStorePort;
 use ferrisgit_domain::release_asset_storage::ReleaseAssetStoragePort;
-use ferrisgit_domain::repository::RepositoryStorePort;
+use ferrisgit_domain::repository::{Repository, RepositoryStorePort};
 use ferrisgit_domain::repository_collaborator::RepositoryCollaboratorStorePort;
 use ferrisgit_domain::repository_profile::RepositoryFilesPort;
 use ferrisgit_domain::repository_star::RepositoryStarStorePort;
@@ -81,8 +82,8 @@ use ferrisgit_domain::webauthn::WebauthnCredentialPort;
 use ferrisgit_domain::webhook::WebhookStorePort;
 use ferrisgit_domain::webhook_dispatcher::WebhookDispatcherPort;
 use ferrisgit_domain::wiki::WikiStorePort;
+use ferrisgit_domain::wiki::wiki_disk_path_for;
 use ferrisgit_domain::wiki_page::{WikiReaderPort, WikiWriterPort};
-use ferrisgit_infrastructure::aes_gcm_encryptor::AesGcmSecretEncryptor;
 use ferrisgit_infrastructure::argon2_hasher::Argon2PasswordHasher;
 use ferrisgit_infrastructure::disk_space_health::FilesystemStorageHealthCheck;
 use ferrisgit_infrastructure::docker_runner_executor::DockerRunnerExecutor;
@@ -372,6 +373,32 @@ impl AppState {
         )
     }
 
+    /// Whether `repository` holds as much as the administrator lets one hold: its Git data, its wiki, its release files,
+    /// and its jobs' artifacts and reports. Checked before something is added, so the last one can go past the limit.
+    pub async fn is_repository_full(&self, repository: &Repository) -> Result<bool, DomainError> {
+        let Some(limit) = self.system_settings.get().await?.max_repository_size_mb else {
+            return Ok(false);
+        };
+        let git_backend = self.git_backend.clone();
+        let folders = [
+            repository.disk_path.clone(),
+            wiki_disk_path_for(&repository.disk_path),
+            format!("release-assets/{}", repository.id),
+            format!("job-artifacts/{}", repository.id),
+            format!("job-reports/{}", repository.id),
+        ];
+        let size = tokio::task::spawn_blocking(move || {
+            // Most repositories don't have all of them.
+            let sizes = folders
+                .iter()
+                .map(|folder| git_backend.directory_size(folder));
+            sizes.map(Result::unwrap_or_default).sum::<u64>()
+        })
+        .await
+        .map_err(|e| DomainError::Infrastructure(e.to_string()))?;
+        Ok(size >= u64::try_from(limit).unwrap_or_default() * 1024 * 1024)
+    }
+
     pub fn create_pipeline(&self) -> CreatePipelineUseCase {
         CreatePipelineUseCase::new(
             self.repository_settings.clone(),
@@ -385,6 +412,7 @@ impl AppState {
             self.users.clone(),
             self.notifications.clone(),
             self.webhooks.clone(),
+            self.protected_branches.clone(),
         )
     }
 
@@ -414,8 +442,7 @@ impl AppState {
         let group_store = Arc::new(PostgresGroupStore::new(pool.clone()));
         let groups: Arc<dyn GroupStorePort> = group_store.clone();
         let group_membership: Arc<dyn GroupMembershipPort> = group_store;
-        let secret_encryptor =
-            Arc::new(AesGcmSecretEncryptor::new(&config.settings_encryption_key));
+        let secret_encryptor = Arc::new(config.secret_encryptor());
         let hasher: Arc<dyn PasswordHasherPort> = Arc::new(Argon2PasswordHasher::new());
         let mfa_pending: Arc<dyn MfaPendingTokenPort> =
             Arc::new(JwtMfaPendingTokenIssuer::new(config.jwt_secret.clone()));
@@ -479,6 +506,7 @@ impl AppState {
         let job_tokens: Arc<dyn JobTokenPort> = Arc::new(PostgresJobTokenStore::new(pool.clone()));
         let job_environments = Arc::new(JobEnvironments::new(
             pipelines.clone(),
+            jobs.clone(),
             repositories.clone(),
             users.clone(),
             groups.clone(),
@@ -509,16 +537,19 @@ impl AppState {
             None => None,
         };
         let kubernetes_executor: Arc<dyn JobExecutionPort> = match &kubernetes_client {
-            Some(client) => Arc::new(KubernetesPodExecutor::new(
-                client.clone(),
-                pipelines.clone(),
-                jobs.clone(),
-                system_settings.clone(),
-                pipeline_events.clone(),
-                job_environments.clone(),
-                default_k8s_namespace.clone(),
-                config.job_server_url.clone(),
-            )),
+            Some(client) => Arc::new(
+                KubernetesPodExecutor::new(
+                    client.clone(),
+                    pipelines.clone(),
+                    jobs.clone(),
+                    system_settings.clone(),
+                    pipeline_events.clone(),
+                    job_environments.clone(),
+                    default_k8s_namespace.clone(),
+                    config.job_server_url.clone(),
+                )
+                .with_limits(config.job_pod_limits.clone()),
+            ),
             None => {
                 // infer() never checks connectivity, so this just means no config was found.
                 tracing::warn!(

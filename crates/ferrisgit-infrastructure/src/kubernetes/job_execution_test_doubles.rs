@@ -10,6 +10,12 @@ use uuid::Uuid;
 pub struct FakePipelines(pub Pipeline);
 #[async_trait]
 impl PipelineStorePort for FakePipelines {
+    async fn trust(&self, _id: Uuid) -> Result<(), DomainError> {
+        unimplemented!()
+    }
+    async fn is_trusted(&self, _id: Uuid) -> Result<bool, DomainError> {
+        Ok(false)
+    }
     async fn create(&self, _new_pipeline: NewPipeline) -> Result<Pipeline, DomainError> {
         unimplemented!()
     }

@@ -43,6 +43,8 @@ struct SystemSettingsResponse {
     jwt_ttl_hours: i32,
     max_push_size_mb: i32,
     max_artifact_size_mb: i32,
+    max_repository_size_mb: Option<i32>,
+    max_repositories_per_user: Option<i32>,
     registration_enabled: bool,
     public_pages_enabled: bool,
     seo_indexing_enabled: bool,
@@ -70,6 +72,8 @@ impl SystemSettingsResponse {
             jwt_ttl_hours: s.jwt_ttl_hours,
             max_push_size_mb: s.max_push_size_mb,
             max_artifact_size_mb: s.max_artifact_size_mb,
+            max_repository_size_mb: s.max_repository_size_mb,
+            max_repositories_per_user: s.max_repositories_per_user,
             registration_enabled,
             public_pages_enabled: public_pages.public_pages_enabled,
             seo_indexing_enabled: public_pages.seo_indexing_enabled,
@@ -101,6 +105,10 @@ struct SystemSettingsUpdateRequest {
     max_push_size_mb: Option<i32>,
     #[serde(default)]
     max_artifact_size_mb: Option<i32>,
+    #[serde(default, deserialize_with = "deserialize_some")]
+    max_repository_size_mb: Option<Option<i32>>,
+    #[serde(default, deserialize_with = "deserialize_some")]
+    max_repositories_per_user: Option<Option<i32>>,
     #[serde(default)]
     registration_enabled: Option<bool>,
     #[serde(default)]
@@ -126,6 +134,8 @@ impl SystemSettingsUpdateRequest {
             jwt_ttl_hours: self.jwt_ttl_hours,
             max_push_size_mb: self.max_push_size_mb,
             max_artifact_size_mb: self.max_artifact_size_mb,
+            max_repository_size_mb: self.max_repository_size_mb,
+            max_repositories_per_user: self.max_repositories_per_user,
         })
     }
 }
@@ -173,6 +183,26 @@ async fn update_admin_settings(
         return Err(DomainError::Validation(format!(
             "max_artifact_size_mb must be between 1 and {MAX_ARTIFACT_SIZE_MB_LIMIT}"
         ))
+        .into());
+    }
+    if req
+        .max_repository_size_mb
+        .flatten()
+        .is_some_and(|size| size < 1)
+    {
+        return Err(DomainError::Validation(
+            "max_repository_size_mb must be at least 1".to_string(),
+        )
+        .into());
+    }
+    if req
+        .max_repositories_per_user
+        .flatten()
+        .is_some_and(|count| count < 0)
+    {
+        return Err(DomainError::Validation(
+            "max_repositories_per_user can't be negative".to_string(),
+        )
         .into());
     }
     let registration_enabled = req.registration_enabled;

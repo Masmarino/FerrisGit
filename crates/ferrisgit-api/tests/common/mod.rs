@@ -348,6 +348,8 @@ async fn start(pool: PgPool, options: Options, customise: impl FnOnce(&mut AppSt
         job_server_url,
         public_url: options.public_url,
         trusted_proxy_cidrs: parse_cidr_list(&options.trusted_proxy_cidrs).unwrap(),
+        previous_settings_encryption_key: None,
+        job_pod_limits: Default::default(),
     };
 
     let mut state = AppState::new(pool, config.clone()).await;

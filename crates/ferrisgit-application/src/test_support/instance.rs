@@ -40,6 +40,8 @@ impl Default for FakeSystemSettings {
             jwt_ttl_hours: 12,
             max_push_size_mb: 500,
             max_artifact_size_mb: 100,
+            max_repository_size_mb: None,
+            max_repositories_per_user: None,
         })
     }
 }
@@ -78,6 +80,12 @@ impl SystemSettingsStorePort for FakeSystemSettings {
         }
         if let Some(max_artifact_size_mb) = update.max_artifact_size_mb {
             settings.max_artifact_size_mb = max_artifact_size_mb;
+        }
+        if let Some(size) = update.max_repository_size_mb {
+            settings.max_repository_size_mb = size;
+        }
+        if let Some(count) = update.max_repositories_per_user {
+            settings.max_repositories_per_user = count;
         }
         Ok(settings.clone())
     }
