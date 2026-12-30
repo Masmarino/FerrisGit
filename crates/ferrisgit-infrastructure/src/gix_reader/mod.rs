@@ -78,6 +78,7 @@ pub struct BranchInfoRaw {
 pub struct TagInfoRaw {
     pub name: String,
     pub target_sha: String,
+    pub object_sha: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
@@ -214,10 +215,11 @@ pub struct Activity {
 pub struct GixRepositoryReader;
 
 fn open(disk_path: &Path) -> Result<gix::Repository, GitReadError> {
-    let options = gix::open::Options::default().config_overrides([format!(
-        "gitoxide.objects.allocLimit={}",
-        limits::MAX_OBJECT_BYTES
-    )]);
+    let options = gix::open::Options::default().config_overrides([
+        format!("gitoxide.objects.allocLimit={}", limits::MAX_OBJECT_BYTES),
+        // Reads the objects as they are, whatever `refs/replace/` says.
+        "core.useReplaceRefs=false".to_string(),
+    ]);
     gix::open_opts(disk_path, options).map_err(|e| GitReadError::Open(e.to_string()))
 }
 
@@ -263,15 +265,19 @@ fn walked_commit<'repo>(
         .map_err(GitReadError::other)
 }
 
+/// Git sets no length for these, and a page shows many of them.
+const MAX_SUMMARY_BYTES: usize = 1000;
+const MAX_AUTHOR_BYTES: usize = 255;
+
 fn commit_info(commit: &gix::Commit<'_>) -> Result<CommitInfo, GitReadError> {
     let decoded = commit.decode().map_err(GitReadError::other)?;
     let author = decoded.author().map_err(GitReadError::other)?;
     let seconds = author.time().map_err(GitReadError::other)?.seconds;
     Ok(CommitInfo {
         sha: commit.id.to_string(),
-        message: decoded.message().summary().to_string(),
-        author_name: author.name.to_string(),
-        author_email: author.email.to_string(),
+        message: limits::shorten(decoded.message().summary().to_string(), MAX_SUMMARY_BYTES),
+        author_name: limits::shorten(author.name.to_string(), MAX_AUTHOR_BYTES),
+        author_email: limits::shorten(author.email.to_string(), MAX_AUTHOR_BYTES),
         committed_at: DateTime::from_timestamp(seconds, 0).unwrap_or_default(),
     })
 }

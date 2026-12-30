@@ -34,6 +34,14 @@ impl WalkBudget {
         }
     }
 
+    /// For what a `git` command is about to go through: nothing is kept here, and git takes less memory for a file.
+    pub(super) fn for_git() -> Self {
+        Self {
+            entries: 1_000_000,
+            path_bytes: 4 * MAX_PATH_BYTES,
+        }
+    }
+
     /// To call on every entry, folders included, whether it is kept or not.
     pub(super) fn entry(&mut self) -> Result<(), GitReadError> {
         self.entries = self.entries.checked_sub(1).ok_or_else(too_many_files)?;
@@ -57,6 +65,15 @@ impl WalkBudget {
         }
         Ok(())
     }
+}
+
+/// The start of `text`, `max_bytes` at most, with an ellipsis when it was cut.
+pub(super) fn shorten(mut text: String, max_bytes: usize) -> String {
+    if text.len() > max_bytes {
+        text.truncate(text.floor_char_boundary(max_bytes));
+        text.push('…');
+    }
+    text
 }
 
 fn too_many_files() -> GitReadError {

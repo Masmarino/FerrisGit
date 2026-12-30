@@ -2,12 +2,25 @@
 
 use std::path::Path;
 use std::process::Stdio;
+use std::time::Duration;
 
 use ferrisgit_domain::error::DomainError;
 use tokio::io::AsyncWriteExt;
 use tokio::process::Command;
+use tokio::sync::Semaphore;
 
 use crate::error::infra;
+
+/// What a `git` command may take. Whoever can push chooses what it works on, so it is stopped rather than waited for.
+const TIMEOUT: Duration = Duration::from_secs(120);
+#[cfg(target_os = "linux")]
+const MAX_MEMORY_BYTES: libc::rlim_t = 1024 * 1024 * 1024;
+
+/// How many run at once. The others wait for their turn.
+static PLACES: Semaphore = Semaphore::const_new(8);
+
+/// Has git read the objects as they are: with `refs/replace/`, another one can be read under the id of the first.
+pub(crate) const NO_REPLACEMENTS: (&str, &str) = ("GIT_NO_REPLACE_OBJECTS", "1");
 
 pub(crate) struct GitOutput {
     pub success: bool,
@@ -39,8 +52,45 @@ pub(crate) fn identity_env<'a>(name: &'a str, email: &'a str) -> [(&'a str, &'a 
     ]
 }
 
-/// A failing exit status is reported in the output; only failing to run git at all is an error.
+#[cfg(target_os = "linux")]
+fn limit_memory(command: &mut Command) {
+    let limit = libc::rlimit {
+        rlim_cur: MAX_MEMORY_BYTES,
+        rlim_max: MAX_MEMORY_BYTES,
+    };
+    // Safety: between fork and exec only `setrlimit` is called, which is async-signal-safe, on a copied value. Packs are
+    // mapped read-only, which this limit doesn't count.
+    unsafe {
+        command.pre_exec(move || match libc::setrlimit(libc::RLIMIT_DATA, &limit) {
+            0 => Ok(()),
+            _ => Err(std::io::Error::last_os_error()),
+        });
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn limit_memory(_command: &mut Command) {}
+
+/// A failing exit status is reported in the output; failing to run git at all, or in time, is an error.
 pub(crate) async fn run(
+    repo_path: &Path,
+    args: &[&str],
+    env: &[(&str, &str)],
+    stdin: Option<&[u8]>,
+) -> Result<GitOutput, DomainError> {
+    let _place = PLACES.acquire().await.map_err(infra)?;
+    tokio::time::timeout(TIMEOUT, run_now(repo_path, args, env, stdin))
+        .await
+        .map_err(|_| {
+            DomainError::Infrastructure(format!(
+                "git {} was stopped after {} seconds",
+                args.first().unwrap_or(&""),
+                TIMEOUT.as_secs()
+            ))
+        })?
+}
+
+async fn run_now(
     repo_path: &Path,
     args: &[&str],
     env: &[(&str, &str)],
@@ -50,7 +100,10 @@ pub(crate) async fn run(
     command
         .args(args)
         .current_dir(repo_path)
-        .envs(env.iter().copied());
+        .envs([NO_REPLACEMENTS])
+        .envs(env.iter().copied())
+        .kill_on_drop(true);
+    limit_memory(&mut command);
     let output = match stdin {
         None => command.output().await.map_err(infra)?,
         Some(data) => {

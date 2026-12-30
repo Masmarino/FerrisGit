@@ -134,6 +134,15 @@ impl MergeMergeRequestUseCase {
             .await?
             .ok_or_else(|| DomainError::NotFound("repository".to_string()))?;
 
+        // Read before the checks, and merged only if the branch is still there: what is pushed meanwhile was neither
+        // reviewed nor tested.
+        let source_sha = self
+            .branch_reader
+            .list_branches(&repo.disk_path)
+            .await?
+            .into_iter()
+            .find(|branch| branch.name == mr.source_branch)
+            .map(|branch| branch.tip_sha);
         let mergeability = MergeabilityChecker::new(
             self.repository_settings.clone(),
             self.protected_branches.clone(),
@@ -183,6 +192,7 @@ impl MergeMergeRequestUseCase {
                 &repo.disk_path,
                 &MergeRequestMerge {
                     source_branch: mr.source_branch.clone(),
+                    source_sha,
                     target_branch: mr.target_branch.clone(),
                     method,
                     message,

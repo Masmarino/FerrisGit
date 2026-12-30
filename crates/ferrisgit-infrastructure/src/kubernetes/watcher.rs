@@ -6,14 +6,14 @@ use ferrisgit_application::use_cases::report_job_result::{
     AppendJobLogsUseCase, ReportJobResultUseCase,
 };
 use ferrisgit_domain::error::DomainError;
-use ferrisgit_domain::job::{JobStatus, JobStorePort};
+use ferrisgit_domain::job::{JobStatus, JobStorePort, MAX_LOG_BYTES};
 use ferrisgit_domain::job_reports::mask_job_tokens;
 use ferrisgit_domain::notification::NotificationStorePort;
 use ferrisgit_domain::pipeline::PipelineStorePort;
 use ferrisgit_domain::repository::RepositoryStorePort;
 use ferrisgit_domain::user::UserRepositoryPort;
 use ferrisgit_domain::webhook_dispatcher::WebhookDispatcherPort;
-use futures::StreamExt;
+use futures::{AsyncReadExt, StreamExt};
 use k8s_openapi::api::core::v1::Pod;
 use kube::api::{Api, DeleteParams, LogParams};
 use kube::runtime::{WatchStreamExt, watcher};
@@ -97,10 +97,10 @@ impl PodWatcher {
             return Ok(());
         };
         let name = pod.metadata.name.clone().unwrap_or_default();
-        let job = self.jobs.find_by_id(job_id).await.ok().flatten();
+        let job = self.jobs.find_without_logs(job_id).await.ok().flatten();
         let pipeline_id = job.as_ref().map(|j| j.pipeline_id);
 
-        let logs = self.logs_of(pods, &name, job_id).await;
+        let mut logs = self.logs_of(pods, &name, job_id).await;
         // Kubernetes does not mask anything: the values of the masked CI variables, and the job's token, are hidden here,
         // before storing. The token first: a masked value found inside it would keep it from being recognised.
         let masked = match &job {
@@ -113,10 +113,15 @@ impl PodWatcher {
             },
             None => vec![],
         };
+        logs.retain(|log| !log.is_empty());
         if !logs.is_empty() {
-            self.append_logs
-                .execute(job_id, &mask_values(&mask_job_tokens(&logs), &masked))
-                .await?;
+            let logs = tokio::task::spawn_blocking(move || {
+                let masked = logs.iter().map(|log| masked_log(log, &masked));
+                masked.collect::<String>()
+            })
+            .await
+            .map_err(crate::error::infra)?;
+            self.append_logs.execute(job_id, &logs).await?;
         }
 
         let status = if phase == "Succeeded" {
@@ -145,15 +150,17 @@ impl PodWatcher {
     }
 
     /// The clone's logs (empty unless it failed), then the job's. A container that never ran has none to give.
-    async fn logs_of(&self, pods: &Api<Pod>, name: &str, job_id: Uuid) -> String {
-        let mut logs = String::new();
+    async fn logs_of(&self, pods: &Api<Pod>, name: &str, job_id: Uuid) -> Vec<Vec<u8>> {
+        let mut logs = Vec::new();
         for container in [CLONE_CONTAINER, JOB_CONTAINER, ARTIFACTS_CONTAINER] {
             let params = LogParams {
                 container: Some(container.to_string()),
+                limit_bytes: Some(MAX_LOG_BYTES as i64),
                 ..Default::default()
             };
-            match pods.logs(name, &params).await {
-                Ok(text) => logs.push_str(&text),
+            // As bytes: the limit can cut a character in two.
+            match read_log(pods, name, &params).await {
+                Ok(log) => logs.push(log),
                 Err(kube::Error::Api(err)) if err.code == 400 => {}
                 Err(err) => {
                     tracing::warn!(error = %err, job_id = %job_id, pod = %name, container, "failed to fetch logs from a terminal Pod; the job's logs may be incomplete")
@@ -162,6 +169,29 @@ impl PodWatcher {
         }
         logs
     }
+}
+
+async fn read_log(pods: &Api<Pod>, name: &str, params: &LogParams) -> Result<Vec<u8>, kube::Error> {
+    let mut log = Vec::new();
+    let mut stream = std::pin::pin!(pods.log_stream(name, params).await?);
+    stream
+        .read_to_end(&mut log)
+        .await
+        .map_err(kube::Error::ReadEvents)?;
+    Ok(log)
+}
+
+/// What a container printed, without the job's token nor the masked values. When it was too long to be read whole, its end
+/// goes too: a value cut in two isn't recognised.
+fn masked_log(log: &[u8], masked: &[String]) -> String {
+    let mut text = mask_values(&mask_job_tokens(&String::from_utf8_lossy(log)), masked);
+    if log.len() >= MAX_LOG_BYTES {
+        let longest = masked.iter().map(String::len).max().unwrap_or(0).max(256);
+        let kept = text.len().saturating_sub(longest);
+        text.truncate(text.floor_char_boundary(kept));
+        text.push_str("\n[This log is too long: what comes next is not kept.]\n");
+    }
+    text
 }
 
 /// `Succeeded` or `Failed` once the Pod is over. A job container that could not even start never opened the FIFO the
@@ -524,6 +554,21 @@ mod tests {
         })
         .await
         .expect("pod did not reach a terminal phase in time")
+    }
+
+    #[test]
+    fn a_log_cut_at_its_limit_shows_no_part_of_a_masked_value() {
+        let masked = ["super-secret".to_string()];
+        assert_eq!(
+            masked_log(b"a super-secret \xff", &masked),
+            "a *** \u{fffd}"
+        );
+
+        let mut log = vec![b'x'; MAX_LOG_BYTES - 5];
+        log.extend(b"super");
+        let text = masked_log(&log, &masked);
+        assert!(!text.contains("xs"), "a part of the value is left");
+        assert!(text.ends_with("what comes next is not kept.]\n"));
     }
 
     #[tokio::test]

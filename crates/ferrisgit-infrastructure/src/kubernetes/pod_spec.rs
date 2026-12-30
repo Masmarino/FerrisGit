@@ -478,6 +478,33 @@ mod tests {
     }
 
     #[test]
+    fn a_job_with_the_protected_variables_mounts_its_own_caches() {
+        let (job, repository_id) = (fake_job(vec!["cargo".to_string()]), Uuid::new_v4());
+        let claims = |protected| {
+            let pod = build_pod(&PodJob {
+                job: &job,
+                repository_id,
+                protected,
+                namespace: "ferrisgit-jobs",
+                clone_url: "http://ferrisgit:8080/acme/widget.git",
+                commit_sha: "abc123",
+                ci_variable_names: &[],
+                docker: false,
+                artifacts_url: "",
+            });
+            let volumes = pod.spec.unwrap().volumes.unwrap();
+            let claims = volumes
+                .into_iter()
+                .filter_map(|v| v.persistent_volume_claim);
+            claims.map(|claim| claim.claim_name).collect::<Vec<_>>()
+        };
+
+        assert_eq!(claims(true), [pvc_name(repository_id, true, "cargo")]);
+        assert_eq!(claims(false), [pvc_name(repository_id, false, "cargo")]);
+        assert_ne!(claims(true), claims(false));
+    }
+
+    #[test]
     fn a_job_without_artifacts_has_its_container_alone_and_its_script_as_is() {
         let job = fake_job(vec![]);
         let pod = pod_of(&job, Uuid::new_v4(), false);

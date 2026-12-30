@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::git_cli::{self, identity_env};
+use crate::gix_reader::{GixRepositoryReader, reading};
 use async_trait::async_trait;
 use ferrisgit_domain::branch_file_writer::BranchFileWriterPort;
 use ferrisgit_domain::error::DomainError;
@@ -42,6 +43,9 @@ async fn tree_with_file(
     file_path: &str,
     blob_oid: &str,
 ) -> Result<String, DomainError> {
+    let (path, base) = (repo_path.to_path_buf(), base_sha.to_string());
+    reading(move || GixRepositoryReader.check_tree(&path, &base)).await?;
+
     let index_path =
         std::env::temp_dir().join(format!("ferrisgit-branch-file-index-{}", Uuid::new_v4()));
     let index_path_str = index_path.to_string_lossy().into_owned();

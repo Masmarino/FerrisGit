@@ -10,6 +10,10 @@ use uuid::Uuid;
 use super::name_rules::is_valid_path_name;
 use super::require_group_maintainer::require_group_maintainer;
 
+/// The path of a group and its rights are read level by level.
+const MAX_NESTING: usize = 20;
+const MAX_DESCRIPTION_LENGTH: usize = 2000;
+
 pub struct CreateGroupUseCase {
     groups: Arc<dyn GroupStorePort>,
     group_membership: Arc<dyn GroupMembershipPort>,
@@ -38,8 +42,14 @@ impl CreateGroupUseCase {
     ) -> Result<Group, DomainError> {
         if !is_valid_path_name(&name) {
             return Err(DomainError::Validation(
-                "group name must be non-empty and alphanumeric/-/_ only".to_string(),
+                "group name must be 1 to 100 characters, alphanumeric/-/_ only".to_string(),
             ));
+        }
+
+        if description.chars().count() > MAX_DESCRIPTION_LENGTH {
+            return Err(DomainError::Validation(format!(
+                "the description of a group is {MAX_DESCRIPTION_LENGTH} characters at most"
+            )));
         }
 
         match parent_group_id {
@@ -58,6 +68,11 @@ impl CreateGroupUseCase {
                     caller_id,
                 )
                 .await?;
+                if self.groups.ancestor_chain(parent_id).await?.len() >= MAX_NESTING {
+                    return Err(DomainError::Validation(format!(
+                        "groups are nested {MAX_NESTING} levels deep at most"
+                    )));
+                }
             }
         }
 
@@ -172,5 +187,42 @@ mod tests {
             .unwrap();
 
         assert_eq!(created.parent_group_id, Some(mid.id));
+    }
+
+    #[tokio::test]
+    async fn groups_have_a_limited_depth_name_and_description() {
+        let owner = Uuid::new_v4();
+        let mut chain: Vec<Group> = Vec::new();
+        for level in 0..MAX_NESTING {
+            chain.push(Group {
+                id: Uuid::new_v4(),
+                parent_group_id: chain.last().map(|parent| parent.id),
+                name: format!("level{level}"),
+                description: String::new(),
+                created_by: Some(owner),
+                created_at: chrono::Utc::now(),
+            });
+        }
+        let (deepest, above) = (chain[MAX_NESTING - 1].id, chain[MAX_NESTING - 2].id);
+        let root = chain[0].id;
+        let groups = Arc::new(FakeGroups::new(chain));
+        groups
+            .add_member(root, owner, CollaboratorRole::Maintainer)
+            .await
+            .unwrap();
+        let create = |parent, name: String, description: String| {
+            let use_case = use_case(vec![], &groups);
+            async move { use_case.execute(owner, parent, name, description).await }
+        };
+
+        let refused = |result| matches!(result, Err(DomainError::Validation(_)));
+        assert!(refused(
+            create(Some(deepest), "more".into(), String::new()).await
+        ));
+        create(Some(above), "beside".into(), String::new())
+            .await
+            .unwrap();
+        assert!(refused(create(None, "n".repeat(101), String::new()).await));
+        assert!(refused(create(None, "long".into(), "d".repeat(2001)).await));
     }
 }

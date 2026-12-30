@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::git_cli;
+use crate::gix_reader::{GixRepositoryReader, reading};
 use async_trait::async_trait;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::merge_executor::{
@@ -66,6 +67,14 @@ async fn merge_tree(
     ours: &str,
     theirs: &str,
 ) -> Result<Option<String>, DomainError> {
+    let (path, base, our, their) = (
+        repo_path.to_path_buf(),
+        merge_base.map(str::to_string),
+        ours.to_string(),
+        theirs.to_string(),
+    );
+    reading(move || GixRepositoryReader.check_merge(&path, base.as_deref(), &our, &their)).await?;
+
     let base_arg = merge_base.map(|base| format!("--merge-base={base}"));
     let mut args = vec!["merge-tree", "--write-tree"];
     args.extend(base_arg.as_deref());
@@ -143,6 +152,9 @@ async fn commit_tree(
     Ok(output.stdout_trimmed())
 }
 
+/// Each takes several `git` commands, while the request waits.
+const MAX_REBASED_COMMITS: usize = 500;
+
 /// The commits of `source_tip` not in `target_tip`, oldest first, replayed one by one on top of `target_tip`. Each keeps
 /// its author, date and message; FerrisGit is the committer. `None` on a conflict. A target the source already contains
 /// is fast-forwarded: nothing needs rewriting.
@@ -180,6 +192,12 @@ async fn rebase_onto(
     if !ok {
         return Err(DomainError::Infrastructure(format!(
             "git rev-list failed: {stderr}"
+        )));
+    }
+
+    if commits.lines().count() > MAX_REBASED_COMMITS {
+        return Err(DomainError::Validation(format!(
+            "the source branch has more than {MAX_REBASED_COMMITS} commits and cannot be rebased: use a merge commit or a squash instead"
         )));
     }
 
@@ -245,6 +263,16 @@ impl MergeExecutorPort for GitMergeExecutor {
         let target_ref = format!("refs/heads/{}", merge.target_branch);
         let target_tip = branch_tip(&repo_path, &merge.target_branch, "target").await?;
         let source_tip = branch_tip(&repo_path, &merge.source_branch, "source").await?;
+        if merge
+            .source_sha
+            .as_ref()
+            .is_some_and(|expected| expected != &source_tip)
+        {
+            return Err(DomainError::Conflict(format!(
+                "source branch {} changed since this merge started, please review it and retry",
+                merge.source_branch
+            )));
+        }
 
         let new_tip = match merge.method {
             MergeMethod::Merge => {
@@ -342,6 +370,7 @@ mod tests {
     fn merge_of(method: MergeMethod) -> MergeRequestMerge {
         MergeRequestMerge {
             source_branch: "feature".to_string(),
+            source_sha: None,
             target_branch: "main".to_string(),
             method,
             message: "Merge feature into main".to_string(),
@@ -737,5 +766,81 @@ mod tests {
             assert_eq!(outcome, MergeOutcome::Conflicting, "{method:?}");
             assert_eq!(rev_parse(&bare, "refs/heads/main"), main_before);
         }
+    }
+
+    #[tokio::test]
+    async fn only_the_commit_that_was_checked_is_merged() {
+        let tmp = tempfile::tempdir().unwrap();
+        let bare = init_bare_repo_with_diverging_branches(tmp.path());
+        let (main, feature) = (
+            rev_parse(&bare, "refs/heads/main"),
+            rev_parse(&bare, "refs/heads/feature"),
+        );
+        let executor = GitMergeExecutor::new(tmp.path().to_path_buf());
+        let expecting = |sha: &str| MergeRequestMerge {
+            source_sha: Some(sha.to_string()),
+            ..merge_of(MergeMethod::Merge)
+        };
+
+        let refused = executor.merge("bare.git", &expecting(&main)).await;
+        assert!(
+            matches!(refused, Err(DomainError::Conflict(_))),
+            "{refused:?}"
+        );
+        assert_eq!(rev_parse(&bare, "refs/heads/main"), main);
+
+        let merged = executor.merge("bare.git", &expecting(&feature)).await;
+        assert!(matches!(merged, Ok(MergeOutcome::Merged { .. })));
+    }
+
+    #[tokio::test]
+    async fn a_branch_with_too_many_commits_is_not_rebased() {
+        use std::io::Write;
+        let tmp = tempfile::tempdir().unwrap();
+        let bare = init_bare_repo_with_diverging_branches(tmp.path());
+        let base = rev_parse(&bare, "refs/heads/main");
+        // The target moves on, or there would be nothing to replay.
+        let ahead = git_stdout(
+            &bare,
+            &["commit-tree", "main^{tree}", "-p", "main", "-m", "ahead"],
+        );
+        git(&bare, &["update-ref", "refs/heads/main", &ahead]);
+        let mut stream = String::new();
+        for i in 0..=MAX_REBASED_COMMITS {
+            let from = match i {
+                0 => format!("from {base}\n"),
+                _ => String::new(),
+            };
+            stream.push_str(&format!(
+                "commit refs/heads/long\ncommitter t <t@t.com> {i} +0000\ndata 1\nx\n{from}"
+            ));
+        }
+        let mut import = git_command(&bare)
+            .args(["fast-import", "--quiet"])
+            .stdin(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        import
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(stream.as_bytes())
+            .unwrap();
+        assert!(import.wait().unwrap().success());
+
+        let refused = GitMergeExecutor::new(tmp.path().to_path_buf())
+            .merge(
+                "bare.git",
+                &MergeRequestMerge {
+                    source_branch: "long".to_string(),
+                    ..merge_of(MergeMethod::Rebase)
+                },
+            )
+            .await
+            .unwrap_err();
+        assert!(
+            refused.to_string().contains("more than 500 commits"),
+            "{refused}"
+        );
     }
 }

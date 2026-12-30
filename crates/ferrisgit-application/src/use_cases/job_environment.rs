@@ -263,31 +263,56 @@ impl JobEnvironmentSource for JobEnvironments {
     }
 }
 
-/// Every masked value in `text` replaced with `***`. Values that overlap are hidden together: replaced one after the other,
-/// the first would leave the end of the second readable. The runner has the same function (`redact_secrets`).
+/// Every masked value in `text` replaced with `***`. Values that overlap or touch are hidden together: replaced one after
+/// the other, the first would leave the end of the second readable. The runner has the same function (`redact_secrets`).
 pub fn mask_values(text: &str, masked_values: &[String]) -> String {
-    let mut spans: Vec<(usize, usize)> = Vec::new();
-    for value in masked_values.iter().filter(|value| !value.is_empty()) {
-        let mut from = 0;
-        while let Some(at) = text[from..].find(value) {
-            let start = from + at;
-            spans.push((start, start + value.len()));
-            // One character further, not after the value: it can overlap itself.
-            from = start + value.chars().next().map_or(1, char::len_utf8);
+    // One mark for each byte to hide, so that what this takes doesn't depend on how many times the values overlap.
+    let mut hidden = vec![false; text.len()];
+    for value in masked_values {
+        if !value.is_empty() && text.contains(value.as_str()) {
+            mark_occurrences(text.as_bytes(), value.as_bytes(), &mut hidden);
         }
     }
-    spans.sort_unstable();
     let mut masked = String::with_capacity(text.len());
-    let mut end = 0;
-    for (start, stop) in spans {
-        if start >= end {
-            masked.push_str(&text[end..start]);
-            masked.push_str("***");
-        }
-        end = end.max(stop);
+    let mut start = 0;
+    while start < text.len() {
+        let hide = hidden[start];
+        let length = hidden[start..].iter().take_while(|h| **h == hide).count();
+        masked.push_str(if hide {
+            "***"
+        } else {
+            &text[start..start + length]
+        });
+        start += length;
     }
-    masked.push_str(&text[end..]);
     masked
+}
+
+/// Marks every occurrence of `value` in `text`, those that overlap too, going through the text once (Knuth-Morris-Pratt).
+fn mark_occurrences(text: &[u8], value: &[u8], marks: &mut [bool]) {
+    // For each start of `value`, the longest shorter one it ends with.
+    let mut fallback = vec![0; value.len()];
+    let mut matched = 0;
+    for at in 1..value.len() {
+        while matched > 0 && value[at] != value[matched] {
+            matched = fallback[matched - 1];
+        }
+        matched += usize::from(value[at] == value[matched]);
+        fallback[at] = matched;
+    }
+    let mut matched = 0;
+    let mut marked = 0;
+    for (at, byte) in text.iter().enumerate() {
+        while matched > 0 && (matched == value.len() || *byte != value[matched]) {
+            matched = fallback[matched - 1];
+        }
+        matched += usize::from(*byte == value[matched]);
+        if matched == value.len() {
+            let end = at + 1;
+            marks[marked.max(end - value.len())..end].fill(true);
+            marked = end;
+        }
+    }
 }
 
 #[cfg(test)]
@@ -342,5 +367,17 @@ mod tests {
             "x *** y"
         );
         assert_eq!(mask_values("ababa-é", &values(&["aba", "é"])), "***-***");
+    }
+
+    #[test]
+    fn many_overlapping_values_in_a_long_log_are_hidden_quickly() {
+        let log = "a".repeat(200_000);
+        let values: Vec<String> = (1..100).map(|length| "a".repeat(length)).collect();
+
+        assert_eq!(mask_values(&log, &values), "***");
+        assert_eq!(
+            mask_values("abab é abcab", &["ab".into(), "é".into()]),
+            "*** *** ***c***"
+        );
     }
 }

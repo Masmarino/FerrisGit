@@ -408,6 +408,7 @@ fn tag(name: &str, target_sha: &str) -> TagInfo {
     TagInfo {
         name: name.to_string(),
         target_sha: target_sha.to_string(),
+        object_sha: target_sha.to_string(),
     }
 }
 
@@ -420,7 +421,11 @@ fn a_push_asks_for_one_pipeline_per_branch_and_tag() {
             update(ZERO, NEW, "refs/tags/v1"),
         ],
         &[branch("main", NEW), branch("feature/x", NEW)],
-        &[tag("v1", COMMIT)],
+        // An annotated tag: the command names its object.
+        &[TagInfo {
+            object_sha: NEW.to_string(),
+            ..tag("v1", COMMIT)
+        }],
     );
 
     assert_eq!(
@@ -449,6 +454,17 @@ fn a_push_asks_for_one_pipeline_per_branch_and_tag() {
         ],
         "the tag runs on the commit it peels to, not on the object the command names"
     );
+}
+
+#[test]
+fn a_tag_somebody_else_moved_since_runs_nothing_for_this_push() {
+    let moved = TagInfo {
+        object_sha: OLD.to_string(),
+        ..tag("v1", COMMIT)
+    };
+    let pushed = pipelines_of_push(&[update(ZERO, NEW, "refs/tags/v1")], &[], &[moved]);
+
+    assert!(pushed.is_empty(), "{pushed:?}");
 }
 
 #[test]

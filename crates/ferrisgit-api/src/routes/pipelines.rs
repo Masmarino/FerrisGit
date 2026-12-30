@@ -368,7 +368,11 @@ async fn detail(
 ) -> Result<Json<PipelineDetailResponse>, ApiError> {
     let (pipeline, repo) =
         find_accessible_pipeline(&state, user_id, pipeline_id, CollaboratorRole::Reader).await?;
-    let jobs = state.jobs.list_for_pipeline(pipeline.id).await?;
+    let mut jobs = state.jobs.list_for_pipeline(pipeline.id).await?;
+    let mut logs = state.jobs.logs_of_pipeline(pipeline.id).await?;
+    for job in &mut jobs {
+        job.logs = logs.remove(&job.id).unwrap_or_default();
+    }
     let logs_purged_at = state.job_log_retention.logs_purged_at(pipeline.id).await?;
     let users = load_user_refs(&state, jobs.iter().filter_map(|j| j.started_by)).await;
     let variables = state.pipelines.variables(pipeline.id).await?;

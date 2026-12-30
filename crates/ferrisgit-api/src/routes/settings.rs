@@ -347,6 +347,10 @@ fn default_masked() -> bool {
     true
 }
 
+/// Every job receives them, and each masked one is looked for in every log.
+const MAX_CI_VARIABLES: usize = 200;
+const MAX_CI_VARIABLE_BYTES: usize = 64 * 1024;
+
 async fn set_ci_variable(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
@@ -358,6 +362,23 @@ async fn set_ci_variable(
         return Err(DomainError::Validation(
             "a CI variable name is letters, digits and _, not starting with a digit".to_string(),
         )
+        .into());
+    }
+    if req.value.len() > MAX_CI_VARIABLE_BYTES {
+        return Err(DomainError::Validation(format!(
+            "the value of a CI variable is {} KiB at most",
+            MAX_CI_VARIABLE_BYTES / 1024
+        ))
+        .into());
+    }
+    let variables = state
+        .repository_settings
+        .list_ci_variables(repository_id)
+        .await?;
+    if variables.len() >= MAX_CI_VARIABLES && !variables.iter().any(|v| v.key == req.key) {
+        return Err(DomainError::Validation(format!(
+            "a repository has {MAX_CI_VARIABLES} CI variables at most"
+        ))
         .into());
     }
     let variable = state

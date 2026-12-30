@@ -3,9 +3,11 @@ use std::path::Path;
 
 use chrono::{DateTime, Utc};
 
+use super::limits::shorten;
 use super::{
     Activity, BranchComparison, CommitInfo, ContributorInfo, GitReadError, GixRepositoryReader,
-    commit_by_sha, commit_info, commits_missing_from, newest_first_walk, open, walked_commit,
+    MAX_AUTHOR_BYTES, commit_by_sha, commit_info, commits_missing_from, newest_first_walk, open,
+    walked_commit,
 };
 
 /// Commits `list_contributors` walks. Older contributors aren't counted, there is no full-history fallback.
@@ -129,7 +131,10 @@ impl GixRepositoryReader {
             let decoded = commit.decode().map_err(GitReadError::other)?;
             let author = decoded.author().map_err(GitReadError::other)?;
             *tallies
-                .entry((author.name.to_string(), author.email.to_string()))
+                .entry((
+                    shorten(author.name.to_string(), MAX_AUTHOR_BYTES),
+                    shorten(author.email.to_string(), MAX_AUTHOR_BYTES),
+                ))
                 .or_insert(0) += 1;
         }
 
@@ -176,7 +181,7 @@ impl GixRepositoryReader {
     }
 }
 
-fn resolve_commit_in(repo: &gix::Repository, revision: &str) -> Option<gix::ObjectId> {
+pub(super) fn resolve_commit_in(repo: &gix::Repository, revision: &str) -> Option<gix::ObjectId> {
     let id = repo.rev_parse_single(revision.as_bytes()).ok()?;
     Some(id.object().ok()?.peel_to_commit().ok()?.id)
 }

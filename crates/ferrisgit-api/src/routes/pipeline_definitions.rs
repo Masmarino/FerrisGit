@@ -268,6 +268,7 @@ impl From<&PipelineDefinitionError> for ProblemDto {
                 ..Self::new("invalid_call", error)
             },
             PipelineDefinitionError::InvalidWorkflow(_) => Self::new("invalid_workflow", error),
+            PipelineDefinitionError::TooLarge(_) => Self::new("too_large", error),
         }
     }
 }

@@ -258,12 +258,16 @@ pub(super) async fn live_diffs(
 ) -> Result<Option<Vec<FileDiff>>, DomainError> {
     let on_code = comments.iter().any(|comment| comment.file_path.is_some());
     if mr.status == MergeRequestStatus::Open && on_code {
-        Ok(Some(
-            state
-                .diff_reader
-                .diff_branches(&repo.disk_path, &mr.source_branch, &mr.target_branch)
-                .await?,
-        ))
+        match state
+            .diff_reader
+            .diff_branches(&repo.disk_path, &mr.source_branch, &mr.target_branch)
+            .await
+        {
+            Ok(diffs) => Ok(Some(diffs)),
+            // Too large to be compared: the comments are still shown.
+            Err(DomainError::Validation(_)) => Ok(None),
+            Err(err) => Err(err),
+        }
     } else {
         Ok(None)
     }

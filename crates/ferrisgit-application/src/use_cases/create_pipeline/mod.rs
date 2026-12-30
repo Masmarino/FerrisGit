@@ -14,7 +14,7 @@ use ferrisgit_domain::pipeline::{
     MergeRequestPipeline, NewPipeline, Pipeline, PipelineRef, PipelineSource, PipelineStatus,
     PipelineStorePort, PipelineWorkflow,
 };
-use ferrisgit_domain::pipeline_definition::PipelineDefinition;
+use ferrisgit_domain::pipeline_definition::{MAX_JOBS, PipelineDefinition};
 use ferrisgit_domain::pipeline_events::{PipelineEvent, PipelineEventPublisherPort};
 use ferrisgit_domain::pipeline_file_reader::PipelineFileReaderPort;
 use ferrisgit_domain::pipeline_rules::{JobRules, RuleEvent, reads_changed_paths, select_jobs};
@@ -87,7 +87,8 @@ pub struct PushedPipeline {
 }
 
 /// One pipeline per branch or tag a push created or moved, read from the refs as they are once it is over: a command is
-/// only a request, and git may have refused it. A tag runs on the commit it peels to, not on its annotated tag object.
+/// only a request, and git may have refused it. One that somebody else moved since is left to their push: its pipeline must
+/// not run in the name of this one. A tag runs on the commit it peels to, not on its annotated tag object.
 /// Other refs and deletions run nothing.
 pub fn pipelines_of_push(
     updates: &[RefUpdate],
@@ -111,7 +112,9 @@ pub fn pipelines_of_push(
                 });
             }
             let name = update.tag()?;
-            let tag = tags.iter().find(|tag| tag.name == name)?;
+            let tag = tags
+                .iter()
+                .find(|tag| tag.name == name && tag.object_sha == update.new_sha)?;
             Some(PushedPipeline {
                 commit_sha: tag.target_sha.clone(),
                 trigger: PipelineTrigger::Tag {
@@ -121,6 +124,9 @@ pub fn pipelines_of_push(
         })
         .collect()
 }
+
+/// More files than that aren't compared with the patterns of `rules: changes`: the jobs run.
+const MAX_CHANGED_PATHS: usize = 10_000;
 
 /// What a pipeline is being created for, whatever its file.
 struct Run<'a> {
@@ -395,29 +401,26 @@ impl CreatePipelineUseCase {
             }
             _ => run.trigger.rule_event(),
         };
-        let mut calls: BTreeMap<String, (PipelineDefinition, BTreeMap<String, String>)> =
+        // Each workflow is read once, however many jobs call it.
+        let mut read: BTreeMap<&str, Option<Result<Arc<PipelineDefinition>, String>>> =
+            BTreeMap::new();
+        let mut calls: BTreeMap<String, (Arc<PipelineDefinition>, BTreeMap<String, String>)> =
             BTreeMap::new();
         for (name, job) in &definition.jobs {
             let Some(key) = &job.workflow else { continue };
-            let called = match self
-                .read_workflow(run.repository_disk_path, run.commit_sha, key)
-                .await?
-            {
+            if !read.contains_key(key.as_str()) {
+                let file = self
+                    .read_workflow(run.repository_disk_path, run.commit_sha, key)
+                    .await?;
+                read.insert(key, file.map(|file| file.definition.map(Arc::new)));
+            }
+            let called = match read[key.as_str()].clone() {
                 None => Err(format!("there is no workflow '{key}' in this commit")),
-                Some(PipelineFile {
-                    definition: Err(message),
-                    ..
-                }) => Err(format!("workflow '{key}' is invalid: {message}")),
-                Some(PipelineFile {
-                    definition: Ok(called),
-                    ..
-                }) if called.calls_workflows() => Err(format!(
+                Some(Err(message)) => Err(format!("workflow '{key}' is invalid: {message}")),
+                Some(Ok(called)) if called.calls_workflows() => Err(format!(
                     "workflow '{key}' calls another workflow, and a called workflow can't"
                 )),
-                Some(PipelineFile {
-                    definition: Ok(called),
-                    ..
-                }) => called
+                Some(Ok(called)) => called
                     .resolve_inputs(&job.with)
                     .map(|inputs| (called, inputs)),
             };
@@ -430,6 +433,15 @@ impl CreatePipelineUseCase {
                     return self.record_invalid_pipeline(new_pipeline, &message).await;
                 }
             }
+        }
+
+        let brought: usize = calls.values().map(|(called, _)| called.jobs.len()).sum();
+        let jobs = definition.jobs.len() - calls.len() + brought;
+        if jobs > MAX_JOBS {
+            let message = format!(
+                "the pipeline has {jobs} jobs with those of the workflows it calls, and {MAX_JOBS} is the most it can have"
+            );
+            return self.record_invalid_pipeline(new_pipeline, &message).await;
         }
 
         let reads_changes = reads_changed_paths(&definition)
@@ -514,6 +526,7 @@ impl CreatePipelineUseCase {
             })
             .ok()
             .flatten()
+            .filter(|paths| paths.len() <= MAX_CHANGED_PATHS)
     }
 
     /// A merge request whose `rules` leave no job still gets a pipeline, succeeded from the start: nothing had to be

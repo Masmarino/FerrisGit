@@ -1,14 +1,20 @@
+use std::collections::HashMap;
 use std::path::Path;
+use std::time::{Duration, Instant};
 
-use super::limits::{object_size, text_object};
+use super::limits::{WalkBudget, object_size, text_object};
 use super::{
-    CommitInfo, GitReadError, GixRepositoryReader, TreeEntryInfo, commit_by_sha, commit_info,
-    id_at_path, newest_first_walk, open, walked_commit,
+    GitReadError, GixRepositoryReader, TreeEntryInfo, commit_by_sha, commit_info,
+    newest_first_walk, open, walked_commit,
 };
 
-/// Commits walked per entry to find the one that last touched it. Past this `last_commit` is None, on
+/// Commits walked to find the one that last touched it. Past this `last_commit` is None, on
 /// purpose: there is no full-history fallback.
 const LAST_COMMIT_SEARCH_WINDOW: usize = 200;
+/// A larger folder is listed without its last commits.
+const MAX_ENTRIES_WITH_LAST_COMMIT: usize = 5_000;
+/// Past this, the entries whose last commit isn't found yet are listed without it.
+const LAST_COMMIT_SEARCH_TIME: Duration = Duration::from_secs(2);
 
 impl GixRepositoryReader {
     /// `path` empty means the repo root, `revision` is a commit SHA already resolved by the caller. `Ok(None)` for
@@ -64,25 +70,20 @@ impl GixRepositoryReader {
             object.into_tree()
         };
 
+        let mut budget = WalkBudget::new();
         let mut entries = Vec::new();
         for entry in tree.iter() {
+            budget.entry()?;
             let entry = entry.map_err(GitReadError::other)?;
-            let name = entry.filename().to_string();
-            let entry_path = if path.is_empty() {
-                name.clone()
-            } else {
-                format!("{path}/{name}")
-            };
-            let last_commit = if last_commit_window == 0 {
-                None
-            } else {
-                find_last_commit_touching_path(&repo, commit.id, &entry_path, last_commit_window)?
-            };
+            budget.path(entry.filename().len())?;
             entries.push(TreeEntryInfo {
-                name,
+                name: entry.filename().to_string(),
                 is_dir: entry.mode().is_tree(),
-                last_commit,
+                last_commit: None,
             });
+        }
+        if last_commit_window > 0 && entries.len() <= MAX_ENTRIES_WITH_LAST_COMMIT {
+            find_last_commits(&repo, commit.id, path, &mut entries, last_commit_window)?;
         }
         Ok(Some(entries))
     }
@@ -103,11 +104,16 @@ impl GixRepositoryReader {
             return Ok(None);
         };
         let root = commit.tree().map_err(GitReadError::other)?;
+        let mut budget = WalkBudget::new();
         let mut paths = Vec::new();
         let mut folders = std::collections::VecDeque::from([(String::new(), root.id, 0usize)]);
         while let Some((dir, tree_id, depth)) = folders.pop_front() {
             let tree = repo.find_tree(tree_id).map_err(GitReadError::other)?;
             for entry in tree.iter() {
+                // What isn't listed, a submodule, counts too.
+                if budget.entry().is_err() {
+                    return Ok(Some(paths));
+                }
                 let entry = entry.map_err(GitReadError::other)?;
                 let name = entry.filename().to_string();
                 let path = if dir.is_empty() {
@@ -224,18 +230,25 @@ fn file_blob_id(
     Ok(Some(entry.object_id()))
 }
 
-/// Newest commit among the `window` most recent whose tree at `path` differs from its first parent's
-/// (a root commit always differs).
-fn find_last_commit_touching_path(
+/// Gives each entry of the folder `dir` the newest commit, among the `window` most recent, where it differs from the
+/// commit's first parent (it always does in a root commit). One walk for the whole folder.
+fn find_last_commits(
     repo: &gix::Repository,
     start_id: gix::ObjectId,
-    path: &str,
+    dir: &str,
+    entries: &mut [TreeEntryInfo],
     window: usize,
-) -> Result<Option<CommitInfo>, GitReadError> {
+) -> Result<(), GitReadError> {
+    let deadline = Instant::now() + LAST_COMMIT_SEARCH_TIME;
+    let mut missing: HashMap<String, &mut TreeEntryInfo> = entries
+        .iter_mut()
+        .map(|entry| (entry.name.clone(), entry))
+        .collect();
     for info in newest_first_walk(repo, [start_id])?.take(window) {
+        if missing.is_empty() || Instant::now() > deadline {
+            break;
+        }
         let commit = walked_commit(info)?;
-        let current = id_at_path(&commit.tree().map_err(GitReadError::other)?, path)?;
-
         let parent = match commit.parent_ids().next() {
             Some(parent_id) => {
                 let Ok(parent_object) = repo.find_object(parent_id) else {
@@ -244,14 +257,65 @@ fn find_last_commit_touching_path(
                 let Ok(parent_commit) = parent_object.try_into_commit() else {
                     continue;
                 };
-                id_at_path(&parent_commit.tree().map_err(GitReadError::other)?, path)?
+                Some(parent_commit)
             }
             None => None,
         };
-
-        if current != parent {
-            return commit_info(&commit).map(Some);
+        let current = folder_id(&commit, dir)?;
+        let before = parent.map(|p| folder_id(&p, dir)).transpose()?.flatten();
+        if current == before {
+            continue;
+        }
+        let (current, before) = (entry_ids(repo, current)?, entry_ids(repo, before)?);
+        let changed: Vec<String> = missing
+            .keys()
+            .filter(|name| current.get(*name) != before.get(*name))
+            .cloned()
+            .collect();
+        if changed.is_empty() {
+            continue;
+        }
+        let info = commit_info(&commit)?;
+        for name in changed {
+            if let Some(entry) = missing.remove(&name) {
+                entry.last_commit = Some(info.clone());
+            }
         }
     }
-    Ok(None)
+    Ok(())
+}
+
+/// The folder at `dir` in a commit, empty for its root. `None` when it isn't there, or isn't a folder.
+fn folder_id(commit: &gix::Commit<'_>, dir: &str) -> Result<Option<gix::ObjectId>, GitReadError> {
+    if dir.is_empty() {
+        let id = commit.tree_id().map_err(GitReadError::other)?;
+        return Ok(Some(id.detach()));
+    }
+    Ok(commit
+        .tree()
+        .map_err(GitReadError::other)?
+        .lookup_entry_by_path(dir)
+        .map_err(GitReadError::other)?
+        .filter(|entry| entry.mode().is_tree())
+        .map(|entry| entry.object_id()))
+}
+
+fn entry_ids(
+    repo: &gix::Repository,
+    folder: Option<gix::ObjectId>,
+) -> Result<HashMap<String, gix::ObjectId>, GitReadError> {
+    let mut budget = WalkBudget::new();
+    let mut ids = HashMap::new();
+    let Some(folder) = folder else {
+        return Ok(ids);
+    };
+    for entry in repo.find_tree(folder).map_err(GitReadError::other)?.iter() {
+        // Another commit's folder may be larger than the one listed. What is past the limit counts as absent.
+        if budget.entry().is_err() {
+            break;
+        }
+        let entry = entry.map_err(GitReadError::other)?;
+        ids.insert(entry.filename().to_string(), entry.oid().to_owned());
+    }
+    Ok(ids)
 }

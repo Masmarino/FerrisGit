@@ -346,3 +346,104 @@ async fn full_git_hosting_flow_works_end_to_end(pool: PgPool) {
         );
     }
 }
+
+/// Clones `hello` of a new server, with one commit pushed to `main`.
+async fn server_with_a_clone(pool: PgPool) -> (common::App, tempfile::TempDir, std::path::PathBuf) {
+    let server = common::spawn_app(pool).await;
+    let client = reqwest::Client::new();
+    let jwt = login(&client, server.addr, "admin", "adminpassword123").await;
+    let token = post_json(
+        &client,
+        server.addr,
+        &jwt,
+        "/tokens",
+        &json!({ "name": "git" }),
+    )
+    .await;
+    post_json(
+        &client,
+        server.addr,
+        &jwt,
+        "/repositories",
+        &json!({ "name": "hello", "visibility": "private" }),
+    )
+    .await;
+    let url = format!(
+        "http://admin:{}@{}/admin/hello.git",
+        token["token"].as_str().unwrap(),
+        server.addr
+    );
+    let dir = tempfile::tempdir().unwrap();
+    git(&["clone", "-q", &url, "work"], dir.path()).await;
+    let work = dir.path().join("work");
+    git(&["config", "user.email", "t@t.com"], &work).await;
+    git(&["config", "user.name", "t"], &work).await;
+    git(
+        &["commit", "--allow-empty", "-q", "-m", "first commit"],
+        &work,
+    )
+    .await;
+    git(&["push", "-q", "origin", "HEAD:main"], &work).await;
+    (server, dir, work)
+}
+
+#[sqlx::test]
+async fn only_branches_and_tags_are_pushed(pool: PgPool) {
+    let (_server, _dir, work) = server_with_a_clone(pool).await;
+    let head = git(&["rev-parse", "HEAD"], &work).await;
+    let push = async |target: String| {
+        let work = work.clone();
+        tokio::task::spawn_blocking(move || {
+            Command::new("git")
+                .args(["push", "-q", "origin", &format!("HEAD:{target}")])
+                .current_dir(&work)
+                .output()
+                .unwrap()
+        })
+        .await
+        .unwrap()
+    };
+
+    for target in [
+        format!("refs/replace/{head}"),
+        "refs/notes/commits".to_string(),
+        "refs/pull/1/head".to_string(),
+        "refs/heads/HEAD".to_string(),
+        "refs/heads/refs/heads/main".to_string(),
+    ] {
+        let output = push(target.clone()).await;
+        let message = String::from_utf8_lossy(&output.stderr);
+        assert!(!output.status.success(), "{target}");
+        assert!(message.contains("hidden ref"), "{target}: {message}");
+    }
+    for target in ["refs/heads/feature/x", "refs/tags/v1", "refs/heads/refs-1"] {
+        let output = push(target.to_string()).await;
+        assert!(output.status.success(), "{target}: {output:?}");
+    }
+}
+
+/// Past 1024 bytes git compresses what it asks for.
+#[sqlx::test]
+async fn a_repository_with_many_branches_is_cloned(pool: PgPool) {
+    let (_server, dir, work) = server_with_a_clone(pool).await;
+    for i in 0..40 {
+        git(
+            &[
+                "commit",
+                "--allow-empty",
+                "-q",
+                "-m",
+                &format!("commit {i}"),
+            ],
+            &work,
+        )
+        .await;
+        git(&["branch", &format!("b{i}")], &work).await;
+    }
+    git(&["push", "-q", "origin", "--all"], &work).await;
+
+    let url = git(&["remote", "get-url", "origin"], &work).await;
+    git(&["clone", "-q", &url, "again"], dir.path()).await;
+    let branches = git(&["branch", "-r"], &dir.path().join("again")).await;
+    assert!(branches.contains("origin/b39"), "{branches}");
+}

@@ -48,6 +48,8 @@ pub struct CommitAuthor {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MergeRequestMerge {
     pub source_branch: String,
+    /// The commit that was allowed to be merged: a source branch that points elsewhere by then is a `Conflict`.
+    pub source_sha: Option<String>,
     pub target_branch: String,
     pub method: MergeMethod,
     pub message: String,
@@ -127,6 +129,7 @@ mod tests {
                 "path",
                 &MergeRequestMerge {
                     source_branch: "feature".to_string(),
+                    source_sha: None,
                     target_branch: "main".to_string(),
                     method: MergeMethod::Merge,
                     message: "Merge feature into main".to_string(),

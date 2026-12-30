@@ -2,10 +2,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
+use gix::prelude::ObjectIdExt;
+
 use super::limits::{MAX_TEXT_BYTES, WalkBudget, load, object_size};
 use super::{
     DiffLineKindRaw, DiffLineRaw, FileChangeKindRaw, FileDiffRaw, GitReadError,
-    GixRepositoryReader, HunkRaw, commit_by_sha, open,
+    GixRepositoryReader, HunkRaw, commit_by_sha, history::resolve_commit_in, open,
 };
 
 /// What a whole diff loads and holds at most. The files that come once it is spent are named and not compared.
@@ -42,6 +44,71 @@ impl GixRepositoryReader {
             Err(GitReadError::TooLarge(_)) => Ok(None),
             Err(error) => Err(error),
         }
+    }
+
+    /// Refuses a merge that `git merge-tree` would take too much memory for: it goes through every folder that differs from
+    /// the common ancestor, on either side, without a limit of its own. `base` is that ancestor when it isn't computed. A
+    /// revision that doesn't resolve, or no ancestor, is left for git to report.
+    pub fn check_merge(
+        &self,
+        disk_path: &Path,
+        base: Option<&str>,
+        ours: &str,
+        theirs: &str,
+    ) -> Result<(), GitReadError> {
+        let repo = open(disk_path)?;
+        let (Some(ours), Some(theirs)) = (
+            resolve_commit_in(&repo, ours),
+            resolve_commit_in(&repo, theirs),
+        ) else {
+            return Ok(());
+        };
+        let bases: Vec<gix::ObjectId> = match base {
+            Some(base) => resolve_commit_in(&repo, base).into_iter().collect(),
+            None => repo
+                .merge_bases_many(ours, &[theirs])
+                .map_err(GitReadError::other)?
+                .into_iter()
+                .map(|id| id.detach())
+                .collect(),
+        };
+        let tree_of = |id: gix::ObjectId| commit_tree(id.attach(&repo));
+        let mut budget = WalkBudget::for_git();
+        for base in bases {
+            for side in [ours, theirs] {
+                collect_changed_files(
+                    &repo,
+                    (Some(tree_of(base)?), Some(tree_of(side)?)),
+                    ("", 0),
+                    &mut budget,
+                    &mut BTreeMap::new(),
+                )?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Refuses a commit that `git read-tree` would take too much memory for: it lists every file.
+    pub fn check_tree(&self, disk_path: &Path, revision: &str) -> Result<(), GitReadError> {
+        let repo = open(disk_path)?;
+        let Some(commit) = resolve_commit_in(&repo, revision) else {
+            return Ok(());
+        };
+        let mut budget = WalkBudget::for_git();
+        let mut folders = vec![(commit_tree(commit.attach(&repo))?, 0usize, 0usize)];
+        while let Some((folder, prefix, depth)) = folders.pop() {
+            budget.depth(depth)?;
+            for entry in repo.find_tree(folder).map_err(GitReadError::other)?.iter() {
+                budget.entry()?;
+                let entry = entry.map_err(GitReadError::other)?;
+                let length = prefix + 1 + entry.filename().len();
+                budget.path(length)?;
+                if entry.mode().is_tree() {
+                    folders.push((entry.oid().to_owned(), length, depth + 1));
+                }
+            }
+        }
+        Ok(())
     }
 
     /// Diffs the merge base of the two branches against the source tip. Line diffs come from `similar`. Both sides are

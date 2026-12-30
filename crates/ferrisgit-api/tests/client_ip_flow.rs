@@ -131,3 +131,22 @@ async fn a_trusted_proxy_gives_each_forwarded_client_its_own_bucket_and_an_untru
     assert_eq!(exposed.login(Some("203.0.113.98")).await, 429);
     assert_eq!(exposed.register(None).await, 429);
 }
+
+#[sqlx::test]
+async fn runner_registration_is_limited_and_a_sign_in_body_is_small(pool: PgPool) {
+    let server = spawn_server(pool, "").await;
+
+    let too_large = json!({ "username": "a".repeat(17 * 1024), "password": "wrong-password" });
+    assert_eq!(server.post("/auth/login", too_large, None).await, 413);
+
+    let mut answers = Vec::new();
+    for _ in 0..31 {
+        let guess = json!({ "registration_token": "guess", "name": "runner" });
+        answers.push(server.post("/runner/register", guess, None).await);
+    }
+    assert!(
+        answers[..30].iter().all(|status| *status != 429),
+        "{answers:?}"
+    );
+    assert_eq!(answers[30], 429);
+}

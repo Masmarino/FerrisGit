@@ -45,7 +45,7 @@ impl JobReportsUseCase {
         check_report_name(name)?;
         let job = self
             .jobs
-            .find_by_id(job_id)
+            .find_without_logs(job_id)
             .await?
             .ok_or_else(|| DomainError::NotFound("job".to_string()))?;
         if job.status != JobStatus::Running {
@@ -53,7 +53,6 @@ impl JobReportsUseCase {
                 "the job is not running: it can't attach reports any more".to_string(),
             ));
         }
-        let encoding = check_report(format, content)?;
         if self.reports.count_for_job(job_id).await? >= MAX_REPORTS_PER_JOB {
             let replaces = self
                 .reports
@@ -67,6 +66,7 @@ impl JobReportsUseCase {
                 )));
             }
         }
+        let encoding = check_report(format, content)?;
         let pipeline = self
             .pipelines
             .find_by_id(job.pipeline_id)

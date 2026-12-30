@@ -2,7 +2,9 @@ use crate::error::infra;
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use ferrisgit_domain::error::DomainError;
-use ferrisgit_domain::job::{Job, JobStatus, JobStorePort, NewJob, WaitingJob, runnable_jobs};
+use ferrisgit_domain::job::{
+    Job, JobStatus, JobStorePort, MAX_LOG_BYTES, NewJob, WaitingJob, runnable_jobs,
+};
 use ferrisgit_domain::job_artifacts::{ArtifactsWhen, JobArtifactsSpec};
 use ferrisgit_domain::runner::{RunnerAudience, RunnerExecutor, RunnerScope};
 use sqlx::PgPool;
@@ -50,6 +52,12 @@ struct Row {
     artifact_when: Option<String>,
     artifact_expire_seconds: Option<i64>,
 }
+
+const LOG_END_LEFT_OUT: &str = "\n[This log has reached 4 MiB: what comes next is not kept.]\n";
+const LOG_START_LEFT_OUT: &str =
+    "[The logs of this pipeline are too large to be sent whole: this is the end of this one.]\n";
+/// The logs of a pipeline sent together.
+const MAX_PIPELINE_LOG_BYTES: i64 = 32 * 1024 * 1024;
 
 /// Everything but `logs`, which can be large.
 macro_rules! select_without_logs {
@@ -307,16 +315,35 @@ impl JobStorePort for PostgresJobStore {
         row.map(Job::try_from).transpose()
     }
 
+    async fn find_without_logs(&self, id: Uuid) -> Result<Option<Job>, DomainError> {
+        let row: Option<Row> = sqlx::query_as(select_without_logs!("WHERE id = $1"))
+            .bind(id)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(infra)?;
+        row.map(Job::try_from).transpose()
+    }
+
     async fn list_for_pipeline(&self, pipeline_id: Uuid) -> Result<Vec<Job>, DomainError> {
-        let rows = sqlx::query_as!(
-            Row,
-            "SELECT * FROM jobs WHERE pipeline_id = $1 ORDER BY created_at",
-            pipeline_id
+        self.pipelines_jobs(&[pipeline_id]).await
+    }
+
+    async fn logs_of_pipeline(
+        &self,
+        pipeline_id: Uuid,
+    ) -> Result<HashMap<Uuid, String>, DomainError> {
+        let logs: Vec<(Uuid, String)> = sqlx::query_as(
+            "SELECT id, CASE WHEN total <= $2 OR size <= $2 / jobs THEN logs ELSE $3 || right(logs, ($2 / jobs)::int) END \
+             FROM (SELECT id, logs, octet_length(logs) AS size, SUM(octet_length(logs)) OVER () AS total, COUNT(*) OVER () AS jobs \
+             FROM jobs WHERE pipeline_id = $1) AS sized",
         )
+        .bind(pipeline_id)
+        .bind(MAX_PIPELINE_LOG_BYTES)
+        .bind(LOG_START_LEFT_OUT)
         .fetch_all(&self.pool)
         .await
         .map_err(infra)?;
-        rows.into_iter().map(Job::try_from).collect()
+        Ok(logs.into_iter().collect())
     }
 
     /// The engines in the query are those of `ExecutionEngine::gives_to_runners`.
@@ -386,10 +413,18 @@ impl JobStorePort for PostgresJobStore {
     }
 
     async fn append_logs(&self, id: Uuid, chunk: &str) -> Result<(), DomainError> {
-        sqlx::query!("UPDATE jobs SET logs = logs || $1 WHERE id = $2", chunk, id)
-            .execute(&self.pool)
-            .await
-            .map_err(infra)?;
+        sqlx::query(
+            "UPDATE jobs SET logs = CASE WHEN octet_length(logs) + octet_length($2) <= $3 THEN logs || $2 \
+             ELSE logs || left($2, $3 - octet_length(logs)) || $4 END \
+             WHERE id = $1 AND octet_length(logs) < $3",
+        )
+        .bind(id)
+        .bind(chunk)
+        .bind(MAX_LOG_BYTES as i32)
+        .bind(LOG_END_LEFT_OUT)
+        .execute(&self.pool)
+        .await
+        .map_err(infra)?;
         Ok(())
     }
 
@@ -761,6 +796,61 @@ mod tests {
 
         let found = store.find_by_id(created.id).await.unwrap().unwrap();
         assert_eq!(found.logs, "line one\nline two\n");
+        let without = store.find_without_logs(created.id).await.unwrap().unwrap();
+        assert_eq!((without.id, without.logs.as_str()), (created.id, ""));
+        let logs = store.logs_of_pipeline(pipeline_id).await.unwrap();
+        assert_eq!(logs[&created.id], "line one\nline two\n");
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn a_log_stops_at_its_limit_and_says_so_once(pool: PgPool) {
+        let pipeline_id = seed_pipeline(&pool).await;
+        let store = PostgresJobStore::new(pool);
+        let created = store
+            .create(job(pipeline_id, "build", vec![], vec![]))
+            .await
+            .unwrap();
+
+        let chunk = "x".repeat(MAX_LOG_BYTES / 2 + 10);
+        for _ in 0..4 {
+            store.append_logs(created.id, &chunk).await.unwrap();
+        }
+
+        let logs = store.find_by_id(created.id).await.unwrap().unwrap().logs;
+        assert_eq!(logs.len(), MAX_LOG_BYTES + LOG_END_LEFT_OUT.len());
+        assert_eq!(logs.matches(LOG_END_LEFT_OUT).count(), 1);
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn a_pipeline_with_large_logs_gives_the_end_of_each(pool: PgPool) {
+        let pipeline_id = seed_pipeline(&pool).await;
+        let store = PostgresJobStore::new(pool.clone());
+        for index in 0..9 {
+            store
+                .create(job(pipeline_id, &format!("job{index}"), vec![], vec![]))
+                .await
+                .unwrap();
+        }
+        sqlx::query("UPDATE jobs SET logs = repeat('x', $1) || 'end' WHERE name <> 'job0'")
+            .bind(MAX_LOG_BYTES as i32)
+            .execute(&pool)
+            .await
+            .unwrap();
+        sqlx::query("UPDATE jobs SET logs = 'short' WHERE name = 'job0'")
+            .execute(&pool)
+            .await
+            .unwrap();
+
+        let logs = store.logs_of_pipeline(pipeline_id).await.unwrap();
+
+        assert_eq!(logs.len(), 9);
+        assert!(logs.values().any(|log| log == "short"));
+        let cut: Vec<_> = logs.values().filter(|log| *log != "short").collect();
+        assert!(
+            cut.iter()
+                .all(|log| log.starts_with(LOG_START_LEFT_OUT) && log.ends_with("end"))
+        );
+        assert!(logs.values().map(String::len).sum::<usize>() < 33 * 1024 * 1024);
     }
 
     #[sqlx::test(migrations = "../../migrations")]

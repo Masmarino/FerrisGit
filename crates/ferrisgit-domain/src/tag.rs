@@ -6,7 +6,10 @@ use crate::error::DomainError;
 #[derive(Debug, Clone, Serialize)]
 pub struct TagInfo {
     pub name: String,
+    /// The commit the tag leads to.
     pub target_sha: String,
+    /// What the ref itself holds: an annotated tag's own object, otherwise the same as `target_sha`.
+    pub object_sha: String,
 }
 
 /// Live read from the git refs, nothing is persisted.
@@ -54,6 +57,7 @@ mod tests {
         let reader: Arc<dyn TagReaderPort> = Arc::new(FakeReader(vec![TagInfo {
             name: "v1.0.0".to_string(),
             target_sha: "abc123".to_string(),
+            object_sha: "abc123".to_string(),
         }]));
         let tags = reader.list_tags("hello.git").await.unwrap();
         assert_eq!(tags.len(), 1);

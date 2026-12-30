@@ -279,6 +279,7 @@ pub struct AppState {
     pub mfa_enforced: bool,
     /// Caps the pushes buffered at once (see `MAX_BUFFERED_GIT_BODY_MB`).
     pub git_body_semaphore: Arc<tokio::sync::Semaphore>,
+    pub git_places: Arc<crate::routes::git_http::GitPlaces>,
     pub metrics_snapshots: Arc<dyn MetricsSnapshotRepositoryPort>,
     pub health_check: Arc<dyn HealthCheckPort>,
     pub storage_health: Arc<dyn StorageHealthCheckPort>,
@@ -703,6 +704,7 @@ impl AppState {
             git_body_semaphore: Arc::new(tokio::sync::Semaphore::new(
                 crate::routes::git_http::MAX_CONCURRENT_GIT_BODY_BUFFERS,
             )),
+            git_places: Arc::default(),
             metrics_snapshots,
             health_check,
             storage_health,

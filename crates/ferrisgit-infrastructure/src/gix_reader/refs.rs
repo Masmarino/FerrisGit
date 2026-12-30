@@ -48,11 +48,19 @@ impl GixRepositoryReader {
         for reference in tags {
             let mut reference = reference.map_err(GitReadError::other)?;
             let name = reference.name().shorten().to_string();
+            let object_sha = reference
+                .try_id()
+                .map(|id| id.to_string())
+                .unwrap_or_default();
             let target_sha = reference
                 .peel_to_id()
                 .map_err(GitReadError::other)?
                 .to_string();
-            result.push(TagInfoRaw { name, target_sha });
+            result.push(TagInfoRaw {
+                name,
+                target_sha,
+                object_sha,
+            });
         }
         Ok(result)
     }

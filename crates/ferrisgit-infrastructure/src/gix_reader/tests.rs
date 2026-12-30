@@ -1491,3 +1491,85 @@ fn a_file_too_large_to_be_shown_is_never_loaded() {
         "{refused}"
     );
 }
+
+#[test]
+fn what_git_would_go_through_for_a_merge_or_an_index_is_measured_first() {
+    let tmp = tempfile::tempdir().unwrap();
+    init_repo_with_tree_bomb(tmp.path(), 6, false);
+    let reader = GixRepositoryReader;
+
+    for refused in [
+        reader.check_merge(tmp.path(), None, "main", "bomb"),
+        reader.check_merge(tmp.path(), Some("main"), "main", "bomb"),
+        reader.check_tree(tmp.path(), "bomb"),
+    ] {
+        let refused = refused.unwrap_err();
+        assert!(refused.to_string().contains("too many files"), "{refused}");
+    }
+    reader
+        .check_merge(tmp.path(), None, "main", "main~1")
+        .unwrap();
+    reader.check_tree(tmp.path(), "main").unwrap();
+    // Git says what is wrong with it.
+    reader.check_tree(tmp.path(), "missing").unwrap();
+}
+
+#[test]
+fn objects_are_read_as_they_are_whatever_replaces_them() {
+    let tmp = tempfile::tempdir().unwrap();
+    init_repo_with_one_commit(tmp.path());
+    let genuine = rev_parse(tmp.path(), "HEAD:README.md");
+    std::fs::write(tmp.path().join("other.txt"), "something else").unwrap();
+    let other = crate::test_git::git_stdout(tmp.path(), &["hash-object", "-w", "other.txt"]);
+    git(tmp.path(), &["replace", &genuine, &other]);
+
+    let head = rev_parse(tmp.path(), "HEAD");
+    let content = GixRepositoryReader
+        .read_file_at_revision(tmp.path(), &head, "README.md")
+        .unwrap()
+        .unwrap();
+    assert_eq!(content, b"# hello");
+}
+
+#[test]
+fn a_very_long_commit_subject_or_author_is_cut() {
+    let tmp = tempfile::tempdir().unwrap();
+    init_repo_with_one_commit(tmp.path());
+    let message = tmp.path().join(".git/long-message");
+    std::fs::write(&message, "é".repeat(5_000)).unwrap();
+    let author = format!("{} <a@b.c>", "n".repeat(1_000));
+    git(
+        tmp.path(),
+        &[
+            "commit",
+            "--allow-empty",
+            "-q",
+            "--author",
+            &author,
+            "-F",
+            message.to_str().unwrap(),
+        ],
+    );
+
+    let commit = &GixRepositoryReader.list_commits(tmp.path(), 1).unwrap()[0];
+    assert_eq!(commit.message, format!("{}…", "é".repeat(500)));
+    assert_eq!(commit.author_name, format!("{}…", "n".repeat(255)));
+}
+
+#[test]
+fn a_very_large_folder_is_listed_without_its_last_commits() {
+    let tmp = tempfile::tempdir().unwrap();
+    init_repo_with_one_commit(tmp.path());
+    let readme = rev_parse(tmp.path(), "HEAD:README.md");
+    let listing: String = (0..5_001)
+        .map(|i| format!("100644 blob {readme}\tf{i:05}\n"))
+        .collect();
+    let commit = commit_of(tmp.path(), &make_tree(tmp.path(), &listing));
+
+    let entries = GixRepositoryReader
+        .list_tree_at_revision(tmp.path(), &commit, "")
+        .unwrap()
+        .unwrap();
+    assert_eq!(entries.len(), 5_001);
+    assert!(entries.iter().all(|entry| entry.last_commit.is_none()));
+}

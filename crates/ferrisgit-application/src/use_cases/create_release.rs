@@ -89,7 +89,7 @@ impl CreateReleaseUseCase {
         // and a retry would reuse it and run nothing.
         if tag_created
             && let Err(err) = self
-                .run_pipeline_of_new_tag(&repo, &tag_name, author_id)
+                .run_pipeline_of_new_tag(&repo, &tag_name, &target_commit_sha, author_id)
                 .await
         {
             tracing::error!(error = %err, repository_id = %repo.id, tag_name, "failed to create pipeline after creating a tag");
@@ -104,10 +104,15 @@ impl CreateReleaseUseCase {
         &self,
         repo: &Repository,
         tag_name: &str,
+        target_commit_sha: &str,
         author_id: Uuid,
     ) -> Result<Vec<Pipeline>, DomainError> {
         let tags = self.tags.list_tags(&repo.disk_path).await?;
-        let Some(tag) = tags.iter().find(|t| t.name == tag_name) else {
+        // A tag somebody moved since runs nothing in the name of whoever made the release.
+        let Some(tag) = tags
+            .iter()
+            .find(|t| t.name == tag_name && t.target_sha.starts_with(target_commit_sha))
+        else {
             return Ok(Vec::new());
         };
         self.create_pipeline
@@ -161,6 +166,7 @@ mod tests {
                 .map(|(_, name, sha)| TagInfo {
                     name,
                     target_sha: format!("{sha}-full"),
+                    object_sha: format!("{sha}-full"),
                 });
             Ok(self.existing.iter().cloned().chain(created).collect())
         }
@@ -335,6 +341,7 @@ mod tests {
             vec![TagInfo {
                 name: "v1.0.0".to_string(),
                 target_sha: "abc123".to_string(),
+                object_sha: "abc123".to_string(),
             }],
         );
 
@@ -359,6 +366,7 @@ mod tests {
             vec![TagInfo {
                 name: "v1.0.0".to_string(),
                 target_sha: "different-sha".to_string(),
+                object_sha: "different-sha".to_string(),
             }],
         );
 

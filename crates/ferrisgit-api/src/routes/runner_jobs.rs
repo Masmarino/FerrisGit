@@ -166,7 +166,7 @@ async fn ensure_job_is_claimed_by(
 ) -> Result<Job, ApiError> {
     let job = state
         .jobs
-        .find_by_id(job_id)
+        .find_without_logs(job_id)
         .await?
         .ok_or_else(|| ApiError(DomainError::NotFound("job".to_string())))?;
     if job.runner_id != Some(runner_id) {
@@ -181,7 +181,11 @@ async fn append_logs(
     Path(job_id): Path<Uuid>,
     Json(req): Json<AppendLogsRequest>,
 ) -> Result<NoContent, ApiError> {
-    ensure_job_is_claimed_by(&state, runner_id, job_id).await?;
+    let job = ensure_job_is_claimed_by(&state, runner_id, job_id).await?;
+    // A canceled job still gets its last lines: the runner learns that it is a moment later.
+    if job.status.is_terminal() && job.status != JobStatus::Canceled {
+        return Err(DomainError::Conflict("the job is over".to_string()).into());
+    }
     let use_case = AppendJobLogsUseCase::new(state.jobs.clone());
     use_case.execute(job_id, &req.chunk).await?;
     Ok(NoContent)
@@ -274,7 +278,7 @@ async fn upload_artifacts(
     let token_hash = hash_token(token);
     let job = state
         .jobs
-        .find_by_id(job_id)
+        .find_without_logs(job_id)
         .await?
         .ok_or_else(|| DomainError::NotFound("job".to_string()))?;
     let allowed = if let Some(runner) = state.runners.find_by_token_hash(&token_hash).await? {
@@ -318,6 +322,7 @@ async fn receive(upload: &ArtifactUpload, body: Body) -> Result<u64, Response> {
         tokio::fs::create_dir_all(folder).await.map_err(failed)?;
     }
     let mut file = tokio::fs::File::create(&part).await.map_err(failed)?;
+    let _cleanup = RemovedOnDrop(&part);
     let mut stream = body.into_data_stream();
     let mut size: u64 = 0;
     let mut head: Vec<u8> = Vec::with_capacity(2);
@@ -355,15 +360,20 @@ async fn receive(upload: &ArtifactUpload, body: Body) -> Result<u64, Response> {
     }
     .await;
     drop(file);
-    if let Err(refusal) = outcome {
-        tokio::fs::remove_file(&part).await.ok();
-        return Err(refusal);
-    }
-    if let Err(e) = tokio::fs::rename(&part, &upload.file).await {
-        tokio::fs::remove_file(&part).await.ok();
-        return Err(failed(e));
-    }
+    outcome?;
+    tokio::fs::rename(&part, &upload.file)
+        .await
+        .map_err(failed)?;
     Ok(size)
+}
+
+/// An upload that is refused, or whose client goes away, leaves no file. Once in place, there is nothing left to remove.
+struct RemovedOnDrop<'a>(&'a std::path::Path);
+
+impl Drop for RemovedOnDrop<'_> {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(self.0);
+    }
 }
 
 fn not_gzip() -> Response {

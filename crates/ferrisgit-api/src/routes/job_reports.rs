@@ -2,6 +2,7 @@
 //! read the pipeline.
 
 use std::collections::HashMap;
+use std::time::Duration;
 
 use axum::Json;
 use axum::body::Body;
@@ -14,6 +15,7 @@ use ferrisgit_domain::job_reports::{JobReport, MAX_REPORT_BYTES, ReportFormat};
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use tokio::sync::Semaphore;
 use uuid::Uuid;
 
 use crate::auth_middleware::AuthUser;
@@ -67,6 +69,11 @@ fn too_large() -> Response {
         .into_response()
 }
 
+/// A report is held in memory while it is checked.
+static UPLOADS: Semaphore = Semaphore::const_new(8);
+const PLACE_TIMEOUT: Duration = Duration::from_secs(60);
+const UPLOAD_TIMEOUT: Duration = Duration::from_secs(2 * 60);
+
 async fn attach(
     State(state): State<AppState>,
     Path((job_id, format)): Path<(Uuid, String)>,
@@ -85,8 +92,22 @@ async fn attach(
         return Err(DomainError::NotFound("job".to_string()).into());
     }
     let format = ReportFormat::parse(&format)?;
-    let Ok(content) = axum::body::to_bytes(body, MAX_REPORT_BYTES).await else {
-        return Ok(too_large());
+    let busy = || {
+        (
+            StatusCode::SERVICE_UNAVAILABLE,
+            [(header::RETRY_AFTER, "30")],
+            Json(serde_json::json!({ "error": "too many reports at once, try again later" })),
+        )
+            .into_response()
+    };
+    let Ok(Ok(_place)) = tokio::time::timeout(PLACE_TIMEOUT, UPLOADS.acquire()).await else {
+        return Ok(busy());
+    };
+    let read = axum::body::to_bytes(body, MAX_REPORT_BYTES);
+    let content = match tokio::time::timeout(UPLOAD_TIMEOUT, read).await {
+        Ok(Ok(content)) => content,
+        Ok(Err(_)) => return Ok(too_large()),
+        Err(_) => return Ok(StatusCode::REQUEST_TIMEOUT.into_response()),
     };
     let report = reports
         .attach(job_id, format, query.name.as_deref(), &content, Utc::now())

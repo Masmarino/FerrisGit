@@ -54,6 +54,7 @@ impl TagReaderPort for GixMergeRequestReader {
             .map(|t| TagInfo {
                 name: t.name,
                 target_sha: t.target_sha,
+                object_sha: t.object_sha,
             })
             .collect())
     }

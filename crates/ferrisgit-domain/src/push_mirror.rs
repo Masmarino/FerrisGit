@@ -303,6 +303,7 @@ mod tests {
         TagInfo {
             name: name.to_string(),
             target_sha: "b".repeat(40),
+            object_sha: "b".repeat(40),
         }
     }
 
