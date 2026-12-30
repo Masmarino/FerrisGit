@@ -781,9 +781,9 @@
       "expires": "expires on {{ date }}",
       "demote": "Remove super administrator rights",
       "promote": "Make super administrator",
-      "mfaResetSelf": "This is your own account. You will be signed out of all your devices and will have to set up two-factor authentication again at your next sign-in. Your current app and backup codes will stop working.",
-      "mfaReset": "{{ name }} will be signed out of all their devices and will have to set up two-factor authentication again at their next sign-in. Their current app and backup codes will stop working.",
-      "passwordReset": "The password of {{ name }} will be disabled and their sessions closed. {{ name }} will receive by email a link valid for 1 hour to choose a new one.",
+      "mfaResetSelf": "This is your own account. You will be signed out of all your devices and will have to set up two-factor authentication again at your next sign-in. Your current app and backup codes will stop working. Your Git and API tokens and your personal runners will be revoked.",
+      "mfaReset": "{{ name }} will be signed out of all their devices and will have to set up two-factor authentication again at their next sign-in. Their current app and backup codes will stop working. Their Git and API tokens and their personal runners will be revoked.",
+      "passwordReset": "The password of {{ name }} will be disabled and their sessions closed. {{ name }} will receive by email a link valid for 1 hour to choose a new one. Their Git and API tokens and their personal runners will be revoked.",
       "demoteSelf": "You will lose access to the administration immediately. Only another super administrator can give it back.",
       "demoteOther": "{{ name }} will no longer be able to manage users, instance settings or runners. You can give these rights back later.",
       "promoted": "{{ name }} is now a super administrator.",
@@ -972,7 +972,11 @@
         "SessionsRevoked": "All sessions closed",
         "AccessTokenCreated": "API token created",
         "AccessTokenRevoked": "API token revoked",
-        "DeviceLoginApproved": "Terminal authorised"
+        "DeviceLoginApproved": "Terminal authorised",
+        "EmailChanged": "E-mail address changed",
+        "GitTokenCreated": "Git token created",
+        "GitTokenRevoked": "Git token revoked",
+        "RunnerRegistered": "Runner registered"
       }
     }
   },
@@ -1415,7 +1419,15 @@
       "artifactsHelp": "The files jobs keep with artifacts, downloadable from the pipeline page.",
       "artifactSize": "Largest archive (MiB)",
       "artifactSizeHint": "Beyond this size, the job fails and nothing is kept. Artifacts expire after 30 days by default.",
-      "artifactSizeError": "Enter a whole number of MiB, from 1 to {{ max }}"
+      "artifactSizeError": "Enter a whole number of MiB, from 1 to {{ max }}",
+      "quotas": "Repository quotas",
+      "quotasHelp": "What repositories may take on the instance's disk.",
+      "repositorySize": "Largest repository (MiB)",
+      "repositorySizeHint": "Beyond it, pushes, release files and artifacts are refused. Empty: no limit.",
+      "repositorySizeError": "Enter a whole number of MiB, 1 or more, or leave empty for no limit",
+      "repositoriesPerUser": "Repositories per person",
+      "repositoriesPerUserHint": "Counts every repository the person created, in groups too. Zero: nobody creates any. Empty: no limit.",
+      "repositoriesPerUserError": "Enter a whole number, 0 or more, or leave empty for no limit"
     },
     "security": {
       "jwtError": "Enter a whole number of hours, 1 or more",
@@ -1440,7 +1452,7 @@
       "saved": "Security settings saved"
     },
     "token": {
-      "usage": "A runner sends it to <code>POST /api/runner/register</code> to get its own token. Without it, automatic registration is off.",
+      "usage": "A runner sends it to <code>POST /api/runner/register</code> to get its own token. Without it, automatic registration is off. At least 20 characters.",
       "removeTitle": "Delete the registration token",
       "replaceTitle": "Replace the registration token",
       "removeMessage": "Runners will no longer be able to register themselves with this instance. Runners already registered keep working.",
@@ -1508,7 +1520,8 @@
       "added": "Added",
       "modified": "Changed",
       "deleted": "Deleted",
-      "binary": "Binary"
+      "binary": "Binary",
+      "too_large": "Too large"
     },
     "loadFailedToast": "Could not load this merge request.",
     "commentFailed": "Could not send the comment. The diff may have changed: reload the page.",
@@ -1558,6 +1571,7 @@
     "requestChanges": "Request changes",
     "noChange": "No changes.",
     "binaryChanged": "Binary file changed.",
+    "tooLargeToCompare": "This file is too large to be compared here. Fetch the branch to see what changes.",
     "approvals": "Approvals",
     "mrLabels": "Merge request labels",
     "oneFailed": "Could not load this merge request.",
@@ -1692,7 +1706,8 @@
       "messages_other": "{{ count }} messages",
       "toResolve_one": "{{ count }} to resolve",
       "toResolve_other": "{{ count }} to resolve"
-    }
+    },
+    "changedSince": "Commits were pushed since you opened this page. Reload it to review them."
   },
   "repositories": {
     "sections": {
@@ -1940,7 +1955,8 @@
         "done": "The repository has a new address.",
         "taken": "A repository with this name already exists there.",
         "notAllowed": "A repository can only be transferred to your own namespace or to a group you maintain.",
-        "failed": "Could not rename or transfer the repository."
+        "failed": "Could not rename or transfer the repository.",
+        "ownerOnly": "Only the person this personal repository belongs to can transfer it."
       }
     },
     "tree": {
@@ -3039,5 +3055,12 @@
       "defaultToo": "{{ branch }} fails too: the problem may predate this branch.",
       "first": "See the first failed pipeline"
     }
+  },
+  "passwordPrompt": {
+    "title": "Confirm your password",
+    "reason": "This gives lasting access to your account. Enter your password to continue.",
+    "missing": "Enter your password",
+    "confirm": "Confirm",
+    "checking": "Checking"
   }
 }

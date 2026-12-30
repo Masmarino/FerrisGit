@@ -2,6 +2,7 @@ use ferrisgit_domain::diff::DiffSide;
 use ferrisgit_domain::merge_request::{MergeRequestReviewPort, ReviewDecision};
 use ferrisgit_domain::merge_request_comment::{MergeRequestCommentPort, NewMergeRequestComment};
 use ferrisgit_domain::repository::{RepositoryStorePort, RepositoryVisibility};
+use ferrisgit_domain::text_limits::Page;
 use ferrisgit_domain::user::{NewUser, UserRepositoryPort};
 
 use super::*;
@@ -732,7 +733,7 @@ async fn list_for_repository_filtered_narrows_by_label_and_milestone(pool: PgPoo
     .unwrap();
 
     let results = store
-        .list_for_repository_filtered(repository_id, Some(vec![label_id]), None)
+        .list_for_repository_filtered(repository_id, Some(vec![label_id]), None, Page::default())
         .await
         .unwrap();
 
@@ -796,6 +797,7 @@ async fn list_for_repository_filtered_deduplicates_a_merge_request_matching_mult
             repository_id,
             Some(vec![bug_label_id, urgent_label_id]),
             None,
+            Page::default(),
         )
         .await
         .unwrap();
@@ -839,7 +841,7 @@ async fn list_for_repository_filtered_narrows_by_milestone_only(pool: PgPool) {
         .unwrap();
 
     let results = store
-        .list_for_repository_filtered(repository_id, None, Some(milestone_id))
+        .list_for_repository_filtered(repository_id, None, Some(milestone_id), Page::default())
         .await
         .unwrap();
 

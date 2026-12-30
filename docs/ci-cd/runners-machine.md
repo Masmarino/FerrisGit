@@ -69,7 +69,7 @@ $env:FERRISGIT_RUNNER_EXECUTOR = 'host'
 | `FERRISGIT_HOOK_BEFORE_JOB` | aucun | [Programme lancé avant chaque job](#avant-et-après-chaque-job). |
 | `FERRISGIT_HOOK_AFTER_JOB` | aucun | Programme lancé après chaque job. |
 
-Les autres variables sont [celles des runners Docker](/docs/ci-cd/runners-docker#configurer-et-lancer). Dès sa première connexion, la page **Runners** affiche « Sur la machine » à côté du runner.
+Les autres variables sont [celles des runners Docker](/docs/ci-cd/runners-docker#configurer-et-lancer), sauf `FERRISGIT_JOB_MEMORY` et `FERRISGIT_JOB_CPUS`, qui n'ont pas d'effet ici. Dès sa première connexion, la page **Runners** affiche « Sur la machine » à côté du runner.
 
 ### Au démarrage de la machine, sous macOS
 
@@ -100,10 +100,11 @@ Le fichier contient le jeton : retirez-en la lecture aux autres utilisateur·ric
 
 ### Au démarrage de la machine, sous Windows
 
-Le runner n'est pas un service Windows. Une tâche planifiée le lance à l'ouverture de la session. Mettez les lignes PowerShell ci-dessus dans un script, `C:\ferrisgit\runner.ps1`, avec le chemin complet du programme, puis :
+Le runner n'est pas un service Windows. Une tâche planifiée le lance à l'ouverture de la session. Mettez les lignes PowerShell ci-dessus dans un script, avec le chemin complet du programme. Il contient le jeton : placez-le dans un dossier de votre compte, `%LOCALAPPDATA%\ferrisgit-runner\runner.ps1`, et non à la racine de `C:`, où les autres comptes de la machine pourraient le lire et le modifier. Puis :
 
 ```powershell
-$action = New-ScheduledTaskAction -Execute powershell.exe -Argument '-NoProfile -ExecutionPolicy Bypass -File C:\ferrisgit\runner.ps1'
+$script = "$env:LOCALAPPDATA\ferrisgit-runner\runner.ps1"
+$action = New-ScheduledTaskAction -Execute powershell.exe -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$script`""
 $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit 0 -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
 Register-ScheduledTask -TaskName ferrisgit-runner -Action $action -Settings $settings -Trigger (New-ScheduledTaskTrigger -AtLogOn)
 ```

@@ -5,6 +5,7 @@ use ferrisgit_domain::group::{Group, GroupMember, GroupStorePort, GroupWithPath,
 use ferrisgit_domain::group_membership::GroupMembershipPort;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
 use sqlx::PgPool;
+use std::collections::HashMap;
 use uuid::Uuid;
 
 pub struct PostgresGroupStore {
@@ -67,6 +68,20 @@ impl GroupStorePort for PostgresGroupStore {
         Ok(row.map(Group::from))
     }
 
+    async fn find_root_ignore_case(&self, name: &str) -> Result<Option<Group>, DomainError> {
+        let stored: Option<String> = sqlx::query_scalar(
+            "SELECT name FROM groups WHERE parent_group_id IS NULL AND lower(name) = lower($1) LIMIT 1",
+        )
+        .bind(name)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(infra)?;
+        match stored {
+            Some(stored) => self.find_child_by_name(None, &stored).await,
+            None => Ok(None),
+        }
+    }
+
     async fn find_child_by_name(
         &self,
         parent_id: Option<Uuid>,
@@ -120,114 +135,79 @@ impl GroupStorePort for PostgresGroupStore {
         Ok(rows.into_iter().map(Group::from).collect())
     }
 
+    /// In a single query: `UNION` keeps each group once, however many of its ancestors the user is a Maintainer of.
     async fn list_writable_groups(&self, user_id: Uuid) -> Result<Vec<GroupWithPath>, DomainError> {
-        let maintainer_roots = sqlx::query_as!(
-            Row,
-            "SELECT g.id, g.parent_group_id, g.name, g.description, g.created_by, g.created_at FROM groups g \
-             JOIN group_members gm ON gm.group_id = g.id WHERE gm.user_id = $1 AND gm.role = 'maintainer'",
-            user_id
-        )
-        .fetch_all(&self.pool)
-        .await
-        .map_err(infra)?;
-
-        struct DescendantRow {
+        #[derive(sqlx::FromRow)]
+        struct Node {
             id: Uuid,
             parent_group_id: Option<Uuid>,
             name: String,
-            description: String,
             created_by: Option<Uuid>,
             created_at: chrono::DateTime<chrono::Utc>,
-            suffix: Option<String>,
+            writable: bool,
         }
 
-        let mut result = Vec::new();
-        for root in maintainer_roots {
-            let root = Group::from(root);
-            let ancestors = self.ancestor_chain(root.id).await?;
-            let base_path = ancestors
-                .iter()
-                .map(|g| g.name.as_str())
-                .collect::<Vec<_>>()
-                .join("/");
-            result.push(GroupWithPath {
-                group: root.clone(),
-                path: base_path.clone(),
-            });
-
-            let descendants = sqlx::query_as!(
-                DescendantRow,
-                r#"
-                WITH RECURSIVE d AS (
-                    SELECT id, parent_group_id, name, description, created_by, created_at, name::text AS suffix
-                    FROM groups WHERE parent_group_id = $1
-                    UNION ALL
-                    SELECT g.id, g.parent_group_id, g.name, g.description, g.created_by, g.created_at, d.suffix || '/' || g.name
-                    FROM groups g JOIN d ON g.parent_group_id = d.id
-                )
-                SELECT id AS "id!", parent_group_id, name AS "name!", description AS "description!",
-                       created_by AS "created_by?", created_at AS "created_at!", suffix FROM d
-                "#,
-                root.id
-            )
-            .fetch_all(&self.pool)
-            .await
-            .map_err(infra)?;
-
-            for d in descendants {
-                let group = Group {
-                    id: d.id,
-                    parent_group_id: d.parent_group_id,
-                    name: d.name,
-                    description: d.description,
-                    created_by: d.created_by,
-                    created_at: d.created_at,
-                };
-                let path = format!("{base_path}/{}", d.suffix.unwrap_or_default());
-                result.push(GroupWithPath { group, path });
-            }
-        }
-
-        // A Maintainer at several levels of one chain pushes the same (id, path) pair more than once, so dedup by id.
-        let mut seen = std::collections::HashSet::new();
-        result.retain(|g| seen.insert(g.group.id));
-        Ok(result)
-    }
-
-    async fn list_member_group_ids(&self, user_id: Uuid) -> Result<Vec<Uuid>, DomainError> {
-        let direct_roots = sqlx::query_scalar!(
-            "SELECT group_id FROM group_members WHERE user_id = $1",
-            user_id
+        let nodes: Vec<Node> = sqlx::query_as(
+            "WITH RECURSIVE writable AS ( \
+                 SELECT group_id AS id FROM group_members WHERE user_id = $1 AND role = 'maintainer' \
+                 UNION \
+                 SELECT g.id FROM groups g JOIN writable w ON g.parent_group_id = w.id \
+             ), named AS ( \
+                 SELECT g.id, g.parent_group_id FROM groups g JOIN writable w ON w.id = g.id \
+                 UNION \
+                 SELECT g.id, g.parent_group_id FROM groups g JOIN named n ON g.id = n.parent_group_id \
+             ) \
+             SELECT g.id, g.parent_group_id, g.name, g.created_by, g.created_at, \
+                    EXISTS (SELECT 1 FROM writable w WHERE w.id = g.id) AS writable \
+             FROM groups g JOIN named n ON n.id = g.id",
         )
+        .bind(user_id)
         .fetch_all(&self.pool)
         .await
         .map_err(infra)?;
 
-        let mut result: Vec<Uuid> = Vec::new();
-        for root_id in direct_roots {
-            result.push(root_id);
+        let by_id: HashMap<Uuid, &Node> = nodes.iter().map(|node| (node.id, node)).collect();
+        let path_of = |node: &Node| {
+            let mut names = vec![node.name.as_str()];
+            let mut parent = node.parent_group_id;
+            while let Some(node) = parent.and_then(|id| by_id.get(&id)) {
+                names.push(&node.name);
+                parent = node.parent_group_id;
+            }
+            names.reverse();
+            names.join("/")
+        };
+        let mut groups: Vec<GroupWithPath> = nodes
+            .iter()
+            .filter(|node| node.writable)
+            .map(|node| GroupWithPath {
+                path: path_of(node),
+                group: Group {
+                    id: node.id,
+                    parent_group_id: node.parent_group_id,
+                    name: node.name.clone(),
+                    description: String::new(),
+                    created_by: node.created_by,
+                    created_at: node.created_at,
+                },
+            })
+            .collect();
+        groups.sort_by(|a, b| a.path.cmp(&b.path));
+        Ok(groups)
+    }
 
-            let descendant_ids = sqlx::query_scalar!(
-                r#"
-                WITH RECURSIVE d AS (
-                    SELECT id FROM groups WHERE parent_group_id = $1
-                    UNION ALL
-                    SELECT g.id FROM groups g JOIN d ON g.parent_group_id = d.id
-                )
-                SELECT id AS "id!" FROM d
-                "#,
-                root_id
-            )
-            .fetch_all(&self.pool)
-            .await
-            .map_err(infra)?;
-
-            result.extend(descendant_ids);
-        }
-
-        let mut seen = std::collections::HashSet::new();
-        result.retain(|id| seen.insert(*id));
-        Ok(result)
+    async fn list_member_group_ids(&self, user_id: Uuid) -> Result<Vec<Uuid>, DomainError> {
+        sqlx::query_scalar(
+            "WITH RECURSIVE member AS ( \
+                 SELECT group_id AS id FROM group_members WHERE user_id = $1 \
+                 UNION \
+                 SELECT g.id FROM groups g JOIN member m ON g.parent_group_id = m.id \
+             ) SELECT id FROM member",
+        )
+        .bind(user_id)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(infra)
     }
 
     async fn delete(&self, id: Uuid) -> Result<(), DomainError> {

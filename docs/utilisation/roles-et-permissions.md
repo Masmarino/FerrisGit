@@ -27,8 +27,10 @@ FerrisGit a trois rôles, du moins au plus puissant : **Lecteur·rice**, **Contr
 | Webhooks | non | non | oui |
 | [Runners](/docs/ci-cd/runners-docker#à-qui-sert-un-runner) du dépôt, et refus de ceux de l'instance | non | non | oui |
 | Gérer les collaborateur·rices | non | non | oui |
-| Renommer le dépôt, le transférer vers son espace ou un groupe qu'on maintient | non | non | oui |
-| Supprimer le dépôt | non | non | oui |
+| Déplacer ou supprimer un tag existant, avec Git ou l'interface | non | non | oui |
+| Renommer le dépôt | non | non | oui |
+| Transférer ou supprimer un dépôt de groupe | non | non | oui |
+| Transférer ou supprimer un dépôt personnel | non | non | propriétaire seulement |
 
 Quelques précisions :
 
@@ -40,7 +42,7 @@ Quelques précisions :
 
 ## Le propriétaire d'un dépôt personnel
 
-Sur un dépôt personnel, la personne qui l'a créé est « Propriétaire ». Elle a tous les droits d'un·e Mainteneur·euse, sans qu'on ait à les lui accorder, et ne peut pas être ajoutée comme collaborateur·rice de son propre dépôt.
+Sur un dépôt personnel, la personne qui l'a créé est « Propriétaire ». Elle a tous les droits d'un·e Mainteneur·euse, sans qu'on ait à les lui accorder. Elle seule peut le transférer ou le supprimer. Elle ne peut pas être ajoutée comme collaborateur·rice de son propre dépôt.
 
 Sur un dépôt de groupe, la personne qui l'a créé n'a aucun droit de plus : seuls comptent les rôles du groupe et ceux accordés directement sur le dépôt.
 

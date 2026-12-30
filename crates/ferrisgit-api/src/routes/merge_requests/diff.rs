@@ -1,5 +1,6 @@
 use axum::Json;
 use axum::extract::{Path, Query, State};
+use axum::http::{HeaderMap, HeaderValue};
 use ferrisgit_domain::diff::{DiffSide, FileChangeKind, FileDiff};
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::merge_request::{MergeRequest, MergeRequestStatus};
@@ -121,6 +122,7 @@ fn change_kind_str(kind: FileChangeKind) -> &'static str {
         FileChangeKind::Modified => "modified",
         FileChangeKind::Deleted => "deleted",
         FileChangeKind::Binary => "binary",
+        FileChangeKind::TooLarge => "too_large",
     }
 }
 
@@ -219,15 +221,30 @@ fn bound(files: &mut [FileDiffResponse]) {
     }
 }
 
+/// The source commit a diff was read at, to send back with a review or a merge.
+const SOURCE_SHA_HEADER: &str = "ferrisgit-source-sha";
+
 async fn diff(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path(merge_request_id): Path<Uuid>,
     Query(query): Query<DiffQuery>,
-) -> Result<Json<Vec<FileDiffResponse>>, ApiError> {
+) -> Result<(HeaderMap, Json<Vec<FileDiffResponse>>), ApiError> {
     let (mr, repo) =
         find_accessible_merge_request(&state, user_id, merge_request_id, CollaboratorRole::Reader)
             .await?;
+    // Read before the diff: a push in between then shows as a branch that moved, never as code that was read.
+    let mut headers = HeaderMap::new();
+    let source_sha = state
+        .branch_reader
+        .list_branches(&repo.disk_path)
+        .await?
+        .into_iter()
+        .find(|branch| branch.name == mr.source_branch)
+        .and_then(|branch| HeaderValue::from_str(&branch.tip_sha).ok());
+    if let Some(source_sha) = source_sha {
+        headers.insert(SOURCE_SHA_HEADER, source_sha);
+    }
     let diffs = state
         .diff_reader
         .diff_branches(&repo.disk_path, &mr.source_branch, &mr.target_branch)
@@ -244,7 +261,7 @@ async fn diff(
     if query.bounded {
         bound(&mut files);
     }
-    Ok(Json(files))
+    Ok((headers, Json(files)))
 }
 
 /// What `comments` are compared with, to tell whether they are outdated. `None` when nothing is: the merge request is
@@ -257,12 +274,16 @@ pub(super) async fn live_diffs(
 ) -> Result<Option<Vec<FileDiff>>, DomainError> {
     let on_code = comments.iter().any(|comment| comment.file_path.is_some());
     if mr.status == MergeRequestStatus::Open && on_code {
-        Ok(Some(
-            state
-                .diff_reader
-                .diff_branches(&repo.disk_path, &mr.source_branch, &mr.target_branch)
-                .await?,
-        ))
+        match state
+            .diff_reader
+            .diff_branches(&repo.disk_path, &mr.source_branch, &mr.target_branch)
+            .await
+        {
+            Ok(diffs) => Ok(Some(diffs)),
+            // Too large to be compared: the comments are still shown.
+            Err(DomainError::Validation(_)) => Ok(None),
+            Err(err) => Err(err),
+        }
     } else {
         Ok(None)
     }

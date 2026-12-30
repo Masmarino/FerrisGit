@@ -2,6 +2,7 @@
 //! read the pipeline.
 
 use std::collections::HashMap;
+use std::time::Duration;
 
 use axum::Json;
 use axum::body::Body;
@@ -14,6 +15,8 @@ use ferrisgit_domain::job_reports::{JobReport, MAX_REPORT_BYTES, ReportFormat};
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use std::sync::Mutex;
+use tokio::sync::Semaphore;
 use uuid::Uuid;
 
 use crate::auth_middleware::AuthUser;
@@ -67,6 +70,37 @@ fn too_large() -> Response {
         .into_response()
 }
 
+/// A report is held in memory while it is checked.
+static UPLOADS: Semaphore = Semaphore::const_new(8);
+const PLACE_TIMEOUT: Duration = Duration::from_secs(60);
+const UPLOAD_TIMEOUT: Duration = Duration::from_secs(2 * 60);
+
+/// Of the places above, those one job may hold or wait for: eight slow uploads would keep every other job out.
+const TURNS_PER_JOB: usize = 2;
+static TURNS: Mutex<Vec<Uuid>> = Mutex::new(Vec::new());
+
+struct JobTurn(Uuid);
+
+impl JobTurn {
+    fn take(job_id: Uuid) -> Option<Self> {
+        let mut turns = TURNS.lock().unwrap_or_else(|e| e.into_inner());
+        if turns.iter().filter(|id| **id == job_id).count() >= TURNS_PER_JOB {
+            return None;
+        }
+        turns.push(job_id);
+        Some(Self(job_id))
+    }
+}
+
+impl Drop for JobTurn {
+    fn drop(&mut self) {
+        let mut turns = TURNS.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(at) = turns.iter().position(|id| *id == self.0) {
+            turns.swap_remove(at);
+        }
+    }
+}
+
 async fn attach(
     State(state): State<AppState>,
     Path((job_id, format)): Path<(Uuid, String)>,
@@ -85,8 +119,25 @@ async fn attach(
         return Err(DomainError::NotFound("job".to_string()).into());
     }
     let format = ReportFormat::parse(&format)?;
-    let Ok(content) = axum::body::to_bytes(body, MAX_REPORT_BYTES).await else {
-        return Ok(too_large());
+    let busy = || {
+        (
+            StatusCode::SERVICE_UNAVAILABLE,
+            [(header::RETRY_AFTER, "30")],
+            Json(serde_json::json!({ "error": "too many reports at once, try again later" })),
+        )
+            .into_response()
+    };
+    let Some(_turn) = JobTurn::take(job_id) else {
+        return Ok(busy());
+    };
+    let Ok(Ok(_place)) = tokio::time::timeout(PLACE_TIMEOUT, UPLOADS.acquire()).await else {
+        return Ok(busy());
+    };
+    let read = axum::body::to_bytes(body, MAX_REPORT_BYTES);
+    let content = match tokio::time::timeout(UPLOAD_TIMEOUT, read).await {
+        Ok(Ok(content)) => content,
+        Ok(Err(_)) => return Ok(too_large()),
+        Err(_) => return Ok(StatusCode::REQUEST_TIMEOUT.into_response()),
     };
     let report = reports
         .attach(job_id, format, query.name.as_deref(), &content, Utc::now())
@@ -239,5 +290,16 @@ mod tests {
             "test--unit-rust.lcov.info"
         );
         assert_eq!(report_file_name("\"", &report), "job-rust.lcov.info");
+    }
+
+    #[test]
+    fn a_job_sends_two_reports_at_once_and_others_keep_their_turn() {
+        let (job, other) = (Uuid::new_v4(), Uuid::new_v4());
+        let first = JobTurn::take(job).unwrap();
+        let _second = JobTurn::take(job).unwrap();
+        assert!(JobTurn::take(job).is_none());
+        assert!(JobTurn::take(other).is_some());
+        drop(first);
+        assert!(JobTurn::take(job).is_some());
     }
 }

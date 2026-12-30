@@ -80,8 +80,8 @@ networkPolicy:
   # Only the FerrisGit pod may connect to PostgreSQL, not the CI job pods. Needs a CNI that enforces NetworkPolicy. An
   # external database gets no policy from the chart: restrict who reaches it on its side.
   enabled: true
-  # Who may reach the FerrisGit pod, as NetworkPolicy peers. Empty means anyone. An ingress controller in another
-  # namespace has to be listed here, for example:
+  # Who may reach the FerrisGit pod, as NetworkPolicy peers. Empty means anyone, which lets every pod of the cluster
+  # through: fill it in. An ingress controller in another namespace has to be listed here, for example:
   #   - namespaceSelector:
   #       matchLabels:
   #         kubernetes.io/metadata.name: traefik
@@ -96,7 +96,8 @@ ferrisgit:
   # browser's origin.
   publicUrl: ""
   # The ingress controller's pod network, as comma-separated CIDRs (for example "10.42.0.0/16"). X-Forwarded-For is only
-  # trusted from there. Left empty, every visitor looks like the ingress pod and they all share one rate-limit budget for
+  # trusted from there, so the narrower the better: 10.42.0.0/16 is every pod of a k3s cluster, those of the jobs too,
+  # 10.42.0.0/24 those of its first node. Left empty, every visitor looks like the ingress pod and they all share one rate-limit budget for
   # sign-in, registration and activation, so with ingress.enabled the chart won't render unless allowSharedRateLimit is
   # true. Several CIDRs on the command line: --set-string ferrisgit.trustedProxyCidrs='10.42.0.0/16\,10.43.0.0/16', or
   # use a values file.
@@ -107,15 +108,32 @@ ferrisgit:
   extraEnv: []
 
 # Kubernetes execution engine, where each CI job runs as a Pod. The FerrisGit pod gets a ServiceAccount with the Role the
-# README documents (pods, pods/log, persistentvolumeclaims, never Secrets). The engine itself is picked in the admin
-# settings. Disabled, the pod gets no API token and only Docker runners work.
+# README documents: job Pods with their logs, cache claims, and creating (never reading) each job's Secret. Off by default,
+# because those rights are only worth having with that engine, which is picked in the admin settings: without them the pod
+# gets no API token and only runners work.
 kubernetesExecutor:
-  enabled: true
+  enabled: false
   # Namespace the job Pods run in; empty means the release namespace. Another one has to exist already, and the same value
   # goes in k8s_namespace in the admin settings (the server only detects its own namespace).
   namespace: ""
   # A ClusterRole with get and list on storageclasses, only there to pre-fill k8s_cache_storage_class. Optional.
   detectStorageClass: true
+  # What a job may take, in minutes and in Kubernetes quantities (500m, 4Gi). Empty: 6 hours, no CPU or memory limit
+  # beyond the namespace's, and 20Gi of disk.
+  jobTimeoutMinutes: ""
+  jobCpuLimit: ""
+  jobMemoryLimit: ""
+  jobDiskLimit: ""
+  # Jobs run what people push. This keeps their Pods away from the rest of the cluster and of the private network: they
+  # reach the DNS, this server, and public addresses. Needs a CNI that enforces NetworkPolicy.
+  jobNetworkPolicy:
+    enabled: true
+    # More of what jobs may reach, as NetworkPolicy egress rules. A registry on the private network, for example:
+    #   - to:
+    #       - ipBlock: { cidr: 192.168.1.20/32 }
+    #     ports:
+    #       - port: 443
+    extraEgress: []
 
 postgres:
   # The bundled PostgreSQL. false: none is deployed and the server uses externalDatabase.
@@ -166,8 +184,10 @@ secrets:
   postgresPassword: ""
   # At least 32 characters.
   jwtSecret: ""
-  # Exactly 32 characters. Encrypts CI variables, webhook secrets, the SMTP password and TOTP secrets at rest. It can't be
-  # rotated: changing it makes them unreadable.
+  # Exactly 32 characters. Encrypts CI variables, webhook secrets, the SMTP password and TOTP secrets at rest. Changing it
+  # makes them unreadable, unless the former key is given below.
   settingsEncryptionKey: ""
+  # The key that settingsEncryptionKey replaces. The server encrypts everything again when it starts; empty it afterwards.
+  previousSettingsEncryptionKey: ""
   # At least 8 characters.
   bootstrapAdminPassword: ""

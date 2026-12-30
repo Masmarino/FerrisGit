@@ -1,5 +1,5 @@
-# Compose merges this file in on its own. It publishes PostgreSQL for scripts/dev.sh and local tools.
+# Compose merges this file in on its own. It publishes PostgreSQL for scripts/dev.sh and local tools, to this machine only.
 services:
   postgres:
     ports:
-      - "5435:5432"
+      - "127.0.0.1:5435:5432"

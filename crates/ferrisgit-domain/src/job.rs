@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use schemars::JsonSchema;
@@ -123,11 +125,15 @@ pub struct NewJob {
 /// succeeded, manual jobs aside. A job in the first stage with no `needs` starts right away.
 pub fn runnable_jobs(jobs: &[Job]) -> Vec<&Job> {
     jobs.iter()
-        .filter(|job| job.status == JobStatus::Pending)
-        .filter(|job| {
-            dependencies(job, jobs)
-                .is_some_and(|deps| deps.iter().all(|dep| dep.status == JobStatus::Success))
+        .zip(dependencies(jobs))
+        .filter(|(job, _)| job.status == JobStatus::Pending)
+        .filter(|(_, deps)| {
+            deps.as_ref().is_some_and(|deps| {
+                deps.iter()
+                    .all(|&dep| jobs[dep].status == JobStatus::Success)
+            })
         })
+        .map(|(job, _)| job)
         .collect()
 }
 
@@ -145,17 +151,19 @@ pub fn unreachable_jobs(jobs: &[Job]) -> Vec<&Job> {
         .map(|job| job.id)
         .collect();
     let mut unreachable = Vec::new();
+    let dependencies = dependencies(jobs);
     loop {
         let mut progressed = false;
-        for job in jobs
+        for (job, deps) in jobs
             .iter()
-            .filter(|j| matches!(j.status, JobStatus::Pending | JobStatus::Manual))
+            .zip(&dependencies)
+            .filter(|(j, _)| matches!(j.status, JobStatus::Pending | JobStatus::Manual))
         {
             if dead.contains(&job.id) {
                 continue;
             }
-            let is_dead = match dependencies(job, jobs) {
-                Some(deps) => deps.iter().any(|dep| dead.contains(&dep.id)),
+            let is_dead = match deps {
+                Some(deps) => deps.iter().any(|&dep| dead.contains(&jobs[dep].id)),
                 None => true,
             };
             if is_dead {
@@ -199,14 +207,20 @@ pub fn waiting_on_manual(jobs: &[Job]) -> std::collections::HashSet<Uuid> {
         .map(|job| job.id)
         .collect();
     let mut waiting = std::collections::HashSet::new();
+    let dependencies = dependencies(jobs);
     loop {
         let mut progressed = false;
-        for job in jobs.iter().filter(|j| j.status == JobStatus::Pending) {
+        for (job, deps) in jobs
+            .iter()
+            .zip(&dependencies)
+            .filter(|(j, _)| j.status == JobStatus::Pending)
+        {
             if blocked.contains(&job.id) {
                 continue;
             }
-            if dependencies(job, jobs)
-                .is_some_and(|deps| deps.iter().any(|dep| blocked.contains(&dep.id)))
+            if deps
+                .as_ref()
+                .is_some_and(|deps| deps.iter().any(|&dep| blocked.contains(&jobs[dep].id)))
             {
                 blocked.insert(job.id);
                 waiting.insert(job.id);
@@ -217,6 +231,27 @@ pub fn waiting_on_manual(jobs: &[Job]) -> std::collections::HashSet<Uuid> {
             return waiting;
         }
     }
+}
+
+/// Everyone who started by hand `job_id` or a job it runs after, directly or not: what those left behind, a cache or an
+/// artifact, is part of what `job_id` runs on.
+pub fn started_by_before(jobs: &[Job], job_id: Uuid) -> Vec<Uuid> {
+    let dependencies = dependencies(jobs);
+    let mut seen = vec![false; jobs.len()];
+    let mut next: Vec<usize> = jobs
+        .iter()
+        .position(|job| job.id == job_id)
+        .into_iter()
+        .collect();
+    let mut people = Vec::new();
+    while let Some(position) = next.pop() {
+        if std::mem::replace(&mut seen[position], true) {
+            continue;
+        }
+        people.extend(jobs[position].started_by);
+        next.extend(dependencies[position].iter().flatten());
+    }
+    people
 }
 
 /// The status of a pipeline whose jobs are `jobs`, once nothing is left to run without someone starting a manual job:
@@ -246,46 +281,60 @@ pub fn pipeline_outcome(jobs: &[Job]) -> Option<crate::pipeline::PipelineStatus>
     })
 }
 
-/// The jobs `job` waits on. `None` when a `needs` names a job that doesn't exist, so it can never run. A stage waits on
-/// the jobs of the earlier ones, except the manual jobs and those that `needs` one, directly or not: only they wait for
-/// someone to start it.
-fn dependencies<'a>(job: &Job, jobs: &'a [Job]) -> Option<Vec<&'a Job>> {
-    if !job.needs.is_empty() {
-        return job
-            .needs
-            .iter()
-            .map(|need| jobs.iter().find(|j| &j.name == need))
-            .collect();
+/// The jobs each of `jobs` waits on, by their position. `None` when a `needs` names a job that doesn't exist, so it can
+/// never run. A stage waits on the jobs of the earlier ones, except the manual jobs and those that `needs` one, directly
+/// or not: only they wait for someone to start it.
+///
+/// Worked out for the whole pipeline at once: job by job, the time it takes would grow with the cube of their number.
+fn dependencies(jobs: &[Job]) -> Vec<Option<Vec<usize>>> {
+    let mut by_name = HashMap::new();
+    let mut first_of_stage = HashMap::new();
+    for (position, job) in jobs.iter().enumerate() {
+        by_name.entry(job.name.as_str()).or_insert(position);
+        first_of_stage.entry(job.stage.as_str()).or_insert(position);
     }
-    let first_of_stage = jobs.iter().position(|j| j.stage == job.stage)?;
-    let earlier = &jobs[..first_of_stage];
-    if !earlier.iter().any(|j| j.manual) {
-        return Some(earlier.iter().collect());
-    }
-    let behind = behind_manual_jobs(jobs);
-    Some(earlier.iter().filter(|j| !behind.contains(&j.id)).collect())
+    let needs: Vec<Option<Vec<usize>>> = jobs
+        .iter()
+        .map(|job| {
+            job.needs
+                .iter()
+                .map(|need| by_name.get(need.as_str()).copied())
+                .collect()
+        })
+        .collect();
+    let behind = behind_manual_jobs(jobs, &by_name);
+    jobs.iter()
+        .zip(needs)
+        .map(|(job, needs)| {
+            if !job.needs.is_empty() {
+                return needs;
+            }
+            let earlier = 0..first_of_stage[job.stage.as_str()];
+            Some(earlier.filter(|&position| !behind[position]).collect())
+        })
+        .collect()
 }
 
-/// The manual jobs, and the jobs that `needs` one of them, directly or through other jobs.
-fn behind_manual_jobs(jobs: &[Job]) -> std::collections::HashSet<Uuid> {
-    let mut behind: std::collections::HashSet<Uuid> =
-        jobs.iter().filter(|j| j.manual).map(|j| j.id).collect();
-    loop {
-        let before = behind.len();
-        for job in jobs {
-            let needs_one = job.needs.iter().any(|need| {
-                jobs.iter()
-                    .any(|j| &j.name == need && behind.contains(&j.id))
-            });
-            if needs_one {
-                behind.insert(job.id);
-            }
-        }
-        if behind.len() == before {
-            return behind;
+/// Whether each job is a manual one, or `needs` one of them, directly or through other jobs.
+fn behind_manual_jobs(jobs: &[Job], by_name: &HashMap<&str, usize>) -> Vec<bool> {
+    let mut needed_by: Vec<Vec<usize>> = vec![Vec::new(); jobs.len()];
+    for (position, job) in jobs.iter().enumerate() {
+        for need in job.needs.iter().filter_map(|n| by_name.get(n.as_str())) {
+            needed_by[*need].push(position);
         }
     }
+    let mut behind = vec![false; jobs.len()];
+    let mut to_visit: Vec<usize> = (0..jobs.len()).filter(|&i| jobs[i].manual).collect();
+    while let Some(position) = to_visit.pop() {
+        if !std::mem::replace(&mut behind[position], true) {
+            to_visit.extend(&needed_by[position]);
+        }
+    }
+    behind
 }
+
+/// What the log of a job keeps at most. A line then says that it was cut.
+pub const MAX_LOG_BYTES: usize = 4 * 1024 * 1024;
 
 #[async_trait]
 pub trait JobStorePort: Send + Sync {
@@ -294,7 +343,20 @@ pub trait JobStorePort: Send + Sync {
     /// doesn't run again. `NotFound` for a job that isn't finished.
     async fn copy_finished(&self, id: Uuid, pipeline_id: Uuid) -> Result<Job, DomainError>;
     async fn find_by_id(&self, id: Uuid) -> Result<Option<Job>, DomainError>;
+    /// The job with an empty log, for what comes with each piece of it.
+    async fn find_without_logs(&self, id: Uuid) -> Result<Option<Job>, DomainError> {
+        self.find_by_id(id).await
+    }
+    /// Logs come back empty: `logs_of_pipeline` has them.
     async fn list_for_pipeline(&self, pipeline_id: Uuid) -> Result<Vec<Job>, DomainError>;
+    /// The log of each job. When they are too large together, only the end of the longest ones.
+    async fn logs_of_pipeline(
+        &self,
+        pipeline_id: Uuid,
+    ) -> Result<HashMap<Uuid, String>, DomainError> {
+        let jobs = self.list_for_pipeline(pipeline_id).await?;
+        Ok(jobs.into_iter().map(|job| (job.id, job.logs)).collect())
+    }
     /// Picks a pending job whose tags are empty or a subset of the runner's and that `runnable_jobs` releases, and marks it
     /// running. Only a job that the engine of its pipeline gives to runners, of a repository the runner's scope covers, and
     /// only when no closer runner (see `RunnerAudience::distance`) is ready to take it.
@@ -303,6 +365,7 @@ pub trait JobStorePort: Send + Sync {
         runner_id: Uuid,
         runner_tags: &[String],
     ) -> Result<Option<Job>, DomainError>;
+    /// Past `MAX_LOG_BYTES`, nothing more is kept.
     async fn append_logs(&self, id: Uuid, chunk: &str) -> Result<(), DomainError>;
     /// Moves a job to `status` unless it is already terminal, in which case it returns `false` (also for a missing job).
     /// That keeps a cancellation final: a late runner report can't bring the job back.
@@ -627,5 +690,34 @@ mod tests {
         ];
         let again = jobs_to_run_again(&jobs, jobs[0].id);
         assert_eq!(again, [jobs[0].id, jobs[2].id].into());
+    }
+
+    #[test]
+    fn the_jobs_of_the_largest_pipeline_are_sorted_out_quickly() {
+        let jobs: Vec<Job> = (0..crate::pipeline_definition::MAX_JOBS)
+            .map(|i| job(&format!("s{}", i / 5), &format!("j{i}"), &[], Pending))
+            .collect();
+
+        assert_eq!(names(runnable_jobs(&jobs)), ["j0", "j1", "j2", "j3", "j4"]);
+        assert!(unreachable_jobs(&jobs).is_empty());
+    }
+
+    #[test]
+    fn who_started_what_a_job_runs_after_is_found_through_the_jobs_in_between() {
+        let (alice, bob, carol) = (Uuid::new_v4(), Uuid::new_v4(), Uuid::new_v4());
+        let started = |name: &str, needs: &[&str], by| Job {
+            started_by: Some(by),
+            ..manual("deploy", name, needs, JobStatus::Success)
+        };
+        let jobs = [
+            job("build", "build", &[], JobStatus::Success),
+            started("prepare", &["build"], bob),
+            started("unrelated", &["build"], carol),
+            job("deploy", "check", &["prepare"], JobStatus::Success),
+            started("deploy", &["check"], alice),
+        ];
+        let people = |at: usize| started_by_before(&jobs, jobs[at].id);
+        assert_eq!(people(4), [alice, bob]);
+        assert!(people(0).is_empty());
     }
 }

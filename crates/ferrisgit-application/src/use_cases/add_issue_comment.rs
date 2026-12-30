@@ -5,6 +5,7 @@ use ferrisgit_domain::issue::{IssueComment, IssueStorePort, NewIssueComment};
 use ferrisgit_domain::issue_comment::IssueCommentPort;
 use ferrisgit_domain::notification::{NewNotification, NotificationKind, NotificationStorePort};
 use ferrisgit_domain::repository::RepositoryStorePort;
+use ferrisgit_domain::text_limits::{check_room_for_a_comment, check_text};
 use ferrisgit_domain::user::UserRepositoryPort;
 use ferrisgit_domain::webhook_dispatcher::WebhookDispatcherPort;
 use ferrisgit_domain::webhook_event::WebhookEvent;
@@ -47,7 +48,9 @@ impl AddIssueCommentUseCase {
         author_id: Uuid,
         body: String,
     ) -> Result<IssueComment, DomainError> {
+        check_text("a comment", &body)?;
         let issue = find_issue(self.issues.as_ref(), issue_id).await?;
+        check_room_for_a_comment(self.issue_comments.count_comments(issue_id).await?)?;
         let comment = self
             .issue_comments
             .add_comment(NewIssueComment {

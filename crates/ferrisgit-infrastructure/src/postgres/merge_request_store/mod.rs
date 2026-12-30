@@ -8,6 +8,7 @@ use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::merge_request::{
     MergeRequest, MergeRequestStatus, MergeRequestStorePort, NewMergeRequest,
 };
+use ferrisgit_domain::text_limits::{PAGE_SIZE, Page};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -23,6 +24,7 @@ impl PostgresMergeRequestStore {
     }
 }
 
+#[derive(sqlx::FromRow)]
 struct Row {
     id: Uuid,
     repository_id: Uuid,
@@ -83,11 +85,23 @@ impl MergeRequestStorePort for PostgresMergeRequestStore {
         row.map(MergeRequest::try_from).transpose()
     }
 
+    async fn list_open(&self, repository_id: Uuid) -> Result<Vec<MergeRequest>, DomainError> {
+        let rows: Vec<Row> = sqlx::query_as(
+            "SELECT * FROM merge_requests WHERE repository_id = $1 AND status = 'open' ORDER BY created_at DESC, id",
+        )
+        .bind(repository_id)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(infra)?;
+        rows.into_iter().map(MergeRequest::try_from).collect()
+    }
+
     async fn list_for_repository_filtered(
         &self,
         repository_id: Uuid,
         label_ids: Option<Vec<Uuid>>,
         milestone_id: Option<Uuid>,
+        page: Page,
     ) -> Result<Vec<MergeRequest>, DomainError> {
         let rows = sqlx::query_as!(
             Row,
@@ -97,10 +111,12 @@ impl MergeRequestStorePort for PostgresMergeRequestStore {
              WHERE mr.repository_id = $1 \
                AND ($2::uuid[] IS NULL OR mrl.label_id = ANY($2::uuid[])) \
                AND ($3::uuid IS NULL OR mr.milestone_id = $3) \
-             ORDER BY mr.created_at DESC",
+             ORDER BY mr.created_at DESC, mr.id LIMIT $4 OFFSET $5",
             repository_id,
             label_ids.as_deref(),
             milestone_id,
+            PAGE_SIZE,
+            page.offset(),
         )
         .fetch_all(&self.pool)
         .await

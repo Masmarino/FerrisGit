@@ -781,9 +781,9 @@
       "expires": "expire le {{ date }}",
       "demote": "Retirer les droits de super-administrateur·rice",
       "promote": "Nommer super-administrateur·rice",
-      "mfaResetSelf": "Il s'agit de votre propre compte. Tous vos appareils seront déconnectés et vous devrez reconfigurer la double authentification à la prochaine connexion. Votre application et vos codes de secours actuels ne fonctionneront plus.",
-      "mfaReset": "Tous les appareils de {{ name }} seront déconnectés, et la double authentification devra être reconfigurée à la prochaine connexion. Son application et ses codes de secours actuels ne fonctionneront plus.",
-      "passwordReset": "Le mot de passe de {{ name }} sera désactivé et ses sessions fermées. {{ name }} recevra par e-mail un lien valable 1 heure pour en choisir un nouveau.",
+      "mfaResetSelf": "Il s'agit de votre propre compte. Tous vos appareils seront déconnectés et vous devrez reconfigurer la double authentification à la prochaine connexion. Votre application et vos codes de secours actuels ne fonctionneront plus. Vos jetons Git et d'API et vos runners personnels seront révoqués.",
+      "mfaReset": "Tous les appareils de {{ name }} seront déconnectés, et la double authentification devra être reconfigurée à la prochaine connexion. Son application et ses codes de secours actuels ne fonctionneront plus. Ses jetons Git et d'API et ses runners personnels seront révoqués.",
+      "passwordReset": "Le mot de passe de {{ name }} sera désactivé et ses sessions fermées. {{ name }} recevra par e-mail un lien valable 1 heure pour en choisir un nouveau. Ses jetons Git et d'API et ses runners personnels seront révoqués.",
       "demoteSelf": "Vous perdrez immédiatement l'accès à l'administration. Seul·e un·e autre super-administrateur·rice pourra vous le rendre.",
       "demoteOther": "{{ name }} ne pourra plus gérer les utilisateur·rices, les réglages de l'instance ni les runners. Vous pourrez lui rendre ces droits plus tard.",
       "promoted": "{{ name }} est maintenant super-administrateur·rice.",
@@ -972,7 +972,11 @@
         "SessionsRevoked": "Toutes les sessions fermées",
         "AccessTokenCreated": "Jeton d'API créé",
         "AccessTokenRevoked": "Jeton d'API révoqué",
-        "DeviceLoginApproved": "Terminal autorisé"
+        "DeviceLoginApproved": "Terminal autorisé",
+        "EmailChanged": "Adresse e-mail modifiée",
+        "GitTokenCreated": "Jeton Git créé",
+        "GitTokenRevoked": "Jeton Git révoqué",
+        "RunnerRegistered": "Runner enregistré"
       }
     }
   },
@@ -1415,7 +1419,15 @@
       "artifactsHelp": "Les fichiers que les jobs gardent avec artifacts, téléchargeables depuis la page de la pipeline.",
       "artifactSize": "Taille maximale d'une archive (Mio)",
       "artifactSizeHint": "Au-delà, le job échoue et rien n'est conservé. Les artefacts expirent après 30 jours par défaut.",
-      "artifactSizeError": "Entrez un nombre entier de Mio, entre 1 et {{ max }}"
+      "artifactSizeError": "Entrez un nombre entier de Mio, entre 1 et {{ max }}",
+      "quotas": "Quotas des dépôts",
+      "quotasHelp": "Ce que les dépôts peuvent prendre sur le disque de l'instance.",
+      "repositorySize": "Taille maximale d'un dépôt (Mio)",
+      "repositorySizeHint": "Au-delà, les pushs, les fichiers de version et les artefacts sont refusés. Vide : pas de limite.",
+      "repositorySizeError": "Entrez un nombre entier de Mio, 1 ou plus, ou laissez vide pour ne pas limiter",
+      "repositoriesPerUser": "Dépôts par personne",
+      "repositoriesPerUserHint": "Compte tous les dépôts créés par la personne, groupes compris. Zéro : personne n'en crée. Vide : pas de limite.",
+      "repositoriesPerUserError": "Entrez un nombre entier, 0 ou plus, ou laissez vide pour ne pas limiter"
     },
     "security": {
       "jwtError": "Entrez un nombre entier d'heures, 1 ou plus",
@@ -1440,7 +1452,7 @@
       "saved": "Réglages de sécurité enregistrés"
     },
     "token": {
-      "usage": "Un runner l'envoie à <code>POST /api/runner/register</code> pour obtenir son propre jeton. Sans lui, l'enregistrement automatique est désactivé.",
+      "usage": "Un runner l'envoie à <code>POST /api/runner/register</code> pour obtenir son propre jeton. Sans lui, l'enregistrement automatique est désactivé. 20 caractères au minimum.",
       "removeTitle": "Supprimer le jeton d'enregistrement",
       "replaceTitle": "Remplacer le jeton d'enregistrement",
       "removeMessage": "Les runners ne pourront plus s'enregistrer eux-mêmes auprès de cette instance. Les runners déjà enregistrés continuent de fonctionner.",
@@ -1508,7 +1520,8 @@
       "added": "Ajouté",
       "modified": "Modifié",
       "deleted": "Supprimé",
-      "binary": "Binaire"
+      "binary": "Binaire",
+      "too_large": "Trop gros"
     },
     "loadFailedToast": "Impossible de charger cette demande de fusion.",
     "commentFailed": "Impossible d'envoyer le commentaire. Le diff a peut-être changé : rechargez la page.",
@@ -1558,6 +1571,7 @@
     "requestChanges": "Demander des changements",
     "noChange": "Aucune modification.",
     "binaryChanged": "Fichier binaire modifié.",
+    "tooLargeToCompare": "Ce fichier est trop gros pour être comparé ici. Récupérez la branche pour voir ce qui change.",
     "approvals": "Approbations",
     "mrLabels": "Labels de la demande de fusion",
     "oneFailed": "Impossible de charger cette demande de fusion.",
@@ -1692,7 +1706,8 @@
       "messages_other": "{{ count }} messages",
       "toResolve_one": "{{ count }} à résoudre",
       "toResolve_other": "{{ count }} à résoudre"
-    }
+    },
+    "changedSince": "Des commits ont été poussés depuis l'ouverture de cette page. Rechargez-la pour les relire."
   },
   "repositories": {
     "sections": {
@@ -1940,7 +1955,8 @@
         "done": "Le dépôt a changé d'adresse.",
         "taken": "Un dépôt porte déjà ce nom à cet endroit.",
         "notAllowed": "Vous ne pouvez transférer un dépôt que vers votre propre espace ou un groupe dont vous êtes mainteneur·euse.",
-        "failed": "Impossible de renommer ou de transférer le dépôt."
+        "failed": "Impossible de renommer ou de transférer le dépôt.",
+        "ownerOnly": "Seule la personne à qui appartient ce dépôt personnel peut le transférer."
       }
     },
     "tree": {
@@ -3039,5 +3055,12 @@
       "defaultToo": "{{ branch }} échoue aussi : le problème peut être antérieur à cette branche.",
       "first": "Voir la première pipeline en échec"
     }
+  },
+  "passwordPrompt": {
+    "title": "Confirmez votre mot de passe",
+    "reason": "Cette action donne un accès durable à votre compte. Saisissez votre mot de passe pour continuer.",
+    "missing": "Saisissez votre mot de passe",
+    "confirm": "Confirmer",
+    "checking": "Vérification en cours"
   }
 }

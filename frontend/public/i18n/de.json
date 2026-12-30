@@ -781,9 +781,9 @@
       "expires": "läuft am {{ date }} ab",
       "demote": "Super-Administrator-Rechte entziehen",
       "promote": "Zum Super-Administrator ernennen",
-      "mfaResetSelf": "Dies ist Ihr eigenes Konto. Sie werden auf allen Geräten abgemeldet und müssen die Zwei-Faktor-Authentifizierung bei der nächsten Anmeldung neu einrichten. Ihre aktuelle App und Backup-Codes funktionieren dann nicht mehr.",
-      "mfaReset": "{{ name }} wird auf allen Geräten abgemeldet und muss die Zwei-Faktor-Authentifizierung bei der nächsten Anmeldung neu einrichten. Aktuelle App und Backup-Codes funktionieren dann nicht mehr.",
-      "passwordReset": "Das Passwort von {{ name }} wird deaktiviert und alle Sitzungen werden beendet. {{ name }} erhält per E-Mail einen 1 Stunde gültigen Link, um ein neues zu wählen.",
+      "mfaResetSelf": "Dies ist Ihr eigenes Konto. Sie werden auf allen Geräten abgemeldet und müssen die Zwei-Faktor-Authentifizierung bei der nächsten Anmeldung neu einrichten. Ihre aktuelle App und Backup-Codes funktionieren dann nicht mehr. Ihre Git- und API-Tokens und Ihre persönlichen Runner werden widerrufen.",
+      "mfaReset": "{{ name }} wird auf allen Geräten abgemeldet und muss die Zwei-Faktor-Authentifizierung bei der nächsten Anmeldung neu einrichten. Aktuelle App und Backup-Codes funktionieren dann nicht mehr. Git- und API-Tokens und persönliche Runner des Kontos werden widerrufen.",
+      "passwordReset": "Das Passwort von {{ name }} wird deaktiviert und alle Sitzungen werden beendet. {{ name }} erhält per E-Mail einen 1 Stunde gültigen Link, um ein neues zu wählen. Git- und API-Tokens und persönliche Runner des Kontos werden widerrufen.",
       "demoteSelf": "Sie verlieren sofort den Zugriff auf die Verwaltung. Nur ein anderer Super-Administrator kann ihn wiederherstellen.",
       "demoteOther": "{{ name }} kann dann weder Benutzer noch Instanz-Einstellungen noch Runner verwalten. Sie können diese Rechte später zurückgeben.",
       "promoted": "{{ name }} ist jetzt Super-Administrator.",
@@ -972,7 +972,11 @@
         "SessionsRevoked": "Alle Sitzungen beendet",
         "AccessTokenCreated": "API-Token erstellt",
         "AccessTokenRevoked": "API-Token widerrufen",
-        "DeviceLoginApproved": "Terminal autorisiert"
+        "DeviceLoginApproved": "Terminal autorisiert",
+        "EmailChanged": "E-Mail-Adresse geändert",
+        "GitTokenCreated": "Git-Token erstellt",
+        "GitTokenRevoked": "Git-Token widerrufen",
+        "RunnerRegistered": "Runner registriert"
       }
     }
   },
@@ -1415,7 +1419,15 @@
       "artifactsHelp": "Die Dateien, die Jobs mit artifacts aufbewahren, herunterladbar auf der Seite der Pipeline.",
       "artifactSize": "Maximale Größe eines Archivs (MiB)",
       "artifactSizeHint": "Darüber schlägt der Job fehl und nichts wird aufbewahrt. Artefakte laufen standardmäßig nach 30 Tagen ab.",
-      "artifactSizeError": "Geben Sie eine ganze Zahl von MiB zwischen 1 und {{ max }} ein"
+      "artifactSizeError": "Geben Sie eine ganze Zahl von MiB zwischen 1 und {{ max }} ein",
+      "quotas": "Repository-Kontingente",
+      "quotasHelp": "Wie viel Platz Repositorys auf der Festplatte der Instanz belegen dürfen.",
+      "repositorySize": "Maximale Größe eines Repositorys (MiB)",
+      "repositorySizeHint": "Darüber werden Pushes, Release-Dateien und Artefakte abgelehnt. Leer: keine Begrenzung.",
+      "repositorySizeError": "Geben Sie eine ganze Zahl von MiB ab 1 ein oder lassen Sie das Feld leer für keine Begrenzung",
+      "repositoriesPerUser": "Repositorys pro Person",
+      "repositoriesPerUserHint": "Zählt alle von der Person erstellten Repositorys, auch in Gruppen. Null: niemand erstellt welche. Leer: keine Begrenzung.",
+      "repositoriesPerUserError": "Geben Sie eine ganze Zahl ab 0 ein oder lassen Sie das Feld leer für keine Begrenzung"
     },
     "security": {
       "jwtError": "Geben Sie eine ganze Zahl von Stunden ab 1 ein",
@@ -1440,7 +1452,7 @@
       "saved": "Sicherheitseinstellungen gespeichert"
     },
     "token": {
-      "usage": "Ein Runner sendet es an <code>POST /api/runner/register</code>, um sein eigenes Token zu erhalten. Ohne es ist die automatische Registrierung deaktiviert.",
+      "usage": "Ein Runner sendet es an <code>POST /api/runner/register</code>, um sein eigenes Token zu erhalten. Ohne es ist die automatische Registrierung deaktiviert. Mindestens 20 Zeichen.",
       "removeTitle": "Registrierungstoken löschen",
       "replaceTitle": "Registrierungstoken ersetzen",
       "removeMessage": "Runner können sich dann nicht mehr selbst bei dieser Instanz registrieren. Bereits registrierte Runner funktionieren weiter.",
@@ -1508,7 +1520,8 @@
       "added": "Hinzugefügt",
       "modified": "Geändert",
       "deleted": "Gelöscht",
-      "binary": "Binär"
+      "binary": "Binär",
+      "too_large": "Zu groß"
     },
     "loadFailedToast": "Dieser Merge-Request kann nicht geladen werden.",
     "commentFailed": "Der Kommentar konnte nicht gesendet werden. Das Diff hat sich eventuell geändert: Laden Sie die Seite neu.",
@@ -1558,6 +1571,7 @@
     "requestChanges": "Änderungen anfordern",
     "noChange": "Keine Änderungen.",
     "binaryChanged": "Binärdatei geändert.",
+    "tooLargeToCompare": "Diese Datei ist zu groß, um hier verglichen zu werden. Holen Sie den Branch, um die Änderungen zu sehen.",
     "approvals": "Genehmigungen",
     "mrLabels": "Labels des Merge-Requests",
     "oneFailed": "Dieser Merge-Request konnte nicht geladen werden.",
@@ -1692,7 +1706,8 @@
       "messages_other": "{{ count }} Nachrichten",
       "toResolve_one": "{{ count }} zu klären",
       "toResolve_other": "{{ count }} zu klären"
-    }
+    },
+    "changedSince": "Seit dem Öffnen dieser Seite wurden Commits gepusht. Laden Sie sie neu, um sie zu prüfen."
   },
   "repositories": {
     "sections": {
@@ -1940,7 +1955,8 @@
         "done": "Das Repository hat eine neue Adresse.",
         "taken": "Dort gibt es bereits ein Repository mit diesem Namen.",
         "notAllowed": "Ein Repository kann nur in Ihren eigenen Namensraum oder in eine Gruppe übertragen werden, deren Maintainer Sie sind.",
-        "failed": "Das Repository konnte nicht umbenannt oder übertragen werden."
+        "failed": "Das Repository konnte nicht umbenannt oder übertragen werden.",
+        "ownerOnly": "Nur die Person, der dieses persönliche Repository gehört, kann es übertragen."
       }
     },
     "tree": {
@@ -3039,5 +3055,12 @@
       "defaultToo": "{{ branch }} schlägt ebenfalls fehl: Das Problem kann älter als dieser Branch sein.",
       "first": "Erste fehlgeschlagene Pipeline ansehen"
     }
+  },
+  "passwordPrompt": {
+    "title": "Bestätigen Sie Ihr Passwort",
+    "reason": "Diese Aktion gewährt dauerhaften Zugriff auf Ihr Konto. Geben Sie Ihr Passwort ein, um fortzufahren.",
+    "missing": "Geben Sie Ihr Passwort ein",
+    "confirm": "Bestätigen",
+    "checking": "Wird geprüft"
   }
 }

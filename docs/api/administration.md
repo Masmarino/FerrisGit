@@ -41,7 +41,7 @@ Corps (tous les champs sont obligatoires) :
 
 Réponse 200 : `{ "id", "username", "email", "isAdmin", "createdAt" }`.
 
-Erreurs : 400 `password must be at least 8 characters`, 400 `username must be non-empty and alphanumeric/-/_ only`, 409 `username already taken`, 409 `username collides with an existing root group`, 409 `email already in use`.
+Erreurs : 400 `password must be at least 8 characters`, 400 `username must be 1 to 100 characters, alphanumeric/-/_ only`, 409 `username already taken`, 409 `username collides with an existing root group`, 409 `email already in use`.
 
 ### `POST /api/admin/users/invite`
 
@@ -83,7 +83,7 @@ Erreurs : 400 `user is already active`, 404 `user`.
 
 ### `POST /api/admin/users/{id}/reset-password`
 
-Réinitialise le mot de passe d'un compte actif. Les sessions du compte sont révoquées et son mot de passe actuel cesse de marcher tout de suite. Un e-mail lui envoie un lien valable 1 heure (`<PUBLIC_URL>/reset-password#token=…`), qui sert à `POST /api/auth/reset-password`. Les facteurs de double authentification ne changent pas.
+Réinitialise le mot de passe d'un compte actif. Les sessions du compte, ses jetons Git et d'API et ses runners personnels sont révoqués, et son mot de passe actuel cesse de marcher tout de suite. Un e-mail lui envoie un lien valable 1 heure (`<PUBLIC_URL>/reset-password#token=…`), qui sert à `POST /api/auth/reset-password`. Les facteurs de double authentification ne changent pas.
 
 Réponse 200 : `{ "emailSent": true }`. Si l'e-mail n'a pas pu partir, ou si l'adresse du compte n'est pas une vraie boîte (celle de l'administrateur·rice de départ, en `@localhost`, par exemple), la réponse ajoute `emailError` et `resetUrl` à transmettre vous-même.
 
@@ -91,7 +91,7 @@ Erreurs : 400 `use your account settings to change your own password` (votre pro
 
 ### `DELETE /api/admin/users/{id}/mfa`
 
-Supprime tous les facteurs d'un compte (TOTP, passkeys, codes de secours) et révoque ses sessions et ses jetons MFA en attente. À sa prochaine connexion, il devra enrôler un nouveau facteur. Un e-mail le prévient. Réponse 204. La route est idempotente. Erreur : 404 `user`.
+Supprime tous les facteurs d'un compte (TOTP, passkeys, codes de secours) et révoque ses sessions, ses jetons MFA en attente, ses jetons Git et d'API et ses runners personnels. À sa prochaine connexion, il devra enrôler un nouveau facteur. Un e-mail le prévient. Réponse 204. La route est idempotente. Erreur : 404 `user`.
 
 ### `PUT /api/admin/users/{id}/admin`
 
@@ -140,6 +140,8 @@ Réponse 200 :
   "jwtTtlHours": 12,
   "maxPushSizeMb": 500,
   "maxArtifactSizeMb": 100,
+  "maxRepositorySizeMb": null,
+  "maxRepositoriesPerUser": null,
   "registrationEnabled": false,
   "publicPagesEnabled": true,
   "seoIndexingEnabled": false,
@@ -159,6 +161,8 @@ Réponse 200 :
 | `jwtTtlHours` | Durée de vie des JWT de session, en heures (12 par défaut). |
 | `maxPushSizeMb` | Taille maximale d'un `git push`, en Mio (500 par défaut). |
 | `maxArtifactSizeMb` | Taille maximale de l'archive des [artefacts](/docs/ci-cd/artefacts) d'un job, en Mio (100 par défaut), de 1 à 10240. Une archive plus grosse est refusée et le job échoue. |
+| `maxRepositorySizeMb` | Taille maximale d'un dépôt sur le disque, en Mio, 1 ou plus. `null` : pas de limite. |
+| `maxRepositoriesPerUser` | Nombre de dépôts qu'une personne peut créer, 0 ou plus. `null` : pas de limite. |
 | `registrationEnabled` | Inscription libre ouverte (`false` par défaut). |
 | `publicPagesEnabled` | Pages publiques activées (`true` par défaut). |
 | `seoIndexingEnabled` | Indexation par les moteurs de recherche autorisée (`false` par défaut). Elle n'a d'effet que si les pages publiques sont activées. |
@@ -169,11 +173,11 @@ Réponse 200 :
 
 Modifie les réglages. Tous les champs sont facultatifs : un champ absent garde sa valeur.
 
-Les champs `k8sNamespace`, `k8sCacheStorageClass`, `runnerRegistrationToken`, `logRetentionDays` et `maxConcurrentJobs` acceptent `null`, qui efface la valeur. `runnerRegistrationToken` prend en entrée le jeton en clair ; le serveur n'en garde que l'empreinte. Les autres champs sont ceux du tableau ci-dessus, sauf `runnerRegistrationTokenConfigured`, `detectedK8sNamespace` et `detectedK8sDefaultStorageClass`, qui sont en lecture seule.
+Les champs `k8sNamespace`, `k8sCacheStorageClass`, `runnerRegistrationToken`, `logRetentionDays`, `maxConcurrentJobs`, `maxRepositorySizeMb` et `maxRepositoriesPerUser` acceptent `null`, qui efface la valeur. `runnerRegistrationToken` prend en entrée le jeton en clair ; le serveur n'en garde que l'empreinte. Les autres champs sont ceux du tableau ci-dessus, sauf `runnerRegistrationTokenConfigured`, `detectedK8sNamespace` et `detectedK8sDefaultStorageClass`, qui sont en lecture seule.
 
 Un nouveau `jwtTtlHours` s'applique aux JWT émis ensuite, sans toucher aux sessions en cours.
 
-`logRetentionDays` et `maxConcurrentJobs` sont des entiers de 1 ou plus. `logRetentionDays` est appliqué par un balayage qui s'exécute au démarrage du serveur, puis toutes les 24 heures : le texte des journaux des jobs terminés depuis plus longtemps est effacé (les pipelines, les jobs et leurs statuts restent, et `GET /api/pipelines/{id}` renseigne alors `logsPurgedAt`, voir [Pipelines et runners](/docs/api/ci-cd)). `runnerRegistrationToken` ne peut pas être une chaîne vide ; `null` supprime le jeton et désactive l'auto-enregistrement des runners.
+`logRetentionDays` et `maxConcurrentJobs` sont des entiers de 1 ou plus. `logRetentionDays` est appliqué par un balayage qui s'exécute au démarrage du serveur, puis toutes les 24 heures : le texte des journaux des jobs terminés depuis plus longtemps est effacé (les pipelines, les jobs et leurs statuts restent, et `GET /api/pipelines/{id}` renseigne alors `logsPurgedAt`, voir [Pipelines et runners](/docs/api/ci-cd)). `runnerRegistrationToken` a au moins 20 caractères et demande une session ; `null` supprime le jeton et désactive l'auto-enregistrement des runners.
 
 Réponse 200 : les réglages à jour, comme `GET`.
 

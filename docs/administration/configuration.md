@@ -11,8 +11,13 @@ Les réglages qui se modifient en cours de service (SMTP, inscription libre, dur
 | `DATABASE_URL` | oui | aucun | URL PostgreSQL, par exemple `postgres://ferrisgit:motdepasse@postgres:5432/ferrisgit` | Base de données. Le pool de connexions est fixé à 10 et n'est pas configurable. Les migrations sont appliquées à chaque démarrage. |
 | `JWT_SECRET` | oui | aucun | Texte d'au moins 32 octets | Signe les jetons de session ; sert aussi à dériver la clé des jetons intermédiaires de la double authentification. |
 | `SETTINGS_ENCRYPTION_KEY` | oui | aucun | Texte d'exactement 32 octets, utilisé tel quel comme clé AES-256 | Chiffre au repos les variables CI des dépôts, les secrets des webhooks, les mots de passe des miroirs de push, le mot de passe SMTP et les secrets TOTP. |
+| `SETTINGS_ENCRYPTION_KEY_PREVIOUS` | non | aucun | Comme `SETTINGS_ENCRYPTION_KEY` | La clé que celle-ci remplace, le temps d'un démarrage : voir [Changer la clé](#changer-la-clé). |
 | `PUBLIC_URL` | oui | aucun | Origine : `https://hôte[:port]`, sans chemin | Adresse publique : liens des e-mails, origine des clés d'accès. |
 | `JOB_SERVER_URL` | non | `PUBLIC_URL` | Origine, comme `PUBLIC_URL` | Adresse du serveur pour les Pods des jobs Kubernetes, qui y clonent leur dépôt. Utile quand l'adresse publique n'est pas joignable depuis le cluster, ou pour éviter le détour par l'ingress : le chart Helm y met l'adresse du Service, `http://<release>.<namespace>.svc:<port>`. |
+| `JOB_TIMEOUT_MINUTES` | non | `360` | Minutes, 10 080 (une semaine) au plus | Durée maximale d'un job lancé sur Kubernetes. |
+| `JOB_CPU_LIMIT` | non | aucune limite | Quantité Kubernetes : `2`, `500m` | Processeur d'un job lancé sur Kubernetes. |
+| `JOB_MEMORY_LIMIT` | non | aucune limite | Quantité Kubernetes : `4Gi` | Mémoire d'un job lancé sur Kubernetes. |
+| `JOB_DISK_LIMIT` | non | `20Gi` | Quantité Kubernetes | Disque d'un job lancé sur Kubernetes, caches non compris. |
 | `TRUSTED_PROXY_CIDRS` | non | vide | Liste de réseaux CIDR séparés par des virgules | Réseaux de votre reverse proxy : pour une connexion venant de là, l'adresse du client est lue dans `X-Forwarded-For`. |
 | `STORAGE_ROOT` | non | `./data` | Chemin d'un répertoire | Racine des dépôts Git, des wikis, des fichiers joints aux releases et des artefacts des jobs. |
 | `BIND_ADDR` | non | `0.0.0.0:8080` | `adresse:port`, par exemple `127.0.0.1:8080` ou `[::]:8080` | Adresse et port d'écoute. |
@@ -40,8 +45,11 @@ Le serveur contrôle ses variables dans cet ordre et s'arrête au premier probl�
 |---|---|
 | `JWT_SECRET must be set` | La variable est absente. |
 | `JWT_SECRET must be at least 32 characters long, got N` | Moins de 32 octets. |
+| `JWT_SECRET is the example value, which anyone can read: …` | La valeur vient de `.env.example` : n'importe qui pourrait signer une session. |
 | `SETTINGS_ENCRYPTION_KEY must be set` | La variable est absente. |
 | `SETTINGS_ENCRYPTION_KEY must be exactly 32 bytes long, got N` | La longueur n'est pas 32 octets. |
+| Les mêmes messages, avec `SETTINGS_ENCRYPTION_KEY_PREVIOUS` | La clé précédente n'a pas 32 octets. |
+| `JOB_TIMEOUT_MINUTES must be a number of minutes, a week at most` | Pas un nombre, zéro, ou plus de 10 080. |
 | `PUBLIC_URL must be set` | La variable est absente. |
 | `PUBLIC_URL must not contain whitespace, control characters or backslashes, got "…"` | Espace, caractère de contrôle ou antislash dans la valeur. |
 | `PUBLIC_URL must start with http:// or https://, got "…"` | Autre schéma, ou schéma absent. |
@@ -92,7 +100,15 @@ Elle chiffre (AES-256-GCM, avec un nonce aléatoire par valeur) :
 - le mot de passe SMTP ;
 - les secrets TOTP des utilisateur·rices.
 
-> **Attention** : cette clé ne peut pas être changée en place. Il n'y a pas de rechiffrement. Avec une autre clé, ou en restaurant une sauvegarde de la base sur une instance dotée d'une autre clé, ces valeurs deviennent illisibles : il faut ressaisir les variables CI, les secrets de webhooks, les mots de passe des miroirs de push et le mot de passe SMTP, et réinitialiser la double authentification des utilisateur·rices dont le secret TOTP ne peut plus être lu (leur connexion échoue avec une erreur serveur). Conservez la clé avec vos sauvegardes.
+### Changer la clé
+
+1. Sauvegardez la base et la clé actuelle.
+2. Mettez la nouvelle clé dans `SETTINGS_ENCRYPTION_KEY` et l'ancienne dans `SETTINGS_ENCRYPTION_KEY_PREVIOUS`, puis redémarrez le serveur. Il rechiffre toutes les valeurs avec la nouvelle clé avant d'écouter, et dit dans ses journaux combien il en a renouvelé.
+3. Retirez `SETTINGS_ENCRYPTION_KEY_PREVIOUS` et redémarrez.
+
+Faites-le notamment si votre instance utilise encore la clé de `.env.example`, que tout le monde peut lire : le serveur le signale à chaque démarrage. Une sauvegarde plus ancienne se restaure avec la clé de son époque.
+
+> **Attention** : avec une autre clé et sans l'ancienne, ou en restaurant une sauvegarde de la base sur une instance dotée d'une autre clé, ces valeurs deviennent illisibles : il faut ressaisir les variables CI, les secrets de webhooks, les mots de passe des miroirs de push et le mot de passe SMTP, et réinitialiser la double authentification des utilisateur·rices dont le secret TOTP ne peut plus être lu (leur connexion échoue avec une erreur serveur). Conservez la clé avec vos sauvegardes.
 
 ## JWT_SECRET
 

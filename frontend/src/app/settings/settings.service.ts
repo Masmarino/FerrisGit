@@ -25,6 +25,10 @@ export interface SystemSettings {
   maxPushSizeMb: number;
   /** The largest archive of artifacts a job may upload. */
   maxArtifactSizeMb: number;
+  /** What a repository may take on disk, `null` for no limit. */
+  maxRepositorySizeMb: number | null;
+  /** How many repositories one person may create, `null` for no limit. */
+  maxRepositoriesPerUser: number | null;
   registrationEnabled: boolean;
   /** Visitors without an account can browse public repositories. */
   publicPagesEnabled: boolean;
@@ -47,6 +51,8 @@ export interface SystemSettingsUpdate {
   jwtTtlHours?: number;
   maxPushSizeMb?: number;
   maxArtifactSizeMb?: number;
+  maxRepositorySizeMb?: number | null;
+  maxRepositoriesPerUser?: number | null;
   /** Absent means unchanged. */
   registrationEnabled?: boolean;
   publicPagesEnabled?: boolean;

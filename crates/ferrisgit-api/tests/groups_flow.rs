@@ -342,3 +342,21 @@ async fn a_group_maintainer_and_a_group_reader_see_their_real_resolved_role_on_t
         "GET /groups/{{id}}/repositories must also report the caller's real resolved role, not the Maintainer's"
     );
 }
+
+#[sqlx::test]
+async fn a_root_group_and_an_account_never_differ_by_their_case_only(pool: PgPool) {
+    let api = common::http::Api::start(pool).await;
+    let admin = api.login("admin", "adminpassword123").await;
+    api.post(
+        &admin,
+        "/groups",
+        serde_json::json!({ "name": "Acme", "description": "" }),
+    )
+    .await;
+    let account = serde_json::json!({ "username": "acme", "email": "acme@example.com", "password": "password12345" });
+    let group = serde_json::json!({ "name": "ADMIN", "description": "" });
+    for (route, body) in [("/admin/users", account), ("/groups", group)] {
+        let refused = common::http::post(&api.client, api.addr, &admin, route, &body).await;
+        assert_eq!(refused.status(), 409, "{route}");
+    }
+}

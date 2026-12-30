@@ -2,16 +2,28 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use ferrisgit_application::use_cases::purge_expired_job_logs::PurgeExpiredJobLogsUseCase;
+use ferrisgit_domain::audit::{AuditLogPort, REFUSALS_KEPT_DAYS};
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
 
 /// How often the retention runs.
 pub const SWEEP_EVERY: Duration = Duration::from_secs(24 * 60 * 60);
 
+/// Deletes the old refusals of the audit log, the events that anyone can cause.
+pub async fn purge_old_refusals(audit_log: &dyn AuditLogPort) {
+    let before = chrono::Utc::now() - chrono::Duration::days(REFUSALS_KEPT_DAYS);
+    match audit_log.purge_refusals(before).await {
+        Ok(0) => {}
+        Ok(purged) => tracing::info!(purged, "deleted the old refusals of the audit log"),
+        Err(e) => tracing::warn!("failed to delete the old refusals of the audit log: {e}"),
+    }
+}
+
 /// Sweeps at once, then every `every`, one sweep at a time. Stops when `shutdown` turns true, even mid-sweep: each
 /// batch is one atomic statement, so nothing is left half done. A failed sweep is logged and retried on the next tick.
 pub fn spawn(
     purge_expired_job_logs: Arc<PurgeExpiredJobLogsUseCase>,
+    audit_log: Arc<dyn AuditLogPort>,
     every: Duration,
     mut shutdown: watch::Receiver<bool>,
 ) -> JoinHandle<()> {
@@ -31,6 +43,10 @@ pub fn spawn(
                 },
                 _ = shutdown.wait_for(|stopped| *stopped) => return,
             }
+            tokio::select! {
+                () = purge_old_refusals(audit_log.as_ref()) => {}
+                _ = shutdown.wait_for(|stopped| *stopped) => return,
+            }
         }
     })
 }
@@ -40,6 +56,7 @@ mod tests {
     use super::*;
     use async_trait::async_trait;
     use chrono::{DateTime, Utc};
+    use ferrisgit_domain::audit::{AuditEntry, AuditFilter};
     use ferrisgit_domain::error::DomainError;
     use ferrisgit_domain::job::JobLogRetentionPort;
     use ferrisgit_domain::settings::{
@@ -64,6 +81,8 @@ mod tests {
                 jwt_ttl_hours: 12,
                 max_push_size_mb: 500,
                 max_artifact_size_mb: 100,
+                max_repository_size_mb: None,
+                max_repositories_per_user: None,
             })
         }
         async fn update(
@@ -71,6 +90,27 @@ mod tests {
             _update: SystemSettingsUpdate,
         ) -> Result<SystemSettings, DomainError> {
             unimplemented!()
+        }
+    }
+
+    struct NoAudit;
+
+    #[async_trait]
+    impl AuditLogPort for NoAudit {
+        async fn count(&self, _filter: &AuditFilter) -> Result<i64, DomainError> {
+            unimplemented!()
+        }
+        async fn list(
+            &self,
+            _filter: &AuditFilter,
+            _before: Option<i64>,
+            _offset: i64,
+            _limit: i64,
+        ) -> Result<Vec<AuditEntry>, DomainError> {
+            unimplemented!()
+        }
+        async fn purge_refusals(&self, _before: DateTime<Utc>) -> Result<u64, DomainError> {
+            Ok(0)
         }
     }
 
@@ -138,7 +178,12 @@ mod tests {
         let retention = CountingRetention::new(0);
         let (shutdown, rx) = watch::channel(false);
 
-        let task = spawn(use_case(retention.clone()), Duration::from_millis(60), rx);
+        let task = spawn(
+            use_case(retention.clone()),
+            Arc::new(NoAudit),
+            Duration::from_millis(60),
+            rx,
+        );
 
         until(|| retention.sweeps.load(Ordering::SeqCst) >= 1).await;
         let after_startup = retention.sweeps.load(Ordering::SeqCst);
@@ -152,7 +197,12 @@ mod tests {
         let retention = CountingRetention::new(0);
         let (shutdown, rx) = watch::channel(false);
 
-        let task = spawn(use_case(retention.clone()), Duration::from_secs(3600), rx);
+        let task = spawn(
+            use_case(retention.clone()),
+            Arc::new(NoAudit),
+            Duration::from_secs(3600),
+            rx,
+        );
 
         until(|| retention.sweeps.load(Ordering::SeqCst) == 1).await;
         tokio::time::sleep(Duration::from_millis(150)).await;
@@ -166,7 +216,12 @@ mod tests {
         let retention = CountingRetention::new(1);
         let (shutdown, rx) = watch::channel(false);
 
-        let task = spawn(use_case(retention.clone()), Duration::from_millis(40), rx);
+        let task = spawn(
+            use_case(retention.clone()),
+            Arc::new(NoAudit),
+            Duration::from_millis(40),
+            rx,
+        );
 
         until(|| retention.sweeps.load(Ordering::SeqCst) >= 3).await;
         assert!(!task.is_finished(), "the loop survives an error");
@@ -178,7 +233,12 @@ mod tests {
     async fn it_stops_when_the_server_shuts_down_while_idle() {
         let retention = CountingRetention::new(0);
         let (shutdown, rx) = watch::channel(false);
-        let task = spawn(use_case(retention.clone()), Duration::from_secs(3600), rx);
+        let task = spawn(
+            use_case(retention.clone()),
+            Arc::new(NoAudit),
+            Duration::from_secs(3600),
+            rx,
+        );
         until(|| retention.sweeps.load(Ordering::SeqCst) == 1).await;
 
         shutdown.send_replace(true);
@@ -195,7 +255,12 @@ mod tests {
         let (release, held) = tokio::sync::oneshot::channel();
         *retention.hold.lock().unwrap() = Some(held);
         let (shutdown, rx) = watch::channel(false);
-        let task = spawn(use_case(retention.clone()), Duration::from_secs(3600), rx);
+        let task = spawn(
+            use_case(retention.clone()),
+            Arc::new(NoAudit),
+            Duration::from_secs(3600),
+            rx,
+        );
         until(|| retention.sweeps.load(Ordering::SeqCst) == 1).await;
 
         shutdown.send_replace(true);
@@ -214,7 +279,12 @@ mod tests {
         let (release, held) = tokio::sync::oneshot::channel();
         *retention.hold.lock().unwrap() = Some(held);
         let (shutdown, rx) = watch::channel(false);
-        let task = spawn(use_case(retention.clone()), Duration::from_millis(20), rx);
+        let task = spawn(
+            use_case(retention.clone()),
+            Arc::new(NoAudit),
+            Duration::from_millis(20),
+            rx,
+        );
         until(|| retention.sweeps.load(Ordering::SeqCst) == 1).await;
 
         tokio::time::sleep(Duration::from_millis(150)).await;

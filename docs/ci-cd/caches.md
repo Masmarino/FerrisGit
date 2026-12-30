@@ -34,16 +34,17 @@ Le dossier est celui d'un volume qui peut appartenir à un autre compte que celu
 ## Portée
 
 - Un cache appartient à un **dépôt** : la clé `cargo-target` de deux dépôts désigne deux volumes différents, et deux dépôts ne partagent jamais de cache.
-- Dans un dépôt, tous les jobs, de toutes les pipelines, de toutes les branches, qui déclarent la même clé voient le même volume. Il n'y a pas de cache par branche.
+- Dans un dépôt, tous les jobs, de toutes les pipelines, de toutes les branches, qui déclarent la même clé voient le même volume. Il n'y a pas de cache par branche, sauf pour la distinction qui suit.
+- Les jobs qui reçoivent les [variables protégées](/docs/ci-cd/variables-et-secrets#variables-protégées) ont leurs propres volumes. Un job d'une autre branche ou d'une demande de fusion ne peut donc ni lire ni modifier le cache d'un job qui déploie, même avec la même clé. La première pipeline d'une branche protégée ne profite pas non plus de ce que les autres branches ont mis en cache.
 - Le volume est partagé en lecture et écriture (accès `ReadWriteMany`) et FerrisGit n'y pose aucun verrou : deux jobs parallèles qui écrivent la même clé peuvent se gêner. Séparez les clés, ou ordonnez les jobs avec `needs` ou en les plaçant dans des étapes différentes.
 
 ## Stockage
 
-Sur Kubernetes, FerrisGit crée au premier usage une `PersistentVolumeClaim` (PVC) par dépôt et par clé :
+Sur Kubernetes, FerrisGit crée au premier usage une `PersistentVolumeClaim` (PVC) par dépôt et par clé, deux si des jobs avec et sans variables protégées déclarent la même :
 
 | Propriété | Valeur |
 |---|---|
-| Nom | `ferrisgit-cache-<identifiant du dépôt>-<clé>` |
+| Nom | `ferrisgit-cache-<identifiant du dépôt>-<clé>`, ou `ferrisgit-protected-cache-<identifiant du dépôt>-<clé>` pour les jobs qui reçoivent les variables protégées |
 | Namespace | celui des Pods de jobs (voir [Moteur Kubernetes](/docs/ci-cd/kubernetes#namespace)) |
 | Mode d'accès | `ReadWriteMany`, sans repli sur `ReadWriteOnce` |
 | Taille demandée | 5 Gio (valeur fixe) |

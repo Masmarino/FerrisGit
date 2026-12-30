@@ -622,16 +622,19 @@ describe('MergeRequestDetail', () => {
           { path: 'README.md', change: 'added', hiddenRows: 0, hunks: [] },
           { path: 'old.txt', change: 'deleted', hiddenRows: 0, hunks: [] },
           { path: 'logo.png', change: 'binary', hiddenRows: 0, hunks: [] },
+          { path: 'dump.sql', change: 'too_large', hiddenRows: 0, hunks: [] },
         ],
       });
       clickTab(fixture, 'Modifications');
 
       const files = Array.from(el(fixture).querySelectorAll('.mr-diff__file'));
-      expect(files.map((file) => text(file.querySelector('.mr-diff__path')))).toEqual(['src/main.rs', 'README.md', 'old.txt', 'logo.png']);
-      expect(files.map((file) => text(file.querySelector('.mr-diff__change')))).toEqual(['Modifié', 'Ajouté', 'Supprimé', 'Binaire']);
-      expect(text(files[3])).toContain('Fichier binaire modifié.');
-      expect(files[3].querySelector('fg-file-diff-view')).toBeNull();
-      expect(text(el(fixture).querySelector('.mr-diff__summary'))).toBe('4 fichiers modifiés');
+      expect(files.map((file) => text(file.querySelector('.mr-diff__path')))).toEqual(['src/main.rs', 'dump.sql', 'README.md', 'old.txt', 'logo.png']);
+      expect(files.map((file) => text(file.querySelector('.mr-diff__change')))).toEqual(['Modifié', 'Trop gros', 'Ajouté', 'Supprimé', 'Binaire']);
+      expect(text(files[4])).toContain('Fichier binaire modifié.');
+      expect(files[4].querySelector('fg-file-diff-view')).toBeNull();
+      expect(text(files[1])).toContain('trop gros pour être comparé');
+      expect(files[1].querySelector('fg-file-diff-view')).toBeNull();
+      expect(text(el(fixture).querySelector('.mr-diff__summary'))).toBe('5 fichiers modifiés');
     });
 
     it('says "1 fichier modifié" in the singular, and "Aucune modification." when the diff is empty', () => {
@@ -1098,6 +1101,28 @@ describe('MergeRequestDetail', () => {
       expect(el(fixture).querySelector('.gbt-page-header fg-status-badge')!.textContent).toContain('Fusionnée');
       expect(el(fixture).querySelector('.mr-detail__actions')).toBeNull();
       expect(toasts()).toContainEqual(['success', 'Demande de fusion fusionnée.']);
+    });
+
+    it('approves and merges only the commit it shows, and says when others were pushed', () => {
+      const { fixture, httpMock } = setup();
+      httpMock.expectOne('/api/merge-requests/mr-1').flush(mergeRequestBody());
+      httpMock.expectOne('/api/merge-requests/mr-1/diff?bounded=true').flush([], { headers: { 'ferrisgit-source-sha': 'abc123' } });
+      httpMock.expectOne('/api/merge-requests/mr-1/reviews').flush(noReviews);
+      fixture.detectChanges();
+      const pushed = { error: 'commits were pushed to this merge request since you read it: review them first' };
+
+      approvalsPanel(fixture).approve.emit();
+      const review = httpMock.expectOne('/api/merge-requests/mr-1/reviews');
+      expect(review.request.body).toEqual({ decision: 'approved', sourceSha: 'abc123' });
+      review.flush(pushed, { status: 409, statusText: 'Conflict' });
+
+      headerButton(fixture, 'Fusionner')!.click();
+      const merge = httpMock.expectOne('/api/merge-requests/mr-1/merge');
+      expect(merge.request.body.sourceSha).toBe('abc123');
+      merge.flush(pushed, { status: 409, statusText: 'Conflict' });
+
+      const told = ['error', "Des commits ont été poussés depuis l'ouverture de cette page. Rechargez-la pour les relire."];
+      expect(toasts().filter((toast) => JSON.stringify(toast) === JSON.stringify(told))).toHaveLength(2);
     });
 
     it('shows an error toast when the merge request fails', () => {

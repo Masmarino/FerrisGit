@@ -108,4 +108,4 @@ L'icône d'horloge de chaque webhook ouvre l'**Historique des livraisons** : les
 
 ## Sécurité du secret
 
-Le secret est chiffré avant d'être stocké (AES-256-GCM), avec la clé `SETTINGS_ENCRYPTION_KEY` du serveur. Il n'est déchiffré qu'au moment de signer un envoi. Si cette clé est changée, les secrets existants ne peuvent plus être lus et les envois échouent avec « failed to resolve secret » : recréez alors vos webhooks. Voir [Configuration](/docs/administration/configuration).
+Le secret est chiffré avant d'être stocké (AES-256-GCM), avec la clé `SETTINGS_ENCRYPTION_KEY` du serveur. Il n'est déchiffré qu'au moment de signer un envoi. Si cette clé est changée sans [donner l'ancienne au serveur](/docs/administration/configuration#changer-la-clé), les secrets existants ne peuvent plus être lus et les envois échouent avec « failed to resolve secret » : recréez alors vos webhooks. Voir [Configuration](/docs/administration/configuration).

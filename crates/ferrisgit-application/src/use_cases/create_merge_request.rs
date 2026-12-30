@@ -3,6 +3,7 @@ use std::sync::Arc;
 use ferrisgit_domain::branch::BranchReaderPort;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::merge_request::{MergeRequest, MergeRequestStorePort, NewMergeRequest};
+use ferrisgit_domain::text_limits::{check_text, check_title};
 use uuid::Uuid;
 
 pub struct CreateMergeRequestUseCase {
@@ -32,6 +33,8 @@ impl CreateMergeRequestUseCase {
         title: String,
         description: String,
     ) -> Result<MergeRequest, DomainError> {
+        check_title("a title", &title)?;
+        check_text("a description", &description)?;
         if source_branch == target_branch {
             return Err(DomainError::Validation(
                 "source and target branch must be different".to_string(),

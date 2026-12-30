@@ -1,4 +1,8 @@
 use std::env::VarError;
+use std::time::Duration;
+
+use ferrisgit_infrastructure::aes_gcm_encryptor::AesGcmSecretEncryptor;
+use ferrisgit_infrastructure::kubernetes::pod_spec::JobPodLimits;
 
 use crate::client_ip::{Cidr, parse_cidr_list};
 
@@ -19,6 +23,60 @@ pub struct Config {
     pub job_server_url: String,
     /// From `TRUSTED_PROXY_CIDRS`. Empty means `X-Forwarded-For` is never trusted (see `client_ip`).
     pub trusted_proxy_cidrs: Vec<Cidr>,
+    /// The key `settings_encryption_key` replaces, for as long as something is still encrypted with it.
+    pub previous_settings_encryption_key: Option<[u8; 32]>,
+    /// What one job may take on Kubernetes.
+    pub job_pod_limits: JobPodLimits,
+}
+
+fn encryption_key(name: &str, raw: &str) -> [u8; 32] {
+    raw.as_bytes()
+        .try_into()
+        .unwrap_or_else(|_| panic!("{name} must be exactly 32 bytes long, got {}", raw.len()))
+}
+
+/// A quantity as Kubernetes writes them: a positive number, then maybe a unit.
+fn is_quantity(raw: &str) -> bool {
+    let unit = raw.trim_start_matches(|c: char| c.is_ascii_digit() || c == '.');
+    raw[..raw.len() - unit.len()]
+        .parse::<f64>()
+        .is_ok_and(|number| number > 0.0)
+        && ["", "m", "k", "M", "G", "T", "Ki", "Mi", "Gi", "Ti"].contains(&unit)
+}
+
+fn job_pod_limits(var: impl Fn(&str) -> Option<String>) -> JobPodLimits {
+    let quantity = |name: &str| {
+        let raw = var(name)?;
+        assert!(
+            is_quantity(&raw),
+            "{name} must be a quantity such as 2, 500m or 4Gi, got {raw:?}"
+        );
+        Some(raw)
+    };
+    let default = JobPodLimits::default();
+    JobPodLimits {
+        time: var("JOB_TIMEOUT_MINUTES").map_or(default.time, |raw| {
+            let minutes = raw
+                .parse::<u64>()
+                .ok()
+                .filter(|minutes| (1..=7 * 24 * 60).contains(minutes));
+            Duration::from_secs(
+                60 * minutes
+                    .expect("JOB_TIMEOUT_MINUTES must be a number of minutes, a week at most"),
+            )
+        }),
+        cpu: quantity("JOB_CPU_LIMIT"),
+        memory: quantity("JOB_MEMORY_LIMIT"),
+        disk: quantity("JOB_DISK_LIMIT").unwrap_or(default.disk),
+    }
+}
+
+/// How every secret of `.env.example` and of the chart's example values begins. They are long enough to pass the other
+/// checks and anyone can read them: with that `JWT_SECRET`, anyone can sign a session for any account.
+const EXAMPLE_SECRET_PREFIX: &str = "change-me";
+
+fn is_example_secret(value: &str) -> bool {
+    value.starts_with(EXAMPLE_SECRET_PREFIX)
 }
 
 /// Returns the normalised origin, or the message the server panics with.
@@ -55,6 +113,15 @@ fn parse_public_url(raw: &str) -> Result<String, String> {
 }
 
 impl Config {
+    /// Reads what the replaced key encrypted too.
+    pub fn secret_encryptor(&self) -> AesGcmSecretEncryptor {
+        let encryptor = AesGcmSecretEncryptor::new(&self.settings_encryption_key);
+        match &self.previous_settings_encryption_key {
+            Some(previous) => encryptor.with_previous_key(previous),
+            None => encryptor,
+        }
+    }
+
     pub fn from_env() -> Self {
         Self::read(|name| std::env::var(name))
     }
@@ -67,17 +134,27 @@ impl Config {
             "JWT_SECRET must be at least 32 characters long, got {}",
             jwt_secret.len()
         );
+        assert!(
+            !is_example_secret(&jwt_secret),
+            "JWT_SECRET is the example value, which anyone can read: generate one, with `openssl rand -base64 48` for example"
+        );
 
         let settings_encryption_key_raw =
             var("SETTINGS_ENCRYPTION_KEY").expect("SETTINGS_ENCRYPTION_KEY must be set");
-        assert_eq!(
-            settings_encryption_key_raw.len(),
-            32,
-            "SETTINGS_ENCRYPTION_KEY must be exactly 32 bytes long, got {}",
-            settings_encryption_key_raw.len()
-        );
-        let mut settings_encryption_key = [0u8; 32];
-        settings_encryption_key.copy_from_slice(settings_encryption_key_raw.as_bytes());
+        // Not refused, or an instance that runs with it couldn't start again: replacing it takes the former one too.
+        if is_example_secret(&settings_encryption_key_raw) {
+            tracing::error!(
+                "SETTINGS_ENCRYPTION_KEY is the example value, which anyone can read: the secrets in the database are not protected. Set a new one, and this one as SETTINGS_ENCRYPTION_KEY_PREVIOUS"
+            );
+        }
+        let settings_encryption_key =
+            encryption_key("SETTINGS_ENCRYPTION_KEY", &settings_encryption_key_raw);
+        let given = |name: &str| {
+            let value = var(name).ok()?.trim().to_string();
+            (!value.is_empty()).then_some(value)
+        };
+        let previous_settings_encryption_key = given("SETTINGS_ENCRYPTION_KEY_PREVIOUS")
+            .map(|raw| encryption_key("SETTINGS_ENCRYPTION_KEY_PREVIOUS", &raw));
 
         let public_url_raw = var("PUBLIC_URL").expect("PUBLIC_URL must be set");
         let public_url = parse_public_url(&public_url_raw)
@@ -112,6 +189,8 @@ impl Config {
             public_url,
             job_server_url,
             trusted_proxy_cidrs,
+            previous_settings_encryption_key,
+            job_pod_limits: job_pod_limits(given),
         }
     }
 }
@@ -146,6 +225,32 @@ mod tests {
     #[should_panic(expected = "JWT_SECRET must be at least")]
     fn a_too_short_jwt_secret_is_refused() {
         read_with(&[("JWT_SECRET", "short")]);
+    }
+
+    #[test]
+    fn the_secrets_of_the_example_files_are_recognised() {
+        let env = include_str!("../../../.env.example");
+        let values = include_str!("../../../helm/ferrisgit/values-secrets.example.yaml");
+        for (file, key, separator) in [
+            (env, "JWT_SECRET", "="),
+            (env, "SETTINGS_ENCRYPTION_KEY", "="),
+            (env, "FERRISGIT_BOOTSTRAP_ADMIN_PASSWORD", "="),
+            (values, "jwtSecret", ": "),
+            (values, "settingsEncryptionKey", ": "),
+        ] {
+            let value = file
+                .lines()
+                .find_map(|line| line.trim().strip_prefix(&format!("{key}{separator}")))
+                .unwrap_or_else(|| panic!("no {key}"))
+                .trim_matches('"');
+            assert!(is_example_secret(value), "{key}: {value}");
+        }
+    }
+
+    #[test]
+    #[should_panic(expected = "JWT_SECRET is the example value")]
+    fn the_example_jwt_secret_is_refused() {
+        read_with(&[("JWT_SECRET", "change-me-to-a-long-random-string")]);
     }
 
     #[test]
@@ -281,5 +386,33 @@ mod tests {
     #[should_panic(expected = "TRUSTED_PROXY_CIDRS: invalid entry \"10.2.0.0/40\"")]
     fn an_invalid_trusted_proxy_cidr_is_named() {
         read_with(&[("TRUSTED_PROXY_CIDRS", "10.2.0.0/16,10.2.0.0/40")]);
+    }
+
+    #[test]
+    fn jobs_have_limits_and_a_typo_in_one_stops_the_startup() {
+        assert_eq!(read_with(&[]).job_pod_limits, JobPodLimits::default());
+        let limits = read_with(&[
+            ("JOB_TIMEOUT_MINUTES", "30"),
+            ("JOB_MEMORY_LIMIT", "4Gi"),
+            ("JOB_CPU_LIMIT", ""),
+        ])
+        .job_pod_limits;
+        assert_eq!(limits.time, Duration::from_secs(30 * 60));
+        assert_eq!(limits.memory.as_deref(), Some("4Gi"));
+        assert_eq!(limits.cpu, None);
+        for raw in ["2", "500m", "1.5", "4Gi"] {
+            assert!(is_quantity(raw), "{raw}");
+        }
+        for raw in ["", "Gi", "0", "4 Gi", "lots", "-1"] {
+            assert!(!is_quantity(raw), "{raw}");
+        }
+    }
+
+    #[test]
+    fn the_replaced_encryption_key_is_optional() {
+        assert!(read_with(&[]).previous_settings_encryption_key.is_none());
+        let former = "p".repeat(32);
+        let config = read_with(&[("SETTINGS_ENCRYPTION_KEY_PREVIOUS", former.as_str())]);
+        assert_eq!(config.previous_settings_encryption_key, Some([b'p'; 32]));
     }
 }

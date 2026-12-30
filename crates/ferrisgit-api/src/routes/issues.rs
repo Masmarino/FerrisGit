@@ -12,6 +12,7 @@ use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::issue::{Issue, IssueComment, IssueKind, IssueStatus};
 use ferrisgit_domain::repository::Repository;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
+use ferrisgit_domain::text_limits::Page;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -197,7 +198,12 @@ async fn list_for_repository(
     let label_ids = query.label_ids()?;
     let issues = state
         .issues
-        .list_for_repository_filtered(repo.id, label_ids, query.milestone_id)
+        .list_for_repository_filtered(
+            repo.id,
+            label_ids,
+            query.milestone_id,
+            Page::number(query.page),
+        )
         .await?;
     Ok(Json(IssueResponse::build_many(&state, issues).await?))
 }

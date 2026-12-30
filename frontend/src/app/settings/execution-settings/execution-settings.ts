@@ -26,14 +26,14 @@ const ENGINE_HINTS: Record<ExecutionEngine, string> = {
 
 const configuredOrDetected = (configured: string | null, detected: string | null) => configured ?? detected ?? '';
 
-/** Empty is "no limit" (`null`); otherwise a whole number, 1 or more, as the server requires. `undefined`: invalid. */
-function parseCount(value: string): number | null | undefined {
+/** Empty is "no limit" (`null`); otherwise a whole number, `min` or more, as the server requires. `undefined`: invalid. */
+function parseCount(value: string, min = 1): number | null | undefined {
   const trimmed = value.trim();
   if (trimmed === '') {
     return null;
   }
   const count = Number(trimmed);
-  return /^\d+$/.test(trimmed) && Number.isSafeInteger(count) && count >= 1 ? count : undefined;
+  return /^\d+$/.test(trimmed) && Number.isSafeInteger(count) && count >= min ? count : undefined;
 }
 
 const countText = (count: number | null) => String(count ?? '');
@@ -49,7 +49,7 @@ function parseArtifactSize(value: string): number | undefined {
 
 /**
  * The "Exécution" section: where jobs run, then the settings of that engine only (the runners', the cluster's, or both
- * when both work), Docker in jobs, log retention and the size of artifacts. Nothing is saved until "Enregistrer", which sends what is shown in one
+ * when both work), Docker in jobs, log retention, the size of artifacts and the quotas of repositories. Nothing is saved until "Enregistrer", which sends what is shown in one
  * request; generating or removing the runners' registration token stays an action of its own.
  */
 @Component({
@@ -73,6 +73,8 @@ export class ExecutionSettings {
   protected maxJobs = linkedSignal(() => countText(this.settings().maxConcurrentJobs));
   protected retention = linkedSignal(() => countText(this.settings().logRetentionDays));
   protected artifactSize = linkedSignal(() => String(this.settings().maxArtifactSizeMb));
+  protected repositorySize = linkedSignal(() => countText(this.settings().maxRepositorySizeMb));
+  protected repositoriesPerUser = linkedSignal(() => countText(this.settings().maxRepositoriesPerUser));
   protected docker = linkedSignal(() => this.settings().dockerInJobs);
   /**
    * A Kubernetes field pre-filled from the cluster is only saved once edited: tabbing through it saves nothing. Saving
@@ -94,6 +96,12 @@ export class ExecutionSettings {
   private maxJobsValue = computed(() => parseCount(this.maxJobs()));
   private retentionValue = computed(() => parseCount(this.retention()));
   private artifactSizeValue = computed(() => parseArtifactSize(this.artifactSize()));
+  private repositorySizeValue = computed(() => parseCount(this.repositorySize()));
+  private repositoriesPerUserValue = computed(() => parseCount(this.repositoriesPerUser(), 0));
+  protected repositorySizeError = computed(() => (this.submitted() && this.repositorySizeValue() === undefined ? t('settings.execution.repositorySizeError') : null));
+  protected repositoriesPerUserError = computed(() =>
+    this.submitted() && this.repositoriesPerUserValue() === undefined ? t('settings.execution.repositoriesPerUserError') : null,
+  );
   protected artifactSizeError = computed(() =>
     this.submitted() && this.artifactSizeValue() === undefined ? t('settings.execution.artifactSizeError', { max: MAX_ARTIFACT_SIZE_MB }) : null,
   );
@@ -103,6 +111,8 @@ export class ExecutionSettings {
     () =>
       this.retentionValue() === undefined ||
       this.artifactSizeValue() === undefined ||
+      this.repositorySizeValue() === undefined ||
+      this.repositoriesPerUserValue() === undefined ||
       (this.onRunners() && this.maxJobsValue() === undefined),
   );
 
@@ -123,6 +133,14 @@ export class ExecutionSettings {
     const artifactSize = this.artifactSizeValue();
     if (artifactSize !== undefined && artifactSize !== saved.maxArtifactSizeMb) {
       update.maxArtifactSizeMb = artifactSize;
+    }
+    const repositorySize = this.repositorySizeValue();
+    if (repositorySize !== undefined && repositorySize !== saved.maxRepositorySizeMb) {
+      update.maxRepositorySizeMb = repositorySize;
+    }
+    const repositoriesPerUser = this.repositoriesPerUserValue();
+    if (repositoriesPerUser !== undefined && repositoriesPerUser !== saved.maxRepositoriesPerUser) {
+      update.maxRepositoriesPerUser = repositoriesPerUser;
     }
     if (this.onKubernetes()) {
       const namespace = this.k8sValue(this.namespace(), this.namespaceEdited(), saved.k8sNamespace);
@@ -193,6 +211,8 @@ export class ExecutionSettings {
     this.maxJobs.set(countText(saved.maxConcurrentJobs));
     this.retention.set(countText(saved.logRetentionDays));
     this.artifactSize.set(String(saved.maxArtifactSizeMb));
+    this.repositorySize.set(countText(saved.maxRepositorySizeMb));
+    this.repositoriesPerUser.set(countText(saved.maxRepositoriesPerUser));
     this.docker.set(saved.dockerInJobs);
     this.tokenDraft.set('');
     this.submitted.set(false);

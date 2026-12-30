@@ -148,6 +148,21 @@ impl ProtectedBranches {
         .await
     }
 
+    /// Whether `user_id` may create `branch`: anyone who pushes, unless a rule covers it.
+    pub async fn check_creation(
+        &self,
+        repo: &Repository,
+        branch: &str,
+        user_id: Uuid,
+    ) -> Result<(), DomainError> {
+        if self.may_start_pipeline(repo, branch, user_id).await? {
+            return Ok(());
+        }
+        Err(DomainError::Validation(format!(
+            "branch '{branch}' is protected: only a Maintainer can create it"
+        )))
+    }
+
     /// The commands of a push by `pusher_id` that the protections refuse; empty when the push may go ahead.
     pub async fn refused_updates(
         &self,
@@ -156,7 +171,10 @@ impl ProtectedBranches {
         updates: &[RefUpdate],
     ) -> Result<Vec<RefRefusal>, DomainError> {
         let protections = self.store.list_for_repository(repo.id).await?;
-        if protections.is_empty() {
+        let touches_a_tag = updates
+            .iter()
+            .any(|update| update.tag().is_some() && !update.is_creation());
+        if protections.is_empty() && !touches_a_tag {
             return Ok(vec![]);
         }
         let role = effective_repository_role(

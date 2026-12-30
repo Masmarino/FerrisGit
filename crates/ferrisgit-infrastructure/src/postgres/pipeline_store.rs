@@ -1,6 +1,7 @@
 use crate::error::infra;
 use async_trait::async_trait;
 use ferrisgit_domain::error::DomainError;
+use ferrisgit_domain::text_limits::{PAGE_SIZE, Page};
 use std::collections::BTreeMap;
 
 use ferrisgit_domain::pipeline::{
@@ -156,11 +157,17 @@ impl PipelineStorePort for PostgresPipelineStore {
         row.map(Pipeline::try_from).transpose()
     }
 
-    async fn list_for_repository(&self, repository_id: Uuid) -> Result<Vec<Pipeline>, DomainError> {
+    async fn list_for_repository(
+        &self,
+        repository_id: Uuid,
+        page: Page,
+    ) -> Result<Vec<Pipeline>, DomainError> {
         let rows: Vec<Row> = sqlx::query_as(
-            "SELECT * FROM pipelines WHERE repository_id = $1 ORDER BY created_at DESC",
+            "SELECT * FROM pipelines WHERE repository_id = $1 ORDER BY created_at DESC, id LIMIT $2 OFFSET $3",
         )
         .bind(repository_id)
+        .bind(PAGE_SIZE)
+        .bind(page.offset())
         .fetch_all(&self.pool)
         .await
         .map_err(infra)?;
@@ -204,6 +211,25 @@ impl PipelineStorePort for PostgresPipelineStore {
         Ok(result.rows_affected() > 0)
     }
 
+    async fn trust(&self, id: Uuid) -> Result<(), DomainError> {
+        sqlx::query("UPDATE pipelines SET trusted = true WHERE id = $1")
+            .bind(id)
+            .execute(&self.pool)
+            .await
+            .map_err(infra)?;
+        Ok(())
+    }
+
+    async fn is_trusted(&self, id: Uuid) -> Result<bool, DomainError> {
+        let trusted: Option<bool> =
+            sqlx::query_scalar("SELECT trusted FROM pipelines WHERE id = $1")
+                .bind(id)
+                .fetch_optional(&self.pool)
+                .await
+                .map_err(infra)?;
+        Ok(trusted.unwrap_or(false))
+    }
+
     async fn variables(&self, id: Uuid) -> Result<BTreeMap<String, String>, DomainError> {
         let rows: Vec<(String, String)> =
             sqlx::query_as("SELECT key, value FROM pipeline_variables WHERE pipeline_id = $1")
@@ -212,6 +238,16 @@ impl PipelineStorePort for PostgresPipelineStore {
                 .await
                 .map_err(infra)?;
         Ok(rows.into_iter().collect())
+    }
+
+    async fn count_active(&self, repository_id: Uuid) -> Result<i64, DomainError> {
+        sqlx::query_scalar(
+            "SELECT COUNT(*) FROM pipelines WHERE repository_id = $1 AND status IN ('pending', 'running')",
+        )
+        .bind(repository_id)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(infra)
     }
 
     async fn count_created_since(
@@ -303,6 +339,14 @@ mod tests {
         let found = store.find_by_id(created.id).await.unwrap().unwrap();
         assert_eq!(found.commit_sha, "abc123");
         assert_eq!(found.status, PipelineStatus::Pending);
+
+        assert_eq!(store.count_active(repository_id).await.unwrap(), 1);
+        assert_eq!(store.count_active(Uuid::new_v4()).await.unwrap(), 0);
+        store
+            .update_status(created.id, PipelineStatus::Success)
+            .await
+            .unwrap();
+        assert_eq!(store.count_active(repository_id).await.unwrap(), 0);
     }
 
     #[sqlx::test(migrations = "../../migrations")]
@@ -448,7 +492,10 @@ mod tests {
             .await
             .unwrap();
 
-        let pipelines = store.list_for_repository(repository_id).await.unwrap();
+        let pipelines = store
+            .list_for_repository(repository_id, Page::default())
+            .await
+            .unwrap();
         assert_eq!(pipelines.len(), 2);
     }
 
@@ -593,7 +640,10 @@ mod tests {
         assert_eq!(found.status, PipelineStatus::Failed);
         assert_eq!(found.error.as_deref(), Some("invalid YAML: boom"));
         assert!(found.finished_at.is_some());
-        let listed = store.list_for_repository(repository_id).await.unwrap();
+        let listed = store
+            .list_for_repository(repository_id, Page::default())
+            .await
+            .unwrap();
         assert_eq!(listed[0].error.as_deref(), Some("invalid YAML: boom"));
     }
 

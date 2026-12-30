@@ -13,7 +13,7 @@ use tokio::sync::watch;
 use uuid::Uuid;
 
 use crate::client::{ClaimedJob, JobResultStatus, RunnerClient};
-use crate::config::{Executor, RunnerConfig};
+use crate::config::{Executor, JobLimits, RunnerConfig};
 use crate::executor::run_job;
 
 const TOKEN: &str = "fgr_token_of_the_runner";
@@ -115,6 +115,11 @@ impl Machine {
             executor: Executor::Host,
             before_job: None,
             after_job: None,
+            limits: JobLimits {
+                time: Duration::from_secs(60 * 60),
+                memory: None,
+                cpus: None,
+            },
         };
         Self {
             client: RunnerClient::new(url, TOKEN.to_string()),

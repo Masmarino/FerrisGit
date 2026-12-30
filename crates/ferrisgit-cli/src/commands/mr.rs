@@ -30,7 +30,9 @@ pub async fn resolve_id(context: &Context, reference: Option<&str>) -> Result<(C
 }
 
 async fn resolve_in_repo(client: &Client, repo: &Repo, reference: Option<&str>) -> Result<String> {
-    let all: Vec<MergeRequest> = client.get(&repo.route("/merge-requests")).await?;
+    let all: Vec<MergeRequest> = client
+        .get_every_page(&repo.route("/merge-requests"))
+        .await?;
     if let Some(prefix) = reference {
         return unique_match("merge request", prefix, all.iter().map(|mr| mr.id.as_str()));
     }
@@ -57,7 +59,9 @@ pub async fn run(context: &Context, command: MrCommand) -> Result<()> {
     match command {
         MrCommand::List { state } => {
             let (client, repo) = context.repo().await?;
-            let all: Vec<MergeRequest> = client.get(&repo.route("/merge-requests")).await?;
+            let all: Vec<MergeRequest> = client
+                .get_every_page(&repo.route("/merge-requests"))
+                .await?;
             let listed: Vec<MergeRequest> = all
                 .into_iter()
                 .filter(|mr| matches_state(mr, state))

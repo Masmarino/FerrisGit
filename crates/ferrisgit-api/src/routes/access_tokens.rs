@@ -3,6 +3,7 @@ use axum::extract::{DefaultBodyLimit, Path, State};
 use axum::http::HeaderMap;
 use axum::response::NoContent;
 use chrono::{DateTime, Utc};
+use ferrisgit_application::email_templates::{self, LastingAccess};
 use ferrisgit_application::use_cases::access_tokens::{
     CreateAccessTokenUseCase, DeviceCollect, DeviceLoginService,
 };
@@ -11,6 +12,7 @@ use ferrisgit_domain::access_token::{
 };
 use ferrisgit_domain::audit::SecurityEvent;
 use ferrisgit_domain::error::DomainError;
+use ferrisgit_domain::language::Language;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -19,10 +21,11 @@ use webauthn_rs::prelude::PublicKeyCredential;
 use crate::auth_middleware::AuthUser;
 use crate::error::ApiError;
 use crate::openapi::{ApiRouter, delete, get, post};
+use crate::request_language::RequestLanguage;
 use crate::routes::auth::MaybeConnectInfo;
 use crate::routes::mfa::{
     ChallengeResponse, TOO_MANY_ATTEMPTS, UNAUTHENTICATED_BODY_LIMIT_BYTES, challenge_response,
-    ensure_passkeys_available, parse_credential, within_start_budget,
+    confirm_password, ensure_passkeys_available, notify, parse_credential, within_start_budget,
 };
 use crate::routes::user_ref::require_user;
 use crate::state::AppState;
@@ -38,6 +41,7 @@ struct CreateRequest {
     name: String,
     scopes: Vec<String>,
     expires_in_days: i64,
+    current_password: Option<String>,
 }
 
 #[derive(Serialize, JsonSchema)]
@@ -84,11 +88,20 @@ async fn publish(state: &AppState, event: SecurityEvent, actor: Uuid) {
         .ok();
 }
 
+async fn notify_owner(state: &AppState, token: &AccessToken, requested: Option<Language>) {
+    notify(state, token.user_id, requested, |language, username| {
+        email_templates::access_added(language, username, LastingAccess::ApiToken, &token.name)
+    })
+    .await;
+}
+
 async fn create(
     AuthUser(user_id): AuthUser,
+    RequestLanguage(requested): RequestLanguage,
     State(state): State<AppState>,
     Json(req): Json<CreateRequest>,
 ) -> Result<Json<CreatedToken>, ApiError> {
+    confirm_password(&state, user_id, req.current_password.as_deref()).await?;
     let owner = require_user(&state, user_id).await?;
     let scopes = parse_requested_scopes(&req.scopes)?;
     let (token, plain) = CreateAccessTokenUseCase::new(state.access_tokens.clone())
@@ -109,6 +122,7 @@ async fn create(
         user_id,
     )
     .await;
+    notify_owner(&state, &token, requested).await;
     Ok(Json(CreatedToken {
         summary: token.into(),
         token: plain,
@@ -223,6 +237,7 @@ async fn device_token(
                 token.user_id,
             )
             .await;
+            notify_owner(&state, &token, None).await;
             Ok(Json(CreatedToken {
                 summary: token.into(),
                 token: plain,
@@ -285,7 +300,7 @@ async fn device_approve(
     // Before the factor is checked: a refusal mustn't cost a backup code or a TOTP step.
     let owner = require_user(&state, user_id).await?;
     ensure_owner_can_hold(&request.scopes, owner.is_admin)?;
-    if !state.mfa_limiter.check(user_id) {
+    if !state.account_limiter.check(user_id) {
         return Err(DomainError::RateLimited(TOO_MANY_ATTEMPTS.to_string()).into());
     }
 

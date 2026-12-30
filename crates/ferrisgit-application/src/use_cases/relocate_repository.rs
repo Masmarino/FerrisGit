@@ -33,7 +33,7 @@ impl RelocateRepositoryUseCase {
         let name = new_name.unwrap_or_else(|| repo.name.clone());
         if !is_valid_path_name(&name) {
             return Err(DomainError::Validation(
-                "repository name must be non-empty and alphanumeric/-/_ only".to_string(),
+                "repository name must be 1 to 100 characters, alphanumeric/-/_ only".to_string(),
             ));
         }
         let namespace = new_namespace.unwrap_or_else(|| repo.namespace());

@@ -16,6 +16,7 @@ impl PostgresSystemSettingsStore {
     }
 }
 
+#[derive(sqlx::FromRow)]
 struct Row {
     execution_engine: String,
     k8s_namespace: Option<String>,
@@ -26,6 +27,8 @@ struct Row {
     jwt_ttl_hours: i32,
     max_push_size_mb: i32,
     max_artifact_size_mb: i32,
+    max_repository_size_mb: Option<i32>,
+    max_repositories_per_user: Option<i32>,
 }
 
 impl TryFrom<Row> for SystemSettings {
@@ -42,6 +45,8 @@ impl TryFrom<Row> for SystemSettings {
             jwt_ttl_hours: row.jwt_ttl_hours,
             max_push_size_mb: row.max_push_size_mb,
             max_artifact_size_mb: row.max_artifact_size_mb,
+            max_repository_size_mb: row.max_repository_size_mb,
+            max_repositories_per_user: row.max_repositories_per_user,
         })
     }
 }
@@ -51,9 +56,8 @@ impl SystemSettingsStorePort for PostgresSystemSettingsStore {
     /// The migration doesn't seed the single row, so `get()` upserts on read. `DO UPDATE SET id = true` is a
     /// no-op write that only makes RETURNING yield the existing row.
     async fn get(&self) -> Result<SystemSettings, DomainError> {
-        let row = sqlx::query_as!(
-            Row,
-            "INSERT INTO system_settings (id) VALUES (true) ON CONFLICT (id) DO UPDATE SET id = true RETURNING execution_engine, k8s_namespace, k8s_cache_storage_class, runner_registration_token, log_retention_days, max_concurrent_jobs, jwt_ttl_hours, max_push_size_mb, max_artifact_size_mb"
+        let row: Row = sqlx::query_as(
+            "INSERT INTO system_settings (id) VALUES (true) ON CONFLICT (id) DO UPDATE SET id = true RETURNING execution_engine, k8s_namespace, k8s_cache_storage_class, runner_registration_token, log_retention_days, max_concurrent_jobs, jwt_ttl_hours, max_push_size_mb, max_artifact_size_mb, max_repository_size_mb, max_repositories_per_user"
         )
         .fetch_one(&self.pool)
         .await
@@ -66,8 +70,7 @@ impl SystemSettingsStorePort for PostgresSystemSettingsStore {
     /// the flattened value: `CASE WHEN $flag THEN $value ELSE column END`.
     async fn update(&self, update: SystemSettingsUpdate) -> Result<SystemSettings, DomainError> {
         self.get().await?;
-        let row = sqlx::query_as!(
-            Row,
+        let row: Row = sqlx::query_as(
             r#"
             UPDATE system_settings SET
                 execution_engine = COALESCE($1, execution_engine),
@@ -78,25 +81,31 @@ impl SystemSettingsStorePort for PostgresSystemSettingsStore {
                 max_concurrent_jobs = CASE WHEN $10 THEN $11 ELSE max_concurrent_jobs END,
                 jwt_ttl_hours = COALESCE($12, jwt_ttl_hours),
                 max_push_size_mb = COALESCE($13, max_push_size_mb),
-                max_artifact_size_mb = COALESCE($14, max_artifact_size_mb)
+                max_artifact_size_mb = COALESCE($14, max_artifact_size_mb),
+                max_repository_size_mb = CASE WHEN $15 THEN $16 ELSE max_repository_size_mb END,
+                max_repositories_per_user = CASE WHEN $17 THEN $18 ELSE max_repositories_per_user END
             WHERE id = true
-            RETURNING execution_engine, k8s_namespace, k8s_cache_storage_class, runner_registration_token, log_retention_days, max_concurrent_jobs, jwt_ttl_hours, max_push_size_mb, max_artifact_size_mb
+            RETURNING execution_engine, k8s_namespace, k8s_cache_storage_class, runner_registration_token, log_retention_days, max_concurrent_jobs, jwt_ttl_hours, max_push_size_mb, max_artifact_size_mb, max_repository_size_mb, max_repositories_per_user
             "#,
-            update.execution_engine.map(|e| e.as_str().to_string()),
-            update.k8s_namespace.is_some(),
-            update.k8s_namespace.flatten(),
-            update.k8s_cache_storage_class.is_some(),
-            update.k8s_cache_storage_class.flatten(),
-            update.runner_registration_token.is_some(),
-            update.runner_registration_token.flatten(),
-            update.log_retention_days.is_some(),
-            update.log_retention_days.flatten(),
-            update.max_concurrent_jobs.is_some(),
-            update.max_concurrent_jobs.flatten(),
-            update.jwt_ttl_hours,
-            update.max_push_size_mb,
-            update.max_artifact_size_mb,
         )
+        .bind(update.execution_engine.map(|e| e.as_str().to_string()))
+        .bind(update.k8s_namespace.is_some())
+        .bind(update.k8s_namespace.flatten())
+        .bind(update.k8s_cache_storage_class.is_some())
+        .bind(update.k8s_cache_storage_class.flatten())
+        .bind(update.runner_registration_token.is_some())
+        .bind(update.runner_registration_token.flatten())
+        .bind(update.log_retention_days.is_some())
+        .bind(update.log_retention_days.flatten())
+        .bind(update.max_concurrent_jobs.is_some())
+        .bind(update.max_concurrent_jobs.flatten())
+        .bind(update.jwt_ttl_hours)
+        .bind(update.max_push_size_mb)
+        .bind(update.max_artifact_size_mb)
+        .bind(update.max_repository_size_mb.is_some())
+        .bind(update.max_repository_size_mb.flatten())
+        .bind(update.max_repositories_per_user.is_some())
+        .bind(update.max_repositories_per_user.flatten())
         .fetch_one(&self.pool)
         .await
         .map_err(infra)?;

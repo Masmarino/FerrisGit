@@ -207,6 +207,7 @@ impl JobStorePort for FakeJobs {
 pub struct FakePipelines {
     pipelines: Mutex<Vec<Pipeline>>,
     variables: Mutex<HashMap<Uuid, BTreeMap<String, String>>>,
+    trusted: Mutex<Vec<Uuid>>,
 }
 
 impl FakePipelines {
@@ -214,6 +215,7 @@ impl FakePipelines {
         Self {
             pipelines: Mutex::new(pipelines),
             variables: Mutex::default(),
+            trusted: Mutex::default(),
         }
     }
 
@@ -242,6 +244,15 @@ impl Default for FakePipelines {
 
 #[async_trait]
 impl PipelineStorePort for FakePipelines {
+    async fn trust(&self, id: Uuid) -> Result<(), DomainError> {
+        self.trusted.lock().unwrap().push(id);
+        Ok(())
+    }
+
+    async fn is_trusted(&self, id: Uuid) -> Result<bool, DomainError> {
+        Ok(self.trusted.lock().unwrap().contains(&id))
+    }
+
     async fn create(&self, new_pipeline: NewPipeline) -> Result<Pipeline, DomainError> {
         let pipeline = Pipeline {
             workflow: new_pipeline.workflow.clone(),
@@ -290,7 +301,11 @@ impl PipelineStorePort for FakePipelines {
         Ok(find_in(&self.pipelines, |p| p.id == id))
     }
 
-    async fn list_for_repository(&self, repository_id: Uuid) -> Result<Vec<Pipeline>, DomainError> {
+    async fn list_for_repository(
+        &self,
+        repository_id: Uuid,
+        _page: ferrisgit_domain::text_limits::Page,
+    ) -> Result<Vec<Pipeline>, DomainError> {
         let mut pipelines: Vec<Pipeline> =
             filter_in(&self.pipelines, |p| p.repository_id == repository_id);
         pipelines.sort_by_key(|p| Reverse(p.created_at));
@@ -339,6 +354,13 @@ impl PipelineStorePort for FakePipelines {
             .get(&id)
             .cloned()
             .unwrap_or_default())
+    }
+
+    async fn count_active(&self, repository_id: Uuid) -> Result<i64, DomainError> {
+        let active = filter_in(&self.pipelines, |p| {
+            p.repository_id == repository_id && p.status.is_active()
+        });
+        Ok(active.len() as i64)
     }
 
     async fn count_created_since(&self, since: DateTime<Utc>) -> Result<i64, DomainError> {

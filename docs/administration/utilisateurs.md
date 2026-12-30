@@ -70,6 +70,7 @@ Si vous activez l'inscription libre dans les réglages, chacun peut demander son
 
 - le mot de passe actuel cesse de fonctionner immédiatement ;
 - toutes les sessions de l'utilisateur·rice sont fermées ;
+- ses jetons Git, ses jetons d'API et ses runners personnels sont révoqués : il faudra en recréer ;
 - un e-mail lui envoie un lien `PUBLIC_URL/reset-password#token=…` **valable 1 heure** pour choisir un nouveau mot de passe. Il ne peut pas se connecter avant de l'avoir utilisé.
 
 Si l'envoi échoue, ou si l'adresse du compte n'est pas distribuable (c'est le cas du compte d'administration initial, `<nom>@localhost`), l'alerte **Impossible d'envoyer l'e-mail** affiche le lien à transmettre. Relancer l'action en génère un nouveau et invalide l'ancien. L'événement est enregistré dans le journal d'audit.
@@ -84,6 +85,7 @@ Dans l'attente que le lien soit utilisé, le compte ne compte pas comme administ
 
 - supprime toutes ses méthodes : application d'authentification, clés d'accès et codes de secours ;
 - le déconnecte de tous ses appareils ;
+- révoque ses jetons Git, ses jetons d'API et ses runners personnels ;
 - lui envoie un e-mail pour le prévenir (si l'adresse est distribuable) ;
 - l'oblige à configurer de nouveau la double authentification à sa prochaine connexion, avec son mot de passe.
 
@@ -126,7 +128,7 @@ Si la suppression des fichiers sur le disque échoue après coup, l'erreur est j
 
 ### Règle « dernier·ère Mainteneur·euse »
 
-La suppression est refusée si le compte est le **dernier·ère Mainteneur·euse** d'une hiérarchie de groupes : personne ne pourrait plus gérer ce groupe, même un·e administrateur·rice. L'alerte **Suppression impossible** nomme le groupe (« the user is the last maintainer of the group … ; promote another member first »). Donnez d'abord le rôle de Mainteneur·euse à un autre membre (voir [Rôles et permissions](/docs/utilisation/roles-et-permissions)).
+La suppression est refusée si le compte est le **dernier·ère Mainteneur·euse** d'une hiérarchie de groupes qui a d'autres membres : personne ne pourrait plus gérer ce groupe, même un·e administrateur·rice. Un groupe dont le compte était le seul membre revient à l'administrateur·rice qui le supprime. L'alerte **Suppression impossible** nomme le groupe (« the user is the last maintainer of the group … ; promote another member first »). Donnez d'abord le rôle de Mainteneur·euse à un autre membre (voir [Rôles et permissions](/docs/utilisation/roles-et-permissions)).
 
 Les refus sont tous prononcés avant que quoi que ce soit ne soit modifié. La suppression d'un compte d'administration est aussi refusée s'il est le·la dernier·ère administrateur·rice actif.
 
@@ -150,6 +152,9 @@ Un script peut lire le même journal par [l'API](/docs/api/administration#journa
 | `PasskeyAdded`, `PasskeyDeleted` | Un·e utilisateur·rice ajoute ou supprime une clé d'accès. |
 | `SessionsRevoked` | Un·e utilisateur·rice ferme toutes ses sessions. |
 | `AccessTokenCreated`, `AccessTokenRevoked` | Un·e utilisateur·rice crée ou révoque un jeton d'API. |
+| `GitTokenCreated`, `GitTokenRevoked` | Un·e utilisateur·rice crée ou révoque un jeton Git. |
+| `RunnerRegistered` | Un runner est enregistré, quelle que soit sa portée. |
+| `EmailChanged` | Un·e utilisateur·rice change son adresse e-mail. |
 | `DeviceLoginApproved` | Un·e utilisateur·rice autorise un terminal (`fgit`) à se connecter. |
 | `GitAccessDenied`, `GitTokenInvalid` | Accès Git refusé, ou jeton inconnu. |
 | `MfaResetByAdmin` | Un·e administrateur·rice réinitialise la double authentification d'un compte. |
@@ -157,4 +162,4 @@ Un script peut lire le même journal par [l'API](/docs/api/administration#journa
 | `AdminGranted`, `AdminRevoked` | Un compte devient ou cesse d'être super-administrateur·rice (seulement si le droit a réellement changé). |
 | `UserDeletedByAdmin` | Un compte est supprimé : l'événement garde le nom d'utilisateur·rice et la liste des dépôts personnels détruits. |
 
-Ces événements ne sont pas purgés à la suppression d'un compte, et FerrisGit n'a pas de durée de conservation pour eux. Les créations de comptes, les invitations et les modifications des réglages ne sont pas enregistrées. Pour la place du journal dans la sécurité de l'instance, voir [Sécurité](/docs/administration/securite).
+Les refus (`LoginFailed`, `MfaVerificationFailed`, `PasskeyVerificationFailed`, `GitAccessDenied`, `GitTokenInvalid`) sont supprimés après 90 jours. Les autres événements sont gardés, même après la suppression d'un compte. Les créations de comptes, les invitations et les modifications des réglages ne sont pas enregistrées. Pour la place du journal dans la sécurité de l'instance, voir [Sécurité](/docs/administration/securite).

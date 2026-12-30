@@ -26,7 +26,7 @@ pub async fn run(context: &Context, command: IssueCommand) -> Result<()> {
             label,
             assignee,
         } => {
-            let issues: Vec<Issue> = client.get(&repo.route("/issues")).await?;
+            let issues: Vec<Issue> = client.get_every_page(&repo.route("/issues")).await?;
             let issues: Vec<Issue> = issues
                 .into_iter()
                 .filter(|issue| matches_state(issue, state))

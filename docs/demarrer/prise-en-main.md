@@ -77,7 +77,7 @@ Git n'accepte pas votre mot de passe de compte : il vous faut un jeton Git (un j
 
 1. Ouvrez le menu de votre avatar, en haut à droite, puis **Mon compte**.
 2. Allez dans l'onglet **Jetons Git**.
-3. Donnez un nom au jeton (par exemple le nom de votre machine) et cliquez sur **Générer**.
+3. Donnez un nom au jeton (par exemple le nom de votre machine) et cliquez sur **Générer**, puis confirmez votre mot de passe.
 4. Copiez le jeton tout de suite. Il commence par `fg_` et **ne sera plus jamais affiché**. En cas de perte, révoquez-le et générez-en un autre.
 
 ## Pousser un premier projet

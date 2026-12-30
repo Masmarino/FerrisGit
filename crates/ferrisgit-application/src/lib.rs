@@ -9,6 +9,7 @@ pub mod merge_request_timeline;
 pub mod mergeability;
 pub mod mfa_crypto;
 pub mod passkey_ceremonies;
+pub mod readers_only_notifications;
 pub mod scope_check;
 pub mod single_use_tokens;
 #[cfg(test)]

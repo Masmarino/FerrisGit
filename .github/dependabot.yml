@@ -31,6 +31,11 @@ updates:
     schedule:
       interval: "weekly"
 
+  - package-ecosystem: "docker-compose"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+
   - package-ecosystem: "npm"
     directory: "/website"
     schedule:

@@ -125,7 +125,7 @@ async fn a_two_stage_pipeline_with_a_shared_cache_runs_to_success_entirely_on_ku
     let client = test_client().await;
     let ns = TestNamespace::create(&client).await;
     let git = common::serve_repository(&[("marker-from-the-repository.txt", "cloned\n")]);
-    let cache_pvc_name = pvc_name(repository_id, "scratch");
+    let cache_pvc_name = pvc_name(repository_id, false, "scratch");
     let storage_class = provision_static_rwx_storage(&client, &ns.name, &cache_pvc_name).await;
     system_settings
         .update(SystemSettingsUpdate {
@@ -201,6 +201,7 @@ async fn a_two_stage_pipeline_with_a_shared_cache_runs_to_success_entirely_on_ku
         Arc::new(PostgresUserRepository::new(pool.clone())),
         Arc::new(PostgresNotificationStore::new(pool.clone())),
         Arc::new(common::FakeWebhooks),
+        common::protected_branches(&pool),
     );
     let pipeline = create_pipeline
         .execute(
@@ -215,6 +216,8 @@ async fn a_two_stage_pipeline_with_a_shared_cache_runs_to_success_entirely_on_ku
         )
         .await
         .unwrap()
+        .into_iter()
+        .next()
         .expect("CI is enabled, so a pipeline must be created");
 
     let result = timeout(Duration::from_secs(90), async {

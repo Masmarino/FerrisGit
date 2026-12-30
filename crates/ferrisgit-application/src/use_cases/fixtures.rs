@@ -267,5 +267,19 @@ pub(crate) fn system_settings() -> SystemSettings {
         jwt_ttl_hours: 12,
         max_push_size_mb: 500,
         max_artifact_size_mb: 100,
+        max_repository_size_mb: None,
+        max_repositories_per_user: None,
     }
+}
+
+/// Protections for a repository that has none, nor collaborators.
+pub(crate) fn no_protections() -> crate::use_cases::protected_branches::ProtectedBranches {
+    use crate::test_support::{FakeCollaborators, FakeGroups, FakeProtectedBranches};
+    let groups = std::sync::Arc::new(FakeGroups::empty());
+    crate::use_cases::protected_branches::ProtectedBranches::new(
+        std::sync::Arc::new(FakeProtectedBranches::default()),
+        std::sync::Arc::new(FakeCollaborators::empty()),
+        groups.clone(),
+        groups,
+    )
 }

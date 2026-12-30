@@ -10,6 +10,12 @@ use uuid::Uuid;
 pub struct FakePipelines(pub Pipeline);
 #[async_trait]
 impl PipelineStorePort for FakePipelines {
+    async fn trust(&self, _id: Uuid) -> Result<(), DomainError> {
+        unimplemented!()
+    }
+    async fn is_trusted(&self, _id: Uuid) -> Result<bool, DomainError> {
+        Ok(false)
+    }
     async fn create(&self, _new_pipeline: NewPipeline) -> Result<Pipeline, DomainError> {
         unimplemented!()
     }
@@ -38,12 +44,16 @@ impl PipelineStorePort for FakePipelines {
     async fn list_for_repository(
         &self,
         _repository_id: Uuid,
+        _page: ferrisgit_domain::text_limits::Page,
     ) -> Result<Vec<Pipeline>, DomainError> {
         unimplemented!()
     }
     // The fake has no interior mutability and no test checks pipeline status.
     async fn update_status(&self, _id: Uuid, _status: PipelineStatus) -> Result<(), DomainError> {
         Ok(())
+    }
+    async fn count_active(&self, _repository_id: Uuid) -> Result<i64, DomainError> {
+        unimplemented!()
     }
     async fn count_created_since(
         &self,
@@ -189,6 +199,7 @@ impl ferrisgit_application::use_cases::job_environment::JobEnvironmentSource for
                 ci_variables: self.ci_variables.clone(),
                 masked_values: self.masked_values.clone(),
                 docker: self.docker,
+                protected: false,
             },
         )
     }

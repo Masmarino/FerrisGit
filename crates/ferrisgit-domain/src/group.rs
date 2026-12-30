@@ -48,6 +48,10 @@ pub trait GroupStorePort: Send + Sync {
         parent_id: Option<Uuid>,
         name: &str,
     ) -> Result<Option<Group>, DomainError>;
+    /// A root group and an account share the addresses `/<name>`, where the case of an account's name doesn't matter.
+    async fn find_root_ignore_case(&self, name: &str) -> Result<Option<Group>, DomainError> {
+        self.find_child_by_name(None, name).await
+    }
     async fn list_children(&self, parent_id: Option<Uuid>) -> Result<Vec<Group>, DomainError>;
     /// Root first, ending with `group_id` itself.
     async fn ancestor_chain(&self, group_id: Uuid) -> Result<Vec<Group>, DomainError>;

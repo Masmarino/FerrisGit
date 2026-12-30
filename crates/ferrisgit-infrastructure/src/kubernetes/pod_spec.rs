@@ -7,9 +7,11 @@ use ferrisgit_domain::job_containers::{
 };
 use k8s_openapi::api::core::v1::{
     Container, EmptyDirVolumeSource, EnvVar, EnvVarSource, ExecAction,
-    PersistentVolumeClaimVolumeSource, Pod, PodSpec, Probe, Secret, SecretKeySelector,
-    SecurityContext, Volume, VolumeMount,
+    PersistentVolumeClaimVolumeSource, Pod, PodSecurityContext, PodSpec, Probe,
+    ResourceRequirements, SeccompProfile, Secret, SecretKeySelector, SecurityContext, Volume,
+    VolumeMount,
 };
+use k8s_openapi::apimachinery::pkg::api::resource::Quantity;
 use k8s_openapi::apimachinery::pkg::apis::meta::v1::{ObjectMeta, OwnerReference};
 use std::collections::BTreeMap;
 use uuid::Uuid;
@@ -41,10 +43,49 @@ pub fn pod_name(job_id: Uuid) -> String {
     format!("ferrisgit-job-{job_id}")
 }
 
+/// What one job may take of the cluster.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct JobPodLimits {
+    /// Past it, Kubernetes stops the Pod and the job fails.
+    pub time: std::time::Duration,
+    /// As Kubernetes writes quantities (`2`, `500m`, `4Gi`), for the job's container and for its Docker daemon. `None`
+    /// leaves it to the namespace.
+    pub cpu: Option<String>,
+    pub memory: Option<String>,
+    /// For the workspace, and as much again for what the Docker daemon keeps.
+    pub disk: String,
+}
+
+impl Default for JobPodLimits {
+    fn default() -> Self {
+        Self {
+            time: std::time::Duration::from_secs(6 * 60 * 60),
+            cpu: None,
+            memory: None,
+            disk: "20Gi".to_string(),
+        }
+    }
+}
+
+impl JobPodLimits {
+    fn resources(&self) -> Option<ResourceRequirements> {
+        let limits: BTreeMap<String, Quantity> = [("cpu", &self.cpu), ("memory", &self.memory)]
+            .into_iter()
+            .filter_map(|(name, limit)| Some((name.to_string(), Quantity(limit.clone()?))))
+            .collect();
+        (!limits.is_empty()).then(|| ResourceRequirements {
+            limits: Some(limits),
+            ..Default::default()
+        })
+    }
+}
+
 /// Everything a job's Pod is made from.
 pub struct PodJob<'a> {
     pub job: &'a Job,
     pub repository_id: Uuid,
+    /// Whether its caches are those of the jobs that receive the protected CI variables.
+    pub protected: bool,
     pub namespace: &'a str,
     /// Where to clone the repository from, without credentials: the token comes from the Secret.
     pub clone_url: &'a str,
@@ -54,6 +95,7 @@ pub struct PodJob<'a> {
     pub docker: bool,
     /// Where the artifacts container sends the archive, when the job declares `artifacts`.
     pub artifacts_url: &'a str,
+    pub limits: &'a JobPodLimits,
 }
 
 fn env(name: &str, value: &str) -> EnvVar {
@@ -87,13 +129,29 @@ fn mount(volume: &str, path: &str) -> VolumeMount {
     }
 }
 
-fn empty_dir(name: &str) -> Volume {
+/// Emptied with the Pod, which Kubernetes stops when it holds more than `size`.
+fn empty_dir(name: &str, size: &str) -> Volume {
     Volume {
         name: name.to_string(),
-        empty_dir: Some(EmptyDirVolumeSource::default()),
+        empty_dir: Some(EmptyDirVolumeSource {
+            size_limit: Some(Quantity(size.to_string())),
+            ..Default::default()
+        }),
         ..Default::default()
     }
 }
+
+/// For every container but the Docker daemon: a program can't gain more rights than it starts with, so `sudo` doesn't
+/// work in a job, which runs as the user of its image, root for most.
+fn unprivileged() -> Option<SecurityContext> {
+    Some(SecurityContext {
+        allow_privilege_escalation: Some(false),
+        ..Default::default()
+    })
+}
+
+/// Holds a socket and a client, or a FIFO and a number.
+const SMALL_VOLUME: &str = "256Mi";
 
 /// A name a Secret key and an environment variable can both have.
 fn is_secret_env_name(name: &str) -> bool {
@@ -139,6 +197,7 @@ fn clone_container(pod: &PodJob, secret: &str) -> Container {
             env_from_secret("FERRISGIT_CLONE_TOKEN", secret, CLONE_TOKEN_KEY),
         ]),
         volume_mounts: Some(mounts),
+        security_context: unprivileged(),
         ..Default::default()
     }
 }
@@ -200,6 +259,7 @@ fn artifacts_container(pod: &PodJob, spec: &JobArtifactsSpec, secret: &str) -> C
             env_from_secret("FERRISGIT_CLONE_TOKEN", secret, CLONE_TOKEN_KEY),
         ]),
         volume_mounts: Some(vec![workspace, mount(SIGNAL_VOLUME, SIGNAL_DIR)]),
+        security_context: unprivileged(),
         ..Default::default()
     }
 }
@@ -207,7 +267,7 @@ fn artifacts_container(pod: &PodJob, spec: &JobArtifactsSpec, secret: &str) -> C
 /// The Docker daemon, as a native sidecar: it starts before the job, which waits until it answers, and stops with it.
 /// It listens on a socket in a volume shared with the job only, never on the network, and copies its client there.
 /// Privileged: Docker-in-Docker cannot run otherwise.
-fn docker_container() -> Container {
+fn docker_container(limits: &JobPodLimits) -> Container {
     let socket = format!("unix://{DOCKER_DIR}/docker.sock");
     Container {
         name: "docker".to_string(),
@@ -217,6 +277,7 @@ fn docker_container() -> Container {
         // No TLS certificates to make: nothing reaches the daemon but through the socket.
         env: Some(vec![env("DOCKER_TLS_CERTDIR", "")]),
         restart_policy: Some("Always".to_string()),
+        resources: limits.resources(),
         security_context: Some(SecurityContext {
             privileged: Some(true),
             ..Default::default()
@@ -268,13 +329,13 @@ pub fn build_pod(pod: &PodJob) -> Pod {
         );
     }
 
-    let mut volumes = vec![empty_dir(WORKSPACE_VOLUME)];
+    let mut volumes = vec![empty_dir(WORKSPACE_VOLUME, &pod.limits.disk)];
     let mut mounts = vec![mount(WORKSPACE_VOLUME, WORKSPACE_DIR)];
     for (i, key) in job.cache.iter().enumerate() {
         volumes.push(Volume {
             name: format!("cache-{i}"),
             persistent_volume_claim: Some(PersistentVolumeClaimVolumeSource {
-                claim_name: pvc_name(pod.repository_id, key),
+                claim_name: pvc_name(pod.repository_id, pod.protected, key),
                 read_only: Some(false),
             }),
             ..Default::default()
@@ -287,14 +348,14 @@ pub fn build_pod(pod: &PodJob) -> Pod {
 
     let mut init_containers = vec![clone_container(pod, &name)];
     if pod.docker {
-        volumes.push(empty_dir(DOCKER_VOLUME));
-        volumes.push(empty_dir(DOCKER_DATA_VOLUME));
+        volumes.push(empty_dir(DOCKER_VOLUME, SMALL_VOLUME));
+        volumes.push(empty_dir(DOCKER_DATA_VOLUME, &pod.limits.disk));
         mounts.push(mount(DOCKER_VOLUME, DOCKER_DIR));
-        init_containers.push(docker_container());
+        init_containers.push(docker_container(pod.limits));
     }
     let mut script = job_shell_script(&job.script, pod.docker);
     if job.artifacts.is_some() {
-        volumes.push(empty_dir(SIGNAL_VOLUME));
+        volumes.push(empty_dir(SIGNAL_VOLUME, SMALL_VOLUME));
         mounts.push(mount(SIGNAL_VOLUME, SIGNAL_DIR));
         script = script_with_signal(&script);
     }
@@ -306,6 +367,8 @@ pub fn build_pod(pod: &PodJob) -> Pod {
         working_dir: Some(WORKSPACE_DIR.to_string()),
         env: Some(env_vars),
         volume_mounts: Some(mounts),
+        resources: pod.limits.resources(),
+        security_context: unprivileged(),
         ..Default::default()
     }];
     if let Some(spec) = &job.artifacts {
@@ -326,6 +389,14 @@ pub fn build_pod(pod: &PodJob) -> Pod {
             volumes: Some(volumes),
             // The job's Pod has no business with the Kubernetes API.
             automount_service_account_token: Some(false),
+            active_deadline_seconds: i64::try_from(pod.limits.time.as_secs()).ok(),
+            security_context: Some(PodSecurityContext {
+                seccomp_profile: Some(SeccompProfile {
+                    type_: "RuntimeDefault".to_string(),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            }),
             ..Default::default()
         }),
         ..Default::default()
@@ -374,12 +445,14 @@ pub(crate) fn pod_without_clone(job: &Job, namespace: &str) -> Pod {
     let mut pod = build_pod(&PodJob {
         job,
         repository_id: Uuid::new_v4(),
+        protected: false,
         namespace,
         clone_url: "http://unused.test/none.git",
         commit_sha: "none",
         ci_variable_names: &[],
         docker: false,
         artifacts_url: "",
+        limits: &JobPodLimits::default(),
     });
     pod.spec.as_mut().unwrap().init_containers = None;
     pod
@@ -428,12 +501,14 @@ mod tests {
         build_pod(&PodJob {
             job,
             repository_id,
+            protected: false,
             namespace: "ferrisgit-jobs",
             clone_url: "http://ferrisgit:8080/acme/widget.git",
             commit_sha: "abc123",
             ci_variable_names: &names,
             docker,
             artifacts_url: "http://ferrisgit:8080/api/runner/jobs/x/artifacts",
+            limits: &JobPodLimits::default(),
         })
     }
 
@@ -471,6 +546,34 @@ mod tests {
             .iter()
             .find(|e| e.name == name)
             .and_then(|e| e.value.as_deref())
+    }
+
+    #[test]
+    fn a_job_with_the_protected_variables_mounts_its_own_caches() {
+        let (job, repository_id) = (fake_job(vec!["cargo".to_string()]), Uuid::new_v4());
+        let claims = |protected| {
+            let pod = build_pod(&PodJob {
+                job: &job,
+                repository_id,
+                protected,
+                namespace: "ferrisgit-jobs",
+                clone_url: "http://ferrisgit:8080/acme/widget.git",
+                commit_sha: "abc123",
+                ci_variable_names: &[],
+                docker: false,
+                artifacts_url: "",
+                limits: &JobPodLimits::default(),
+            });
+            let volumes = pod.spec.unwrap().volumes.unwrap();
+            let claims = volumes
+                .into_iter()
+                .filter_map(|v| v.persistent_volume_claim);
+            claims.map(|claim| claim.claim_name).collect::<Vec<_>>()
+        };
+
+        assert_eq!(claims(true), [pvc_name(repository_id, true, "cargo")]);
+        assert_eq!(claims(false), [pvc_name(repository_id, false, "cargo")]);
+        assert_ne!(claims(true), claims(false));
     }
 
     #[test]
@@ -871,8 +974,9 @@ mod tests {
         );
 
         let container = job_container(&pod);
-        assert!(
-            container.security_context.is_none(),
+        assert_eq!(
+            container.security_context.as_ref().unwrap().privileged,
+            None,
             "the job itself is not privileged"
         );
         assert!(
@@ -918,7 +1022,8 @@ mod tests {
                 .as_ref()
                 .unwrap()
                 .iter()
-                .all(|c| c.security_context.is_none())
+                .chain(&spec.containers)
+                .all(|c| c.security_context.as_ref().unwrap().privileged.is_none())
         );
         assert!(
             !job_container(&pod)
@@ -950,8 +1055,8 @@ mod tests {
         assert_eq!(
             claim_names,
             [
-                pvc_name(repository_id, "cargo-registry"),
-                pvc_name(repository_id, "target-dir")
+                pvc_name(repository_id, false, "cargo-registry"),
+                pvc_name(repository_id, false, "target-dir")
             ]
         );
         let paths: Vec<&str> = spec.containers[0]
@@ -991,5 +1096,52 @@ mod tests {
         let owner = &secret.metadata.owner_references.unwrap()[0];
         assert_eq!((owner.kind.as_str(), owner.uid.as_str()), ("Pod", "uid-1"));
         assert_eq!(secret.metadata.name, Some(pod_name(job_id)));
+    }
+
+    #[test]
+    fn a_pod_has_an_end_a_share_of_the_disk_and_no_way_to_more_rights() {
+        let job = job_with_artifacts();
+        let limits = JobPodLimits {
+            cpu: Some("2".to_string()),
+            memory: Some("4Gi".to_string()),
+            ..Default::default()
+        };
+        let pod = build_pod(&PodJob {
+            job: &job,
+            repository_id: Uuid::new_v4(),
+            protected: false,
+            namespace: "ferrisgit-jobs",
+            clone_url: "",
+            commit_sha: "",
+            ci_variable_names: &[],
+            docker: true,
+            artifacts_url: "",
+            limits: &limits,
+        });
+        let spec = pod.spec.unwrap();
+        assert_eq!(spec.active_deadline_seconds, Some(6 * 60 * 60));
+        let profile = spec.security_context.unwrap().seccomp_profile.unwrap();
+        assert_eq!(profile.type_, "RuntimeDefault");
+        for volume in spec.volumes.unwrap() {
+            assert!(
+                volume.empty_dir.unwrap().size_limit.is_some(),
+                "{}",
+                volume.name
+            );
+        }
+        let containers = spec.init_containers.unwrap().into_iter();
+        for container in containers.chain(spec.containers) {
+            let security = container.security_context.unwrap();
+            if container.name == "docker" {
+                assert_eq!(security.privileged, Some(true));
+            } else {
+                assert_eq!(security.allow_privilege_escalation, Some(false));
+            }
+            if [JOB_CONTAINER, "docker"].contains(&container.name.as_str()) {
+                let limits = container.resources.unwrap().limits.unwrap();
+                assert_eq!(limits["memory"].0, "4Gi");
+                assert_eq!(limits["cpu"].0, "2");
+            }
+        }
     }
 }

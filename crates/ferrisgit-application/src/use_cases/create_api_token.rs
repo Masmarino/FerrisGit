@@ -7,6 +7,8 @@ use uuid::Uuid;
 
 use crate::token_hash::hash_token;
 
+const MAX_NAME_CHARS: usize = 100;
+
 pub struct CreateApiTokenUseCase {
     api_tokens: Arc<dyn ApiTokenRepositoryPort>,
 }
@@ -23,6 +25,12 @@ impl CreateApiTokenUseCase {
         user_id: Uuid,
         name: String,
     ) -> Result<(ApiToken, String), DomainError> {
+        let name = name.trim().to_string();
+        if name.is_empty() || name.chars().count() > MAX_NAME_CHARS {
+            return Err(DomainError::Validation(format!(
+                "a token's name must have 1 to {MAX_NAME_CHARS} characters"
+            )));
+        }
         let mut bytes = [0u8; 32];
         rand::rng().fill_bytes(&mut bytes);
         let plain = format!("fg_{}", hex::encode(bytes));

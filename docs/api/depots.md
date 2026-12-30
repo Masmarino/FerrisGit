@@ -100,7 +100,7 @@ Un renommage ou un transfert déplace le dépôt et son wiki, et laisse l'ancien
 
 Le changement de visibilité est immédiat. Un dépôt rendu privé disparaît du catalogue public et de l'API publique (`/api/public/…`), et le clonage anonyme cesse de fonctionner ; rendu public, il apparaît dans le catalogue (si les pages publiques sont activées).
 
-Erreurs : 400 `unknown visibility: …` (rien n'est modifié), 400 `repository name must be non-empty and alphanumeric/-/_ only`, 400 `a repository can only be transferred to your own namespace or to a group you maintain`, 404 `repository`, 409 `a repository named '…' already exists there`.
+Erreurs : 400 `unknown visibility: …` (rien n'est modifié), 400 `repository name must be 1 to 100 characters, alphanumeric/-/_ only`, 400 `a repository can only be transferred to your own namespace or to a group you maintain`, 403 `only the owner of a personal repository can transfer or delete it`, 404 `repository`, 409 `a repository named '…' already exists there`.
 
 ```bash
 curl -s -X PATCH "$BASE/api/repositories/by-id/$REPO_ID" -H "Authorization: Bearer $JWT" \
@@ -193,7 +193,7 @@ Réponse 200 :
 
 Renvoie le `README.md` de la racine (la casse du nom est libre). Rôle minimal : Lecteur·rice.
 
-Réponse 200 : `{ "content": "# Titre\n…" }`. `content` vaut `null` s'il n'y a pas de README ou si la référence n'existe pas.
+Réponse 200 : `{ "content": "# Titre\n…" }`. `content` vaut `null` s'il n'y a pas de README, s'il dépasse 1 Mio ou si la référence n'existe pas.
 
 ### `GET /api/repositories/by-id/{id}/contributors/{ref}`
 
@@ -386,11 +386,11 @@ Crée un groupe racine. Tout·e utilisateur·rice connecté·e peut le faire ; i
 
 Corps : `{ "name": "acme", "description": "Notre équipe" }` (`name` obligatoire, `description` facultative). Réponse 200 : le groupe.
 
-Erreurs : 400 nom invalide (lettres, chiffres, `-` et `_`), 409 `'acme' is already taken by a user account`, 409 `a group named 'acme' already exists here`.
+Erreurs : 400 nom invalide (1 à 100 lettres, chiffres, `-` et `_`), 400 `the description of a group is 2000 characters at most`, 409 `'acme' is already taken by a user account`, 409 `a group named 'acme' already exists here`.
 
 ### `POST /api/groups/{id}/subgroups`
 
-Crée un sous-groupe. Rôle minimal : Mainteneur·euse du groupe parent (ou d'un de ses ancêtres). Corps et réponse : comme `POST /api/groups`. Erreurs : 400 nom invalide, 404 `group`, 409 `a group named '…' already exists here`.
+Crée un sous-groupe. Rôle minimal : Mainteneur·euse du groupe parent (ou d'un de ses ancêtres). Corps et réponse : comme `POST /api/groups`. Erreurs : 400 nom ou description invalide, 400 `groups are nested 20 levels deep at most`, 404 `group`, 409 `a group named '…' already exists here`.
 
 ### `GET /api/groups/writable`
 

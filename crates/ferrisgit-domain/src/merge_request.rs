@@ -1,3 +1,4 @@
+use crate::text_limits::Page;
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use serde::Serialize;
@@ -106,7 +107,16 @@ pub trait MergeRequestStorePort: Send + Sync {
         repository_id: Uuid,
         label_ids: Option<Vec<Uuid>>,
         milestone_id: Option<Uuid>,
+        page: Page,
     ) -> Result<Vec<MergeRequest>, DomainError>;
+    /// Every open one, whatever their number: a push looks at them all.
+    async fn list_open(&self, repository_id: Uuid) -> Result<Vec<MergeRequest>, DomainError> {
+        let mut found = self
+            .list_for_repository_filtered(repository_id, None, None, Page::default())
+            .await?;
+        found.retain(|merge_request| merge_request.status == MergeRequestStatus::Open);
+        Ok(found)
+    }
     async fn update_fields(
         &self,
         id: Uuid,
@@ -154,6 +164,8 @@ pub trait MergeRequestReviewPort: Send + Sync {
         &self,
         merge_request_id: Uuid,
     ) -> Result<Vec<MergeRequestReview>, DomainError>;
+    /// Who pushed commits to the merge request since it was opened. They can't approve what they wrote.
+    async fn pushers(&self, merge_request_id: Uuid) -> Result<Vec<Uuid>, DomainError>;
 }
 
 #[cfg(test)]

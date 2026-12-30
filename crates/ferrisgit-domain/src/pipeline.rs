@@ -1,3 +1,4 @@
+use crate::text_limits::Page;
 use std::collections::BTreeMap;
 
 use async_trait::async_trait;
@@ -201,16 +202,26 @@ pub trait PipelineStorePort: Send + Sync {
         error: &str,
     ) -> Result<Pipeline, DomainError>;
     async fn find_by_id(&self, id: Uuid) -> Result<Option<Pipeline>, DomainError>;
-    async fn list_for_repository(&self, repository_id: Uuid) -> Result<Vec<Pipeline>, DomainError>;
+    async fn list_for_repository(
+        &self,
+        repository_id: Uuid,
+        page: Page,
+    ) -> Result<Vec<Pipeline>, DomainError>;
     async fn update_status(&self, id: Uuid, status: PipelineStatus) -> Result<(), DomainError>;
     /// `Pending` to `Running`, and only from `Pending`: a finished or canceled pipeline stays as it is. `true` if it changed,
     /// so the event is published once.
     async fn mark_running(&self, id: Uuid) -> Result<bool, DomainError>;
     /// A finished pipeline back to `Running`, when someone starts one of its manual jobs. `false` if it wasn't finished.
     async fn reopen(&self, id: Uuid) -> Result<bool, DomainError>;
+    /// Records that only a Maintainer could have chosen what the pipeline runs: until then its jobs never get the
+    /// protected CI variables.
+    async fn trust(&self, id: Uuid) -> Result<(), DomainError>;
+    async fn is_trusted(&self, id: Uuid) -> Result<bool, DomainError>;
     /// The variables the pipeline was started with, by key.
     async fn variables(&self, id: Uuid) -> Result<BTreeMap<String, String>, DomainError>;
     async fn count_created_since(&self, since: DateTime<Utc>) -> Result<i64, DomainError>;
+    /// The pipelines of the repository that wait or run.
+    async fn count_active(&self, repository_id: Uuid) -> Result<i64, DomainError>;
     /// The pipelines of a merge request, newest first.
     async fn list_for_merge_request(
         &self,

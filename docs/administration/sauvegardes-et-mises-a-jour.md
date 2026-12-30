@@ -11,7 +11,7 @@ L'état de FerrisGit est à deux endroits, et il faut sauvegarder les deux ensem
 
 Gardez aussi, **à part et en lieu sûr**, deux valeurs de configuration :
 
-- **`SETTINGS_ENCRYPTION_KEY`** : sans elle, une base restaurée ne peut plus déchiffrer ses secrets (variables CI, secrets de webhooks, mots de passe des miroirs, mot de passe SMTP, secrets TOTP). Elle ne peut pas être remplacée après coup. Voir [Configuration](/docs/administration/configuration).
+- **`SETTINGS_ENCRYPTION_KEY`** : sans elle, une base restaurée ne peut plus déchiffrer ses secrets (variables CI, secrets de webhooks, mots de passe des miroirs, mot de passe SMTP, secrets TOTP). Si vous la [changez](/docs/administration/configuration#changer-la-clé), gardez l'ancienne aussi longtemps que les sauvegardes faites avec elle.
 - **`JWT_SECRET`** : sans elle, rien n'est perdu de définitif, mais tout le monde doit se reconnecter.
 
 Les variables de votre déploiement (le fichier `.env`, le Secret Kubernetes `ferrisgit-secrets`) doivent donc figurer dans vos sauvegardes, stockées séparément des données.
@@ -67,7 +67,7 @@ Testez vos sauvegardes : restaurez-les de temps en temps sur une instance de tes
 
 5. Démarrez le serveur : il applique les migrations manquantes éventuelles, puis écoute.
 
-Si vous restaurez sur une instance dotée d'une autre `SETTINGS_ENCRYPTION_KEY`, les secrets chiffrés sont illisibles : voyez [Configuration](/docs/administration/configuration) pour la conséquence et ce qu'il faut ressaisir.
+Si vous restaurez sur une instance dotée d'une autre `SETTINGS_ENCRYPTION_KEY`, donnez au premier démarrage la clé de la sauvegarde dans `SETTINGS_ENCRYPTION_KEY_PREVIOUS` : le serveur rechiffre les secrets. Sans elle, ils sont illisibles : voyez [Configuration](/docs/administration/configuration#changer-la-clé) pour ce qu'il faut ressaisir.
 
 ## Les migrations de base de données
 

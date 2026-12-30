@@ -11,14 +11,20 @@ use std::collections::BTreeMap;
 use uuid::Uuid;
 
 /// PVC names must be DNS-1123 subdomains, so cache keys get sanitized; the repository id keeps equal keys
-/// from different repositories apart.
-pub fn pvc_name(repository_id: Uuid, cache_key: &str) -> String {
+/// from different repositories apart. The jobs that receive the protected CI variables have caches of their own: whoever
+/// can push any branch chooses what the other ones hold, a compiler or a script to run included. They differ by their
+/// prefix, which no key can imitate.
+pub fn pvc_name(repository_id: Uuid, protected: bool, cache_key: &str) -> String {
     let sanitized: String = cache_key
         .to_lowercase()
         .chars()
         .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
         .collect();
-    format!("ferrisgit-cache-{repository_id}-{sanitized}")
+    let prefix = match protected {
+        true => "ferrisgit-protected-cache",
+        false => "ferrisgit-cache",
+    };
+    format!("{prefix}-{repository_id}-{sanitized}")
 }
 
 /// One ReadWriteMany PVC per declared cache key, if absent. No ReadWriteOnce fallback: an unsatisfiable
@@ -27,13 +33,13 @@ pub fn pvc_name(repository_id: Uuid, cache_key: &str) -> String {
 pub async fn ensure_cache_pvcs(
     client: &Client,
     namespace: &str,
-    repository_id: Uuid,
+    (repository_id, protected): (Uuid, bool),
     cache_keys: &[String],
     storage_class: &str,
 ) -> Result<(), DomainError> {
     let pvcs: Api<PersistentVolumeClaim> = Api::namespaced(client.clone(), namespace);
     for key in cache_keys {
-        let name = pvc_name(repository_id, key);
+        let name = pvc_name(repository_id, protected, key);
         if pvcs.get_opt(&name).await.map_err(infra)?.is_some() {
             continue;
         }
@@ -73,22 +79,32 @@ mod tests {
     fn the_same_repository_and_key_always_produce_the_same_name() {
         let repo = Uuid::new_v4();
         assert_eq!(
-            pvc_name(repo, "cargo-registry"),
-            pvc_name(repo, "cargo-registry")
+            pvc_name(repo, false, "cargo-registry"),
+            pvc_name(repo, false, "cargo-registry")
         );
     }
 
     #[test]
     fn different_repositories_with_the_same_key_produce_different_names() {
         assert_ne!(
-            pvc_name(Uuid::new_v4(), "cargo-registry"),
-            pvc_name(Uuid::new_v4(), "cargo-registry")
+            pvc_name(Uuid::new_v4(), false, "cargo-registry"),
+            pvc_name(Uuid::new_v4(), false, "cargo-registry")
         );
     }
 
     #[test]
+    fn a_protected_job_never_shares_a_cache_whatever_the_key() {
+        let repo = Uuid::new_v4();
+        let protected = pvc_name(repo, true, "npm");
+        for key in ["npm", "protected-npm", "protected-cache-npm"] {
+            assert_ne!(pvc_name(repo, false, key), protected);
+        }
+        assert!(protected.starts_with("ferrisgit-protected-cache-"));
+    }
+
+    #[test]
     fn non_dns_safe_characters_in_the_cache_key_are_sanitized() {
-        let name = pvc_name(Uuid::new_v4(), "Cargo Registry/v2");
+        let name = pvc_name(Uuid::new_v4(), false, "Cargo Registry/v2");
         assert!(name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'));
     }
 
@@ -100,14 +116,14 @@ mod tests {
         let repository_id = Uuid::new_v4();
         let keys = vec!["cargo-registry".to_string(), "target-dir".to_string()];
 
-        ensure_cache_pvcs(&client, &ns.name, repository_id, &keys, "standard")
+        ensure_cache_pvcs(&client, &ns.name, (repository_id, true), &keys, "standard")
             .await
             .unwrap();
 
         let pvcs: Api<PersistentVolumeClaim> = Api::namespaced(client, &ns.name);
         for key in &keys {
             let pvc = pvcs
-                .get(&pvc_name(repository_id, key))
+                .get(&pvc_name(repository_id, true, key))
                 .await
                 .expect("PVC should exist");
             let spec = pvc.spec.unwrap();
@@ -126,10 +142,10 @@ mod tests {
         let repository_id = Uuid::new_v4();
         let keys = vec!["cargo-registry".to_string()];
 
-        ensure_cache_pvcs(&client, &ns.name, repository_id, &keys, "standard")
+        ensure_cache_pvcs(&client, &ns.name, (repository_id, true), &keys, "standard")
             .await
             .unwrap();
-        ensure_cache_pvcs(&client, &ns.name, repository_id, &keys, "standard")
+        ensure_cache_pvcs(&client, &ns.name, (repository_id, true), &keys, "standard")
             .await
             .unwrap();
     }

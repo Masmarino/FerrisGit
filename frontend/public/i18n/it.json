@@ -781,9 +781,9 @@
       "expires": "scade il {{ date }}",
       "demote": "Rimuovi i diritti di super amministratore",
       "promote": "Nomina super amministratore",
-      "mfaResetSelf": "È il tuo account. Verrai disconnesso da tutti i dispositivi e dovrai riconfigurare l'autenticazione a due fattori al prossimo accesso. L'app e i codici di backup attuali smetteranno di funzionare.",
-      "mfaReset": "{{ name }} verrà disconnesso da tutti i dispositivi e dovrà riconfigurare l'autenticazione a due fattori al prossimo accesso. L'app e i codici di backup attuali smetteranno di funzionare.",
-      "passwordReset": "La password di {{ name }} sarà disattivata e le sue sessioni chiuse. {{ name }} riceverà via email un link valido 1 ora per sceglierne una nuova.",
+      "mfaResetSelf": "È il tuo account. Verrai disconnesso da tutti i dispositivi e dovrai riconfigurare l'autenticazione a due fattori al prossimo accesso. L'app e i codici di backup attuali smetteranno di funzionare. I tuoi token Git e API e i tuoi runner personali saranno revocati.",
+      "mfaReset": "{{ name }} verrà disconnesso da tutti i dispositivi e dovrà riconfigurare l'autenticazione a due fattori al prossimo accesso. L'app e i codici di backup attuali smetteranno di funzionare. I suoi token Git e API e i suoi runner personali saranno revocati.",
+      "passwordReset": "La password di {{ name }} sarà disattivata e le sue sessioni chiuse. {{ name }} riceverà via email un link valido 1 ora per sceglierne una nuova. I suoi token Git e API e i suoi runner personali saranno revocati.",
       "demoteSelf": "Perderai subito l'accesso all'amministrazione. Solo un altro super amministratore potrà ripristinarlo.",
       "demoteOther": "{{ name }} non potrà più gestire gli utenti, le impostazioni dell'istanza né i runner. Potrai restituirgli questi diritti più tardi.",
       "promoted": "{{ name }} è ora super amministratore.",
@@ -972,7 +972,11 @@
         "SessionsRevoked": "Tutte le sessioni chiuse",
         "AccessTokenCreated": "Token API creato",
         "AccessTokenRevoked": "Token API revocato",
-        "DeviceLoginApproved": "Terminale autorizzato"
+        "DeviceLoginApproved": "Terminale autorizzato",
+        "EmailChanged": "Indirizzo e-mail modificato",
+        "GitTokenCreated": "Token Git creato",
+        "GitTokenRevoked": "Token Git revocato",
+        "RunnerRegistered": "Runner registrato"
       }
     }
   },
@@ -1415,7 +1419,15 @@
       "artifactsHelp": "I file che i job conservano con artifacts, scaricabili dalla pagina della pipeline.",
       "artifactSize": "Dimensione massima di un archivio (MiB)",
       "artifactSizeHint": "Oltre questa dimensione il job fallisce e non viene conservato nulla. Gli artefatti scadono dopo 30 giorni per impostazione predefinita.",
-      "artifactSizeError": "Inserisci un numero intero di MiB, tra 1 e {{ max }}"
+      "artifactSizeError": "Inserisci un numero intero di MiB, tra 1 e {{ max }}",
+      "quotas": "Quote dei repository",
+      "quotasHelp": "Quanto spazio possono occupare i repository sul disco dell'istanza.",
+      "repositorySize": "Dimensione massima di un repository (MiB)",
+      "repositorySizeHint": "Oltre, i push, i file delle release e gli artefatti vengono rifiutati. Vuoto: nessun limite.",
+      "repositorySizeError": "Inserisci un numero intero di MiB, 1 o più, oppure lascia vuoto per non limitare",
+      "repositoriesPerUser": "Repository per persona",
+      "repositoriesPerUserHint": "Conta tutti i repository creati dalla persona, anche nei gruppi. Zero: nessuno ne crea. Vuoto: nessun limite.",
+      "repositoriesPerUserError": "Inserisci un numero intero, 0 o più, oppure lascia vuoto per non limitare"
     },
     "security": {
       "jwtError": "Inserisci un numero intero di ore, 1 o più",
@@ -1440,7 +1452,7 @@
       "saved": "Impostazioni di sicurezza salvate"
     },
     "token": {
-      "usage": "Un runner lo invia a <code>POST /api/runner/register</code> per ottenere il proprio token. Senza, la registrazione automatica è disattivata.",
+      "usage": "Un runner lo invia a <code>POST /api/runner/register</code> per ottenere il proprio token. Senza, la registrazione automatica è disattivata. Almeno 20 caratteri.",
       "removeTitle": "Elimina il token di registrazione",
       "replaceTitle": "Sostituisci il token di registrazione",
       "removeMessage": "I runner non potranno più registrarsi da soli presso questa istanza. I runner già registrati continuano a funzionare.",
@@ -1508,7 +1520,8 @@
       "added": "Aggiunto",
       "modified": "Modificato",
       "deleted": "Eliminato",
-      "binary": "Binario"
+      "binary": "Binario",
+      "too_large": "Troppo grande"
     },
     "loadFailedToast": "Impossibile caricare questa richiesta di merge.",
     "commentFailed": "Impossibile inviare il commento. Il diff potrebbe essere cambiato: ricarica la pagina.",
@@ -1558,6 +1571,7 @@
     "requestChanges": "Chiedi modifiche",
     "noChange": "Nessuna modifica.",
     "binaryChanged": "File binario modificato.",
+    "tooLargeToCompare": "Questo file è troppo grande per essere confrontato qui. Scarica il branch per vedere cosa cambia.",
     "approvals": "Approvazioni",
     "mrLabels": "Etichette della richiesta di merge",
     "oneFailed": "Non è stato possibile caricare questa richiesta di merge.",
@@ -1692,7 +1706,8 @@
       "messages_other": "{{ count }} messaggi",
       "toResolve_one": "{{ count }} da risolvere",
       "toResolve_other": "{{ count }} da risolvere"
-    }
+    },
+    "changedSince": "Sono stati inviati dei commit da quando hai aperto questa pagina. Ricaricala per rivederli."
   },
   "repositories": {
     "sections": {
@@ -1940,7 +1955,8 @@
         "done": "Il repository ha un nuovo indirizzo.",
         "taken": "Esiste già un repository con questo nome in quella posizione.",
         "notAllowed": "Puoi trasferire un repository solo nel tuo spazio o in un gruppo di cui sei manutentore.",
-        "failed": "Impossibile rinominare o trasferire il repository."
+        "failed": "Impossibile rinominare o trasferire il repository.",
+        "ownerOnly": "Solo la persona a cui appartiene questo repository personale può trasferirlo."
       }
     },
     "tree": {
@@ -3039,5 +3055,12 @@
       "defaultToo": "Anche {{ branch }} fallisce: il problema può essere precedente a questo branch.",
       "first": "Vedi la prima pipeline fallita"
     }
+  },
+  "passwordPrompt": {
+    "title": "Conferma la tua password",
+    "reason": "Questa azione dà un accesso duraturo al tuo account. Inserisci la password per continuare.",
+    "missing": "Inserisci la password",
+    "confirm": "Conferma",
+    "checking": "Verifica in corso"
   }
 }

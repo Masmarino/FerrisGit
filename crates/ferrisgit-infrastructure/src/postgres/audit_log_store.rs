@@ -1,7 +1,7 @@
 use crate::error::infra;
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
-use ferrisgit_domain::audit::{AuditEntry, AuditFilter, AuditLogPort, AuditUser};
+use ferrisgit_domain::audit::{AuditEntry, AuditFilter, AuditLogPort, AuditUser, SecurityEvent};
 use ferrisgit_domain::error::DomainError;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -148,6 +148,18 @@ impl AuditLogPort for PostgresAuditLogStore {
         .map_err(infra)?;
         Ok(rows.into_iter().map(AuditEntry::from).collect())
     }
+
+    async fn purge_refusals(&self, before: DateTime<Utc>) -> Result<u64, DomainError> {
+        let purged = sqlx::query(
+            "DELETE FROM domain_events WHERE aggregate_type = 'Security' AND event_type = ANY($1) AND occurred_at < $2",
+        )
+        .bind(SecurityEvent::REFUSALS.map(str::to_string).to_vec())
+        .bind(before)
+        .execute(&self.pool)
+        .await
+        .map_err(infra)?;
+        Ok(purged.rows_affected())
+    }
 }
 
 #[cfg(test)]
@@ -231,6 +243,30 @@ mod tests {
     }
 
     #[sqlx::test(migrations = "../../migrations")]
+    async fn only_the_old_refusals_are_purged(pool: PgPool) {
+        let alice = seed_user(&pool, "alice").await;
+        publish(&pool, failed("mallory"), None).await;
+        publish(
+            &pool,
+            SecurityEvent::SessionsRevoked { user_id: alice },
+            Some(alice),
+        )
+        .await;
+        sqlx::query("UPDATE domain_events SET occurred_at = now() - interval '100 days'")
+            .execute(&pool)
+            .await
+            .unwrap();
+        publish(&pool, failed("eve"), None).await;
+
+        let store = PostgresAuditLogStore::new(pool.clone());
+        let before = Utc::now() - chrono::Duration::days(90);
+        assert_eq!(store.purge_refusals(before).await.unwrap(), 1);
+
+        let left = all(&pool, AuditFilter::default()).await;
+        assert_eq!(types_of(&left), ["LoginFailed", "SessionsRevoked"]);
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
     async fn a_failed_sign_in_names_the_account_it_aimed_at_but_no_actor(pool: PgPool) {
         let alice = seed_user(&pool, "alice").await;
         publish(&pool, failed("Alice"), Some(alice)).await;
@@ -258,6 +294,7 @@ mod tests {
                 target_user_id: gone,
                 username: "bob".to_string(),
                 deleted_repositories: vec!["notes".to_string(), "site".to_string()],
+                inherited_groups: vec![],
             },
             Some(admin),
         )

@@ -30,7 +30,7 @@ use crate::client_ip::resolve_client_ip;
 use crate::error::ApiError;
 use crate::openapi::{ApiRouter, get, post, put};
 use crate::request_language::RequestLanguage;
-use crate::routes::mfa::UNAUTHENTICATED_BODY_LIMIT_BYTES;
+use crate::routes::mfa::{UNAUTHENTICATED_BODY_LIMIT_BYTES, confirm_password};
 use crate::routes::user_ref::require_user;
 use crate::state::AppState;
 
@@ -135,8 +135,10 @@ impl MeResponse {
 }
 
 #[derive(Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 struct UpdateEmailRequest {
     email: String,
+    current_password: Option<String>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -196,19 +198,22 @@ async fn login(
         state.hasher.clone(),
         state.events.clone(),
     );
-    let user_id = use_case.execute(&req.username, &req.password).await?;
+    let (user_id, epoch) = use_case.execute(&req.username, &req.password).await?;
     let RequestLanguage(language) = RequestLanguage::of(&headers);
-    login_outcome(&state, user_id, language).await.map(Json)
+    login_outcome(&state, user_id, epoch, language)
+        .await
+        .map(Json)
 }
 
 /// With `mfa_enforced` off (tests only) it's a plain session.
 async fn login_outcome(
     state: &AppState,
     user_id: Uuid,
+    epoch: i32,
     language: Option<Language>,
 ) -> Result<LoginResponse, ApiError> {
     if !state.mfa_enforced {
-        let token = issue_session(state, user_id, language).await?;
+        let token = issue_session_with_epoch(state, user_id, epoch, language).await?;
         return Ok(LoginResponse {
             token: Some(token),
             mfa_token: None,
@@ -217,7 +222,7 @@ async fn login_outcome(
             mfa_has_passkey: false,
         });
     }
-    mfa_login_response(state, user_id).await
+    mfa_login_response(state, user_id, epoch).await
 }
 
 async fn auth_config(State(state): State<AppState>) -> Result<Json<AuthConfigResponse>, ApiError> {
@@ -261,13 +266,16 @@ async fn register(
         state.invitations.clone(),
         state.smtp_settings.clone(),
     );
-    let InvitedUser { user, token } = use_case.execute(req.username, req.email).await?;
+    let Some(invited) = use_case.execute(req.username, req.email).await? else {
+        return Ok(NoContent);
+    };
+    let InvitedUser { user, token } = &invited;
     // The token is in the URL fragment, which browsers never send, so it stays out of access logs.
     let activation_url = format!("{}/activate#token={}", state.config.public_url, token);
     let RequestLanguage(language) = RequestLanguage::of(&headers);
     // For the reminders, sent without a request.
     remember_language(&state, user.id, language).await;
-    state
+    let sent = state
         .mailer
         .send(
             &user.email,
@@ -277,14 +285,16 @@ async fn register(
                 &activation_url,
             ),
         )
-        .await
-        .map_err(|error| {
-            // The account stays pending: registering again with the same name and address sends a new link.
-            tracing::warn!(user_id = %user.id, %error, "could not send the registration e-mail");
-            DomainError::ServiceUnavailable(
-                "the confirmation e-mail could not be sent, try again later".to_string(),
-            )
-        })?;
+        .await;
+    if let Err(error) = sent {
+        // The account stays pending: registering again with the same name and address sends a new link.
+        tracing::warn!(user_id = %user.id, %error, "could not send the registration e-mail");
+        use_case.link_not_sent(&invited).await?;
+        return Err(DomainError::ServiceUnavailable(
+            "the confirmation e-mail could not be sent, try again later".to_string(),
+        )
+        .into());
+    }
     Ok(NoContent)
 }
 
@@ -360,9 +370,9 @@ async fn reset_password(
 pub(crate) async fn mfa_login_response(
     state: &AppState,
     user_id: Uuid,
+    epoch: i32,
 ) -> Result<LoginResponse, ApiError> {
     let factors = state.mfa.factors(user_id).await?;
-    let epoch = state.users.get_token_epoch(user_id).await?;
     let mfa_token = state.mfa_pending.issue(user_id, epoch)?;
     Ok(LoginResponse {
         token: None,
@@ -371,15 +381,6 @@ pub(crate) async fn mfa_login_response(
         mfa_has_totp: factors.has_totp,
         mfa_has_passkey: factors.has_passkey,
     })
-}
-
-pub(crate) async fn issue_session(
-    state: &AppState,
-    user_id: Uuid,
-    language: Option<Language>,
-) -> Result<String, ApiError> {
-    let epoch = state.users.get_token_epoch(user_id).await?;
-    issue_session_with_epoch(state, user_id, epoch, language).await
 }
 
 /// Takes an epoch the caller already read: if the user's epoch moved since, the session is born revoked.
@@ -416,13 +417,31 @@ async fn me(
     Ok(Json(MeResponse::of(&state, user).await?))
 }
 
+/// Asks the password: the links that reset it go to this address.
 async fn update_email(
     AuthUser(user_id): AuthUser,
+    RequestLanguage(requested): RequestLanguage,
     State(state): State<AppState>,
     Json(req): Json<UpdateEmailRequest>,
 ) -> Result<Json<MeResponse>, ApiError> {
+    confirm_password(&state, user_id, req.current_password.as_deref()).await?;
+    let before = require_user(&state, user_id).await?;
     let use_case = UpdateEmailUseCase::new(state.users.clone());
     let user = use_case.execute(user_id, req.email).await?;
+    if user.email != before.email {
+        state
+            .events
+            .publish_security_event(SecurityEvent::EmailChanged { user_id }, Some(user_id))
+            .await
+            .ok();
+        if is_valid_mailbox(&before.email) {
+            let language = language_of_actor(state.users.as_ref(), user_id, requested).await;
+            state.mailer.send_in_background(
+                before.email,
+                email_templates::email_changed(language, &before.username),
+            );
+        }
+    }
     Ok(Json(MeResponse::of(&state, user).await?))
 }
 
@@ -508,6 +527,7 @@ pub fn router() -> ApiRouter {
                 "Get what the instance allows before signing in",
             ),
         )
+        .route("/auth/login", post(login, "Sign in with a password"))
         .route("/auth/register", post(register, "Request an account"))
         .route("/auth/activate", post(activate, "Activate an account"))
         .route(
@@ -517,7 +537,6 @@ pub fn router() -> ApiRouter {
         .layer(DefaultBodyLimit::max(UNAUTHENTICATED_BODY_LIMIT_BYTES));
     unauthenticated.merge(
         ApiRouter::new()
-            .route("/auth/login", post(login, "Sign in with a password"))
             .route(
                 "/auth/me",
                 get(me, "Get your account").patch(update_email, "Change your e-mail address"),

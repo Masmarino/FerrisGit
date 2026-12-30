@@ -796,6 +796,8 @@ async fn delete_does_not_let_the_users_own_grants_cover_each_other(pool: PgPool)
     add_member(&pool, acme, alice.id, "maintainer").await;
     let backend = seed_subgroup(&pool, "backend", acme, alice.id).await;
     add_member(&pool, backend, alice.id, "maintainer").await;
+    let bob = create_user(&repo, "bob", false).await;
+    add_member(&pool, acme, bob.id, "reader").await;
 
     let result = repo.delete(alice.id, root.id).await;
 
@@ -807,15 +809,37 @@ async fn delete_does_not_let_the_users_own_grants_cover_each_other(pool: PgPool)
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn a_group_with_no_other_member_goes_to_the_heir(pool: PgPool) {
+    let repo = PostgresUserRepository::new(pool.clone());
+    let root = create_user(&repo, "root", true).await;
+    let alice = create_user(&repo, "alice", false).await;
+    let acme = seed_group(&pool, "acme", alice.id).await;
+    add_member(&pool, acme, alice.id, "maintainer").await;
+    add_member(&pool, acme, root.id, "reader").await;
+
+    repo.delete(alice.id, root.id).await.unwrap();
+
+    let members: Vec<(Uuid, String)> =
+        sqlx::query_as("SELECT user_id, role FROM group_members WHERE group_id = $1")
+            .bind(acme)
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+    assert_eq!(members, [(root.id, "maintainer".to_string())]);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn concurrent_deletions_of_a_groups_last_two_maintainers_leave_exactly_one(pool: PgPool) {
     let repo = std::sync::Arc::new(PostgresUserRepository::new(pool.clone()));
     let root = create_user(&repo, "root", true).await;
+    let reader = create_user(&repo, "reader", false).await;
     for round in 0..20 {
         let alice = create_user(&repo, &format!("alice-{round}"), false).await;
         let bob = create_user(&repo, &format!("bob-{round}"), false).await;
         let group = seed_group(&pool, &format!("acme-{round}"), alice.id).await;
         add_member(&pool, group, alice.id, "maintainer").await;
         add_member(&pool, group, bob.id, "maintainer").await;
+        add_member(&pool, group, reader.id, "reader").await;
 
         let (a, b) = tokio::join!(repo.delete(alice.id, root.id), repo.delete(bob.id, root.id));
 

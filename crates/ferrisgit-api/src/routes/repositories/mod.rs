@@ -2,6 +2,7 @@ use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::response::NoContent;
 use chrono::{DateTime, Utc};
+use ferrisgit_application::use_cases::cancel_pipeline::CancelPipelineUseCase;
 use ferrisgit_application::use_cases::create_repository::CreateRepositoryUseCase;
 use ferrisgit_application::use_cases::delete_repository::DeleteRepositoryUseCase;
 use ferrisgit_application::use_cases::relocate_repository::RelocateRepositoryUseCase;
@@ -9,6 +10,7 @@ use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::repository::{Repository, RepositoryNamespace, RepositoryVisibility};
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
 use ferrisgit_domain::settings::RepositorySettingsUpdate;
+use ferrisgit_domain::text_limits::{PAGE_SIZE, Page, check_text};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -198,6 +200,14 @@ async fn create(
     Json(req): Json<CreateRepositoryRequest>,
 ) -> Result<Json<RepositoryResponse>, ApiError> {
     let visibility = RepositoryVisibility::parse(&req.visibility)?;
+    if let Some(limit) = state.system_settings.get().await?.max_repositories_per_user
+        && state.repositories.count_created_by(user_id).await? >= i64::from(limit)
+    {
+        return Err(DomainError::Conflict(format!(
+            "this instance lets each person create {limit} repositories: delete one first, or ask the administrator"
+        ))
+        .into());
+    }
     let settings_update = RepositorySettingsUpdate {
         pipeline_file_path: req.pipeline_file_path,
         ci_enabled: req.ci_enabled,
@@ -481,6 +491,9 @@ async fn update_by_id(
         .as_deref()
         .map(RepositoryVisibility::parse)
         .transpose()?;
+    if req.namespace.is_some() {
+        require_owner(&repo, user_id)?;
+    }
     if req.name.is_some() || req.namespace.is_some() {
         let namespace = match req.namespace.as_deref() {
             Some(path) => Some(destination_namespace(&state, user_id, path).await?),
@@ -492,6 +505,9 @@ async fn update_by_id(
                 run_blocking(|| git_backend.move_repo(from, to))
             })
             .await?;
+    }
+    if let Some(description) = &req.description {
+        check_text("a description", description)?;
     }
     if req.description.is_none() && visibility.is_none() {
         return Ok(Json(repository_summary(&state, repo, Some(user_id)).await?));
@@ -505,12 +521,26 @@ async fn update_by_id(
     ))
 }
 
+/// A personal repository belongs to one person: a collaborator, even a Maintainer, neither takes it away nor deletes it.
+/// One in a group belongs to the group, whose Maintainers decide.
+fn require_owner(repo: &Repository, user_id: Uuid) -> Result<(), DomainError> {
+    if repo.group_id.is_none() && repo.owner_id != user_id {
+        return Err(DomainError::Forbidden(
+            "only the owner of a personal repository can transfer or delete it".to_string(),
+        ));
+    }
+    Ok(())
+}
+
 async fn delete_by_id(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
 ) -> Result<NoContent, ApiError> {
-    require_role_by_id(&state, user_id, id, CollaboratorRole::Maintainer).await?;
+    let repo = require_role_by_id(&state, user_id, id, CollaboratorRole::Maintainer).await?;
+    require_owner(&repo, user_id)?;
+
+    stop_pipelines(&state, id).await?;
 
     let use_case = DeleteRepositoryUseCase::new(
         state.repositories.clone(),
@@ -521,6 +551,33 @@ async fn delete_by_id(
         .await?;
 
     Ok(NoContent)
+}
+
+/// Before a repository is deleted: once its rows are gone, nothing knows of the jobs that run on Kubernetes any more, nor
+/// of the secrets they hold.
+pub(crate) async fn stop_pipelines(state: &AppState, id: Uuid) -> Result<(), ApiError> {
+    let cancel = CancelPipelineUseCase::new(
+        state.pipelines.clone(),
+        state.jobs.clone(),
+        state.job_execution.clone(),
+        state.pipeline_events.clone(),
+    );
+    let mut page = Page::default();
+    loop {
+        let pipelines = state.pipelines.list_for_repository(id, page).await?;
+        for pipeline in &pipelines {
+            if pipeline.status.is_active()
+                && let Err(err) = cancel.execute(pipeline.id).await
+            {
+                tracing::warn!(error = %err, pipeline_id = %pipeline.id, "failed to stop a pipeline of a repository that is deleted");
+            }
+        }
+        if pipelines.len() < PAGE_SIZE as usize {
+            break;
+        }
+        page = page.next();
+    }
+    Ok(())
 }
 
 /// A filesystem failure is only logged, the deletion already happened. Also used when an admin deletes a user.

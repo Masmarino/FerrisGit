@@ -71,7 +71,7 @@ async fn the_owner_can_delete_their_own_repository_and_its_storage_directory_dis
 }
 
 #[sqlx::test]
-async fn a_maintainer_collaborator_can_delete_a_repository_they_do_not_own(pool: PgPool) {
+async fn a_maintainer_collaborator_cannot_delete_somebody_elses_repository(pool: PgPool) {
     let (addr, _storage_dir) = spawn_server(pool).await;
     let client = reqwest::Client::new();
     let owner_jwt = login(&client, addr, "admin", "adminpassword123").await;
@@ -105,7 +105,7 @@ async fn a_maintainer_collaborator_can_delete_a_repository_they_do_not_own(pool:
     )
     .await
     .status();
-    assert_eq!(delete_status, 204);
+    assert_eq!(delete_status, 403);
 }
 
 #[sqlx::test]

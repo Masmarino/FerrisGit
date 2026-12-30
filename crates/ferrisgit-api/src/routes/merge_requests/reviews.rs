@@ -16,8 +16,11 @@ use crate::state::AppState;
 use super::find_accessible_merge_request;
 
 #[derive(Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 struct SubmitReviewRequest {
     decision: String,
+    /// The source commit that was read, as the diff gives it: refused with a 409 when the branch has moved since.
+    source_sha: Option<String>,
 }
 
 #[derive(Serialize, JsonSchema)]
@@ -69,6 +72,7 @@ async fn submit_review(
             &mr.source_branch,
             user_id,
             decision,
+            req.source_sha.as_deref(),
         )
         .await?;
     state
@@ -128,9 +132,13 @@ async fn list_reviews(
         })
         .collect();
 
+    let pushers = state
+        .merge_request_reviews
+        .pushers(merge_request_id)
+        .await?;
     let live_approval_count = review_responses
         .iter()
-        .filter(|r| !r.stale && r.decision == "approved")
+        .filter(|r| !r.stale && r.decision == "approved" && !pushers.contains(&r.user_id))
         .count() as i32;
     let blocked_by_changes = review_responses
         .iter()

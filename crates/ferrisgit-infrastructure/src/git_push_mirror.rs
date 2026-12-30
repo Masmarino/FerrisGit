@@ -83,8 +83,10 @@ impl GitPushMirrorPusher {
                 .iter()
                 .find(|ip| is_disallowed_webhook_target(**ip))
         {
+            // The address is for the server's log: whoever manages the mirror has no reason to map this network.
+            tracing::warn!(%host, address = %ip, "a push mirror was refused: its host is in the server's own network");
             return Err(format!(
-                "the host '{host}' is in the server's own network ({ip}): a mirror can't push there"
+                "the host '{host}' is in the server's own network: a mirror can't push there"
             ));
         }
         Ok((host, port, first))
@@ -192,6 +194,8 @@ impl PushMirrorPusherPort for GitPushMirrorPusher {
             ("credential.helper", String::new()),
             ("push.followTags", "false".to_string()),
             ("push.gpgSign", "false".to_string()),
+            ("pack.threads", "2".to_string()),
+            ("pack.windowMemory", "256m".to_string()),
             // Gives up on a remote that stops answering, rather than holding the mirror's turn.
             ("http.lowSpeedLimit", "1000".to_string()),
             ("http.lowSpeedTime", "60".to_string()),
@@ -234,6 +238,8 @@ impl PushMirrorPusherPort for GitPushMirrorPusher {
                 .env(format!("GIT_CONFIG_KEY_{index}"), key)
                 .env(format!("GIT_CONFIG_VALUE_{index}"), value);
         }
+
+        git_cli::limit_memory(&mut command, git_cli::MAX_TRANSFER_MEMORY_BYTES);
 
         let child = command
             .spawn()

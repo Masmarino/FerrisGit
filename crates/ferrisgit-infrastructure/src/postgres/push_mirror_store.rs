@@ -11,6 +11,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::error::infra;
+use crate::postgres::secret_context;
 
 pub struct PostgresPushMirrorStore {
     pool: PgPool,
@@ -74,9 +75,12 @@ impl From<Row> for PushMirror {
 }
 
 impl PostgresPushMirrorStore {
-    fn encrypt(&self, change: &SecretChange) -> Result<Option<Vec<u8>>, DomainError> {
+    fn encrypt(&self, id: Uuid, change: &SecretChange) -> Result<Option<Vec<u8>>, DomainError> {
         match change {
-            SecretChange::Set(password) => Ok(Some(self.encryptor.encrypt(password)?)),
+            SecretChange::Set(password) => Ok(Some(
+                self.encryptor
+                    .encrypt(password, &secret_context::push_mirror(id))?,
+            )),
             SecretChange::Keep | SecretChange::Clear => Ok(None),
         }
     }
@@ -115,9 +119,10 @@ impl PushMirrorStorePort for PostgresPushMirrorStore {
         repository_id: Uuid,
         fields: PushMirrorFields,
     ) -> Result<PushMirror, DomainError> {
-        let password = self.encrypt(&fields.password)?;
+        let id = Uuid::new_v4();
+        let password = self.encrypt(id, &fields.password)?;
         let row: Row = sqlx::query_as(concat!("INSERT INTO push_mirrors (repository_id, url, username, password_encrypted, branches, tags, releases_only, \
-             force_push, active) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING ", columns!()))
+             force_push, active, id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING ", columns!()))
         .bind(repository_id)
         .bind(fields.url)
         .bind(fields.username)
@@ -127,6 +132,7 @@ impl PushMirrorStorePort for PostgresPushMirrorStore {
         .bind(fields.releases_only)
         .bind(fields.force_push)
         .bind(fields.active)
+        .bind(id)
         .fetch_one(&self.pool)
         .await
         .map_err(infra)?;
@@ -138,7 +144,7 @@ impl PushMirrorStorePort for PostgresPushMirrorStore {
         id: Uuid,
         fields: PushMirrorFields,
     ) -> Result<Option<PushMirror>, DomainError> {
-        let password = self.encrypt(&fields.password)?;
+        let password = self.encrypt(id, &fields.password)?;
         let keep = fields.password == SecretChange::Keep;
         let row: Option<Row> = sqlx::query_as(concat!("UPDATE push_mirrors SET url = $2, username = $3, \
              password_encrypted = CASE WHEN $10 THEN password_encrypted ELSE $4 END, branches = $5, tags = $6, \
@@ -177,7 +183,10 @@ impl PushMirrorStorePort for PostgresPushMirrorStore {
                 .map_err(infra)?;
         encrypted
             .flatten()
-            .map(|bytes| self.encryptor.decrypt(&bytes))
+            .map(|bytes| {
+                self.encryptor
+                    .decrypt(&bytes, &secret_context::push_mirror(id))
+            })
             .transpose()
     }
 

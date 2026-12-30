@@ -1,3 +1,4 @@
+use crate::text_limits::Page;
 use std::collections::HashMap;
 
 use async_trait::async_trait;
@@ -72,6 +73,7 @@ pub trait ReleaseStorePort: Send + Sync {
         &self,
         repository_id: Uuid,
         include_drafts: bool,
+        page: Page,
     ) -> Result<Vec<Release>, DomainError>;
     async fn find_by_tag_name(
         &self,

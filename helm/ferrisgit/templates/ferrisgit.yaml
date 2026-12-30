@@ -87,6 +87,13 @@ spec:
                 secretKeyRef:
                   name: {{ include "ferrisgit.secretName" . }}
                   key: SETTINGS_ENCRYPTION_KEY
+            {{- if .Values.secrets.previousSettingsEncryptionKey }}
+            - name: SETTINGS_ENCRYPTION_KEY_PREVIOUS
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "ferrisgit.secretName" . }}
+                  key: SETTINGS_ENCRYPTION_KEY_PREVIOUS
+            {{- end }}
             {{- if .Values.ferrisgit.bootstrapAdminUsername }}
             - name: FERRISGIT_BOOTSTRAP_ADMIN_USERNAME
               value: {{ .Values.ferrisgit.bootstrapAdminUsername | quote }}
@@ -102,6 +109,16 @@ spec:
             # Job Pods clone their repository from the Service, inside the cluster, not through the ingress.
             - name: JOB_SERVER_URL
               value: {{ printf "http://%s.%s.svc:%v" .Release.Name .Release.Namespace .Values.service.port | quote }}
+            {{- with .Values.kubernetesExecutor }}
+            - name: JOB_TIMEOUT_MINUTES
+              value: {{ .jobTimeoutMinutes | toString | quote }}
+            - name: JOB_CPU_LIMIT
+              value: {{ .jobCpuLimit | toString | quote }}
+            - name: JOB_MEMORY_LIMIT
+              value: {{ .jobMemoryLimit | toString | quote }}
+            - name: JOB_DISK_LIMIT
+              value: {{ .jobDiskLimit | toString | quote }}
+            {{- end }}
             {{- end }}
             {{- if include "ferrisgit.trustedProxyCidrs" . }}
             - name: TRUSTED_PROXY_CIDRS

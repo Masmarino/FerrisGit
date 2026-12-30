@@ -1,9 +1,10 @@
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::job_artifacts::ArtifactsDefinition;
 use crate::pipeline_rules::JobRules;
 use crate::workflow::{InputDefinition, Trigger, check_call};
+use crate::yaml_budget;
 
 #[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
 pub struct PipelineDefinition {
@@ -151,6 +152,10 @@ pub enum PipelineDefinitionError {
         "job '{job}' declares cache key '{key}', which is not valid: cache keys must be lowercase alphanumeric characters and hyphens only (matching `^[a-z0-9-]+$`)"
     )]
     InvalidCacheKey { job: String, key: String },
+    #[error(
+        "job '{job}' has an image that starts with `-`: Docker would read '{image}' as an option"
+    )]
+    InvalidImage { job: String, image: String },
     #[error("job '{job}' has invalid `artifacts`: {reason}")]
     InvalidArtifacts { job: String, reason: String },
     #[error("job '{job}' has invalid `rules`: {reason}")]
@@ -159,7 +164,21 @@ pub enum PipelineDefinitionError {
     InvalidCall { job: String, reason: String },
     #[error("{0}")]
     InvalidWorkflow(String),
+    #[error("{0}")]
+    TooLarge(String),
 }
+
+/// The jobs of a pipeline, those of the workflows it calls included.
+pub const MAX_JOBS: usize = 500;
+const MAX_STAGES: usize = 100;
+/// The path patterns of every `rules: changes` together: each is compared with each changed file.
+const MAX_CHANGES_PATTERNS: usize = 1000;
+/// Each distinct key is a volume that stays on the cluster.
+const MAX_CACHE_KEYS: usize = 20;
+/// The name of a job or a stage. A job repeats the names of those it needs.
+const MAX_NAME_CHARS: usize = 100;
+/// Past this, the first problems are enough to go on with.
+const MAX_PROBLEMS: usize = 100;
 
 /// Renders a cycle as `a -> b -> a`.
 fn describe_cycle(jobs: &[String]) -> String {
@@ -171,45 +190,30 @@ fn describe_cycle(jobs: &[String]) -> String {
 /// The first `needs` cycle found, self-references included, as the jobs on it in `needs` order. Jobs are visited by
 /// name so the result is stable. Dependencies are known to exist by then.
 fn find_needs_cycle(jobs: &BTreeMap<String, JobDefinition>) -> Option<Vec<String>> {
-    #[derive(Clone, Copy, PartialEq)]
-    enum Mark {
-        InProgress,
-        Done,
-    }
-
-    fn visit<'a>(
-        name: &'a str,
-        jobs: &'a BTreeMap<String, JobDefinition>,
-        marks: &mut BTreeMap<&'a str, Mark>,
-        path: &mut Vec<&'a str>,
-    ) -> Option<Vec<String>> {
-        marks.insert(name, Mark::InProgress);
-        path.push(name);
-        for dependency in &jobs[name].needs {
-            match marks.get(dependency.as_str()) {
-                Some(Mark::InProgress) => {
-                    let start = path.iter().position(|n| n == &dependency.as_str())?;
-                    return Some(path[start..].iter().map(|n| n.to_string()).collect());
-                }
-                Some(Mark::Done) => {}
-                None => {
-                    if let Some(cycle) = visit(dependency, jobs, marks, path) {
-                        return Some(cycle);
-                    }
-                }
-            }
+    // Without calling itself: a chain of `needs` is as long as there are jobs.
+    let mut done: BTreeSet<&str> = BTreeSet::new();
+    for start in jobs.keys() {
+        if done.contains(start.as_str()) {
+            continue;
         }
-        path.pop();
-        marks.insert(name, Mark::Done);
-        None
-    }
-
-    let mut marks = BTreeMap::new();
-    for name in jobs.keys() {
-        if !marks.contains_key(name.as_str())
-            && let Some(cycle) = visit(name, jobs, &mut marks, &mut Vec::new())
-        {
-            return Some(cycle);
+        // The jobs from `start` to the one being looked at, with what is left of the `needs` of each.
+        let mut path = vec![(start.as_str(), jobs[start].needs.iter())];
+        let mut on_path: BTreeSet<&str> = [start.as_str()].into();
+        while let Some((name, needs)) = path.last_mut() {
+            let Some(dependency) = needs.next() else {
+                done.insert(name);
+                on_path.remove(name);
+                path.pop();
+                continue;
+            };
+            if on_path.contains(dependency.as_str()) {
+                let start = path.iter().position(|(n, _)| n == dependency)?;
+                return Some(path[start..].iter().map(|(n, _)| n.to_string()).collect());
+            }
+            if !done.contains(dependency.as_str()) {
+                on_path.insert(dependency);
+                path.push((dependency, jobs[dependency].needs.iter()));
+            }
         }
     }
     None
@@ -222,13 +226,77 @@ fn is_valid_cache_key(key: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
+impl JobDefinition {
+    /// About what the job takes once stored, in bytes.
+    pub(crate) fn weight(&self) -> usize {
+        let artifacts = self.artifacts.iter().flat_map(|a| &a.paths);
+        let texts = [&self.script, &self.needs, &self.tags, &self.cache]
+            .into_iter()
+            .flatten()
+            .chain(artifacts)
+            .chain(&self.image);
+        weight_of(texts) + weight_of(self.variables.iter().flat_map(|(key, value)| [key, value]))
+    }
+}
+
+pub(crate) fn weight_of<'a>(texts: impl IntoIterator<Item = &'a String>) -> usize {
+    texts
+        .into_iter()
+        .map(|text| text.len() + size_of::<String>())
+        .sum()
+}
+
+impl PipelineDefinition {
+    fn check_size(&self) -> Option<PipelineDefinitionError> {
+        let cache_keys: BTreeSet<&String> = self.jobs.values().flat_map(|job| &job.cache).collect();
+        let long_name = self
+            .jobs
+            .keys()
+            .chain(&self.stages)
+            .find(|name| name.chars().count() > MAX_NAME_CHARS);
+        if let Some(name) = long_name {
+            let start: String = name.chars().take(20).collect();
+            return Some(PipelineDefinitionError::TooLarge(format!(
+                "the name '{start}…' is too long: {MAX_NAME_CHARS} characters is the most a job or a stage can have"
+            )));
+        }
+        let patterns: usize = self
+            .jobs
+            .values()
+            .filter_map(|job| job.rules.as_ref()?.changes.as_ref())
+            .map(Vec::len)
+            .sum();
+        [
+            (self.jobs.len(), MAX_JOBS, "jobs"),
+            (self.stages.len(), MAX_STAGES, "stages"),
+            (
+                patterns,
+                MAX_CHANGES_PATTERNS,
+                "patterns in `rules: changes`",
+            ),
+            (cache_keys.len(), MAX_CACHE_KEYS, "cache keys"),
+        ]
+        .into_iter()
+        .find(|(count, most, _)| count > most)
+        .map(|(count, most, what)| {
+            PipelineDefinitionError::TooLarge(format!(
+                "the pipeline has {count} {what}, and {most} is the most it can have"
+            ))
+        })
+    }
+}
+
 /// Every problem of a definition whose YAML is well formed, in the order `parse_pipeline_definition` would find them,
 /// so the first one is the error the parser reports. The editor shows them all at once.
 pub fn check_pipeline_definition(definition: &PipelineDefinition) -> Vec<PipelineDefinitionError> {
+    // First, and alone: the other checks compare the jobs with one another.
+    if let Some(problem) = definition.check_size() {
+        return vec![problem];
+    }
     let mut problems: Vec<PipelineDefinitionError> = Vec::new();
     let mut report = |problem: PipelineDefinitionError| {
         // A dependency in an undeclared stage is also reported for that job, and once is enough.
-        if !problems.contains(&problem) {
+        if problems.len() < MAX_PROBLEMS && !problems.contains(&problem) {
             problems.push(problem);
         }
     };
@@ -291,6 +359,12 @@ pub fn check_pipeline_definition(definition: &PipelineDefinition) -> Vec<Pipelin
                     key: cache_key.clone(),
                 });
             }
+        }
+        if let Some(image) = job.image.as_ref().filter(|image| image.starts_with('-')) {
+            report(PipelineDefinitionError::InvalidImage {
+                job: job_name.clone(),
+                image: image.clone(),
+            });
         }
         if let Some(Err(reason)) = job.artifacts.as_ref().map(ArtifactsDefinition::check) {
             report(PipelineDefinitionError::InvalidArtifacts {
@@ -402,7 +476,9 @@ pub fn read_pipeline_definition(yaml: &str) -> Result<PipelineDefinition, Pipeli
             "lists and maps are nested more than {MAX_FLOW_NESTING} levels deep"
         )));
     }
-    serde_yaml_ng::from_str(yaml).map_err(|e| PipelineDefinitionError::InvalidYaml(e.to_string()))
+    let invalid = |e: serde_yaml_ng::Error| PipelineDefinitionError::InvalidYaml(e.to_string());
+    yaml_budget::check(yaml).map_err(invalid)?;
+    serde_yaml_ng::from_str(yaml).map_err(invalid)
 }
 
 pub fn parse_pipeline_definition(
@@ -428,12 +504,9 @@ pub fn pipeline_definition_warnings(
     definition: &PipelineDefinition,
 ) -> Vec<PipelineDefinitionWarning> {
     let mut warnings = Vec::new();
-    for (index, stage) in definition.stages.iter().enumerate() {
-        if definition.stages[..index].contains(stage)
-            && !warnings.contains(&PipelineDefinitionWarning::DuplicateStage {
-                stage: stage.clone(),
-            })
-        {
+    let (mut seen, mut repeated) = (BTreeSet::new(), BTreeSet::new());
+    for stage in &definition.stages {
+        if !seen.insert(stage) && repeated.insert(stage) {
             warnings.push(PipelineDefinitionWarning::DuplicateStage {
                 stage: stage.clone(),
             });
@@ -532,6 +605,9 @@ const JOB_FIELDS: [&str; 12] = [
 /// editor that rewrites the file would drop them, so it has to warn first. Empty when the YAML does not parse.
 pub fn ignored_pipeline_fields(yaml: &str) -> Vec<String> {
     if flow_nesting(yaml) > MAX_FLOW_NESTING {
+        return Vec::new();
+    }
+    if yaml_budget::check(yaml).is_err() {
         return Vec::new();
     }
     let Ok(serde_yaml_ng::Value::Mapping(root)) = serde_yaml_ng::from_str(yaml) else {
@@ -1201,5 +1277,100 @@ jobs:
             read_pipeline_definition(&fine)
                 .is_err_and(|error| !error.to_string().contains("nested"))
         );
+    }
+
+    #[test]
+    fn an_image_that_docker_would_read_as_an_option_is_refused() {
+        let yaml = "stages: [build]\njobs:\n  compile:\n    stage: build\n    image: --volume=/:/host\n    script: [id]\n";
+        assert_eq!(
+            parse_pipeline_definition(yaml).unwrap_err(),
+            PipelineDefinitionError::InvalidImage {
+                job: "compile".into(),
+                image: "--volume=/:/host".into()
+            }
+        );
+    }
+
+    #[test]
+    fn a_pipeline_with_too_much_in_it_is_refused_before_the_other_checks() {
+        let refused = |definition: &PipelineDefinition| {
+            let problems = check_pipeline_definition(definition);
+            matches!(problems.as_slice(), [PipelineDefinitionError::TooLarge(_)])
+        };
+        let mut large = definition(&["build"], vec![]);
+        for index in 0..MAX_JOBS {
+            large.jobs.insert(format!("job{index}"), job("build", &[]));
+        }
+        assert!(!refused(&large));
+        large
+            .jobs
+            .insert("one-more".to_string(), job("nowhere", &[]));
+        assert!(refused(&large));
+
+        let mut keys = job("build", &[]);
+        keys.cache = (0..MAX_CACHE_KEYS).map(|i| format!("key{i}")).collect();
+        let mut cached = definition(&["build"], vec![("a", keys.clone()), ("b", keys)]);
+        assert!(!refused(&cached), "a key shared by two jobs is one key");
+        cached
+            .jobs
+            .get_mut("b")
+            .unwrap()
+            .cache
+            .push("other".to_string());
+        assert!(refused(&cached));
+
+        let long = "é".repeat(MAX_NAME_CHARS + 1);
+        assert!(refused(&definition(
+            &["build"],
+            vec![(&long, job("build", &[]))]
+        )));
+        assert!(refused(&definition(
+            &["build", &long],
+            vec![("a", job("build", &[]))]
+        )));
+
+        let stages: Vec<String> = (0..=MAX_STAGES).map(|i| format!("s{i}")).collect();
+        let stages: Vec<&str> = stages.iter().map(String::as_str).collect();
+        assert!(refused(&definition(&stages, vec![("a", job("s0", &[]))])));
+    }
+
+    #[test]
+    fn a_long_chain_of_needs_is_followed_to_its_cycle() {
+        let last = MAX_JOBS - 1;
+        let mut chain = definition(&["build"], vec![]);
+        for index in 0..=last {
+            let need = format!("job{}", if index == last { last - 1 } else { index + 1 });
+            chain
+                .jobs
+                .insert(format!("job{index}"), job("build", &[&need]));
+        }
+
+        let problems = check_pipeline_definition(&chain);
+
+        let [PipelineDefinitionError::NeedsCycle { jobs }] = problems.as_slice() else {
+            panic!("{problems:?}");
+        };
+        assert_eq!(jobs.len(), 2, "{jobs:?}");
+    }
+
+    #[test]
+    fn a_file_whose_aliases_stand_for_too_much_is_invalid() {
+        let mut yaml = "l0: &l0 [a, a, a, a, a, a, a, a, a, a]\n".to_string();
+        for level in 1..6 {
+            let before = vec![format!("*l{}", level - 1); 10].join(", ");
+            yaml.push_str(&format!("l{level}: &l{level} [{before}]\n"));
+        }
+        let small = format!(
+            "stages: [build]\nname: &name {}\njobs: {{a: {{stage: build, image: b, script: [{}]}}}}",
+            "n".repeat(100_000),
+            vec!["*name"; 100].join(", ")
+        );
+        for yaml in [&yaml, &small] {
+            assert!(matches!(
+                parse_pipeline_definition(yaml),
+                Err(PipelineDefinitionError::InvalidYaml(_))
+            ));
+        }
+        assert!(ignored_pipeline_fields(&yaml).is_empty());
     }
 }

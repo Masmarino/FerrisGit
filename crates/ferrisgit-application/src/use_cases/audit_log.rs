@@ -238,6 +238,10 @@ mod tests {
                 .map(entry)
                 .collect())
         }
+
+        async fn purge_refusals(&self, _before: DateTime<Utc>) -> Result<u64, DomainError> {
+            unimplemented!()
+        }
     }
 
     fn message<T: std::fmt::Debug>(result: Result<T, DomainError>) -> String {

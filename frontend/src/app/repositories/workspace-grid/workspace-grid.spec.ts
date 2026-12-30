@@ -388,6 +388,19 @@ describe('WorkspaceGrid', () => {
     expect(items).toEqual(['Copier le chemin', "Copier l'URL de clonage"]);
   });
 
+  it.each([
+    { whose: 'the personal one of someone else', owner: 'bob', offered: false },
+    { whose: 'one of a group', owner: 'alice', offered: true },
+  ])('offers a Maintainer to delete a repository or not: $whose', ({ owner, offered }) => {
+    const { fixture, el } = setup();
+    fixture.componentRef.setInput('repositories', [{ ...repo, path: ['bob', 'tools'], owner, role: 'maintainer' }]);
+    fixture.detectChanges();
+    el.querySelector<HTMLButtonElement>('.gbt-menu__trigger')!.click();
+    fixture.detectChanges();
+
+    expect(Array.from(el.querySelectorAll('[role="menuitem"]'), (item) => text(item)).some((item) => item.includes('Supprimer'))).toBe(offered);
+  });
+
   it('deletes a repository after confirmation and emits changed', () => {
     const { fixture, http } = setup();
     fixture.componentRef.setInput('repositories', [repo]);

@@ -1359,3 +1359,275 @@ fn activity_since_of_an_empty_repository_is_empty() {
 
     assert_eq!(activity, super::Activity::default());
 }
+
+/// Writes a tree from `git mktree`'s own format and returns its id.
+fn make_tree(dir: &Path, listing: &str) -> String {
+    use std::io::Write;
+    let mut child = git_command(dir)
+        .arg("mktree")
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(listing.as_bytes())
+        .unwrap();
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success());
+    String::from_utf8(output.stdout).unwrap().trim().to_string()
+}
+
+/// `main`, then `bomb` with a handful of trees that name each other: `levels` of them, ten times each, so ten to the
+/// power of `levels` paths. At the bottom, a file or an empty folder.
+fn init_repo_with_tree_bomb(dir: &Path, levels: usize, files: bool) {
+    init_repo_with_one_commit(dir);
+    let mut tree = match files {
+        true => make_tree(
+            dir,
+            &format!(
+                "100644 blob {}\tREADME.md\n",
+                rev_parse(dir, "HEAD:README.md")
+            ),
+        ),
+        false => make_tree(dir, ""),
+    };
+    for _ in 0..levels {
+        let listing: String = (0..10)
+            .map(|i| format!("040000 tree {tree}\td{i}\n"))
+            .collect();
+        tree = make_tree(dir, &listing);
+    }
+    git(
+        dir,
+        &["update-ref", "refs/heads/bomb", &commit_of(dir, &tree)],
+    );
+}
+
+fn commit_of(dir: &Path, tree: &str) -> String {
+    crate::test_git::git_stdout(dir, &["commit-tree", tree, "-p", "HEAD", "-m", "bomb"])
+}
+
+#[test]
+fn a_few_trees_that_hold_millions_of_paths_are_not_walked_to_the_end() {
+    let tmp = tempfile::tempdir().unwrap();
+    init_repo_with_tree_bomb(tmp.path(), 6, true);
+    let reader = GixRepositoryReader;
+    let (main, bomb) = (rev_parse(tmp.path(), "main"), rev_parse(tmp.path(), "bomb"));
+
+    let refused = reader
+        .diff_branches(tmp.path(), "bomb", "main")
+        .map(|files| files.len())
+        .unwrap_err();
+    assert!(refused.to_string().contains("too many files"), "{refused}");
+    assert_eq!(
+        reader
+            .changed_paths(tmp.path(), &main, &bomb)
+            .unwrap()
+            .map(|paths| paths.len()),
+        None
+    );
+}
+
+#[test]
+fn empty_folders_count_in_what_the_languages_are_worth_reading() {
+    let tmp = tempfile::tempdir().unwrap();
+    init_repo_with_tree_bomb(tmp.path(), 6, false);
+    let bomb = rev_parse(tmp.path(), "bomb");
+    assert_eq!(
+        GixRepositoryReader
+            .compute_language_stats(tmp.path(), &bomb)
+            .unwrap(),
+        None
+    );
+}
+
+#[test]
+fn folders_nested_too_deep_are_not_followed() {
+    let tmp = tempfile::tempdir().unwrap();
+    init_repo_with_one_commit(tmp.path());
+    let readme = rev_parse(tmp.path(), "HEAD:README.md");
+    let mut tree = make_tree(tmp.path(), &format!("100644 blob {readme}\tREADME.md\n"));
+    for _ in 0..200 {
+        tree = make_tree(tmp.path(), &format!("040000 tree {tree}\td\n"));
+    }
+    let deep = commit_of(tmp.path(), &tree);
+    git(tmp.path(), &["update-ref", "refs/heads/deep", &deep]);
+    let reader = GixRepositoryReader;
+    assert!(reader.diff_branches(tmp.path(), "deep", "main").is_err());
+    assert_eq!(
+        reader.compute_language_stats(tmp.path(), &deep).unwrap(),
+        None
+    );
+}
+
+#[test]
+fn a_file_too_large_to_be_shown_is_never_loaded() {
+    let tmp = tempfile::tempdir().unwrap();
+    init_repo_with_one_commit(tmp.path());
+    let run = |args: &[&str]| git(tmp.path(), args);
+    run(&["checkout", "-q", "-b", "feature"]);
+    std::fs::write(tmp.path().join("README.md"), vec![b'\n'; 1024 * 1024 + 1]).unwrap();
+    std::fs::write(tmp.path().join("small.txt"), "one line\n").unwrap();
+    run(&["add", "."]);
+    run(&["commit", "-q", "-m", "large"]);
+    let reader = GixRepositoryReader;
+
+    let diffs = reader.diff_branches(tmp.path(), "feature", "main").unwrap();
+    assert_eq!(diffs[0].path, "README.md");
+    assert_eq!(diffs[0].change, FileChangeKindRaw::TooLarge);
+    assert!(diffs[0].hunks.is_empty());
+    assert_eq!(diffs[1].hunks[0].lines.len(), 1);
+
+    let head = rev_parse(tmp.path(), "HEAD");
+    let refused = reader
+        .read_file_at_revision(tmp.path(), &head, "README.md")
+        .map(|content| content.map(|bytes| bytes.len()))
+        .unwrap_err();
+    assert!(
+        refused.to_string().contains("larger than 1 MiB"),
+        "{refused}"
+    );
+}
+
+#[test]
+fn what_git_would_go_through_for_a_merge_or_an_index_is_measured_first() {
+    let tmp = tempfile::tempdir().unwrap();
+    init_repo_with_tree_bomb(tmp.path(), 6, false);
+    let reader = GixRepositoryReader;
+
+    for refused in [
+        reader.check_merge(tmp.path(), None, "main", "bomb"),
+        reader.check_merge(tmp.path(), Some("main"), "main", "bomb"),
+        reader.check_tree(tmp.path(), "bomb"),
+    ] {
+        let refused = refused.unwrap_err();
+        assert!(refused.to_string().contains("too many files"), "{refused}");
+    }
+    reader
+        .check_merge(tmp.path(), None, "main", "main~1")
+        .unwrap();
+    reader.check_tree(tmp.path(), "main").unwrap();
+    // Git says what is wrong with it.
+    reader.check_tree(tmp.path(), "missing").unwrap();
+}
+
+#[test]
+fn objects_are_read_as_they_are_whatever_replaces_them() {
+    let tmp = tempfile::tempdir().unwrap();
+    init_repo_with_one_commit(tmp.path());
+    let genuine = rev_parse(tmp.path(), "HEAD:README.md");
+    std::fs::write(tmp.path().join("other.txt"), "something else").unwrap();
+    let other = crate::test_git::git_stdout(tmp.path(), &["hash-object", "-w", "other.txt"]);
+    git(tmp.path(), &["replace", &genuine, &other]);
+
+    let head = rev_parse(tmp.path(), "HEAD");
+    let content = GixRepositoryReader
+        .read_file_at_revision(tmp.path(), &head, "README.md")
+        .unwrap()
+        .unwrap();
+    assert_eq!(content, b"# hello");
+}
+
+#[test]
+fn a_very_long_commit_subject_or_author_is_cut() {
+    let tmp = tempfile::tempdir().unwrap();
+    init_repo_with_one_commit(tmp.path());
+    let message = tmp.path().join(".git/long-message");
+    std::fs::write(&message, "é".repeat(5_000)).unwrap();
+    let author = format!("{} <a@b.c>", "n".repeat(1_000));
+    git(
+        tmp.path(),
+        &[
+            "commit",
+            "--allow-empty",
+            "-q",
+            "--author",
+            &author,
+            "-F",
+            message.to_str().unwrap(),
+        ],
+    );
+
+    let commit = &GixRepositoryReader.list_commits(tmp.path(), 1).unwrap()[0];
+    assert_eq!(commit.message, format!("{}…", "é".repeat(500)));
+    assert_eq!(commit.author_name, format!("{}…", "n".repeat(255)));
+}
+
+#[test]
+fn a_very_large_folder_is_listed_without_its_last_commits() {
+    let tmp = tempfile::tempdir().unwrap();
+    init_repo_with_one_commit(tmp.path());
+    let readme = rev_parse(tmp.path(), "HEAD:README.md");
+    let listing: String = (0..5_001)
+        .map(|i| format!("100644 blob {readme}\tf{i:05}\n"))
+        .collect();
+    let commit = commit_of(tmp.path(), &make_tree(tmp.path(), &listing));
+
+    let entries = GixRepositoryReader
+        .list_tree_at_revision(tmp.path(), &commit, "")
+        .unwrap()
+        .unwrap();
+    assert_eq!(entries.len(), 5_001);
+    assert!(entries.iter().all(|entry| entry.last_commit.is_none()));
+}
+
+#[test]
+fn a_repository_has_room_for_so_many_refs() {
+    let tmp = tempfile::tempdir().unwrap();
+    init_repo_with_one_commit(tmp.path());
+    git(tmp.path(), &["tag", "v1"]);
+    let room_for = |created| GixRepositoryReader.check_room_for_refs(tmp.path(), created);
+
+    // A branch and a tag are there already.
+    room_for(MAX_REFS - 2).unwrap();
+    assert!(matches!(
+        room_for(MAX_REFS - 1),
+        Err(GitReadError::TooLarge(_))
+    ));
+}
+
+#[test]
+fn a_tag_of_a_tag_is_followed_and_a_long_chain_is_not() {
+    let tmp = tempfile::tempdir().unwrap();
+    init_repo_with_one_commit(tmp.path());
+    let head = rev_parse(tmp.path(), "HEAD");
+    git(tmp.path(), &["tag", "-a", "-m", "x", "t0", "HEAD"]);
+    for n in 1..=12 {
+        let (name, target) = (format!("t{n}"), format!("t{}", n - 1));
+        git(tmp.path(), &["tag", "-a", "-m", "x", &name, &target]);
+    }
+
+    let tags = GixRepositoryReader.list_tags(tmp.path()).unwrap();
+    let target_of = |name: &str| {
+        let tag = tags.iter().find(|tag| tag.name == name).unwrap();
+        tag.target_sha.clone()
+    };
+
+    assert_eq!(target_of("t0"), head);
+    assert_eq!(target_of("t9"), head);
+    assert_eq!(target_of("t12"), rev_parse(tmp.path(), "t2"));
+}
+
+#[test]
+fn a_submodule_that_moves_is_named_and_not_compared() {
+    let tmp = tempfile::tempdir().unwrap();
+    init_repo_with_one_commit(tmp.path());
+    git(tmp.path(), &["checkout", "-q", "-b", "feature"]);
+    let submodule = format!("160000,{},vendor", "1".repeat(40));
+    git(
+        tmp.path(),
+        &["update-index", "--add", "--cacheinfo", &submodule],
+    );
+    git(tmp.path(), &["commit", "-q", "-m", "add a submodule"]);
+
+    let diff = GixRepositoryReader
+        .diff_branches(tmp.path(), "feature", "main")
+        .unwrap();
+
+    assert_eq!(diff.len(), 1);
+    assert_eq!(diff[0].path, "vendor");
+    assert_eq!(diff[0].change, FileChangeKindRaw::TooLarge);
+}

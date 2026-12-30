@@ -111,6 +111,8 @@ mod tests {
             jwt_ttl_hours: 12,
             max_push_size_mb: 500,
             max_artifact_size_mb: 100,
+            max_repository_size_mb: None,
+            max_repositories_per_user: None,
         }))
     }
 

@@ -39,8 +39,12 @@ Sur la machine du runner :
 À partir de la version 0.2.0, chaque [release de FerrisGit](https://github.com/Masmarino/FerrisGit/releases) joint le runner pour Linux, macOS et Windows, en x86_64 et en ARM : `ferrisgit-runner-<cible>.tar.gz`, ou `.zip` pour Windows, avec leurs empreintes dans `ferrisgit-runner-checksums.txt`. Prenez celui de la version de votre serveur. Par exemple, sur un Mac récent :
 
 ```bash
-curl -fsSL https://github.com/Masmarino/FerrisGit/releases/latest/download/ferrisgit-runner-aarch64-apple-darwin.tar.gz | tar xz
+base=https://github.com/Masmarino/FerrisGit/releases/latest/download
+curl -fsSLO "$base/ferrisgit-runner-aarch64-apple-darwin.tar.gz"
+curl -fsSL "$base/ferrisgit-runner-checksums.txt" | grep aarch64-apple-darwin | shasum -a 256 -c && tar xzf ferrisgit-runner-aarch64-apple-darwin.tar.gz
 ```
+
+La dernière ligne n'extrait l'archive que si son empreinte est la bonne. Sous Linux, remplacez `shasum -a 256` par `sha256sum`.
 
 Les cibles sont `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`, `x86_64-apple-darwin`, `aarch64-apple-darwin`, `x86_64-pc-windows-msvc` et `aarch64-pc-windows-msvc`. FerrisGit ne publie pas d'image de conteneur du runner.
 
@@ -113,7 +117,10 @@ Le runner se configure uniquement par variables d'environnement.
 | `FERRISGIT_RUNNER_TOKEN` | oui | aucun | Le jeton du runner (`fgr_…`). |
 | `FERRISGIT_RUNNER_TAGS` | non | vide | Liste séparée par des virgules, lue et affichée au démarrage. Voir ci-dessous : elle ne change pas les jobs reçus. |
 | `FERRISGIT_POLL_INTERVAL_SECS` | non | `5` | Secondes d'attente entre deux demandes de job. Une valeur qui n'est pas un entier positif ou nul est ignorée et remplacée par `5`. |
-| `FERRISGIT_WORKDIR_ROOT` | non | `/tmp/ferrisgit-runner` | Dossier où sont clonés les dépôts, un sous-dossier par job. |
+| `FERRISGIT_WORKDIR_ROOT` | non | `/tmp/ferrisgit-runner` | Dossier où sont clonés les dépôts, un sous-dossier par job. Celui par défaut est fermé aux autres utilisateur·rices de la machine ; si vous en choisissez un autre, faites-le aussi. |
+| `FERRISGIT_JOB_TIMEOUT_MINUTES` | non | `360` | Durée maximale d'un job, une semaine (10 080) au plus. Au-delà, il est arrêté et échoue. |
+| `FERRISGIT_JOB_MEMORY` | non | aucune limite | Mémoire de chaque conteneur de job, comme `docker run --memory` : `512m`, `4g`. |
+| `FERRISGIT_JOB_CPUS` | non | aucune limite | Processeurs de chaque conteneur de job, comme `docker run --cpus` : `2`, `1.5`. |
 
 Si `FERRISGIT_SERVER_URL` ou `FERRISGIT_RUNNER_TOKEN` manque, le runner s'arrête au démarrage avec « FERRISGIT_SERVER_URL must be set » ou « FERRISGIT_RUNNER_TOKEN must be set ».
 
@@ -124,6 +131,8 @@ FERRISGIT_POLL_INTERVAL_SECS=5 \
 FERRISGIT_WORKDIR_ROOT=/var/lib/ferrisgit-runner \
 ./ferrisgit-runner
 ```
+
+Un conteneur de job a aussi 8 192 processus au plus.
 
 Les journaux du runner sortent sur la sortie standard (format `tracing` : démarrage avec les étiquettes et l'intervalle, « claimed job », « job finished », erreurs). Le niveau n'est pas réglable : il n'y a pas de variable de filtrage.
 

@@ -954,7 +954,7 @@ async fn admin_reset_sends_the_reset_mail_to_a_valid_address(pool: PgPool) {
 #[sqlx::test]
 async fn self_service_endpoints_are_rate_limited(pool: PgPool) {
     let server = spawn_server(pool).await;
-    let admin = server.enrolled("admin", ADMIN_PASSWORD).await; // 2 attempts already used by the enrolment
+    let admin = server.enrolled("admin", ADMIN_PASSWORD).await;
     server
         .create_user(&admin.session, "bob", "bob@localhost")
         .await;
@@ -975,7 +975,7 @@ async fn self_service_endpoints_are_rate_limited(pool: PgPool) {
             400
         );
     }
-    for _ in 0..2 {
+    for _ in 0..4 {
         assert_eq!(
             server
                 .disable(&admin.session, WRONG_PASSWORD)
@@ -1028,14 +1028,14 @@ async fn self_service_endpoints_are_rate_limited(pool: PgPool) {
         "a refused regeneration must not have replaced the codes: the limiter runs before the business call"
     );
     assert_eq!(server.me(&admin.session).await.status(), 200);
-    let mfa_token_is_limited_too = server.mfa_token("admin", ADMIN_PASSWORD).await;
+    let sign_in = server.mfa_token("admin", ADMIN_PASSWORD).await;
     assert_eq!(
         server
-            .verify_backup(&mfa_token_is_limited_too, &admin.backup_codes[0])
+            .verify_backup(&sign_in, &admin.backup_codes[0])
             .await
             .status(),
-        429,
-        "the budget is shared with the login challenge"
+        200,
+        "somebody holding the session must not lock the owner out of the sign-in"
     );
 
     let bob = server.enrolled("bob", USER_PASSWORD).await;
@@ -1139,7 +1139,7 @@ async fn secrets_never_appear_outside_enroll_and_confirm_responses(pool: PgPool)
 #[sqlx::test]
 async fn change_password_is_limited_like_the_other_password_gated_endpoints(pool: PgPool) {
     let server = spawn_server(pool).await;
-    let admin = server.enrolled("admin", ADMIN_PASSWORD).await; // 2 attempts already used by the enrolment
+    let admin = server.enrolled("admin", ADMIN_PASSWORD).await;
     server
         .create_user(&admin.session, "bob", "bob@localhost")
         .await;
@@ -1156,7 +1156,7 @@ async fn change_password_is_limited_like_the_other_password_gated_endpoints(pool
         }
     };
 
-    for _ in 0..8 {
+    for _ in 0..10 {
         assert_eq!(
             change(
                 admin.session.clone(),

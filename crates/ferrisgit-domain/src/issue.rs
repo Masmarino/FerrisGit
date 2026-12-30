@@ -1,3 +1,4 @@
+use crate::text_limits::Page;
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use serde::Serialize;
@@ -127,6 +128,7 @@ pub trait IssueStorePort: Send + Sync {
         repository_id: Uuid,
         label_ids: Option<Vec<Uuid>>,
         milestone_id: Option<Uuid>,
+        page: Page,
     ) -> Result<Vec<Issue>, DomainError>;
     async fn update_fields(
         &self,

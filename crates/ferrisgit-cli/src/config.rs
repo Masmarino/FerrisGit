@@ -59,7 +59,7 @@ pub fn env_host() -> Result<Option<String>> {
     }
 }
 
-fn env_token() -> Option<String> {
+pub fn env_token() -> Option<String> {
     std::env::var(TOKEN_ENV)
         .ok()
         .map(|value| value.trim().to_string())

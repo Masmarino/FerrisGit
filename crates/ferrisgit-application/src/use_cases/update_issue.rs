@@ -5,6 +5,7 @@ use ferrisgit_domain::group::GroupStorePort;
 use ferrisgit_domain::issue::{Issue, IssueKind, IssueStorePort};
 use ferrisgit_domain::milestone::MilestoneStorePort;
 use ferrisgit_domain::repository::RepositoryStorePort;
+use ferrisgit_domain::text_limits::{check_text, check_title};
 use uuid::Uuid;
 
 use super::require_in_scope::require_milestone_in_scope;
@@ -39,6 +40,8 @@ impl UpdateIssueUseCase {
         kind: IssueKind,
         milestone_id: Option<Uuid>,
     ) -> Result<Issue, DomainError> {
+        check_title("a title", &title)?;
+        check_text("a description", &description)?;
         let existing = self
             .issues
             .find_by_id(issue_id)

@@ -36,6 +36,17 @@ impl LoginRateLimiter {
         self.check_or_retry_after(ip).is_ok()
     }
 
+    /// Whether the budget still has room, without spending any.
+    pub fn has_room(&self, ip: IpAddr) -> bool {
+        self.attempts
+            .lock()
+            .unwrap()
+            .get(&ip)
+            .is_none_or(|(spent, started)| {
+                *spent < self.max_attempts || started.elapsed() >= self.window
+            })
+    }
+
     /// Like `check`, but a refusal says how long until the window renews.
     pub fn check_or_retry_after(&self, ip: IpAddr) -> Result<(), Duration> {
         let mut attempts = self.attempts.lock().unwrap();

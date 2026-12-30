@@ -84,7 +84,7 @@ Lit un fichier. Réponse 200 : `{ "sha", "size", "isBinary", "content" }`, où `
 
 ### `GET /api/public/repositories/by-id/{id}/readme/{ref}`
 
-Renvoie le `README.md` de la racine. Réponse 200 : `{ "content": "…" }` (`null` s'il n'y en a pas).
+Renvoie le `README.md` de la racine. Réponse 200 : `{ "content": "…" }` (`null` s'il n'y en a pas ou s'il dépasse 1 Mio).
 
 ### `GET /api/public/repositories/by-id/{id}/contributors/{ref}`
 

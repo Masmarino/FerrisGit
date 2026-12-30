@@ -1,9 +1,12 @@
 use axum::Json;
 use axum::extract::{Path, State};
+use axum::http::HeaderMap;
 use axum::response::NoContent;
 use chrono::{DateTime, Utc};
+use ferrisgit_application::email_templates::{self, LastingAccess};
 use ferrisgit_application::token_hash::hash_token;
 use ferrisgit_application::use_cases::job_environment::repository_path;
+use ferrisgit_domain::audit::SecurityEvent;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
 use ferrisgit_domain::runner::{Runner, RunnerExecutor, RunnerScope};
@@ -15,6 +18,8 @@ use crate::auth_middleware::{AdminUser, AuthUser};
 use crate::authz::{require_group_role_by_id, require_role_by_id};
 use crate::error::ApiError;
 use crate::openapi::{ApiRouter, Created, get, patch, post, put};
+use crate::routes::auth::{MaybeConnectInfo, client_ip};
+use crate::routes::mfa::{confirm_password, notify};
 use crate::state::AppState;
 
 /// Constant time, so comparing a caller-supplied hash can't leak how many leading bytes matched.
@@ -31,6 +36,22 @@ struct RegisterRunnerRequest {
     name: String,
     #[serde(default)]
     tags: Vec<String>,
+}
+
+/// A runner of one's own reads every repository one owns, for as long as nobody revokes it: the password is asked again.
+#[derive(Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+struct RegisterMyRunnerRequest {
+    name: String,
+    #[serde(default)]
+    tags: Vec<String>,
+    current_password: Option<String>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+struct NewRegistrationTokenRequest {
+    current_password: Option<String>,
 }
 
 #[derive(Serialize, JsonSchema)]
@@ -138,8 +159,29 @@ async fn instance_summary(
     })
 }
 
+/// Puts a new runner in the audit log, and tells the owner of a personal one.
+async fn announce(state: &AppState, runner: &Runner, actor: Option<Uuid>) {
+    let owner = match runner.scope {
+        RunnerScope::User(id) => Some(id),
+        _ => None,
+    };
+    let event = SecurityEvent::RunnerRegistered {
+        runner_id: runner.id,
+        runner: runner.name.clone(),
+        scope: runner.scope.kind().to_string(),
+        user_id: owner,
+    };
+    state.events.publish_security_event(event, actor).await.ok();
+    if let Some(owner) = owner {
+        notify(state, owner, None, |language, username| {
+            email_templates::access_added(language, username, LastingAccess::Runner, &runner.name)
+        })
+        .await;
+    }
+}
+
 async fn register(
-    AdminUser(_admin_id): AdminUser,
+    AdminUser(admin_id): AdminUser,
     State(state): State<AppState>,
     Json(req): Json<RegisterRunnerRequest>,
 ) -> Result<Json<RegisterRunnerResponse>, ApiError> {
@@ -147,6 +189,7 @@ async fn register(
         .runners_use_case()
         .register(RunnerScope::Instance, &req.name, req.tags)
         .await?;
+    announce(&state, &registered.0, Some(admin_id)).await;
     Ok(Json(registered.into()))
 }
 
@@ -184,9 +227,20 @@ struct SelfRegisterRunnerRequest {
 
 /// The registration token says where the runner goes: the instance, or the group, repository or user it belongs to.
 async fn self_register(
+    MaybeConnectInfo(connect_info): MaybeConnectInfo,
+    headers: HeaderMap,
     State(state): State<AppState>,
     Json(req): Json<SelfRegisterRunnerRequest>,
 ) -> Result<Json<RegisterRunnerResponse>, ApiError> {
+    if !state
+        .runner_registration_limiter
+        .check(client_ip(&state, connect_info, &headers))
+    {
+        return Err(DomainError::RateLimited(
+            "too many runner registrations, try again later".to_string(),
+        )
+        .into());
+    }
     let settings = state.system_settings.get().await?;
     let of_the_instance = settings
         .runner_registration_token
@@ -203,6 +257,7 @@ async fn self_register(
             .register_with_token(&req.registration_token, &req.name, req.tags)
             .await?
     };
+    announce(&state, &registered.0, None).await;
     Ok(Json(registered.into()))
 }
 
@@ -307,6 +362,7 @@ macro_rules! scoped_handlers {
                     .runners_use_case()
                     .register(scope, &req.name, req.tags)
                     .await?;
+                announce(&state, &registered.0, Some(user_id)).await;
                 Ok(Created(registered.into()))
             }
 
@@ -376,12 +432,14 @@ async fn my_list(
 async fn my_register(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
-    Json(req): Json<RegisterRunnerRequest>,
+    Json(req): Json<RegisterMyRunnerRequest>,
 ) -> Result<Created<RegisterRunnerResponse>, ApiError> {
+    confirm_password(&state, user_id, req.current_password.as_deref()).await?;
     let registered = state
         .runners_use_case()
         .register(RunnerScope::User(user_id), &req.name, req.tags)
         .await?;
+    announce(&state, &registered.0, Some(user_id)).await;
     Ok(Created(registered.into()))
 }
 
@@ -413,7 +471,9 @@ async fn my_revoke(
 async fn my_new_token(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
+    Json(req): Json<NewRegistrationTokenRequest>,
 ) -> Result<Created<RegistrationTokenResponse>, ApiError> {
+    confirm_password(&state, user_id, req.current_password.as_deref()).await?;
     let token = state
         .runners_use_case()
         .new_registration_token(RunnerScope::User(user_id))

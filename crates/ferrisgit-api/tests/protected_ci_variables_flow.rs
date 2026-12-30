@@ -289,3 +289,59 @@ async fn a_maintainer_changes_the_protection_without_the_value(pool: PgPool) {
     assert_eq!(job["ciVariables"]["DEPLOY_TOKEN"], "s3cret-value");
     assert_eq!(masked_besides_the_job_token(&job), json!(["s3cret-value"]));
 }
+
+#[sqlx::test]
+async fn protecting_a_branch_later_trusts_nothing_that_already_started_on_it(pool: PgPool) {
+    let w = World::start(pool).await;
+    assert!(gets_the_secret(&w.claim().await));
+    w.bob_pushes("a.txt", "HEAD:refs/heads/release").await;
+    let rule = json!({ "pattern": "release" });
+    let route = w.route("protected-branches");
+    assert!(
+        post(&w.client, w.addr, &w.admin, &route, &rule)
+            .await
+            .status()
+            .is_success()
+    );
+
+    let before = w.claim().await;
+    assert_eq!(before["ciVariables"]["CI_COMMIT_BRANCH"], "release");
+    assert_eq!(before["ciVariables"].get("DEPLOY_TOKEN"), None);
+}
+
+#[sqlx::test]
+async fn a_runner_masks_each_line_of_a_value_and_gets_no_value_its_job_does_not(pool: PgPool) {
+    let w = World::start(pool).await;
+    w.claim().await;
+    let key = "first-line-of-it\nsecond-line-of-it\nend";
+    let variable = json!({ "key": "DEPLOY_TOKEN", "value": key });
+    post_ok(
+        &w.client,
+        w.addr,
+        &w.admin,
+        &w.route("ci-variables"),
+        &variable,
+    )
+    .await;
+    git(
+        &["push", "-q", "origin", "HEAD:refs/tags/v1"],
+        &w.owner_work,
+    )
+    .await;
+
+    let job = w.claim().await;
+    assert_eq!(job["ciVariables"]["DEPLOY_TOKEN"], key);
+    let masked = masked_besides_the_job_token(&job);
+    let masked = masked.as_array().unwrap();
+    for value in [key, "first-line-of-it", "second-line-of-it"] {
+        assert!(masked.contains(&json!(value)), "{value}: {masked:?}");
+    }
+    assert!(
+        !masked.contains(&json!("end")),
+        "too short to hide everywhere"
+    );
+    assert!(
+        !job.to_string().contains("s3cret-value"),
+        "the former value"
+    );
+}

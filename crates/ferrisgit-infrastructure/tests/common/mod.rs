@@ -265,6 +265,7 @@ impl ferrisgit_application::use_cases::job_environment::JobEnvironmentSource
                 ci_variables: Default::default(),
                 masked_values: vec![],
                 docker: self.docker,
+                protected: false,
             },
         )
     }
@@ -273,4 +274,29 @@ impl ferrisgit_application::use_cases::job_environment::JobEnvironmentSource
         // The dumb HTTP server reads no credentials.
         Ok(format!("fgj_{job_id}"))
     }
+
+    async fn issue_job_token(&self, job_id: Uuid) -> Result<String, DomainError> {
+        // Nothing here reads the reports a job would send with it.
+        Ok(format!("fgjt_{job_id}"))
+    }
+}
+
+pub fn protected_branches(
+    pool: &sqlx::PgPool,
+) -> std::sync::Arc<ferrisgit_application::use_cases::protected_branches::ProtectedBranches> {
+    use ferrisgit_infrastructure::postgres as store;
+    std::sync::Arc::new(
+        ferrisgit_application::use_cases::protected_branches::ProtectedBranches::new(
+            std::sync::Arc::new(
+                store::protected_branch_store::PostgresProtectedBranchStore::new(pool.clone()),
+            ),
+            std::sync::Arc::new(
+                store::repository_collaborator_store::PostgresRepositoryCollaboratorStore::new(
+                    pool.clone(),
+                ),
+            ),
+            std::sync::Arc::new(store::group_store::PostgresGroupStore::new(pool.clone())),
+            std::sync::Arc::new(store::group_store::PostgresGroupStore::new(pool.clone())),
+        ),
+    )
 }

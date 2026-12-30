@@ -3,12 +3,13 @@ use std::time::Duration;
 
 use axum::body::Bytes;
 use axum::extract::State;
-use axum::http::StatusCode;
-use axum::http::header::CONTENT_TYPE;
+use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
+use axum::http::{HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::{Json, Router};
 use ferrisgit_domain::health::{ComponentHealth, HealthCheckPort};
 use schemars::JsonSchema;
+use tower_http::set_header::SetResponseHeaderLayer;
 
 use crate::openapi::{self, ApiRouter, get};
 use crate::state::AppState;
@@ -131,6 +132,11 @@ pub fn api_router(state: AppState) -> Router<AppState> {
     public::guarded(public::router(), state)
         .merge(own_routes())
         .into_router()
+        // What someone reads must not stay on a shared computer. A route that knows better says so itself.
+        .layer(SetResponseHeaderLayer::if_not_present(
+            CACHE_CONTROL,
+            HeaderValue::from_static("no-store"),
+        ))
 }
 
 /// The OpenAPI description of every route of [`api_router`].

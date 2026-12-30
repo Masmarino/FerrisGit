@@ -90,6 +90,16 @@ impl MergeRequestCommentPort for PostgresMergeRequestStore {
         MergeRequestComment::try_from(row)
     }
 
+    async fn count_comments(&self, merge_request_id: Uuid) -> Result<i64, DomainError> {
+        sqlx::query_scalar(
+            "SELECT COUNT(*) FROM merge_request_comments WHERE merge_request_id = $1",
+        )
+        .bind(merge_request_id)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(infra)
+    }
+
     async fn list_comments(
         &self,
         merge_request_id: Uuid,

@@ -3,6 +3,7 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { provideTransloco } from '@jsverse/transloco';
 import { authInterceptor } from './auth/auth.interceptor';
+import { passwordInterceptor } from './auth/password-prompt/password.interceptor';
 import { routes } from './app.routes';
 import { provideFerrisgitIcons } from './shared/register-icons';
 import { languageInterceptor } from './shared/i18n/language.interceptor';
@@ -15,7 +16,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideZonelessChangeDetection(),
     provideRouter(routes),
-    provideHttpClient(withInterceptors([authInterceptor, languageInterceptor])),
+    provideHttpClient(withInterceptors([passwordInterceptor, authInterceptor, languageInterceptor])),
     provideFerrisgitIcons(),
     // Gabarit's format pipes write dates, numbers and relative times in this locale. The views get theirs from
     // LocaleScope, which follows a change of language; this one serves what lives outside it.

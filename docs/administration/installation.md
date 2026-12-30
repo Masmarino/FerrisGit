@@ -47,7 +47,7 @@ openssl rand -base64 24   # SETTINGS_ENCRYPTION_KEY (exactement 32 caractères)
 
 `SETTINGS_ENCRYPTION_KEY` est utilisée telle quelle, caractère par caractère : ce n'est ni du base64 ni de l'hexadécimal décodé. Une chaîne ASCII de 32 caractères convient. La commande `openssl rand -base64 24` en produit une de 32 caractères.
 
-> **Attention** : les valeurs de `.env.example` (`change-me…`) respectent les longueurs exigées. Le serveur démarre donc avec elles sans protester. Remplacez-les toutes avant le premier démarrage. Conservez `SETTINGS_ENCRYPTION_KEY` et `JWT_SECRET` dans un endroit sûr : la clé de chiffrement ne peut pas être changée après coup (voir [Sauvegardes et mises à jour](/docs/administration/sauvegardes-et-mises-a-jour)).
+> **Attention** : les valeurs de `.env.example` (`change-me…`) sont publiques. Remplacez-les toutes avant le premier démarrage : le serveur refuse de démarrer avec ce `JWT_SECRET` et ne crée pas l'administrateur·rice avec ce mot de passe. Pour `SETTINGS_ENCRYPTION_KEY`, il se contente d'écrire une erreur dans ses journaux. Conservez `SETTINGS_ENCRYPTION_KEY` et `JWT_SECRET` dans un endroit sûr : la clé de chiffrement ne peut pas être changée après coup (voir [Sauvegardes et mises à jour](/docs/administration/sauvegardes-et-mises-a-jour)).
 
 La liste complète des variables, avec leurs valeurs par défaut et leurs validations, est dans [Configuration](/docs/administration/configuration).
 
@@ -68,7 +68,7 @@ Si une variable obligatoire manque ou est invalide, le serveur s'arrête au dém
 
 Le volume `ferrisgit-postgres-data` contient la base et le volume `ferrisgit-storage` (monté sur `/data`) contient les dépôts. Ils survivent à `docker compose down`. Ne les supprimez pas avec `down -v`.
 
-> **Attention** : en plus de `docker-compose.yml`, `docker compose` charge automatiquement `docker-compose.override.yml`. Ce fichier publie PostgreSQL sur le port 5435 de la machine. Pour un serveur, supprimez-le ou lancez `docker compose -f docker-compose.yml up -d`, afin que la base ne soit pas exposée.
+> **Attention** : en plus de `docker-compose.yml`, `docker compose` charge automatiquement `docker-compose.override.yml`. Ce fichier publie PostgreSQL sur le port 5435, accessible depuis la machine elle-même seulement. Il ne sert qu'au développement : pour un serveur, supprimez-le ou lancez `docker compose -f docker-compose.yml up -d`.
 
 ## Le compte d'administration initial
 

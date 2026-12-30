@@ -92,6 +92,10 @@ pub trait RepositoryStorePort: Send + Sync {
         disk_path: String,
     ) -> Result<Repository, DomainError>;
     async fn list_for_owner(&self, owner_id: Uuid) -> Result<Vec<Repository>, DomainError>;
+    /// The repositories `user_id` created and that still exist, in groups too.
+    async fn count_created_by(&self, user_id: Uuid) -> Result<i64, DomainError> {
+        Ok(self.list_for_owner(user_id).await?.len() as i64)
+    }
     async fn find_by_owner_and_name(
         &self,
         owner_id: Uuid,

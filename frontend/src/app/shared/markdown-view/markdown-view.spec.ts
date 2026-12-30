@@ -66,6 +66,18 @@ describe('MarkdownView', () => {
       expect(el.textContent).not.toContain('display:none');
     });
 
+    it('drops drawings and formulas', () => {
+      const el = render('Texte <svg><circle r="4"></circle></svg> <math><mi>x</mi></math>');
+      expect(el.querySelector('svg, math, circle')).toBeNull();
+      expect(el.textContent).toContain('Texte');
+    });
+
+    it('shows content nested too deep as it was written, rather than break the page', () => {
+      const content = '>'.repeat(20_000) + ' **fin**';
+      const el = render(content);
+      expect(el.textContent).toContain('**fin**');
+    });
+
     it('drops inline style attributes (no full-page overlay)', () => {
       const el = render('<div style="position:fixed;inset:0;z-index:9999">Overlay</div>\n\n<span style="color:red">rouge</span>');
       expect(el.querySelector('[style]')).toBeNull();

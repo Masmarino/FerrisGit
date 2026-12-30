@@ -17,6 +17,7 @@ use ferrisgit_domain::merge_request::MergeRequest;
 use ferrisgit_domain::pipeline::Pipeline;
 use ferrisgit_domain::repository::Repository;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
+use ferrisgit_domain::text_limits::Page;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -265,7 +266,12 @@ async fn list_for_repository(
     let label_ids = query.label_ids()?;
     let merge_requests = state
         .merge_requests
-        .list_for_repository_filtered(repo.id, label_ids, query.milestone_id)
+        .list_for_repository_filtered(
+            repo.id,
+            label_ids,
+            query.milestone_id,
+            Page::number(query.page),
+        )
         .await?;
     Ok(Json(
         MergeRequestResponse::build_many(&state, merge_requests).await?,
@@ -435,9 +441,13 @@ async fn create(
 
 /// The body of a merge is optional: without one, or without `method`, the repository's default method applies.
 #[derive(Deserialize, Default, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 struct MergeRequestBody {
     #[serde(default)]
     method: Option<String>,
+    /// The source commit that was read, as the diff gives it: refused with a 409 when the branch has moved since.
+    #[serde(default)]
+    source_sha: Option<String>,
 }
 
 async fn merge(
@@ -446,8 +456,9 @@ async fn merge(
     Path(merge_request_id): Path<Uuid>,
     body: Option<Json<MergeRequestBody>>,
 ) -> Result<Json<MergeAttemptResponse>, ApiError> {
+    let body = body.map(|Json(body)| body).unwrap_or_default();
     let method = body
-        .and_then(|Json(body)| body.method)
+        .method
         .map(|method| MergeMethod::parse(&method))
         .transpose()?;
     find_accessible_merge_request(
@@ -475,7 +486,15 @@ async fn merge(
         state.webhooks.clone(),
         state.protected_branches.clone(),
     );
-    match use_case.execute(merge_request_id, user_id, method).await? {
+    match use_case
+        .execute(
+            merge_request_id,
+            user_id,
+            method,
+            body.source_sha.as_deref(),
+        )
+        .await?
+    {
         MergeMergeRequestResult::Merged(mr, method) => {
             crate::routes::push_mirrors::mirror_after_refs_moved(
                 &state,

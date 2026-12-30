@@ -30,16 +30,18 @@ impl JobLogRetentionPort for PostgresJobLogRetentionStore {
         let result = sqlx::query(
             r#"
             WITH purged AS (
-                UPDATE jobs SET logs = ''
+                UPDATE jobs SET logs = '', log_bytes = 0
                 WHERE id IN (
                     SELECT id FROM jobs
-                    WHERE logs <> ''
+                    WHERE log_bytes > 0
                       AND status NOT IN ('pending', 'running')
                       AND finished_at < $1
                     ORDER BY finished_at
                     LIMIT $2
                 )
                 RETURNING id
+            ), pieces AS (
+                DELETE FROM job_log_pieces WHERE job_id IN (SELECT id FROM purged)
             )
             INSERT INTO job_log_purges (job_id) SELECT id FROM purged
             "#,
@@ -101,8 +103,8 @@ mod tests {
         logs: &str,
     ) -> Uuid {
         sqlx::query_scalar(
-            "INSERT INTO jobs (pipeline_id, stage, name, image, script, status, logs, finished_at) \
-             VALUES ($1, 'test', $2, 'alpine', '[]', $3, $4, \
+            "INSERT INTO jobs (pipeline_id, stage, name, image, script, status, logs, log_bytes, finished_at) \
+             VALUES ($1, 'test', $2, 'alpine', '[]', $3, $4, octet_length($4), \
                      CASE WHEN $3 IN ('pending', 'running') THEN NULL ELSE now() - make_interval(days => $5) END) \
              RETURNING id",
         )

@@ -52,12 +52,14 @@ mod tests {
         let pod = build_pod(&PodJob {
             job: &the_job,
             repository_id: Uuid::new_v4(),
+            protected: false,
             namespace: &ns.name,
             clone_url: "http://unused.test/none.git",
             commit_sha: "none",
             ci_variable_names: &names,
             docker: true,
             artifacts_url: "",
+            limits: &Default::default(),
         });
         let pods: Api<Pod> = Api::namespaced(scoped.clone(), &ns.name);
         let created = pods
@@ -108,7 +110,7 @@ mod tests {
         ensure_cache_pvcs(
             &scoped,
             &ns.name,
-            Uuid::new_v4(),
+            (Uuid::new_v4(), true),
             &["cargo-registry".to_string()],
             "standard",
         )

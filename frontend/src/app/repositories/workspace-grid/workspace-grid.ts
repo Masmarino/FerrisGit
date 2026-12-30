@@ -18,7 +18,7 @@ import { Pagination } from '@masmarino/gabarit/pagination';
 import { SkeletonList } from '@masmarino/gabarit/skeleton-list';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { GroupsService } from '../../groups/groups.service';
-import { MemberRole, Repository, RepositoriesService, RepositoryRole } from '../repositories.service';
+import { isSomeoneElses, MemberRole, Repository, RepositoriesService, RepositoryRole } from '../repositories.service';
 import { canMaintain } from '../repository-role';
 import { activeLocale, t, tn } from '../../shared/i18n/translator';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -123,7 +123,7 @@ function repositoryRow(repository: Repository, basePath: string): WorkspaceRow {
     group: null,
     repository,
     hasMenu: true,
-    canDelete: canMaintain(repository.role),
+    canDelete: canMaintain(repository.role) && !isSomeoneElses(repository),
   };
 }
 

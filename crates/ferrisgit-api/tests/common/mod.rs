@@ -228,6 +228,9 @@ pub async fn spawn_unthrottled(pool: PgPool) -> Server {
         state.mfa_limiter = Arc::new(
             ferrisgit_api::mfa_rate_limiter::MfaRateLimiter::with_window(std::time::Duration::ZERO),
         );
+        state.account_limiter = Arc::new(
+            ferrisgit_api::mfa_rate_limiter::MfaRateLimiter::with_window(std::time::Duration::ZERO),
+        );
     })
     .await
 }
@@ -345,6 +348,8 @@ async fn start(pool: PgPool, options: Options, customise: impl FnOnce(&mut AppSt
         job_server_url,
         public_url: options.public_url,
         trusted_proxy_cidrs: parse_cidr_list(&options.trusted_proxy_cidrs).unwrap(),
+        previous_settings_encryption_key: None,
+        job_pod_limits: Default::default(),
     };
 
     let mut state = AppState::new(pool, config.clone()).await;
@@ -490,6 +495,7 @@ impl Server {
     /// Renews the budget without depending on wall-clock time.
     pub fn reset_budget(&self, user_id: &str) {
         self.state.mfa_limiter.reset(user_id.parse().unwrap());
+        self.state.account_limiter.reset(user_id.parse().unwrap());
     }
 
     pub async fn user_id(&self, username: &str) -> String {

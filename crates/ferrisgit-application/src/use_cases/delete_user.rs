@@ -19,6 +19,8 @@ use crate::use_cases::set_admin::ensure_not_last_active_admin;
 pub struct DeletedUser {
     pub username: String,
     pub deleted_repositories: Vec<String>,
+    /// The groups nobody else belonged to, which the acting admin now maintains.
+    pub inherited_groups: Vec<String>,
 }
 
 /// An admin deletes another user's account and what it owns: personal repositories (rows, git storage, release assets)
@@ -26,8 +28,8 @@ pub struct DeletedUser {
 /// pipelines they authored. What they wrote on other people's repositories stays, attributed to a deleted user. A group
 /// repo they created goes to the acting admin (see `UserRepositoryPort::delete`).
 ///
-/// Refused while the user is the last Maintainer of a group hierarchy, as when removing a member: admins have no bypass
-/// on groups, so nobody could manage it again. Account and repositories go in one store transaction that repeats the
+/// Refused while the user is the last Maintainer of a group hierarchy that has other members, as when removing a member:
+/// admins have no bypass on groups, so nobody could manage it again. A group with no other member goes to the acting admin. Account and repositories go in one store transaction that repeats the
 /// refusals atomically; the disk is cleaned after the commit, since a leftover directory is harmless.
 pub struct DeleteUserUseCase {
     users: Arc<dyn UserRepositoryPort>,
@@ -57,10 +59,16 @@ impl DeleteUserUseCase {
         }
     }
 
-    /// `Conflict` naming the first hierarchy where `target` is the only Maintainer. Only direct Maintainer grants are
-    /// checked, each through its ancestor chain (which covers descendants). It's the early, readable refusal; the store
-    /// repeats it atomically.
-    async fn ensure_not_last_group_maintainer(&self, target: &User) -> Result<(), DomainError> {
+    /// The groups that nobody else belongs to, which go to the acting admin. `Conflict` naming the first hierarchy where
+    /// `target` is the only Maintainer but not the only member: one of the others has to be promoted. Only direct
+    /// Maintainer grants are checked, each through its ancestor chain (which covers descendants). It's the early, readable
+    /// refusal; the store repeats it atomically.
+    async fn groups_left_empty(
+        &self,
+        target: &User,
+        actor_id: Uuid,
+    ) -> Result<Vec<String>, DomainError> {
+        let mut left_empty = Vec::new();
         for writable in self.groups.list_writable_groups(target.id).await? {
             if self
                 .group_membership
@@ -71,20 +79,39 @@ impl DeleteUserUseCase {
                 continue; // writable only through an ancestor's grant, which that ancestor's chain covers
             }
             let chain = self.groups.ancestor_chain(writable.group.id).await?;
-            if would_leave_chain_without_a_maintainer_without_user(
+            if !would_leave_chain_without_a_maintainer_without_user(
                 self.group_membership.as_ref(),
                 &chain,
                 target.id,
             )
             .await?
             {
-                return Err(DomainError::Conflict(format!(
-                    "the user is the last maintainer of the group {}; promote another member first",
-                    writable.path
-                )));
+                continue;
             }
+            for group in &chain {
+                let members = self.group_membership.list_members(group.id).await?;
+                if members
+                    .iter()
+                    .any(|member| ![target.id, actor_id].contains(&member.user_id))
+                {
+                    return Err(DomainError::Conflict(format!(
+                        "the user is the last maintainer of the group {}; promote another member first",
+                        writable.path
+                    )));
+                }
+            }
+            left_empty.push(writable.path);
         }
-        Ok(())
+        Ok(left_empty)
+    }
+
+    /// Every refusal (own account, unknown user, last active admin, last group Maintainer), before anything is touched.
+    pub async fn ensure_deletable(
+        &self,
+        actor_id: Uuid,
+        target_user_id: Uuid,
+    ) -> Result<(), DomainError> {
+        self.check(actor_id, target_user_id).await.map(|_| ())
     }
 
     /// `remove_git_storage` runs once per deleted personal repository, after the commit. Every refusal (own account,
@@ -95,6 +122,32 @@ impl DeleteUserUseCase {
         target_user_id: Uuid,
         remove_git_storage: impl Fn(&Repository),
     ) -> Result<DeletedUser, DomainError> {
+        let (target, inherited_groups) = self.check(actor_id, target_user_id).await?;
+        let deleted = self.users.delete(target.id, actor_id).await?;
+
+        // Committed. Nothing below can fail the request: a retry would find the account already gone.
+        for repository in &deleted {
+            remove_git_storage(repository);
+            if let Err(error) = self
+                .release_asset_storage
+                .delete_all_for_repository(repository.id)
+                .await
+            {
+                tracing::warn!(%error, repository_id = %repository.id, "failed to remove a deleted user's repository release assets");
+            }
+        }
+        Ok(DeletedUser {
+            username: target.username,
+            deleted_repositories: deleted.into_iter().map(|r| r.name).collect(),
+            inherited_groups,
+        })
+    }
+
+    async fn check(
+        &self,
+        actor_id: Uuid,
+        target_user_id: Uuid,
+    ) -> Result<(User, Vec<String>), DomainError> {
         // They'd cut off their own session mid-request, and the last-admin check below lets it through when another
         // admin exists.
         if target_user_id == actor_id {
@@ -115,25 +168,8 @@ impl DeleteUserUseCase {
             &target,
         )
         .await?;
-        self.ensure_not_last_group_maintainer(&target).await?;
-
-        let deleted = self.users.delete(target.id, actor_id).await?;
-
-        // Committed. Nothing below can fail the request: a retry would find the account already gone.
-        for repository in &deleted {
-            remove_git_storage(repository);
-            if let Err(error) = self
-                .release_asset_storage
-                .delete_all_for_repository(repository.id)
-                .await
-            {
-                tracing::warn!(%error, repository_id = %repository.id, "failed to remove a deleted user's repository release assets");
-            }
-        }
-        Ok(DeletedUser {
-            username: target.username,
-            deleted_repositories: deleted.into_iter().map(|r| r.name).collect(),
-        })
+        let left_empty = self.groups_left_empty(&target, actor_id).await?;
+        Ok((target, left_empty))
     }
 }
 
@@ -640,6 +676,20 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_group_with_no_other_member_goes_to_the_acting_admin() {
+        let root = user("root", true);
+        let alice = user("alice", false);
+        let f = setup(vec![root.clone(), alice.clone()], vec![]);
+        let acme = f.group("acme", None).await;
+        f.member(&acme, &alice, CollaboratorRole::Maintainer).await;
+
+        let deleted = f.delete(root.id, alice.id).await.unwrap();
+
+        assert_eq!(deleted.inherited_groups, ["acme"]);
+        assert!(f.users.get(alice.id).is_none());
+    }
+
+    #[tokio::test]
     async fn the_refusal_names_the_subgroup_left_without_a_maintainer() {
         let root = user("root", true);
         let alice = user("alice", false);
@@ -669,8 +719,10 @@ mod tests {
     async fn maintainer_grants_the_user_holds_across_one_chain_do_not_cover_each_other() {
         let root = user("root", true);
         let alice = user("alice", false);
-        let f = setup(vec![root.clone(), alice.clone()], vec![]);
+        let bob = user("bob", false);
+        let f = setup(vec![root.clone(), alice.clone(), bob.clone()], vec![]);
         let acme = f.group("acme", None).await;
+        f.member(&acme, &bob, CollaboratorRole::Reader).await;
         let backend = f.group("backend", Some(&acme)).await;
         f.member(&acme, &alice, CollaboratorRole::Maintainer).await;
         f.member(&backend, &alice, CollaboratorRole::Maintainer)

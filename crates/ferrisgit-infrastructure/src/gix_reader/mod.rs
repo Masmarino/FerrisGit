@@ -4,6 +4,7 @@ mod diff;
 mod graph;
 mod history;
 mod languages;
+mod limits;
 mod refs;
 mod tree;
 mod wiki;
@@ -15,9 +16,15 @@ use schemars::JsonSchema;
 use std::collections::BTreeSet;
 use std::fmt::Display;
 use std::path::Path;
+use std::time::Duration;
 
 use chrono::{DateTime, NaiveDate, Utc};
+use ferrisgit_domain::error::DomainError;
 use serde::Serialize;
+use tokio::sync::Semaphore;
+
+pub use limits::MAX_TEXT_BYTES;
+pub use refs::MAX_REFS;
 
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
@@ -74,6 +81,7 @@ pub struct BranchInfoRaw {
 pub struct TagInfoRaw {
     pub name: String,
     pub target_sha: String,
+    pub object_sha: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
@@ -133,6 +141,9 @@ pub enum GitReadError {
     Open(String),
     #[error("git read error: {0}")]
     Other(String),
+    /// What the repository holds costs too much to read (see `limits`): its owner's doing, not a failure of the server.
+    #[error("{0}")]
+    TooLarge(String),
 }
 
 impl GitReadError {
@@ -141,12 +152,50 @@ impl GitReadError {
     }
 }
 
+impl From<GitReadError> for DomainError {
+    fn from(error: GitReadError) -> Self {
+        match error {
+            GitReadError::TooLarge(reason) => DomainError::Validation(reason),
+            other => DomainError::Infrastructure(other.to_string()),
+        }
+    }
+}
+
+/// How many reads run at once: each one has limits, on the memory it takes among others, and they add up.
+static READ_PLACES: Semaphore = Semaphore::const_new(16);
+/// How long a read waits for its turn before its caller is told to come back later.
+const READ_TURN_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// Runs a read off the async executor: it is synchronous disk work, and once deadlocked a `#[sqlx::test]` runtime.
+/// Every read goes through here.
+pub async fn reading<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, GitReadError> + Send + 'static,
+) -> Result<T, DomainError> {
+    let place = tokio::time::timeout(READ_TURN_TIMEOUT, READ_PLACES.acquire())
+        .await
+        .map_err(|_| {
+            DomainError::ServiceUnavailable("the server is busy, try again later".to_string())
+        })?
+        .map_err(crate::error::infra)?;
+    // The place goes with the work, which nothing stops: a client that leaves doesn't make room for another read.
+    let work = move || {
+        let _place = place;
+        work()
+    };
+    tokio::task::spawn_blocking(work)
+        .await
+        .map_err(crate::error::infra)?
+        .map_err(DomainError::from)
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum FileChangeKindRaw {
     Added,
     Modified,
     Deleted,
     Binary,
+    /// Not compared: too large on its own, or once the files before it are.
+    TooLarge,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -186,7 +235,12 @@ pub struct Activity {
 pub struct GixRepositoryReader;
 
 fn open(disk_path: &Path) -> Result<gix::Repository, GitReadError> {
-    gix::open(disk_path).map_err(|e| GitReadError::Open(e.to_string()))
+    let options = gix::open::Options::default().config_overrides([
+        format!("gitoxide.objects.allocLimit={}", limits::MAX_OBJECT_BYTES),
+        // Reads the objects as they are, whatever `refs/replace/` says.
+        "core.useReplaceRefs=false".to_string(),
+    ]);
+    gix::open_opts(disk_path, options).map_err(|e| GitReadError::Open(e.to_string()))
 }
 
 /// The commit with this full 40-character hex id. A malformed id, an unknown object or a non-commit all
@@ -231,15 +285,19 @@ fn walked_commit<'repo>(
         .map_err(GitReadError::other)
 }
 
+/// Git sets no length for these, and a page shows many of them.
+const MAX_SUMMARY_BYTES: usize = 1000;
+const MAX_AUTHOR_BYTES: usize = 255;
+
 fn commit_info(commit: &gix::Commit<'_>) -> Result<CommitInfo, GitReadError> {
     let decoded = commit.decode().map_err(GitReadError::other)?;
     let author = decoded.author().map_err(GitReadError::other)?;
     let seconds = author.time().map_err(GitReadError::other)?.seconds;
     Ok(CommitInfo {
         sha: commit.id.to_string(),
-        message: decoded.message().summary().to_string(),
-        author_name: author.name.to_string(),
-        author_email: author.email.to_string(),
+        message: limits::shorten(decoded.message().summary().to_string(), MAX_SUMMARY_BYTES),
+        author_name: limits::shorten(author.name.to_string(), MAX_AUTHOR_BYTES),
+        author_email: limits::shorten(author.email.to_string(), MAX_AUTHOR_BYTES),
         committed_at: DateTime::from_timestamp(seconds, 0).unwrap_or_default(),
     })
 }

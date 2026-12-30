@@ -7,8 +7,8 @@ use tokio::sync::watch;
 use uuid::Uuid;
 
 use crate::artifacts;
-use crate::client::{ClaimedJob, JobResultStatus, RunnerClient, build_clone_url};
-use crate::config::{Executor, RunnerConfig};
+use crate::client::{ClaimedJob, JobResultStatus, RunnerClient, build_clone_url, git_credentials};
+use crate::config::{Executor, JobLimits, RunnerConfig, prepare_workdir_root};
 use crate::host::{self, Hook};
 use crate::log::JobLog;
 use crate::process::{Interrupt, Interruption, Outcome};
@@ -32,9 +32,19 @@ impl JobDocker {
     }
 }
 
+/// The job's own container, named so that it can be stopped.
+fn container_of(job_id: Uuid) -> String {
+    format!("ferrisgit-job-{job_id}")
+}
+
+/// Processes and threads of one job: enough for a parallel build, and an end to one that starts others without stopping.
+const MAX_PROCESSES: &str = "8192";
+
 /// `docker run` of the job. With a daemon, the job reaches it through the shared volume's socket, and finds the copied
 /// client last on its `PATH`, so an image that has its own keeps it.
 pub fn build_docker_run_args(
+    container: &str,
+    limits: &JobLimits,
     image: &str,
     workdir: &Path,
     env: &BTreeMap<String, String>,
@@ -44,11 +54,20 @@ pub fn build_docker_run_args(
     let mut args = vec![
         "run".to_string(),
         "--rm".to_string(),
+        "--name".to_string(),
+        container.to_string(),
+        "--pids-limit".to_string(),
+        MAX_PROCESSES.to_string(),
         "-v".to_string(),
         format!("{}:/workspace", workdir.display()),
         "-w".to_string(),
         "/workspace".to_string(),
     ];
+    for (option, limit) in [("--memory", &limits.memory), ("--cpus", &limits.cpus)] {
+        if let Some(limit) = limit {
+            args.extend([option.to_string(), limit.clone()]);
+        }
+    }
     for (key, value) in env {
         args.push("-e".to_string());
         args.push(format!("{key}={value}"));
@@ -96,9 +115,7 @@ pub fn build_docker_daemon_args(daemon_image: &str, docker: &JobDocker) -> Vec<S
     ]
 }
 
-/// Removes `.git` from a fresh clone. The clone URL holds the runner token and `git clone` writes it to `.git/config`.
-/// The workdir is bind-mounted into the job container, so a script step could read it and get read access to every repo
-/// plus the ability to claim jobs. Steps only need the working tree.
+/// Removes `.git` from a fresh clone: steps only need the working tree, and nothing of how the runner got it.
 pub fn strip_git_metadata(workdir: &Path) -> std::io::Result<()> {
     let git_dir = workdir.join(".git");
     match std::fs::remove_dir_all(&git_dir) {
@@ -109,11 +126,18 @@ pub fn strip_git_metadata(workdir: &Path) -> std::io::Result<()> {
 }
 
 /// Runs a program of the runner itself, `git` or `docker`, its output in the job's log line by line.
-async fn run_streamed(program: &str, args: &[String], cwd: &Path, log: &JobLog<'_>) -> bool {
+async fn run_streamed(
+    program: &str,
+    args: &[String],
+    env: &[(String, String)],
+    cwd: &Path,
+    log: &JobLog<'_>,
+) -> bool {
     let mut child = match Command::new(program)
         .args(args)
         .current_dir(cwd)
         .env("GIT_TERMINAL_PROMPT", "0")
+        .envs(env.iter().cloned())
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -183,8 +207,12 @@ pub async fn run_job(
     };
     let mut end = match (ready, config.executor) {
         (false, _) => JobEnd::Failed,
-        (true, Executor::Docker) => run_in_docker(client, job, &workdir, &log).await,
-        (true, Executor::Host) => run_on_host(client, job, &workdir, &log, stop).await,
+        (true, Executor::Docker) => {
+            run_in_docker(client, job, &config.limits, &workdir, &log, stop).await
+        }
+        (true, Executor::Host) => {
+            run_on_host(client, job, &config.limits, &workdir, &log, stop).await
+        }
     };
     if let Some(hook) = &config.after_job {
         let after = Hook::After {
@@ -203,7 +231,7 @@ pub async fn run_job(
 
 fn create_workdir(workdir: &Path, executor: Executor) -> std::io::Result<()> {
     if let Some(root) = workdir.parent() {
-        std::fs::create_dir_all(root)?;
+        prepare_workdir_root(root)?;
     }
     std::fs::create_dir(workdir)?;
     // Other users of the machine have no business in it. A container may run as any user, so there it stays open.
@@ -267,7 +295,7 @@ async fn has_commit(workdir: &Path, commit_sha: &str) -> bool {
         .is_ok_and(|status| status.success())
 }
 
-/// `git` for the runner. Without the machine's credential helpers, which would keep the token of the clone URL.
+/// `git` for the runner. Without the machine's credential helpers, whose accounts are not for the jobs.
 fn git_args(args: &[&str]) -> Vec<String> {
     ["-c", "credential.helper=", "-c", "core.longpaths=true"]
         .iter()
@@ -285,27 +313,27 @@ async fn check_out(
 ) -> bool {
     let clone_url = build_clone_url(
         &client.server_url,
-        &client.token,
         &job.repository_owner,
         &job.repository_name,
     );
-    if !run_streamed("git", &git_args(&["clone", &clone_url, "."]), workdir, log).await {
+    let credentials = git_credentials(&client.server_url, &client.token);
+    let clone = git_args(&["clone", &clone_url, "."]);
+    if !run_streamed("git", &clone, &credentials, workdir, log).await {
         return false;
     }
     // A merge request pipeline runs on the merge of two branches, a commit no branch points to: the clone doesn't
     // have it, so it is fetched by its id.
     if !has_commit(workdir, &job.commit_sha).await {
         let fetch = git_args(&["fetch", "-q", "origin", &job.commit_sha]);
-        if !run_streamed("git", &fetch, workdir, log).await {
+        if !run_streamed("git", &fetch, &credentials, workdir, log).await {
             return false;
         }
     }
     let checkout = git_args(&["checkout", &job.commit_sha]);
-    if !run_streamed("git", &checkout, workdir, log).await {
+    if !run_streamed("git", &checkout, &[], workdir, log).await {
         return false;
     }
 
-    // Has to happen before the script can read the folder, `.git/config` holds the runner token.
     if let Err(err) = strip_git_metadata(workdir) {
         log.line(&format!(
             "failed to strip git metadata from the workdir: {err}"
@@ -322,43 +350,92 @@ fn job_variables(job: &ClaimedJob) -> BTreeMap<String, String> {
     variables
 }
 
+/// Runs a job in a container, and stops it when the server no longer wants it, or when it takes too long.
 async fn run_in_docker(
     client: &RunnerClient,
     job: &ClaimedJob,
+    limits: &JobLimits,
     workdir: &Path,
     log: &JobLog<'_>,
+    stop: watch::Receiver<bool>,
 ) -> JobEnd {
     let Some(image) = &job.image else {
         log.line("This job has no image, and this runner only runs jobs in containers.")
             .await;
         return JobEnd::Failed;
     };
-    if !check_out(client, job, workdir, log).await {
+    // `docker` would take it for an option. The server refuses it too.
+    if image.starts_with('-') {
+        log.line("This job's image is not a valid name.").await;
         return JobEnd::Failed;
     }
+    let container = container_of(job.id);
+    let docker = job
+        .docker_image
+        .as_ref()
+        .map(|image| (image, JobDocker::for_job(job.id)));
+    // Left by an earlier try at the same job, when the runner was killed during it.
+    remove_containers(&container, docker.as_ref().map(|(_, d)| d), workdir).await;
 
-    let docker = match &job.docker_image {
-        Some(image) => {
-            let docker = JobDocker::for_job(job.id);
-            if !start_docker_daemon(client, job.id, image, &docker, workdir).await {
-                stop_docker_daemon(&docker, workdir).await;
-                return JobEnd::Failed;
-            }
-            Some(docker)
+    let (sender, receiver) = watch::channel(None);
+    let mut interrupted = Interrupt::new(receiver);
+    let run = async {
+        if !check_out(client, job, workdir, log).await {
+            return false;
         }
-        None => None,
+        if let Some((daemon_image, docker)) = &docker
+            && !start_docker_daemon(client, job.id, daemon_image, docker, workdir).await
+        {
+            return false;
+        }
+        let docker_args = build_docker_run_args(
+            &container,
+            limits,
+            image,
+            workdir,
+            &job_variables(job),
+            &job.script,
+            docker.as_ref().map(|(_, docker)| docker),
+        );
+        run_streamed("docker", &docker_args, &[], workdir, log).await
     };
-    let docker_args = build_docker_run_args(
-        image,
-        workdir,
-        &job_variables(job),
-        &job.script,
-        docker.as_ref(),
-    );
-    let succeeded = run_streamed("docker", &docker_args, workdir, log).await;
-    if let Some(docker) = &docker {
-        stop_docker_daemon(docker, workdir).await;
-    }
+    let outcome = tokio::select! {
+        succeeded = run => if succeeded { Outcome::Succeeded } else { Outcome::Failed },
+        interruption = interrupted.requested() => Outcome::Interrupted(interruption),
+        never = host::watch_for_interruption(client, job.id, limits.time, stop, sender) => match never {},
+    };
+    // Stopping the `docker` command leaves its container running.
+    remove_containers(&container, docker.as_ref().map(|(_, d)| d), workdir).await;
+    end_of(client, job, limits, workdir, log, outcome).await
+}
+
+/// Keeps the artifacts of a job that ran to its end, and says in the log why another one was stopped.
+async fn end_of(
+    client: &RunnerClient,
+    job: &ClaimedJob,
+    limits: &JobLimits,
+    workdir: &Path,
+    log: &JobLog<'_>,
+    outcome: Outcome,
+) -> JobEnd {
+    let succeeded = match outcome {
+        Outcome::Succeeded => true,
+        Outcome::Failed => false,
+        Outcome::Interrupted(Interruption::Canceled) => return JobEnd::Canceled,
+        Outcome::Interrupted(Interruption::RunnerStopped) => {
+            log.line("The runner was stopped, and the job with it.")
+                .await;
+            return JobEnd::Failed;
+        }
+        Outcome::Interrupted(Interruption::TookTooLong) => {
+            log.line(&format!(
+                "The job was stopped after {} minutes, the most this runner gives one.",
+                limits.time.as_secs() / 60
+            ))
+            .await;
+            return JobEnd::Failed;
+        }
+    };
     JobEnd::of(keep_artifacts(client, job, workdir, succeeded).await)
 }
 
@@ -366,6 +443,7 @@ async fn run_in_docker(
 async fn run_on_host(
     client: &RunnerClient,
     job: &ClaimedJob,
+    limits: &JobLimits,
     workdir: &Path,
     log: &JobLog<'_>,
     stop: watch::Receiver<bool>,
@@ -390,19 +468,9 @@ async fn run_on_host(
     };
     let outcome = tokio::select! {
         outcome = run => outcome,
-        never = host::watch_for_interruption(client, job.id, stop, sender) => match never {},
+        never = host::watch_for_interruption(client, job.id, limits.time, stop, sender) => match never {},
     };
-    let succeeded = match outcome {
-        Outcome::Succeeded => true,
-        Outcome::Failed => false,
-        Outcome::Interrupted(Interruption::RunnerStopped) => {
-            log.line("The runner was stopped, and the job with it.")
-                .await;
-            return JobEnd::Failed;
-        }
-        Outcome::Interrupted(_) => return JobEnd::Canceled,
-    };
-    JobEnd::of(keep_artifacts(client, job, workdir, succeeded).await)
+    end_of(client, job, limits, workdir, log, outcome).await
 }
 
 /// Uploads the artifacts the job keeps when it ends this way. Gives how it ends with that.
@@ -541,12 +609,14 @@ async fn start_docker_daemon(
     false
 }
 
-/// Removes the daemon, its images and layers, and the shared volume, whatever the job did.
-async fn stop_docker_daemon(docker: &JobDocker, workdir: &Path) {
-    for args in [
-        vec!["rm", "--force", "--volumes", docker.container.as_str()],
-        vec!["volume", "rm", "--force", docker.volume.as_str()],
-    ] {
+/// Removes the job's container, then its daemon with its images, its layers and the shared volume, whatever they do.
+async fn remove_containers(container: &str, docker: Option<&JobDocker>, workdir: &Path) {
+    let mut commands = vec![vec!["rm", "--force", "--volumes", container]];
+    if let Some(docker) = docker {
+        commands.push(vec!["rm", "--force", "--volumes", &docker.container]);
+        commands.push(vec!["volume", "rm", "--force", &docker.volume]);
+    }
+    for args in commands {
         let _ = Command::new("docker")
             .args(args)
             .current_dir(workdir)
@@ -561,23 +631,52 @@ async fn stop_docker_daemon(docker: &JobDocker, workdir: &Path) {
 mod tests {
     use super::*;
 
+    fn no_limits() -> JobLimits {
+        JobLimits {
+            time: std::time::Duration::from_secs(60),
+            memory: None,
+            cpus: None,
+        }
+    }
+
     #[test]
     fn build_docker_run_args_mounts_the_workdir_and_chains_the_script_with_and() {
         let mut env = BTreeMap::new();
         env.insert("RUST_LOG".to_string(), "debug".to_string());
         let script = vec!["cargo build".to_string(), "cargo test".to_string()];
 
-        let args = build_docker_run_args("rust:1.82", Path::new("/tmp/job-1"), &env, &script, None);
+        let limited = JobLimits {
+            memory: Some("4g".to_string()),
+            cpus: Some("1.5".to_string()),
+            ..no_limits()
+        };
+        let args = build_docker_run_args(
+            "job-1",
+            &limited,
+            "rust:1.82",
+            Path::new("/tmp/job-1"),
+            &env,
+            &script,
+            None,
+        );
 
         assert_eq!(
             args,
             vec![
                 "run",
                 "--rm",
+                "--name",
+                "job-1",
+                "--pids-limit",
+                "8192",
                 "-v",
                 "/tmp/job-1:/workspace",
                 "-w",
                 "/workspace",
+                "--memory",
+                "4g",
+                "--cpus",
+                "1.5",
                 "-e",
                 "RUST_LOG=debug",
                 "rust:1.82",
@@ -594,7 +693,15 @@ mod tests {
         let script = vec!["cargo build".to_string(), "cargo test".to_string()];
         let docker = JobDocker::for_job(Uuid::nil());
         let run = |docker| {
-            build_docker_run_args("alpine", Path::new("/w"), &BTreeMap::new(), &script, docker)
+            build_docker_run_args(
+                "job",
+                &no_limits(),
+                "alpine",
+                Path::new("/w"),
+                &BTreeMap::new(),
+                &script,
+                docker,
+            )
         };
 
         assert_eq!(DOCKER_DIR, kubernetes::DOCKER_DIR);
@@ -620,6 +727,8 @@ mod tests {
     #[test]
     fn build_docker_run_args_with_no_env_vars_omits_any_dash_e_flags() {
         let args = build_docker_run_args(
+            "job",
+            &no_limits(),
             "alpine",
             Path::new("/tmp/job-2"),
             &BTreeMap::new(),
@@ -636,6 +745,8 @@ mod tests {
         let docker = JobDocker::for_job(Uuid::nil());
 
         let args = build_docker_run_args(
+            "job",
+            &no_limits(),
             "rust:1",
             Path::new("/tmp/job-3"),
             &BTreeMap::new(),
@@ -731,8 +842,6 @@ mod tests {
         );
         git(&seed, &["push", "-q", "origin", "HEAD:refs/heads/main"]);
 
-        // `file://user:token@/path` isn't a valid remote, so clone a plain path and rewrite the remote URL to the credentialed
-        // one `build_clone_url` would produce.
         let workdir = tmp.path().join("workdir");
         std::fs::create_dir_all(&workdir).unwrap();
         git(
@@ -744,20 +853,6 @@ mod tests {
                 workdir.to_str().unwrap(),
             ],
         );
-        let clone_url = crate::client::build_clone_url(
-            "http://localhost:8080",
-            "fgr_supersecret",
-            "florian",
-            "hello",
-        );
-        git(&workdir, &["remote", "set-url", "origin", &clone_url]);
-
-        let config_before = std::fs::read_to_string(workdir.join(".git").join("config")).unwrap();
-        assert!(
-            config_before.contains("fgr_supersecret"),
-            "precondition: the runner token must really be persisted in .git/config"
-        );
-
         strip_git_metadata(&workdir).unwrap();
 
         assert!(
@@ -768,32 +863,6 @@ mod tests {
             workdir.join("README.md").exists(),
             "the checked-out working tree the job actually needs must survive"
         );
-        let mut remaining = Vec::new();
-        for entry in walk(&workdir) {
-            if std::fs::read_to_string(&entry).is_ok_and(|text| text.contains("fgr_supersecret")) {
-                remaining.push(entry);
-            }
-        }
-        assert!(
-            remaining.is_empty(),
-            "the runner token is still readable from the job workdir at: {remaining:?}"
-        );
-    }
-
-    fn walk(dir: &Path) -> Vec<std::path::PathBuf> {
-        let mut out = Vec::new();
-        let Ok(entries) = std::fs::read_dir(dir) else {
-            return out;
-        };
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path.is_dir() {
-                out.extend(walk(&path));
-            } else {
-                out.push(path);
-            }
-        }
-        out
     }
 
     #[test]

@@ -8,6 +8,7 @@ use ferrisgit_domain::merge_request_comment::{
 };
 use ferrisgit_domain::notification::{NewNotification, NotificationKind, NotificationStorePort};
 use ferrisgit_domain::repository::RepositoryStorePort;
+use ferrisgit_domain::text_limits::{check_room_for_a_comment, check_text};
 use ferrisgit_domain::user::UserRepositoryPort;
 use ferrisgit_domain::webhook_dispatcher::WebhookDispatcherPort;
 use ferrisgit_domain::webhook_event::WebhookEvent;
@@ -62,9 +63,18 @@ impl AddMergeRequestCommentUseCase {
         anchor: Option<PostedAnchor>,
         suggested_content: Option<String>,
     ) -> Result<MergeRequestComment, DomainError> {
+        check_text("a comment", &body)?;
+        if let Some(suggested) = &suggested_content {
+            check_text("a suggestion", suggested)?;
+        }
         let Some(mr) = self.merge_requests.find_by_id(merge_request_id).await? else {
             return Err(DomainError::NotFound("merge request".to_string()));
         };
+        check_room_for_a_comment(
+            self.merge_request_comments
+                .count_comments(merge_request_id)
+                .await?,
+        )?;
 
         // A reply takes its anchor from the parent, and can't carry a suggestion of its own.
         let suggested_content = if reply_to_id.is_some() {

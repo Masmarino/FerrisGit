@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::git_cli::{self, is_plausible_commit_sha};
+use crate::gix_reader::{GixRepositoryReader, reading};
 use async_trait::async_trait;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::tag::TagCreatorPort;
@@ -35,6 +36,8 @@ impl TagCreatorPort for GitTagCreator {
         }
         let repo_path = self.storage_root.join(repository_disk_path);
         let tag_ref = format!("refs/tags/{tag_name}");
+        let path = repo_path.clone();
+        reading(move || GixRepositoryReader.check_room_for_refs(&path, 1)).await?;
         // An empty old-value makes update-ref fail atomically if the ref exists, so no racy existence check.
         let (ok, _, stderr) =
             run_git(&repo_path, &["update-ref", &tag_ref, target_commit_sha, ""]).await?;

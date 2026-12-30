@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT DISTINCT mr.id, mr.repository_id, mr.author_id, mr.source_branch, mr.target_branch, mr.title, mr.description, mr.status, mr.merge_commit_sha, mr.milestone_id, mr.created_at, mr.closed_at FROM merge_requests mr LEFT JOIN merge_request_labels mrl ON mrl.merge_request_id = mr.id WHERE mr.repository_id = $1 AND ($2::uuid[] IS NULL OR mrl.label_id = ANY($2::uuid[])) AND ($3::uuid IS NULL OR mr.milestone_id = $3) ORDER BY mr.created_at DESC",
+  "query": "SELECT DISTINCT mr.id, mr.repository_id, mr.author_id, mr.source_branch, mr.target_branch, mr.title, mr.description, mr.status, mr.merge_commit_sha, mr.milestone_id, mr.created_at, mr.closed_at FROM merge_requests mr LEFT JOIN merge_request_labels mrl ON mrl.merge_request_id = mr.id WHERE mr.repository_id = $1 AND ($2::uuid[] IS NULL OR mrl.label_id = ANY($2::uuid[])) AND ($3::uuid IS NULL OR mr.milestone_id = $3) ORDER BY mr.created_at DESC, mr.id LIMIT $4 OFFSET $5",
   "describe": {
     "columns": [
       {
@@ -140,7 +140,9 @@
       "Left": [
         "Uuid",
         "UuidArray",
-        "Uuid"
+        "Uuid",
+        "Int8",
+        "Int8"
       ]
     },
     "nullable": [
@@ -158,5 +160,5 @@
       true
     ]
   },
-  "hash": "4570f405387e102b6e956d52f553a1d2dc766a0549be5318a640561cbd94acb6"
+  "hash": "16ba2a7318fe6cd642c6f6e14d65eca2be1e3530da4ad473f30b0f864b72d7be"
 }

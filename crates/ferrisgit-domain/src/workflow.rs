@@ -2,11 +2,11 @@
 //! what starts it (`on`), may take typed `inputs` when started by hand, and may call another workflow as one of its jobs.
 
 use schemars::JsonSchema;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::pipeline_definition::{JobDefinition, PipelineDefinition};
+use crate::pipeline_definition::{JobDefinition, MAX_JOBS, PipelineDefinition, weight_of};
 use crate::settings::is_env_name;
 
 /// Where the workflows of a repository live, next to its main pipeline file.
@@ -351,6 +351,74 @@ pub struct CalledWorkflow<'a> {
     pub inputs: BTreeMap<String, String>,
 }
 
+/// The distinct workflows the jobs of one file call.
+pub const MAX_CALLED_WORKFLOWS: usize = 20;
+/// What the jobs of a pipeline take together, scripts and variables included, once each call is replaced by the jobs it
+/// brings.
+pub const MAX_PIPELINE_BYTES: usize = 8 * 1024 * 1024;
+
+/// Why `expand_calls` must not be asked for this pipeline, if so. A few bytes of a call count once per job it brings, so
+/// this adds up what the result would take before any of it is built. `called` has each call with its workflow and the
+/// inputs it gives.
+pub fn calls_problem<'a>(
+    caller: &PipelineDefinition,
+    called: impl Iterator<
+        Item = (
+            &'a str,
+            &'a PipelineDefinition,
+            &'a BTreeMap<String, String>,
+        ),
+    >,
+) -> Option<String> {
+    let mut jobs = caller.jobs.len();
+    let mut bytes: usize = caller.jobs.values().map(JobDefinition::weight).sum();
+    let mut brought: BTreeMap<&str, usize> = BTreeMap::new();
+    for (name, workflow, inputs) in called {
+        let count = workflow.jobs.len();
+        let secrets = caller.jobs.get(name).map_or(&[][..], |job| &job.secrets);
+        let given = weight_of(
+            inputs
+                .iter()
+                .flat_map(|(key, value)| [key, value])
+                .chain(secrets),
+        );
+        let own: usize = workflow.jobs.values().map(JobDefinition::weight).sum();
+        jobs = jobs + count - 1;
+        bytes = bytes
+            .saturating_add(own)
+            .saturating_add(given.saturating_mul(count));
+        brought.insert(name, count);
+    }
+    if jobs > MAX_JOBS {
+        return Some(format!(
+            "the pipeline has {jobs} jobs with those of the workflows it calls, and {MAX_JOBS} is the most it can have"
+        ));
+    }
+    // What needs a call needs each job it brings, and each job of a call needs what the call needs.
+    let expanded: usize = caller
+        .jobs
+        .iter()
+        .map(|(name, job)| {
+            let needs: BTreeSet<&str> = job.needs.iter().map(String::as_str).collect();
+            let each: usize = needs
+                .iter()
+                .filter_map(|need| {
+                    let count = brought.get(need)?;
+                    Some(count * (need.len() + size_of::<String>()))
+                })
+                .sum();
+            let own = weight_of(&job.needs);
+            (each + own) * brought.get(name.as_str()).copied().unwrap_or(1)
+        })
+        .fold(0, usize::saturating_add);
+    (bytes.saturating_add(expanded) > MAX_PIPELINE_BYTES).then(|| {
+        format!(
+            "the scripts, variables and `needs` of the pipeline take more than {} MiB with those of the workflows it calls",
+            MAX_PIPELINE_BYTES / (1024 * 1024)
+        )
+    })
+}
+
 /// The jobs of a pipeline once each call is replaced by the jobs of the workflow it calls, in stage order. A called
 /// job is named `<call>/<job>` and runs in the stage of the call: its own stages become `needs`, on the jobs of its
 /// earlier stages, and the first ones need what the call needs. A job that needs the call needs every job it brings.
@@ -393,9 +461,11 @@ pub fn expand_calls(
 
     let mut planned: Vec<PlannedJobDefinition> = Vec::new();
     for (name, job) in selected {
+        let mut seen = BTreeSet::new();
         let needs: Vec<String> = job
             .needs
             .iter()
+            .filter(|need| seen.insert(need.as_str()))
             .flat_map(|need| expand_need(need))
             .collect();
         let Some(jobs) = brought.get(*name) else {
@@ -448,7 +518,7 @@ pub fn expand_calls(
 
     // A need that names nothing left, a call that brought no job, leaves its job out, and so on.
     loop {
-        let names: Vec<String> = planned.iter().map(|p| p.name.clone()).collect();
+        let names: BTreeSet<String> = planned.iter().map(|p| p.name.clone()).collect();
         let before = planned.len();
         planned.retain(|p| p.job.needs.iter().all(|need| names.contains(need)));
         if planned.len() == before {
@@ -852,5 +922,89 @@ jobs:
             planned.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(),
             vec!["setup", "tests/clippy", "tests/docs", "tests/unit"]
         );
+    }
+
+    fn calling(jobs: Vec<(&str, JobDefinition)>) -> PipelineDefinition {
+        PipelineDefinition {
+            stages: vec!["build".to_string()],
+            jobs: jobs
+                .into_iter()
+                .map(|(name, job)| (name.to_string(), job))
+                .collect(),
+            ..Default::default()
+        }
+    }
+
+    fn call(needs: &[&str]) -> JobDefinition {
+        JobDefinition {
+            stage: "build".to_string(),
+            workflow: Some("tests".to_string()),
+            needs: needs.iter().map(|need| need.to_string()).collect(),
+            ..Default::default()
+        }
+    }
+
+    fn workflow_with(jobs: usize) -> PipelineDefinition {
+        let job = JobDefinition {
+            stage: "build".to_string(),
+            image: Some("alpine".to_string()),
+            script: vec!["true".to_string()],
+            ..Default::default()
+        };
+        PipelineDefinition {
+            jobs: (0..jobs)
+                .map(|index| (format!("job{index}"), job.clone()))
+                .collect(),
+            ..calling(vec![])
+        }
+    }
+
+    #[test]
+    fn what_calls_stand_for_is_counted_before_they_are_replaced() {
+        let none = BTreeMap::new();
+        let problem = |caller: &PipelineDefinition,
+                       workflow: &PipelineDefinition,
+                       inputs: &BTreeMap<String, String>| {
+            let calls = caller
+                .jobs
+                .keys()
+                .map(|name| (name.as_str(), workflow, inputs));
+            calls_problem(caller, calls)
+        };
+        let two = calling(vec![("a", call(&[])), ("b", call(&["a"]))]);
+        assert_eq!(problem(&two, &workflow_with(MAX_JOBS / 2), &none), None);
+        let refused = problem(&two, &workflow_with(MAX_JOBS / 2 + 1), &none).unwrap();
+        assert!(refused.contains("502 jobs"), "{refused}");
+
+        // Each job brought gets the inputs of its call.
+        let inputs = BTreeMap::from([("TEXT".to_string(), "x".repeat(64 * 1024))]);
+        assert_eq!(problem(&two, &workflow_with(10), &inputs), None);
+        let refused = problem(&two, &workflow_with(100), &inputs).unwrap();
+        assert!(refused.contains("8 MiB"), "{refused}");
+    }
+
+    #[test]
+    fn a_need_named_twice_counts_once() {
+        let caller = calling(vec![("a", call(&[])), ("b", call(&["a", "a", "a"]))]);
+        let workflow = workflow_with(2);
+        let selected: BTreeMap<&str, &JobDefinition> =
+            caller.jobs.iter().map(|(n, j)| (n.as_str(), j)).collect();
+        let called = caller
+            .jobs
+            .keys()
+            .map(|name| {
+                let called = CalledWorkflow {
+                    definition: &workflow,
+                    jobs: workflow.jobs.iter().map(|(n, j)| (n.as_str(), j)).collect(),
+                    inputs: BTreeMap::new(),
+                };
+                (name.clone(), called)
+            })
+            .collect();
+
+        let planned = expand_calls(&caller, &selected, &called);
+
+        let last = planned.iter().find(|p| p.name == "b/job0").unwrap();
+        assert_eq!(last.job.needs, ["a/job0", "a/job1"]);
     }
 }

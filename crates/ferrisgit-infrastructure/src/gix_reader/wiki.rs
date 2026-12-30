@@ -1,9 +1,14 @@
 use std::path::Path;
 
+use super::limits::{WalkBudget, text_object};
 use super::{
     GitReadError, GixRepositoryReader, WikiPageContentRaw, WikiPageInfoRaw, WikiRevisionRaw,
     commit_info, id_at_path, newest_first_walk, open, walked_commit,
 };
+
+/// Commits walked to find the revisions of a page, and revisions listed at most.
+const REVISION_SEARCH_WINDOW: usize = 10_000;
+const MAX_REVISIONS: usize = 500;
 
 impl GixRepositoryReader {
     /// Callers have already checked that a `wikis` row exists, so a failing `gix::open` is a real error (disk
@@ -25,8 +30,10 @@ impl GixRepositoryReader {
             .tree()
             .map_err(GitReadError::other)?;
 
+        let mut budget = WalkBudget::new();
         let mut pages = Vec::new();
         for entry in tree.iter() {
+            budget.entry()?;
             let entry = entry.map_err(GitReadError::other)?;
             // The namespace is flat: skip any subdirectory a raw git push might have created.
             if entry.mode().is_tree() {
@@ -67,14 +74,13 @@ impl GixRepositoryReader {
         if entry.mode().is_tree() {
             return Ok(None);
         }
-        let blob = entry.object().map_err(GitReadError::other)?;
         Ok(Some(WikiPageContentRaw {
-            content: String::from_utf8_lossy(&blob.data).to_string(),
+            content: String::from_utf8_lossy(&text_object(&repo, entry.object_id())?).into_owned(),
             head_sha: head_id.to_string(),
         }))
     }
 
-    /// Commits that added or modified `{slug}.md`, newest first. One that only removed the page is left out.
+    /// The latest commits that added or modified `{slug}.md`, newest first. One that only removed the page is left out.
     pub fn list_wiki_page_revisions(
         &self,
         disk_path: &Path,
@@ -87,7 +93,7 @@ impl GixRepositoryReader {
         let file_name = format!("{slug}.md");
 
         let mut revisions = Vec::new();
-        for info in newest_first_walk(&repo, [head_id.detach()])? {
+        for info in newest_first_walk(&repo, [head_id.detach()])?.take(REVISION_SEARCH_WINDOW) {
             let commit = walked_commit(info)?;
             let Some(current_blob) =
                 id_at_path(&commit.tree().map_err(GitReadError::other)?, &file_name)?
@@ -119,6 +125,9 @@ impl GixRepositoryReader {
                     committed_at: info.committed_at,
                     message: info.message,
                 });
+                if revisions.len() == MAX_REVISIONS {
+                    break;
+                }
             }
         }
         Ok(revisions)

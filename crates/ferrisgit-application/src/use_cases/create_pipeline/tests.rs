@@ -79,6 +79,7 @@ fn setup(config: Config) -> Setup {
         Arc::new(FakeUsers::new(vec![owner])),
         notifications.clone(),
         Arc::new(FakeWebhooks::default()),
+        Arc::new(crate::use_cases::fixtures::no_protections()),
     );
     Setup {
         use_case,
@@ -278,6 +279,7 @@ fn setup_with_changed_paths(paths: &[&str]) -> (Setup, CreatePipelineUseCase, Ar
         Arc::new(FakeUsers::new(vec![])),
         setup.notifications.clone(),
         Arc::new(FakeWebhooks::default()),
+        Arc::new(crate::use_cases::fixtures::no_protections()),
     );
     (setup, use_case, reader)
 }
@@ -373,6 +375,7 @@ async fn nothing_is_compared_when_no_job_asks() {
         Arc::new(FakeUsers::new(vec![])),
         setup.notifications.clone(),
         Arc::new(FakeWebhooks::default()),
+        Arc::new(crate::use_cases::fixtures::no_protections()),
     );
 
     run_with(&use_case, &setup, pushed_branch("main")).await;
@@ -408,6 +411,7 @@ fn tag(name: &str, target_sha: &str) -> TagInfo {
     TagInfo {
         name: name.to_string(),
         target_sha: target_sha.to_string(),
+        object_sha: target_sha.to_string(),
     }
 }
 
@@ -420,7 +424,11 @@ fn a_push_asks_for_one_pipeline_per_branch_and_tag() {
             update(ZERO, NEW, "refs/tags/v1"),
         ],
         &[branch("main", NEW), branch("feature/x", NEW)],
-        &[tag("v1", COMMIT)],
+        // An annotated tag: the command names its object.
+        &[TagInfo {
+            object_sha: NEW.to_string(),
+            ..tag("v1", COMMIT)
+        }],
     );
 
     assert_eq!(
@@ -449,6 +457,17 @@ fn a_push_asks_for_one_pipeline_per_branch_and_tag() {
         ],
         "the tag runs on the commit it peels to, not on the object the command names"
     );
+}
+
+#[test]
+fn a_tag_somebody_else_moved_since_runs_nothing_for_this_push() {
+    let moved = TagInfo {
+        object_sha: OLD.to_string(),
+        ..tag("v1", COMMIT)
+    };
+    let pushed = pipelines_of_push(&[update(ZERO, NEW, "refs/tags/v1")], &[], &[moved]);
+
+    assert!(pushed.is_empty(), "{pushed:?}");
 }
 
 #[test]
@@ -880,4 +899,36 @@ impl JobExecutionPort for FailingExecution {
     async fn cancel(&self, _job: &Job) -> Result<(), DomainError> {
         unimplemented!()
     }
+}
+
+#[tokio::test]
+async fn past_the_most_that_can_wait_a_push_gets_a_failed_pipeline_and_a_person_an_error() {
+    let setup = setup_with_file(Some(COMPILE_ONLY_YAML.to_vec()));
+    let first = push(&setup).await.unwrap();
+    assert_eq!(first.status, PipelineStatus::Pending);
+    for _ in 1..MAX_ACTIVE_PIPELINES {
+        setup.pipelines.insert(Pipeline {
+            id: Uuid::new_v4(),
+            ..first.clone()
+        });
+    }
+
+    let refused = push(&setup).await.unwrap();
+    assert_eq!(refused.status, PipelineStatus::Failed);
+    assert!(refused.error.unwrap().contains("already waiting"));
+    assert!(matches!(
+        run_by_hand(&setup, &[]).await,
+        Err(DomainError::Conflict(_))
+    ));
+
+    setup
+        .pipelines
+        .update_status(first.id, PipelineStatus::Success)
+        .await
+        .unwrap();
+    assert_eq!(
+        push(&setup).await.unwrap().status,
+        PipelineStatus::Pending,
+        "one ended, so there is room for another"
+    );
 }

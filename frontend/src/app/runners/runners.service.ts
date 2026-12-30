@@ -73,7 +73,7 @@ export class RunnersService {
   }
 
   newRegistrationToken(scope: RunnerScope) {
-    return this.http.post<{ token: string }>(`${baseUrl(scope)}/runner-registration-token`, null);
+    return this.http.post<{ token: string }>(`${baseUrl(scope)}/runner-registration-token`, {});
   }
 
   removeRegistrationToken(scope: RunnerScope) {

@@ -6,7 +6,8 @@ use std::path::PathBuf;
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
-use serde::Serialize;
+use serde::de::{DeserializeOwned, IgnoredAny};
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::error::DomainError;
@@ -155,22 +156,23 @@ pub fn check_report(format: ReportFormat, content: &[u8]) -> Result<ReportEncodi
     let content = content.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(content);
     match format {
         ReportFormat::Sarif => {
-            let value = json(content).map_err(invalid)?;
-            let has_version = value.get("version").is_some_and(|v| v.is_string());
-            let has_runs = value.get("runs").is_some_and(|v| v.is_array());
-            if !has_version || !has_runs {
-                return Err(invalid(
-                    "a SARIF log has a `version` and a `runs` array".to_string(),
-                ));
+            #[derive(Deserialize)]
+            struct Sarif {
+                #[serde(rename = "version")]
+                _version: String,
+                #[serde(rename = "runs")]
+                _runs: Vec<IgnoredAny>,
             }
+            json::<Sarif>(content, "a SARIF log has a `version` and a `runs` array")
+                .map_err(invalid)?;
             Ok(ReportEncoding::Json)
         }
         ReportFormat::Lcov => {
             let text = std::str::from_utf8(content)
                 .map_err(|_| invalid("it is not UTF-8 text".to_string()))?;
-            let lines: Vec<&str> = text.lines().map(str::trim).collect();
-            if !lines.iter().any(|line| line.starts_with("SF:"))
-                || !lines.contains(&"end_of_record")
+            let mut lines = text.lines().map(str::trim);
+            if !lines.clone().any(|line| line.starts_with("SF:"))
+                || !lines.any(|line| line == "end_of_record")
             {
                 return Err(invalid(
                     "an LCOV tracefile has `SF:` lines and ends its records with `end_of_record`"
@@ -193,11 +195,15 @@ pub fn check_report(format: ReportFormat, content: &[u8]) -> Result<ReportEncodi
                 .find(|byte| !byte.is_ascii_whitespace())
                 .copied();
             if first == Some(b'{') {
-                let value = json(content).map_err(invalid)?;
-                if value.get("bomFormat").and_then(|v| v.as_str()) != Some("CycloneDX") {
-                    return Err(invalid(
-                        "a CycloneDX JSON document has `\"bomFormat\": \"CycloneDX\"`".to_string(),
-                    ));
+                #[derive(Deserialize)]
+                struct Cyclonedx {
+                    #[serde(rename = "bomFormat")]
+                    bom_format: String,
+                }
+                let expected = "a CycloneDX JSON document has `\"bomFormat\": \"CycloneDX\"`";
+                let document: Cyclonedx = json(content, expected).map_err(invalid)?;
+                if document.bom_format != "CycloneDX" {
+                    return Err(invalid(expected.to_string()));
                 }
                 Ok(ReportEncoding::Json)
             } else {
@@ -208,13 +214,18 @@ pub fn check_report(format: ReportFormat, content: &[u8]) -> Result<ReportEncodi
     }
 }
 
-fn json(content: &[u8]) -> Result<serde_json::Value, String> {
-    let value: serde_json::Value =
-        serde_json::from_slice(content).map_err(|e| format!("it is not JSON ({e})"))?;
-    if !value.is_object() {
+/// What `T` names of a JSON object. The rest is read and not kept: a report of 50 MiB can take twenty times that once in
+/// memory. `expected` is what to say when the object isn't as `T` has it.
+fn json<T: DeserializeOwned>(content: &[u8], expected: &str) -> Result<T, String> {
+    if content.trim_ascii_start().first() != Some(&b'{') {
+        serde_json::from_slice::<IgnoredAny>(content)
+            .map_err(|e| format!("it is not JSON ({e})"))?;
         return Err("it is not a JSON object".to_string());
     }
-    Ok(value)
+    serde_json::from_slice(content).map_err(|e| match e.classify() {
+        serde_json::error::Category::Data => expected.to_string(),
+        _ => format!("it is not JSON ({e})"),
+    })
 }
 
 fn element_name(element: &quick_xml::events::BytesStart) -> String {
@@ -448,5 +459,14 @@ mod tests {
         for name in ["", ".hidden", "../x", "a/b", "a b", &"x".repeat(101)] {
             assert!(check_report_name(name).is_err(), "{name}");
         }
+    }
+
+    #[test]
+    fn json_is_read_whole_even_though_little_of_it_is_kept() {
+        use ReportFormat::*;
+        assert!(reason(Sarif, r#"{"version":"2.1.0","runs":[}"#).contains("it is not JSON"));
+        assert!(reason(Sarif, r#"{"version":2,"runs":[]}"#).contains("`version` and a `runs`"));
+        assert!(reason(Sarif, "[1, 2]").contains("it is not a JSON object"));
+        assert!(reason(Cyclonedx, r#"{"bomFormat":"SPDX"}"#).contains("bomFormat"));
     }
 }

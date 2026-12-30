@@ -66,6 +66,11 @@ pub struct SystemSettings {
     pub max_push_size_mb: i32,
     /// The largest archive of artifacts a job may upload.
     pub max_artifact_size_mb: i32,
+    /// What the Git data, the wiki, the release files and the artifacts of one repository may take together. `None` for
+    /// no limit.
+    pub max_repository_size_mb: Option<i32>,
+    /// How many repositories one person may create, in groups too. `None` for no limit.
+    pub max_repositories_per_user: Option<i32>,
 }
 
 /// `None` leaves a field alone. Clearing an optional field like `k8s_namespace` takes `Some(None)`, hence the nested
@@ -81,6 +86,8 @@ pub struct SystemSettingsUpdate {
     pub jwt_ttl_hours: Option<i32>,
     pub max_push_size_mb: Option<i32>,
     pub max_artifact_size_mb: Option<i32>,
+    pub max_repository_size_mb: Option<Option<i32>>,
+    pub max_repositories_per_user: Option<Option<i32>>,
 }
 
 #[async_trait]
@@ -174,6 +181,10 @@ pub trait RepositorySettingsStorePort: Send + Sync {
     /// A `NotFound` for a plain variable of that name, which stays.
     async fn delete_ci_secret(&self, repository_id: Uuid, key: &str) -> Result<(), DomainError>;
     /// Decrypts a repository's CI variables to inject into a job's environment. The only place plaintext is rebuilt.
+    /// The masked values that were replaced or deleted a short time ago: a job that still runs may have been given them.
+    async fn former_masked_values(&self, _repository_id: Uuid) -> Result<Vec<String>, DomainError> {
+        Ok(vec![])
+    }
     async fn resolve_ci_variables_plaintext(
         &self,
         repository_id: Uuid,

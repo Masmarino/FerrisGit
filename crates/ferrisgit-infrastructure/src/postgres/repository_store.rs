@@ -49,6 +49,14 @@ impl RepositoryStorePort for PostgresRepositoryStore {
         Repository::try_from(row)
     }
 
+    async fn count_created_by(&self, user_id: Uuid) -> Result<i64, DomainError> {
+        sqlx::query_scalar("SELECT COUNT(*) FROM repositories WHERE owner_id = $1")
+            .bind(user_id)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(infra)
+    }
+
     async fn list_for_owner(&self, owner_id: Uuid) -> Result<Vec<Repository>, DomainError> {
         let rows = sqlx::query_as!(
             RepositoryRow,

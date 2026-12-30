@@ -35,7 +35,7 @@ use crate::request_language::{RequestLanguage, localize_shell};
 use crate::state::AppState;
 
 /// The JWT lives in localStorage, so an XSS bug could read it; the CSP limits the damage by locking down
-/// object-src, base-uri and frame-ancestors. script-src falls back to default-src 'self'. style-src needs
+/// object-src, base-uri, form-action and frame-ancestors. script-src falls back to default-src 'self'. style-src needs
 /// 'unsafe-inline' because Angular injects component styles as <style> tags. X-Frame-Options repeats
 /// frame-ancestors for browsers without CSP.
 fn security_headers() -> [(HeaderName, HeaderValue); 4] {
@@ -43,7 +43,7 @@ fn security_headers() -> [(HeaderName, HeaderValue); 4] {
         (
             HeaderName::from_static("content-security-policy"),
             HeaderValue::from_static(
-                "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+                "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
             ),
         ),
         (

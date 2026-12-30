@@ -70,6 +70,19 @@ struct Texts {
     password_reset_choose: &'static str,
     password_reset_button: &'static str,
     password_reset_note: &'static str,
+    access_added_subject: &'static str,
+    access_added_preheader: &'static str,
+    access_added: &'static str,
+    access_git_token: &'static str,
+    access_api_token: &'static str,
+    access_runner: &'static str,
+    email_changed_subject: &'static str,
+    email_changed_preheader: &'static str,
+    email_changed: &'static str,
+    sign_in_alert_subject: &'static str,
+    sign_in_alert_preheader: &'static str,
+    sign_in_alert: &'static str,
+    sign_in_alert_advice: &'static str,
     test_subject: &'static str,
     test_preheader: &'static str,
     test: &'static str,
@@ -93,6 +106,14 @@ fn texts(language: Language) -> &'static Texts {
 pub enum MfaMethod {
     Totp,
     Passkey,
+}
+
+/// What was created that opens the account for good, without its password.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LastingAccess {
+    GitToken,
+    ApiToken,
+    Runner,
 }
 
 /// Escapes text for an HTML body or a quoted attribute. Usernames and URLs are user-influenced.
@@ -409,6 +430,65 @@ pub fn mfa_enrolled(language: Language, username: &str, method: MfaMethod) -> Em
     )
 }
 
+pub fn access_added(
+    language: Language,
+    username: &str,
+    access: LastingAccess,
+    name: &str,
+) -> EmailContent {
+    let t = texts(language);
+    let access = match access {
+        LastingAccess::GitToken => t.access_git_token,
+        LastingAccess::ApiToken => t.access_api_token,
+        LastingAccess::Runner => t.access_runner,
+    };
+    compose(
+        language,
+        t.access_added_subject,
+        t.access_added_preheader,
+        &[("username", username), ("access", access), ("name", name)],
+        &[
+            Block::Paragraph(t.hello_name),
+            Block::Paragraph(t.access_added),
+            Block::Paragraph(t.addition_was_you),
+            Block::Warning(t.addition_was_not_you),
+        ],
+    )
+}
+
+/// Sent to the address the account had until then.
+pub fn email_changed(language: Language, username: &str) -> EmailContent {
+    let t = texts(language);
+    compose(
+        language,
+        t.email_changed_subject,
+        t.email_changed_preheader,
+        &[("username", username)],
+        &[
+            Block::Paragraph(t.hello_name),
+            Block::Paragraph(t.email_changed),
+            Block::Paragraph(t.change_was_you),
+            Block::Warning(t.change_was_not_you),
+        ],
+    )
+}
+
+/// Sent when the attempts at the second factor run out: whoever made them knows the password.
+pub fn sign_in_alert(language: Language, username: &str) -> EmailContent {
+    let t = texts(language);
+    compose(
+        language,
+        t.sign_in_alert_subject,
+        t.sign_in_alert_preheader,
+        &[("username", username)],
+        &[
+            Block::Paragraph(t.hello_name),
+            Block::Paragraph(t.sign_in_alert),
+            Block::Warning(t.sign_in_alert_advice),
+        ],
+    )
+}
+
 pub fn mfa_reset(language: Language, username: &str) -> EmailContent {
     let t = texts(language);
     compose(
@@ -480,6 +560,11 @@ mod tests {
             mfa_enrolled(language, username, MfaMethod::Passkey),
             mfa_reset(language, username),
             password_reset(language, username, url),
+            access_added(language, username, LastingAccess::GitToken, "ci"),
+            access_added(language, username, LastingAccess::ApiToken, "ci"),
+            access_added(language, username, LastingAccess::Runner, "ci"),
+            email_changed(language, username),
+            sign_in_alert(language, username),
             smtp_test(language),
         ]
     }
@@ -616,6 +701,9 @@ mod tests {
             mfa_enrolled(Language::French, "f", MfaMethod::Passkey),
             mfa_reset(Language::French, "f"),
             password_reset(Language::French, "f", URL),
+            access_added(Language::French, "f", LastingAccess::GitToken, "ci"),
+            email_changed(Language::French, "f"),
+            sign_in_alert(Language::French, "f"),
         ] {
             assert!(mail.html.contains("#fef3c7"), "{}", mail.subject);
         }

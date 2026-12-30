@@ -452,6 +452,14 @@ async fn registering_again_with_the_same_name_and_address_sends_a_new_link_and_k
     server.enable_registration(&admin).await;
     server.register("alice", "alice@example.com").await;
     let first = server.latest_token();
+    // At once, nothing: anyone could cancel the link by asking again.
+    let at_once = server.register("alice", "alice@example.com").await;
+    assert_eq!(at_once.status(), 204);
+    assert_eq!(server.mailer.attempted_with_subject(SUBJECT).len(), 1);
+    sqlx::query("UPDATE user_invitations SET expires_at = expires_at - interval '1 hour'")
+        .execute(&server.pool)
+        .await
+        .unwrap();
 
     let again = server.register("ALICE", "Alice@Example.com").await;
 

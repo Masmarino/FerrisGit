@@ -1,4 +1,5 @@
 use crate::error::infra;
+use crate::postgres::secret_context;
 use async_trait::async_trait;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::secret_encryption::SecretEncryptorPort;
@@ -20,6 +21,7 @@ impl PostgresWebhookStore {
     }
 }
 
+#[derive(sqlx::FromRow)]
 struct Row {
     id: Uuid,
     repository_id: Uuid,
@@ -69,16 +71,19 @@ impl From<DeliveryRow> for WebhookDelivery {
 #[async_trait]
 impl WebhookStorePort for PostgresWebhookStore {
     async fn create(&self, new_webhook: NewWebhook) -> Result<Webhook, DomainError> {
-        let secret_ciphertext = self.encryptor.encrypt(&new_webhook.secret_plaintext)?;
-        let row = sqlx::query_as!(
-            Row,
-            "INSERT INTO webhooks (repository_id, url, secret_ciphertext, events) VALUES ($1, $2, $3, $4) \
+        let id = Uuid::new_v4();
+        let secret_ciphertext = self
+            .encryptor
+            .encrypt(&new_webhook.secret_plaintext, &secret_context::webhook(id))?;
+        let row: Row = sqlx::query_as(
+            "INSERT INTO webhooks (id, repository_id, url, secret_ciphertext, events) VALUES ($1, $2, $3, $4, $5) \
              RETURNING id, repository_id, url, events, active, created_at",
-            new_webhook.repository_id,
-            new_webhook.url,
-            secret_ciphertext,
-            &new_webhook.events,
         )
+        .bind(id)
+        .bind(new_webhook.repository_id)
+        .bind(new_webhook.url)
+        .bind(secret_ciphertext)
+        .bind(&new_webhook.events)
         .fetch_one(&self.pool)
         .await
         .map_err(infra)?;
@@ -116,7 +121,10 @@ impl WebhookStorePort for PostgresWebhookStore {
         update: WebhookUpdate,
     ) -> Result<Webhook, DomainError> {
         let secret_ciphertext = match &update.secret_plaintext {
-            Some(plaintext) => Some(self.encryptor.encrypt(plaintext)?),
+            Some(plaintext) => Some(
+                self.encryptor
+                    .encrypt(plaintext, &secret_context::webhook(id))?,
+            ),
             None => None,
         };
         let row = sqlx::query_as!(
@@ -184,7 +192,8 @@ impl WebhookStorePort for PostgresWebhookStore {
         .await
         .map_err(infra)?
         .ok_or_else(|| DomainError::NotFound("webhook".to_string()))?;
-        self.encryptor.decrypt(&ciphertext)
+        self.encryptor
+            .decrypt(&ciphertext, &secret_context::webhook(webhook_id))
     }
 
     async fn record_delivery(&self, delivery: NewWebhookDelivery) -> Result<(), DomainError> {
@@ -242,10 +251,10 @@ mod tests {
 
     struct IdentityEncryptor;
     impl SecretEncryptorPort for IdentityEncryptor {
-        fn encrypt(&self, plaintext: &str) -> Result<Vec<u8>, DomainError> {
+        fn encrypt(&self, plaintext: &str, _: &str) -> Result<Vec<u8>, DomainError> {
             Ok(plaintext.as_bytes().to_vec())
         }
-        fn decrypt(&self, ciphertext: &[u8]) -> Result<String, DomainError> {
+        fn decrypt(&self, ciphertext: &[u8], _: &str) -> Result<String, DomainError> {
             Ok(String::from_utf8(ciphertext.to_vec()).unwrap())
         }
     }

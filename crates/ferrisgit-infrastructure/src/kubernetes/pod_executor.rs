@@ -1,7 +1,7 @@
 use crate::error::infra;
 use crate::kubernetes::{
     cache::ensure_cache_pvcs,
-    pod_spec::{PodJob, build_pod, build_secret, pod_name},
+    pod_spec::{JobPodLimits, PodJob, build_pod, build_secret, pod_name},
 };
 use async_trait::async_trait;
 use ferrisgit_application::use_cases::job_environment::JobEnvironmentSource;
@@ -27,6 +27,7 @@ pub struct KubernetesPodExecutor {
     default_namespace: String,
     /// The server as the job Pods reach it, to clone from.
     server_url: String,
+    limits: JobPodLimits,
 }
 
 impl KubernetesPodExecutor {
@@ -50,7 +51,12 @@ impl KubernetesPodExecutor {
             environments,
             default_namespace,
             server_url,
+            limits: JobPodLimits::default(),
         }
+    }
+
+    pub fn with_limits(self, limits: JobPodLimits) -> Self {
+        Self { limits, ..self }
     }
 
     fn namespace(&self, settings: &SystemSettings) -> String {
@@ -83,7 +89,7 @@ impl JobExecutionPort for KubernetesPodExecutor {
             ensure_cache_pvcs(
                 &self.client,
                 &namespace,
-                environment.repository_id,
+                (environment.repository_id, environment.protected),
                 &job.cache,
                 &storage_class,
             )
@@ -110,12 +116,14 @@ impl JobExecutionPort for KubernetesPodExecutor {
         let pod = build_pod(&PodJob {
             job,
             repository_id: environment.repository_id,
+            protected: environment.protected,
             namespace: &namespace,
             clone_url: &clone_url,
             commit_sha: &environment.commit_sha,
             ci_variable_names: &ci_variable_names,
             docker: environment.docker,
             artifacts_url: &artifacts_url,
+            limits: &self.limits,
         });
         let pods: Api<Pod> = Api::namespaced(self.client.clone(), &namespace);
         let created = pods
@@ -153,8 +161,10 @@ impl JobExecutionPort for KubernetesPodExecutor {
                 .await
                 .ok();
             mark_pipeline_running(&self.pipelines, &self.events, job.pipeline_id).await?;
+            return Ok(());
         }
-        Ok(())
+        // Canceled while its Pod was being created: whoever canceled it found nothing to stop.
+        self.cancel(job).await
     }
 
     async fn cancel(&self, job: &Job) -> Result<(), DomainError> {
@@ -213,6 +223,8 @@ mod tests {
             jwt_ttl_hours: 24,
             max_push_size_mb: 50,
             max_artifact_size_mb: 100,
+            max_repository_size_mb: None,
+            max_repositories_per_user: None,
         }
     }
 
@@ -323,6 +335,8 @@ mod tests {
             jwt_ttl_hours: 24,
             max_push_size_mb: 50,
             max_artifact_size_mb: 100,
+            max_repository_size_mb: None,
+            max_repositories_per_user: None,
         };
         let executor = KubernetesPodExecutor::new(
             client.clone(),
@@ -403,7 +417,7 @@ mod tests {
         use k8s_openapi::api::core::v1::PersistentVolumeClaim;
         let pvcs: Api<PersistentVolumeClaim> = Api::namespaced(client, &ns.name);
         assert!(
-            pvcs.get(&pvc_name(pipeline.repository_id, "cargo-registry"))
+            pvcs.get(&pvc_name(pipeline.repository_id, false, "cargo-registry"))
                 .await
                 .is_ok()
         );

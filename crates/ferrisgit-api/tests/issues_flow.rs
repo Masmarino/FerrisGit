@@ -1,6 +1,6 @@
 mod common;
 
-use common::http::{get, get_json, login, patch, post, post_anon, post_empty, post_json, put};
+use common::http::{Api, get, get_json, login, patch, post, post_anon, post_empty, post_json, put};
 
 use serde_json::json;
 use sqlx::PgPool;
@@ -641,4 +641,64 @@ async fn moving_a_card_to_done_closes_the_issue_like_the_button(pool: PgPool) {
         .filter(|n| n["kind"] == "issue_closed")
         .collect();
     assert_eq!(closed.len(), 1, "{notifications:#}");
+}
+
+#[sqlx::test]
+async fn long_lists_come_by_pages_and_long_texts_are_refused(pool: PgPool) {
+    let api = Api::start(pool.clone()).await;
+    let admin = api.login("admin", "adminpassword123").await;
+    let repo = json!({ "name": "hello", "visibility": "private" });
+    let repo = api.post(&admin, "/repositories", repo).await;
+    let route = format!("/repositories/{}/issues", repo["id"].as_str().unwrap());
+    let issue = |title: &str, description: &str| json!({ "title": title, "description": description, "kind": "bug" });
+    let first = api.post(&admin, &route, issue("first", "")).await;
+
+    for (body, message) in [
+        (
+            issue(&"x".repeat(256), ""),
+            "a title is at most 255 characters",
+        ),
+        (
+            issue("x", &"x".repeat(256 * 1024 + 1)),
+            "a description is at most 262144 characters",
+        ),
+    ] {
+        let refused = post(&api.client, api.addr, &admin, &route, &body).await;
+        common::assert_error(refused, 400, message).await;
+    }
+
+    sqlx::query(
+        "INSERT INTO issues (repository_id, number, author_id, title, description, kind, status) \
+         SELECT repository_id, n, author_id, 'more', '', kind, status FROM issues, generate_series(2, 503) n",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    let numbers = async |page: &str| -> Vec<i64> {
+        let list = api.get(&admin, &format!("{route}{page}")).await;
+        let list = list.as_array().unwrap();
+        list.iter().map(|i| i["number"].as_i64().unwrap()).collect()
+    };
+    assert_eq!(numbers("").await, (1..=500).collect::<Vec<_>>());
+    assert_eq!(numbers("?page=2").await, [501, 502, 503]);
+    assert!(numbers("?page=3").await.is_empty());
+
+    sqlx::query(
+        "INSERT INTO issue_comments (issue_id, author_id, body) \
+         SELECT $1, author_id, 'x' FROM issues, generate_series(1, 2500) WHERE id = $1",
+    )
+    .bind(uuid::Uuid::parse_str(first["id"].as_str().unwrap()).unwrap())
+    .execute(&pool)
+    .await
+    .unwrap();
+    let one_more = json!({ "body": "one more" });
+    let refused = post(
+        &api.client,
+        api.addr,
+        &admin,
+        &format!("{route}/1/comments"),
+        &one_more,
+    )
+    .await;
+    assert_eq!(refused.status(), 409);
 }

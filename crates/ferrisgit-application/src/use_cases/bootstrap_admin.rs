@@ -5,6 +5,10 @@ use ferrisgit_domain::user::{NewUser, PasswordHasherPort, UserRepositoryPort};
 
 use crate::account_rules::MIN_PASSWORD_LEN;
 
+/// The password of `.env.example`, which anyone can read.
+const EXAMPLE_PASSWORD: &str = "change-me-to-a-long-random-string";
+const EXAMPLE_PASSWORD_PREFIX: &str = "change-me";
+
 pub struct BootstrapAdminUseCase {
     users: Arc<dyn UserRepositoryPort>,
     hasher: Arc<dyn PasswordHasherPort>,
@@ -34,6 +38,11 @@ impl BootstrapAdminUseCase {
             return Ok(());
         }
 
+        if password.starts_with(EXAMPLE_PASSWORD_PREFIX) {
+            tracing::warn!("bootstrap admin password is the example value, skipping bootstrap");
+            return Ok(());
+        }
+
         let password_hash = self.hasher.hash(&password)?;
         self.users
             .create(NewUser {
@@ -44,6 +53,24 @@ impl BootstrapAdminUseCase {
             })
             .await?;
         Ok(())
+    }
+
+    /// The administrators who still have the password of `.env.example`, from before it was refused.
+    pub async fn admins_with_the_example_password(&self) -> Result<Vec<String>, DomainError> {
+        let mut found = Vec::new();
+        let admins = self.users.list(i64::MAX).await?;
+        for user in admins.into_iter().filter(|user| user.is_admin) {
+            let hasher = self.hasher.clone();
+            let is_example = tokio::task::spawn_blocking(move || {
+                hasher.verify(EXAMPLE_PASSWORD, &user.password_hash)
+            })
+            .await
+            .map_err(|e| DomainError::Infrastructure(e.to_string()))?;
+            if is_example.unwrap_or(false) {
+                found.push(user.username);
+            }
+        }
+        Ok(found)
     }
 }
 
@@ -96,6 +123,21 @@ mod tests {
         let (use_case, users) = use_case(vec![]);
 
         use_case.execute(None, None).await.unwrap();
+
+        assert!(users.snapshot().is_empty());
+    }
+
+    #[tokio::test]
+    async fn skips_bootstrap_when_the_password_is_the_example_one() {
+        let (use_case, users) = use_case(vec![]);
+
+        use_case
+            .execute(
+                Some("admin".to_string()),
+                Some("change-me-to-a-long-random-string".to_string()),
+            )
+            .await
+            .unwrap();
 
         assert!(users.snapshot().is_empty());
     }

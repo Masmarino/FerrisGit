@@ -197,11 +197,26 @@ async fn the_admin_routes_take_the_admin_scope_and_an_admin(pool: PgPool) {
         &client,
         addr,
         &reader,
-        "/admin/users/invite",
-        &json!({ "email": "x@example.com" }),
+        "/admin/settings/smtp/test",
+        &json!({}),
     )
     .await;
     assert_error(refused, 403, "this token lacks the scope admin:write").await;
+
+    // An account or a runner outlives the token that would create it.
+    let writer = new_token(&client, addr, &admin, &["admin:write"]).await;
+    for path in ["/admin/users/invite", "/admin/users", "/admin/runners"] {
+        let refused = post(&client, addr, &writer, path, &json!({})).await;
+        assert_eq!(refused.status(), 403, "{path}");
+    }
+    let refused = client
+        .put(format!("http://{addr}/api/admin/settings"))
+        .bearer_auth(&writer)
+        .json(&json!({ "runnerRegistrationToken": "a-token-that-is-long-enough" }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(refused.status(), 403);
 
     common::http::create_user(&client, addr, &admin, "bob").await;
     let bob = login(&client, addr, "bob", USER_PASSWORD).await;

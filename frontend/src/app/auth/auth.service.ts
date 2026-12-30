@@ -90,6 +90,11 @@ export class AuthService implements Omit<AuthPort, 'register'> {
     this.tokenSignal.set(null);
   }
 
+  /** Whether another tab signed out since: this one still has the token. */
+  signedOutElsewhere(): boolean {
+    return this.isAuthenticated() && localStorage.getItem(TOKEN_KEY) === null;
+  }
+
   token(): string | null {
     return this.tokenSignal();
   }

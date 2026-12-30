@@ -9,6 +9,7 @@ use ferrisgit_application::job_execution_resolver::JobExecutionResolver;
 use ferrisgit_application::mailer::Mailer;
 use ferrisgit_application::merge_request_activity::MergeRequestActivity;
 use ferrisgit_application::passkey_ceremonies::PasskeyCeremonies;
+use ferrisgit_application::readers_only_notifications::ReadersOnlyNotifications;
 use ferrisgit_application::single_use_tokens::SingleUseTokens;
 use ferrisgit_application::use_cases::create_pipeline::CreatePipelineUseCase;
 use ferrisgit_application::use_cases::job_artifacts::JobArtifactsUseCase;
@@ -37,6 +38,7 @@ use ferrisgit_domain::branch::BranchReaderPort;
 use ferrisgit_domain::branch_file_writer::BranchFileWriterPort;
 use ferrisgit_domain::diff::DiffReaderPort;
 use ferrisgit_domain::email::SmtpSettingsPort;
+use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::group::GroupStorePort;
 use ferrisgit_domain::group_membership::GroupMembershipPort;
 use ferrisgit_domain::health::{HealthCheckPort, StorageHealthCheckPort};
@@ -67,7 +69,7 @@ use ferrisgit_domain::push_mirror::{PushMirrorPusherPort, PushMirrorStorePort};
 use ferrisgit_domain::registration::RegistrationSettingsPort;
 use ferrisgit_domain::release::ReleaseStorePort;
 use ferrisgit_domain::release_asset_storage::ReleaseAssetStoragePort;
-use ferrisgit_domain::repository::RepositoryStorePort;
+use ferrisgit_domain::repository::{Repository, RepositoryStorePort};
 use ferrisgit_domain::repository_collaborator::RepositoryCollaboratorStorePort;
 use ferrisgit_domain::repository_profile::RepositoryFilesPort;
 use ferrisgit_domain::repository_star::RepositoryStarStorePort;
@@ -80,8 +82,8 @@ use ferrisgit_domain::webauthn::WebauthnCredentialPort;
 use ferrisgit_domain::webhook::WebhookStorePort;
 use ferrisgit_domain::webhook_dispatcher::WebhookDispatcherPort;
 use ferrisgit_domain::wiki::WikiStorePort;
+use ferrisgit_domain::wiki::wiki_disk_path_for;
 use ferrisgit_domain::wiki_page::{WikiReaderPort, WikiWriterPort};
-use ferrisgit_infrastructure::aes_gcm_encryptor::AesGcmSecretEncryptor;
 use ferrisgit_infrastructure::argon2_hasher::Argon2PasswordHasher;
 use ferrisgit_infrastructure::disk_space_health::FilesystemStorageHealthCheck;
 use ferrisgit_infrastructure::docker_runner_executor::DockerRunnerExecutor;
@@ -160,6 +162,12 @@ use crate::config::Config;
 
 const ACCOUNT_CREATION_MAX_ATTEMPTS: u32 = 10;
 const ACCOUNT_CREATION_WINDOW: std::time::Duration = std::time::Duration::from_secs(300);
+
+/// Generous, a fleet of runners can register from one address, yet a short registration token can't be guessed.
+const GIT_REFUSALS_MAX: u32 = 60;
+const GIT_REFUSALS_WINDOW: std::time::Duration = std::time::Duration::from_secs(60);
+const RUNNER_REGISTRATION_MAX_ATTEMPTS: u32 = 30;
+const RUNNER_REGISTRATION_WINDOW: std::time::Duration = std::time::Duration::from_secs(60);
 
 const PASSKEY_START_MAX_ATTEMPTS: u32 = 30;
 const PASSKEY_START_WINDOW: std::time::Duration = std::time::Duration::from_secs(300);
@@ -242,6 +250,7 @@ pub struct AppState {
     /// Shared by activate and reset-password: both redeem a token, so one budget caps a client's argon2 cost
     /// across the two.
     pub activation_rate_limiter: Arc<LoginRateLimiter>,
+    pub runner_registration_limiter: Arc<LoginRateLimiter>,
     pub invitations: Arc<dyn UserInvitationPort>,
     pub password_resets: Arc<dyn PasswordResetPort>,
     pub registration_settings: Arc<dyn RegistrationSettingsPort>,
@@ -268,12 +277,17 @@ pub struct AppState {
     /// Tokens that already finished a login or enrolment. Only a success spends one.
     pub mfa_spent_tokens: SingleUseTokens,
     pub first_setup_locks: Arc<FirstSetupLocks>,
+    /// The second factor at sign-in.
     pub mfa_limiter: Arc<MfaRateLimiter>,
+    /// The password or the second factor asked again of someone who is signed in. Apart from `mfa_limiter`: whoever only
+    /// knows the password can't spend it.
+    pub account_limiter: Arc<MfaRateLimiter>,
+    /// Refused Git credentials, by address.
+    pub git_refusal_limiter: Arc<LoginRateLimiter>,
     /// Tests only: nothing at runtime changes it, so production can't turn MFA off. Tests that aren't about MFA set
     /// it to false so login returns a plain session.
     pub mfa_enforced: bool,
-    /// Caps the git request bodies buffered at once before authentication (see `MAX_BUFFERED_GIT_BODY_MB`).
-    pub git_body_semaphore: Arc<tokio::sync::Semaphore>,
+    pub git_places: Arc<crate::routes::git_http::GitPlaces>,
     pub metrics_snapshots: Arc<dyn MetricsSnapshotRepositoryPort>,
     pub health_check: Arc<dyn HealthCheckPort>,
     pub storage_health: Arc<dyn StorageHealthCheckPort>,
@@ -359,6 +373,32 @@ impl AppState {
         )
     }
 
+    /// Whether `repository` holds as much as the administrator lets one hold: its Git data, its wiki, its release files,
+    /// and its jobs' artifacts and reports. Checked before something is added, so the last one can go past the limit.
+    pub async fn is_repository_full(&self, repository: &Repository) -> Result<bool, DomainError> {
+        let Some(limit) = self.system_settings.get().await?.max_repository_size_mb else {
+            return Ok(false);
+        };
+        let git_backend = self.git_backend.clone();
+        let folders = [
+            repository.disk_path.clone(),
+            wiki_disk_path_for(&repository.disk_path),
+            format!("release-assets/{}", repository.id),
+            format!("job-artifacts/{}", repository.id),
+            format!("job-reports/{}", repository.id),
+        ];
+        let size = tokio::task::spawn_blocking(move || {
+            // Most repositories don't have all of them.
+            let sizes = folders
+                .iter()
+                .map(|folder| git_backend.directory_size(folder));
+            sizes.map(Result::unwrap_or_default).sum::<u64>()
+        })
+        .await
+        .map_err(|e| DomainError::Infrastructure(e.to_string()))?;
+        Ok(size >= u64::try_from(limit).unwrap_or_default() * 1024 * 1024)
+    }
+
     pub fn create_pipeline(&self) -> CreatePipelineUseCase {
         CreatePipelineUseCase::new(
             self.repository_settings.clone(),
@@ -372,6 +412,7 @@ impl AppState {
             self.users.clone(),
             self.notifications.clone(),
             self.webhooks.clone(),
+            self.protected_branches.clone(),
         )
     }
 
@@ -392,8 +433,6 @@ impl AppState {
             Arc::new(PostgresRepositoryStore::new(pool.clone()));
         let users: Arc<dyn UserRepositoryPort> =
             Arc::new(PostgresUserRepository::new(pool.clone()));
-        let notifications: Arc<dyn NotificationStorePort> =
-            Arc::new(PostgresNotificationStore::new(pool.clone()));
         let issue_store = Arc::new(PostgresIssueStore::new(pool.clone()));
         let issues: Arc<dyn IssueStorePort> = issue_store.clone();
         let issue_comments: Arc<dyn IssueCommentPort> = issue_store;
@@ -403,8 +442,7 @@ impl AppState {
         let group_store = Arc::new(PostgresGroupStore::new(pool.clone()));
         let groups: Arc<dyn GroupStorePort> = group_store.clone();
         let group_membership: Arc<dyn GroupMembershipPort> = group_store;
-        let secret_encryptor =
-            Arc::new(AesGcmSecretEncryptor::new(&config.settings_encryption_key));
+        let secret_encryptor = Arc::new(config.secret_encryptor());
         let hasher: Arc<dyn PasswordHasherPort> = Arc::new(Argon2PasswordHasher::new());
         let mfa_pending: Arc<dyn MfaPendingTokenPort> =
             Arc::new(JwtMfaPendingTokenIssuer::new(config.jwt_secret.clone()));
@@ -453,9 +491,22 @@ impl AppState {
             Arc::new(PostgresJobCloneTokenStore::new(pool.clone()));
         let repository_collaborators: Arc<dyn RepositoryCollaboratorStorePort> =
             Arc::new(PostgresRepositoryCollaboratorStore::new(pool.clone()));
+        let protected_branches = Arc::new(ProtectedBranches::new(
+            Arc::new(PostgresProtectedBranchStore::new(pool.clone())),
+            repository_collaborators.clone(),
+            groups.clone(),
+            group_membership.clone(),
+        ));
+        let notifications: Arc<dyn NotificationStorePort> =
+            Arc::new(ReadersOnlyNotifications::new(
+                Arc::new(PostgresNotificationStore::new(pool.clone())),
+                repositories.clone(),
+                protected_branches.clone(),
+            ));
         let job_tokens: Arc<dyn JobTokenPort> = Arc::new(PostgresJobTokenStore::new(pool.clone()));
         let job_environments = Arc::new(JobEnvironments::new(
             pipelines.clone(),
+            jobs.clone(),
             repositories.clone(),
             users.clone(),
             groups.clone(),
@@ -486,16 +537,19 @@ impl AppState {
             None => None,
         };
         let kubernetes_executor: Arc<dyn JobExecutionPort> = match &kubernetes_client {
-            Some(client) => Arc::new(KubernetesPodExecutor::new(
-                client.clone(),
-                pipelines.clone(),
-                jobs.clone(),
-                system_settings.clone(),
-                pipeline_events.clone(),
-                job_environments.clone(),
-                default_k8s_namespace.clone(),
-                config.job_server_url.clone(),
-            )),
+            Some(client) => Arc::new(
+                KubernetesPodExecutor::new(
+                    client.clone(),
+                    pipelines.clone(),
+                    jobs.clone(),
+                    system_settings.clone(),
+                    pipeline_events.clone(),
+                    job_environments.clone(),
+                    default_k8s_namespace.clone(),
+                    config.job_server_url.clone(),
+                )
+                .with_limits(config.job_pod_limits.clone()),
+            ),
             None => {
                 // infer() never checks connectivity, so this just means no config was found.
                 tracing::warn!(
@@ -569,13 +623,6 @@ impl AppState {
             users.clone(),
             directory_size.clone(),
             metrics_snapshots.clone(),
-        ));
-
-        let protected_branches = Arc::new(ProtectedBranches::new(
-            Arc::new(PostgresProtectedBranchStore::new(pool.clone())),
-            repository_collaborators.clone(),
-            groups.clone(),
-            group_membership.clone(),
         ));
 
         let purge_expired_job_logs = Arc::new(PurgeExpiredJobLogsUseCase::new(
@@ -662,6 +709,10 @@ impl AppState {
                 ACCOUNT_CREATION_MAX_ATTEMPTS,
                 ACCOUNT_CREATION_WINDOW,
             )),
+            runner_registration_limiter: Arc::new(LoginRateLimiter::with_limits(
+                RUNNER_REGISTRATION_MAX_ATTEMPTS,
+                RUNNER_REGISTRATION_WINDOW,
+            )),
             invitations: Arc::new(PostgresUserInvitationStore::new(pool.clone())),
             password_resets: Arc::new(PostgresPasswordResetStore::new(pool.clone())),
             registration_settings: Arc::new(PostgresRegistrationSettingsStore::new(pool.clone())),
@@ -690,10 +741,13 @@ impl AppState {
             mfa_spent_tokens: SingleUseTokens::new(std::time::Duration::from_secs(600)),
             first_setup_locks: Arc::new(FirstSetupLocks::default()),
             mfa_limiter: Arc::new(MfaRateLimiter::default()),
-            mfa_enforced: true,
-            git_body_semaphore: Arc::new(tokio::sync::Semaphore::new(
-                crate::routes::git_http::MAX_CONCURRENT_GIT_BODY_BUFFERS,
+            account_limiter: Arc::new(MfaRateLimiter::default()),
+            git_refusal_limiter: Arc::new(LoginRateLimiter::with_limits(
+                GIT_REFUSALS_MAX,
+                GIT_REFUSALS_WINDOW,
             )),
+            mfa_enforced: true,
+            git_places: Arc::default(),
             metrics_snapshots,
             health_check,
             storage_health,

@@ -1,6 +1,8 @@
 //! The command section of a `git-receive-pack` request, and the answer that refuses a push without running
 //! `git http-backend`, in the pkt-line format of the Git protocol (v0 and v1; pushing has no v2).
 
+use std::collections::HashMap;
+
 use ferrisgit_domain::protected_branch::{RefRefusal, RefUpdate};
 
 /// The ref updates a push asks for, and the capabilities the client announced with the first one.
@@ -18,7 +20,12 @@ pub enum ReceivePackParseError {
     PushCertificate,
     #[error("malformed ref update command")]
     BadCommand,
+    #[error("it moves more than {MAX_UPDATES} branches and tags: push some at a time")]
+    TooManyUpdates,
 }
+
+/// The branches and tags one push can move. Each one is checked, then may start something.
+pub const MAX_UPDATES: usize = 5000;
 
 /// Reads the pkt-lines up to the first flush packet: optional `shallow` lines, then one `<old> <new> <ref>` command per
 /// line, the first one carrying the capabilities after a NUL byte. The pack that follows is not looked at.
@@ -73,6 +80,9 @@ pub fn parse_commands(body: &[u8]) -> Result<ReceivePackCommands, ReceivePackPar
                 .filter(|c| !c.is_empty())
                 .map(str::to_string)
                 .collect();
+        }
+        if updates.len() == MAX_UPDATES {
+            return Err(ReceivePackParseError::TooManyUpdates);
         }
         updates.push(RefUpdate {
             old_sha: old_sha.to_string(),
@@ -134,13 +144,31 @@ fn single_line(text: &str) -> String {
 /// because the push is all or nothing, and the reasons are also sent as `remote:` messages when the client reads a
 /// side band. Only meaningful when [`ReceivePackCommands::wants_report_status`] is true.
 pub fn refusal_response(commands: &ReceivePackCommands, refusals: &[RefRefusal]) -> Vec<u8> {
+    let reasons: HashMap<&str, String> = refusals
+        .iter()
+        .map(|refusal| (refusal.ref_name.as_str(), single_line(&refusal.reason)))
+        .collect();
+    let messages = refusals.iter().map(|refusal| refusal.reason.as_str());
+    let others = "push declined: it also updates a protected branch";
+    answer(commands, messages, |ref_name| {
+        reasons.get(ref_name).map_or(others, String::as_str)
+    })
+}
+
+/// The answer to a push that is refused for what it is, whichever refs it names.
+pub fn declined_response(commands: &ReceivePackCommands, reason: &str) -> Vec<u8> {
+    let line = single_line(reason);
+    answer(commands, std::iter::once(reason), |_| &line)
+}
+
+fn answer<'a>(
+    commands: &ReceivePackCommands,
+    messages: impl Iterator<Item = &'a str>,
+    reason_of: impl Fn(&str) -> &'a str,
+) -> Vec<u8> {
     let mut report = pkt_line(b"unpack ok\n");
     for update in &commands.updates {
-        let reason = refusals
-            .iter()
-            .find(|refusal| refusal.ref_name == update.ref_name)
-            .map(|refusal| single_line(&refusal.reason))
-            .unwrap_or_else(|| "push declined: it also updates a protected branch".to_string());
+        let reason = reason_of(&update.ref_name);
         report.extend(pkt_line(
             format!("ng {} {reason}\n", update.ref_name).as_bytes(),
         ));
@@ -151,8 +179,8 @@ pub fn refusal_response(commands: &ReceivePackCommands, refusals: &[RefRefusal])
         return report;
     };
     let mut response = Vec::new();
-    for refusal in refusals {
-        let message = format!("FerrisGit: {}\n", single_line(&refusal.reason));
+    for message in messages {
+        let message = format!("FerrisGit: {}\n", single_line(message));
         response.extend(side_band(2, message.as_bytes(), limit));
     }
     response.extend(side_band(1, &report, limit));
@@ -185,6 +213,23 @@ mod tests {
         body.extend_from_slice(FLUSH);
         body.extend_from_slice(b"PACK\x00\x00\x00\x02");
         body
+    }
+
+    #[test]
+    fn a_push_that_moves_too_many_refs_is_not_read_to_the_end() {
+        let id = "1".repeat(40);
+        let push = |count: usize| {
+            let mut body: Vec<u8> = (0..count)
+                .flat_map(|n| pkt_line(format!("{id} {id} refs/tags/t{n}").as_bytes()))
+                .collect();
+            body.extend_from_slice(FLUSH);
+            parse_commands(&body)
+        };
+        assert_eq!(push(MAX_UPDATES).unwrap().updates.len(), MAX_UPDATES);
+        assert_eq!(
+            push(MAX_UPDATES + 1),
+            Err(ReceivePackParseError::TooManyUpdates)
+        );
     }
 
     #[test]

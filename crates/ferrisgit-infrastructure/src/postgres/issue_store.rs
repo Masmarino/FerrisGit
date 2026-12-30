@@ -1,3 +1,4 @@
+use ferrisgit_domain::text_limits::{PAGE_SIZE, Page};
 use std::collections::HashMap;
 
 use crate::error::infra;
@@ -140,6 +141,7 @@ impl IssueStorePort for PostgresIssueStore {
         repository_id: Uuid,
         label_ids: Option<Vec<Uuid>>,
         milestone_id: Option<Uuid>,
+        page: Page,
     ) -> Result<Vec<Issue>, DomainError> {
         let rows = sqlx::query_as!(
             Row,
@@ -149,10 +151,12 @@ impl IssueStorePort for PostgresIssueStore {
              WHERE i.repository_id = $1 \
                AND ($2::uuid[] IS NULL OR il.label_id = ANY($2::uuid[])) \
                AND ($3::uuid IS NULL OR i.milestone_id = $3) \
-             ORDER BY i.number ASC",
+             ORDER BY i.number ASC LIMIT $4 OFFSET $5",
             repository_id,
             label_ids.as_deref(),
             milestone_id,
+            PAGE_SIZE,
+            page.offset(),
         )
         .fetch_all(&self.pool)
         .await
@@ -318,6 +322,14 @@ impl IssueCommentPort for PostgresIssueStore {
         .await
         .map_err(infra)?;
         Ok(row)
+    }
+
+    async fn count_comments(&self, issue_id: Uuid) -> Result<i64, DomainError> {
+        sqlx::query_scalar("SELECT COUNT(*) FROM issue_comments WHERE issue_id = $1")
+            .bind(issue_id)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(infra)
     }
 
     async fn list_comments(&self, issue_id: Uuid) -> Result<Vec<IssueComment>, DomainError> {
@@ -848,7 +860,12 @@ mod tests {
         .unwrap();
 
         let results = store
-            .list_for_repository_filtered(repository_id, Some(vec![label_id]), None)
+            .list_for_repository_filtered(
+                repository_id,
+                Some(vec![label_id]),
+                None,
+                Page::default(),
+            )
             .await
             .unwrap();
 
@@ -911,6 +928,7 @@ mod tests {
                 repository_id,
                 Some(vec![bug_label_id, urgent_label_id]),
                 None,
+                Page::default(),
             )
             .await
             .unwrap();

@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::git_cli::{self, identity_env};
+use crate::gix_reader::{GixRepositoryReader, reading};
 use async_trait::async_trait;
 use ferrisgit_domain::apply_suggestion_executor::ApplySuggestionExecutorPort;
 use ferrisgit_domain::error::DomainError;
@@ -14,17 +15,6 @@ impl GitApplySuggestionExecutor {
     pub fn new(storage_root: PathBuf) -> Self {
         Self { storage_root }
     }
-}
-
-/// Stdout untrimmed, for reading file content. `run_git` trims, for single tokens.
-async fn run_git_raw(
-    repo_path: &Path,
-    args: &[&str],
-    env: &[(&str, &str)],
-    stdin_data: Option<&str>,
-) -> Result<(bool, Vec<u8>, String), DomainError> {
-    let output = git_cli::run(repo_path, args, env, stdin_data.map(str::as_bytes)).await?;
-    Ok((output.success, output.stdout, output.stderr))
 }
 
 async fn run_git(
@@ -71,18 +61,19 @@ impl ApplySuggestionExecutorPort for GitApplySuggestionExecutor {
     ) -> Result<String, DomainError> {
         let repo_path = self.storage_root.join(repository_disk_path);
 
-        let (ok, file_content_bytes, stderr) = run_git_raw(
-            &repo_path,
-            &["show", &format!("{expected_tip}:{file_path}")],
-            &[],
-            None,
-        )
-        .await?;
-        if !ok {
-            return Err(DomainError::Infrastructure(format!(
-                "failed to read {file_path} at {expected_tip}: {stderr}"
-            )));
-        }
+        let (path, tip, file) = (
+            repo_path.clone(),
+            expected_tip.to_string(),
+            file_path.to_string(),
+        );
+        let file_content_bytes =
+            reading(move || GixRepositoryReader.read_file_at_revision(&path, &tip, &file))
+                .await?
+                .ok_or_else(|| {
+                    DomainError::Infrastructure(format!(
+                        "failed to read {file_path} at {expected_tip}"
+                    ))
+                })?;
         let file_content = String::from_utf8_lossy(&file_content_bytes).into_owned();
 
         let mut lines = split_keep_newlines(&file_content);
@@ -109,6 +100,9 @@ impl ApplySuggestionExecutorPort for GitApplySuggestionExecutor {
                 "git hash-object failed: {stderr}"
             )));
         }
+
+        let (path, tip) = (repo_path.clone(), expected_tip.to_string());
+        reading(move || GixRepositoryReader.check_tree(&path, &tip)).await?;
 
         let index_path =
             std::env::temp_dir().join(format!("ferrisgit-suggestion-index-{}", Uuid::new_v4()));

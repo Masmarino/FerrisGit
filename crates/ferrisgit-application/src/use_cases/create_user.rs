@@ -35,7 +35,7 @@ impl CreateUserUseCase {
         validate_password(&password)?;
         if !is_valid_path_name(&username) {
             return Err(DomainError::Validation(
-                "username must be non-empty and alphanumeric/-/_ only".to_string(),
+                "username must be 1 to 100 characters, alphanumeric/-/_ only".to_string(),
             ));
         }
         if self.users.find_by_username(&username).await?.is_some() {
@@ -43,7 +43,7 @@ impl CreateUserUseCase {
         }
         if self
             .groups
-            .find_child_by_name(None, &username)
+            .find_root_ignore_case(&username)
             .await?
             .is_some()
         {

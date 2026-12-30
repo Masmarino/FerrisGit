@@ -3,7 +3,8 @@ use std::path::PathBuf;
 use crate::error::infra;
 use async_trait::async_trait;
 use ferrisgit_domain::error::DomainError;
-use ferrisgit_domain::release_asset_storage::ReleaseAssetStoragePort;
+use ferrisgit_domain::release_asset_storage::{IncomingFile, ReleaseAssetStoragePort};
+use tokio::io::AsyncWriteExt;
 use uuid::Uuid;
 
 pub struct LocalReleaseAssetStorage {
@@ -38,6 +39,17 @@ fn ignore_not_found(result: std::io::Result<()>) -> Result<(), DomainError> {
     }
 }
 
+/// Removes a file that isn't complete, whatever stops it: an error, or a client that leaves.
+struct PartialFile(Option<PathBuf>);
+
+impl Drop for PartialFile {
+    fn drop(&mut self) {
+        if let Some(path) = &self.0 {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+}
+
 #[async_trait]
 impl ReleaseAssetStoragePort for LocalReleaseAssetStorage {
     async fn write(
@@ -46,8 +58,8 @@ impl ReleaseAssetStoragePort for LocalReleaseAssetStorage {
         release_id: Uuid,
         asset_id: Uuid,
         sanitized_filename: &str,
-        data: bytes::Bytes,
-    ) -> Result<String, DomainError> {
+        file: &mut dyn IncomingFile,
+    ) -> Result<(String, u64), DomainError> {
         let safe_name = Self::sanitize_filename(sanitized_filename);
         let relative_path =
             format!("release-assets/{repository_id}/{release_id}/{asset_id}-{safe_name}");
@@ -55,8 +67,16 @@ impl ReleaseAssetStoragePort for LocalReleaseAssetStorage {
         if let Some(parent) = absolute.parent() {
             tokio::fs::create_dir_all(parent).await.map_err(infra)?;
         }
-        tokio::fs::write(&absolute, &data).await.map_err(infra)?;
-        Ok(relative_path)
+        let mut on_disk = tokio::fs::File::create(&absolute).await.map_err(infra)?;
+        let mut partial = PartialFile(Some(absolute));
+        let mut size = 0;
+        while let Some(piece) = file.next_piece().await? {
+            size += piece.len() as u64;
+            on_disk.write_all(&piece).await.map_err(infra)?;
+        }
+        on_disk.sync_all().await.map_err(infra)?;
+        partial.0 = None;
+        Ok((relative_path, size))
     }
 
     fn absolute_path(&self, disk_path: &str) -> PathBuf {
@@ -81,6 +101,59 @@ impl ReleaseAssetStoragePort for LocalReleaseAssetStorage {
 mod tests {
     use super::*;
 
+    /// A file that arrives in pieces of a few bytes, and may break off.
+    struct Pieces {
+        left: Vec<&'static [u8]>,
+        breaks_off: bool,
+    }
+
+    impl Pieces {
+        fn of(content: &'static [u8]) -> Self {
+            Self {
+                left: content.chunks(4).rev().collect(),
+                breaks_off: false,
+            }
+        }
+    }
+
+    #[async_trait]
+    impl IncomingFile for Pieces {
+        async fn next_piece(&mut self) -> Result<Option<bytes::Bytes>, DomainError> {
+            match self.left.pop() {
+                Some(piece) => Ok(Some(bytes::Bytes::from_static(piece))),
+                None if self.breaks_off => Err(DomainError::Validation("broke off".to_string())),
+                None => Ok(None),
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn a_file_that_breaks_off_leaves_nothing_behind() {
+        let tmp = tempfile::tempdir().unwrap();
+        let storage = LocalReleaseAssetStorage::new(tmp.path().to_path_buf());
+        let (repository_id, release_id) = (Uuid::new_v4(), Uuid::new_v4());
+        let mut file = Pieces {
+            breaks_off: true,
+            ..Pieces::of(b"hello world")
+        };
+
+        let outcome = storage
+            .write(
+                repository_id,
+                release_id,
+                Uuid::new_v4(),
+                "a.zip",
+                &mut file,
+            )
+            .await;
+
+        assert!(matches!(outcome, Err(DomainError::Validation(_))));
+        let folder = tmp
+            .path()
+            .join(format!("release-assets/{repository_id}/{release_id}"));
+        assert_eq!(std::fs::read_dir(folder).unwrap().count(), 0);
+    }
+
     #[tokio::test]
     async fn writing_then_reading_the_absolute_path_round_trips_the_bytes() {
         let tmp = tempfile::tempdir().unwrap();
@@ -89,13 +162,13 @@ mod tests {
         let release_id = Uuid::new_v4();
         let asset_id = Uuid::new_v4();
 
-        let disk_path = storage
+        let (disk_path, _) = storage
             .write(
                 repository_id,
                 release_id,
                 asset_id,
                 "binary.tar.gz",
-                bytes::Bytes::from_static(b"hello world"),
+                &mut Pieces::of(b"hello world"),
             )
             .await
             .unwrap();
@@ -114,13 +187,13 @@ mod tests {
         let release_id = Uuid::new_v4();
         let asset_id = Uuid::new_v4();
 
-        let disk_path = storage
+        let (disk_path, _) = storage
             .write(
                 repository_id,
                 release_id,
                 asset_id,
                 "../../../../etc/passwd",
-                bytes::Bytes::from_static(b"pwned"),
+                &mut Pieces::of(b"pwned"),
             )
             .await
             .unwrap();
@@ -151,13 +224,13 @@ mod tests {
     async fn deleting_an_existing_file_removes_it_from_disk() {
         let tmp = tempfile::tempdir().unwrap();
         let storage = LocalReleaseAssetStorage::new(tmp.path().to_path_buf());
-        let disk_path = storage
+        let (disk_path, _) = storage
             .write(
                 Uuid::new_v4(),
                 Uuid::new_v4(),
                 Uuid::new_v4(),
                 "a.txt",
-                bytes::Bytes::from_static(b"x"),
+                &mut Pieces::of(b"x"),
             )
             .await
             .unwrap();
@@ -177,23 +250,23 @@ mod tests {
         let other_repository_id = Uuid::new_v4();
         let release_id = Uuid::new_v4();
         let asset_id = Uuid::new_v4();
-        let path = storage
+        let (path, _) = storage
             .write(
                 repository_id,
                 release_id,
                 asset_id,
                 "notes.txt",
-                bytes::Bytes::from_static(b"hello"),
+                &mut Pieces::of(b"hello"),
             )
             .await
             .unwrap();
-        let other_path = storage
+        let (other_path, _) = storage
             .write(
                 other_repository_id,
                 release_id,
                 asset_id,
                 "notes.txt",
-                bytes::Bytes::from_static(b"hello"),
+                &mut Pieces::of(b"hello"),
             )
             .await
             .unwrap();

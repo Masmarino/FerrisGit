@@ -19,6 +19,12 @@ async fn main() {
     let client = RunnerClient::new(config.server_url.clone(), config.token.clone());
     tracing::info!(executor = config.executor.as_str(), tags = ?config.tags, poll_interval_secs = config.poll_interval_secs, "ferrisgit-runner starting");
 
+    if !config.server_url.starts_with("https://") {
+        tracing::warn!(
+            "FERRISGIT_SERVER_URL is not an https:// address: the runner's token, the code and the CI variables travel in the clear"
+        );
+    }
+
     let (stop, mut stopping) = watch::channel(false);
     // A container goes on without its runner; the processes of a job on the machine have to be stopped by it.
     if config.executor == Executor::Host {

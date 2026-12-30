@@ -20,7 +20,7 @@ Après un [renommage ou un transfert](/docs/utilisation/depots-et-groupes#renomm
 
 Git utilise l'authentification HTTP Basic : le **nom d'utilisateur·rice** est le vôtre, le **mot de passe** est un **jeton Git**, c'est-à-dire un jeton d'accès personnel. Votre mot de passe de compte ne fonctionne pas pour Git.
 
-1. Créez un jeton dans **Mon compte**, onglet **Jetons Git**, avec **Générer**. Il commence par `fg_` et n'est affiché qu'une fois.
+1. Créez un jeton dans **Mon compte**, onglet **Jetons Git**, avec **Générer** et votre mot de passe. Il commence par `fg_` et n'est affiché qu'une fois.
 2. Lancez une commande Git. Quand Git demande les identifiants, saisissez votre nom d'utilisateur·rice puis le jeton.
 3. Laissez le gestionnaire d'identifiants de votre système les mémoriser, pour ne pas les retaper.
 
@@ -98,7 +98,7 @@ To https://ferrisgit.example.com/alice/site-web.git
 error: failed to push some refs to 'https://ferrisgit.example.com/alice/site-web.git'
 ```
 
-Les tags ne sont pas concernés. Les push signés (`git push --signed`) sont refusés sur un dépôt qui protège au moins une branche.
+Tout Contributeur·rice peut créer un tag ; seul·e un·e Mainteneur·euse peut en déplacer ou en supprimer un. Les push signés (`git push --signed`) sont refusés sur un dépôt qui protège au moins une branche.
 
 ### Ce qui se passe après un push
 
@@ -118,6 +118,17 @@ git clone https://ferrisgit.example.com/alice/site-web.wiki.git
 - La branche du wiki s'appelle `main`. Si vous poussez une seule branche d'un autre nom lors du premier push, FerrisGit la renomme en `main`.
 
 Voir [Wikis](/docs/utilisation/wikis).
+
+## Ce qui peut être poussé
+
+Seuls les branches (`refs/heads/…`) et les tags (`refs/tags/…`) sont acceptés. Git refuse les autres références, par exemple avec `git push --mirror` depuis un dépôt qui a des `refs/notes/…` ou des `refs/pull/…`. Pour envoyer un dépôt entier, poussez les branches puis les tags :
+
+```bash
+git push origin --all
+git push origin --tags
+```
+
+Une branche ne peut pas s'appeler `HEAD`, ni commencer par `refs/`.
 
 ## Taille maximale d'un push
 
@@ -144,6 +155,8 @@ git push origin main
 | `fatal: Authentication failed` ou `HTTP 401` | Mot de passe de compte saisi à la place du jeton. Jeton incomplet, mal copié ou révoqué. Identifiants périmés dans votre gestionnaire d'identifiants. Chemin du dépôt faux. Dépôt privé auquel vous n'avez pas accès. Dépôt public dont l'instance a désactivé les pages publiques, cloné sans jeton. Vous poussez avec le rôle Lecteur·rice. |
 | `fatal: could not read Username` | Git ne peut pas poser la question (script, CI) : fournissez les identifiants autrement. |
 | `HTTP 413` ou `RPC failed` pendant un push | Push plus gros que la limite. Voir ci-dessus. |
+| `HTTP 503` | Trop de clones ou de pushs en même temps. Réessayez dans un instant. |
+| `deny updating a hidden ref` | Référence qui n'est ni une branche ni un tag. Voir [Ce qui peut être poussé](#ce-qui-peut-être-poussé). |
 | `HTTP 500` | Erreur côté serveur. Réessayez, puis prévenez l'administrateur·rice. |
 | `repository '...' not found` en clonant un `.wiki.git` | Le wiki n'a pas encore de page. |
 

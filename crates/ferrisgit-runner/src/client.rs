@@ -176,9 +176,44 @@ impl RunnerClient {
 /// Clone URL with the runner token as Basic Auth, which the smart-HTTP route accepts like a user token. The username is
 /// never checked. `git clone` writes the URL into `.git/config`, so `executor::strip_git_metadata` deletes `.git`
 /// before the container starts.
-pub fn build_clone_url(server_url: &str, token: &str, owner: &str, repo: &str) -> String {
-    let (scheme, host) = server_url.split_once("://").unwrap_or(("http", server_url));
-    format!("{scheme}://runner:{token}@{host}/{owner}/{repo}.git")
+/// Without credentials: they are in `git_credentials`.
+pub fn build_clone_url(server_url: &str, owner: &str, repo: &str) -> String {
+    format!("{}/{owner}/{repo}.git", server_url.trim_end_matches('/'))
+}
+
+/// The runner's token for `git`, as a header sent to `server_url` only. In its environment: the other users of the
+/// machine can read a command line, and `git clone` writes the credentials of its URL to the job's folder.
+pub fn git_credentials(server_url: &str, token: &str) -> [(String, String); 3] {
+    let credentials = base64(format!("runner:{token}").as_bytes());
+    [
+        ("GIT_CONFIG_COUNT".to_string(), "1".to_string()),
+        (
+            "GIT_CONFIG_KEY_0".to_string(),
+            format!("http.{}/.extraHeader", server_url.trim_end_matches('/')),
+        ),
+        (
+            "GIT_CONFIG_VALUE_0".to_string(),
+            format!("Authorization: Basic {credentials}"),
+        ),
+    ]
+}
+
+fn base64(bytes: &[u8]) -> String {
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut text = String::new();
+    for chunk in bytes.chunks(3) {
+        let group = (u32::from(chunk[0]) << 16)
+            | (u32::from(chunk.get(1).copied().unwrap_or(0)) << 8)
+            | u32::from(chunk.get(2).copied().unwrap_or(0));
+        for at in 0..4 {
+            if at <= chunk.len() {
+                text.push(char::from(ALPHABET[(group >> (18 - 6 * at)) as usize & 63]));
+            } else {
+                text.push('=');
+            }
+        }
+    }
+    text
 }
 
 #[cfg(test)]
@@ -186,20 +221,23 @@ mod tests {
     use super::*;
 
     #[test]
-    fn build_clone_url_embeds_the_token_as_basic_auth_credentials() {
-        let url = build_clone_url("http://localhost:8080", "fgr_abc123", "florian", "hello");
-        assert_eq!(
-            url,
-            "http://runner:fgr_abc123@localhost:8080/florian/hello.git"
-        );
+    fn the_token_goes_to_the_server_in_a_header_and_not_in_the_url() {
+        for server in ["https://ci.example.com", "https://ci.example.com/"] {
+            assert_eq!(
+                build_clone_url(server, "florian", "hello"),
+                "https://ci.example.com/florian/hello.git"
+            );
+            let [count, key, value] = git_credentials(server, "fgr_abc123");
+            assert_eq!(count.1, "1");
+            assert_eq!(key.1, "http.https://ci.example.com/.extraHeader");
+            assert_eq!(value.1, "Authorization: Basic cnVubmVyOmZncl9hYmMxMjM=");
+        }
     }
 
     #[test]
-    fn build_clone_url_preserves_https() {
-        let url = build_clone_url("https://ci.example.com", "fgr_abc123", "florian", "hello");
-        assert_eq!(
-            url,
-            "https://runner:fgr_abc123@ci.example.com/florian/hello.git"
-        );
+    fn base64_pads_what_is_left() {
+        for (plain, encoded) in [("", ""), ("a", "YQ=="), ("ab", "YWI="), ("abc", "YWJj")] {
+            assert_eq!(base64(plain.as_bytes()), encoded);
+        }
     }
 }

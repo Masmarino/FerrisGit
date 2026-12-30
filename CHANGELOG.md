@@ -12,6 +12,24 @@ its variables any more. For each repository whose pipelines use CI variables, pr
 the variables that aren't sensitive to every branch, under *Settings → CI/CD variables*. The migration is
 `0013_protected_ci_variables.sql`; Docker runners don't have to be upgraded.
 
+An instance that still uses the `JWT_SECRET` of `.env.example` no longer starts: set a random one, which signs everyone out.
+
+Then, depending on what you use:
+
+- **Helm with the Kubernetes engine.** Set `kubernetesExecutor.enabled=true` before you upgrade: it is now off by default,
+  and jobs would no longer start. The Pods of jobs only reach the DNS, the server and public addresses: list a private
+  registry or mirror under `kubernetesExecutor.jobNetworkPolicy.extraEgress`. If a CI account with limited rights deploys
+  the chart, let it manage the `NetworkPolicy` objects of the jobs' namespace.
+- **Jobs.** They stop after 6 hours, and on Kubernetes they have 20 GiB of disk and `sudo` no longer works in them. The
+  limits are set with `FERRISGIT_JOB_TIMEOUT_MINUTES` on a runner and `JOB_TIMEOUT_MINUTES` and `JOB_DISK_LIMIT` on the
+  server.
+- **Scripts that call the API.** Creating a Git token, an access token or a personal runner, and changing one's e-mail
+  address, take `currentPassword`. Creating accounts or runners, and resetting a password, take a session.
+  Merging and applying a suggestion take `repositories:write` with `merge-requests:write`. Issues, merge requests, pipelines and releases come
+  500 at a time, with `?page=`.
+- **`fgit` with `FERRISGIT_TOKEN`.** Set `FERRISGIT_HOST` too when the instance comes from the Git remote.
+- **Going back.** The server writes the secrets in a form an older version can't read: keep a backup of the database.
+
 ### Added
 
 - The documentation shows how a pipeline publishes an npm package or a container image to an ArtiFerris registry when a
@@ -186,6 +204,8 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
   a successful pipeline could never merge it.
 - Creating an account, or changing one's e-mail, with an address another account already has answers 409 `email already in
   use`, whatever its case, instead of a server error, and the *Account* page says so.
+- A repository with some twenty branches or tags can be cloned: Git then compresses its request, which the server didn't
+  understand.
 - Merging a merge request whose source or target branch was deleted says which one is gone, instead of a server error.
 - Moving a card to *Done* on the board closes the issue like the button does: its author is notified and the
   `issue_closed` webhook is sent.
@@ -208,6 +228,61 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Security
 
+- The code was audited before this version: the report, with what was fixed and what is left to the administrator, is in
+  `security/audit-0.2.0.md`.
+- Whatever gives a lasting access to an account asks for the password again, is told by e-mail and is in the audit log: Git
+  tokens, access tokens, personal runners. A reset by an administrator revokes them all. A new e-mail address takes the
+  password too, and the former one is told.
+- A review and a merge are for the commit that was read: they are refused when others were pushed since. Whoever pushed to a
+  merge request can't approve it.
+- Only Maintainers move or delete a tag, and only its owner transfers or deletes a personal repository.
+- Protected variables only go to pipelines started on a branch that was already protected, or on a tag when everyone who
+  started something in it is a Maintainer. Waiting pipelines that start after the upgrade keep the former rule.
+- Masked values that have several lines are hidden line by line, and a former value stays hidden for a week on Kubernetes.
+- `SETTINGS_ENCRYPTION_KEY` can be replaced: give the former key as `SETTINGS_ENCRYPTION_KEY_PREVIOUS` for one start. Each
+  secret is also bound to its place in the database.
+- An administrator can limit the size of a repository and the number each person creates. The runners are shared out between
+  the repositories that wait.
+- Titles have 255 characters at most, texts 262 144, and an issue or a merge request 2 500 comments.
+- Refused sign-ins and Git accesses leave the audit log after 90 days, and refused Git requests are limited to 60 a minute per
+  address. The owner of an account is told when its second factor keeps being failed.
+- The containers of `docker-compose.yml` have a read-only file system and no capability they don't need. Base images are
+  pinned by digest, and the binaries of a release have a signed provenance: `gh attestation verify`.
+- The server refuses to start with the `JWT_SECRET` of `.env.example`, which anyone can read, and no longer creates the first
+  administrator with the example password. The example `SETTINGS_ENCRYPTION_KEY` logs an error at each start.
+- A few unfinished Git requests, sent without an account, no longer hold up every clone and push: the access is decided before
+  the body is read, and a body that stops coming is given up.
+- What the server reads in a repository is limited, so that a small push can't exhaust its memory or a processor: files of more
+  than 1 MiB are neither shown nor compared, and a merge request says when it is too large to be compared.
+- Clones are sent as they are prepared instead of being held in memory, 32 at once. The ones after wait a minute, then get a 503.
+- Only branches and tags can be pushed: other references can change what Git reads in place of a commit. The server ignores the
+  replacements a repository may already have.
+- The `git` commands of a merge, a suggestion or an edit in the browser are limited in time and, on Linux, in memory. A merge
+  takes exactly the commit that was checked, and a rebase 500 commits at most.
+- A pipeline has 500 jobs at most, and its YAML aliases are counted. The log of a job stops at 4 MiB, a CI variable is 64 KiB at
+  most and a repository has 200 of them. The reference of the pipeline file has the whole list.
+- Groups are nested 20 levels deep at most, and the names of accounts, groups and repositories have 100 characters.
+- On Kubernetes, the jobs that receive the protected CI variables have their own caches, which no other branch can write to.
+  They start empty after the upgrade. The former volumes stay, for the other jobs.
+- A push moves 5 000 branches and tags at most, and a repository has 20 000 at most. A push that the server can't read, a signed
+  one included, is refused.
+- One account, runner or address has 8 clones and 3 pushes at once at most, so that slow clients no longer block the others.
+  Without `TRUSTED_PROXY_CIDRS`, everyone behind a proxy who doesn't sign in shares one address. Each `git` process that serves a
+  clone or receives a push has 2 GiB of memory at most, on Linux.
+- Pushes, release files and artifacts are refused once less than a twentieth of the disk is free, 5 GiB at most.
+- A repository has 500 pipelines waiting or running at most, a pipeline calls 20 workflows and names 20 cache keys at most, and what
+  it holds is counted with the workflows it calls. The migrations are `0027_job_queue_indexes.sql` and
+  `0028_trust_logs_and_quotas.sql`.
+- Release files are written as they arrive, and the limits of CI variables hold for CI secrets too.
+- Signing out in a tab signs the others out. Markdown no longer shows SVG nor MathML, and the API asks browsers to keep nothing.
+- The default work folder of a runner is closed to the other users of the machine, and a runner warns when its server isn't
+  reached over HTTPS. `fgit` no longer takes a folder name from the server without a check.
+- Runner registration is limited to 30 requests a minute per address, sign-in bodies to 16 KiB, and the names given to failed
+  sign-ins to 100 characters in the audit log.
+- Masked values that overlap or touch are hidden together in the logs, and the token of a job is always hidden on Kubernetes.
+- A job's `image` that starts with `-` is refused: Docker would read it as an option.
+- `docker-compose.override.yml` publishes PostgreSQL on this machine only.
+- `zbus`, `zvariant` (`fgit`) and `minimatch` (website) are updated for published advisories.
 - `zbus` 5.19.1 in `fgit` (RUSTSEC-2026-0724: on Linux, a local program could cut `fgit` off from the keyring).
 - Since 0.1.9 every pushed branch runs its own pipeline file, so anyone who could push a branch could read every CI
   variable of the repository, by printing or sending it from a job. Protected variables no longer reach those jobs.

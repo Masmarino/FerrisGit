@@ -213,6 +213,7 @@ mod tests {
             Arc::new(FakeUsers::new(vec![])),
             Arc::new(FakeNotifications::new(vec![])),
             Arc::new(FakeWebhooks::new()),
+            Arc::new(crate::use_cases::fixtures::no_protections()),
         );
         let cancel_pipeline =
             CancelPipelineUseCase::new(pipelines.clone(), jobs, job_execution, events);

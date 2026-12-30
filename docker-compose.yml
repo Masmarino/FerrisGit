@@ -1,7 +1,13 @@
 services:
   postgres:
-    image: postgres:18-alpine3.25
+    image: postgres:18.7-alpine3.25@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
     restart: unless-stopped
+    # Its entrypoint starts as root to give the volume to the postgres user, then only runs as that user.
+    read_only: true
+    tmpfs: [/tmp, /var/run/postgresql]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
     environment:
       POSTGRES_USER: ferrisgit
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
@@ -17,14 +23,20 @@ services:
   ferrisgit-server:
     build: .
     restart: unless-stopped
+    # The server only writes to /data (the volume) and /tmp.
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     depends_on:
       postgres:
         condition: service_healthy
     environment:
       DATABASE_URL: postgres://ferrisgit:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/ferrisgit
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
-      # Exactly 32 characters, and it can't be rotated (see the README, Configuration).
+      # Exactly 32 characters. To replace it, give the former one as SETTINGS_ENCRYPTION_KEY_PREVIOUS (see the README).
       SETTINGS_ENCRYPTION_KEY: ${SETTINGS_ENCRYPTION_KEY:?SETTINGS_ENCRYPTION_KEY must be set}
+      SETTINGS_ENCRYPTION_KEY_PREVIOUS: ${SETTINGS_ENCRYPTION_KEY_PREVIOUS:-}
       # The server won't start without PUBLIC_URL. This is the local stack, so it gets a default, which also lets
       # docker compose commands run without it, even for the database alone.
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
@@ -32,6 +44,8 @@ services:
       TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-}
       STORAGE_ROOT: /data
       BIND_ADDR: 0.0.0.0:8080
+      # The home of the image's user (/app) isn't writable.
+      HOME: /tmp
       RUST_LOG: ${RUST_LOG:-info}
       FERRISGIT_BOOTSTRAP_ADMIN_USERNAME: ${FERRISGIT_BOOTSTRAP_ADMIN_USERNAME:-}
       FERRISGIT_BOOTSTRAP_ADMIN_PASSWORD: ${FERRISGIT_BOOTSTRAP_ADMIN_PASSWORD:-}

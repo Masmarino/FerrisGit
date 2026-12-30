@@ -13,7 +13,7 @@ import { SegmentedControl } from '@masmarino/gabarit/segmented-control';
 import { Skeleton } from '@masmarino/gabarit/skeleton';
 import { Textarea } from '@masmarino/gabarit/textarea';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
-import { Repository, RepositoriesService } from '../repositories.service';
+import { isSomeoneElses, Repository, RepositoriesService } from '../repositories.service';
 import { RepositoryVisibility, visibilityOptions } from '../repository-visibility';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { t } from '../../shared/i18n/translator';
@@ -57,6 +57,10 @@ export class RepositoryGeneralSettings implements OnInit {
   /** Where the repository lives: its path without its own name, a username or a group path. */
   protected namespace = computed(() => this.repository()?.path.slice(0, -1).join('/') ?? '');
   protected newName = linkedSignal(() => this.repository()?.name ?? '');
+  protected namespaceFixed = computed(() => {
+    const repo = this.repository();
+    return !!repo && isSomeoneElses(repo);
+  });
   protected newNamespace = linkedSignal(() => this.namespace());
   /** Same rule as the server's for a repository name. */
   protected nameProblem = computed(() => {

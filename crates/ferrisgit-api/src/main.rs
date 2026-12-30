@@ -8,6 +8,7 @@ use ferrisgit_api::{
     pipeline_scheduler, state::AppState,
 };
 use ferrisgit_application::use_cases::bootstrap_admin::BootstrapAdminUseCase;
+use ferrisgit_infrastructure::postgres::secret_context::renew_secrets;
 
 /// Runs for the life of the process. A failed tick is logged and the loop carries on.
 fn spawn_metrics_snapshot_timer(state: &AppState) {
@@ -64,12 +65,29 @@ async fn main() {
         .await
         .expect("failed to run migrations");
 
+    let secrets = renew_secrets(&pool, &config.secret_encryptor())
+        .await
+        .expect("failed to encrypt the stored secrets again");
+    if secrets.renewed > 0 {
+        tracing::info!(
+            secrets.renewed,
+            "encrypted stored secrets again with the current key"
+        );
+    }
+    if secrets.unreadable > 0 {
+        tracing::error!(
+            secrets.unreadable,
+            "stored secrets can't be read with SETTINGS_ENCRYPTION_KEY: if it was replaced, set the former one as SETTINGS_ENCRYPTION_KEY_PREVIOUS"
+        );
+    }
+
     let state = AppState::new(pool, config.clone()).await;
 
     spawn_metrics_snapshot_timer(&state);
     let (shutdown_tx, shutdown_rx) = watch::channel(false);
     let log_retention_sweep = log_retention_sweep::spawn(
         state.purge_expired_job_logs.clone(),
+        state.audit_log.clone(),
         log_retention_sweep::SWEEP_EVERY,
         shutdown_rx.clone(),
     );
@@ -89,13 +107,25 @@ async fn main() {
         shutdown_rx.clone(),
     );
 
-    BootstrapAdminUseCase::new(state.users.clone(), state.hasher.clone())
+    let bootstrap = BootstrapAdminUseCase::new(state.users.clone(), state.hasher.clone());
+    bootstrap
         .execute(
             config.bootstrap_admin_username.clone(),
             config.bootstrap_admin_password.clone(),
         )
         .await
         .expect("bootstrap admin failed");
+    match bootstrap.admins_with_the_example_password().await {
+        Ok(usernames) => {
+            for username in usernames {
+                tracing::error!(
+                    username,
+                    "this administrator still has the password of .env.example, which anyone can read: change it now"
+                );
+            }
+        }
+        Err(error) => tracing::warn!(%error, "could not look for the example password"),
+    }
 
     // The token issuer only learns the JWT TTL when an admin saves settings, so seed it here or every restart
     // falls back to its hardcoded default.

@@ -10,7 +10,7 @@ use ferrisgit_domain::diff::DiffLineKind;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::issue::Issue;
 use ferrisgit_domain::job::WaitingJob;
-use ferrisgit_domain::merge_request::{MergeRequest, MergeRequestStatus, ReviewDecision};
+use ferrisgit_domain::merge_request::{MergeRequest, ReviewDecision};
 use ferrisgit_domain::pipeline::Pipeline;
 use ferrisgit_domain::repository::Repository;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
@@ -424,13 +424,7 @@ async fn projects(
     let mut refs = RepositoryRefs::new();
     let mut projects = Vec::with_capacity(found.len());
     for (id, activity) in found {
-        let open_merge_requests = state
-            .merge_requests
-            .list_for_repository_filtered(id, None, None)
-            .await?
-            .iter()
-            .filter(|mr| mr.status == MergeRequestStatus::Open)
-            .count();
+        let open_merge_requests = state.merge_requests.list_open(id).await?.len();
         projects.push(ProjectResponse {
             repository: repository_ref(state, id, &mut refs).await?,
             starred: starred.contains(&id),

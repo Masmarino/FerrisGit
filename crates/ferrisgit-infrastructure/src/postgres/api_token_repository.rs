@@ -67,6 +67,15 @@ impl ApiTokenRepositoryPort for PostgresApiTokenRepository {
         Ok(())
     }
 
+    async fn revoke_all(&self, user_id: Uuid) -> Result<(), DomainError> {
+        sqlx::query("DELETE FROM api_tokens WHERE user_id = $1")
+            .bind(user_id)
+            .execute(&self.pool)
+            .await
+            .map_err(infra)?;
+        Ok(())
+    }
+
     async fn touch_last_used(&self, id: Uuid) -> Result<(), DomainError> {
         sqlx::query!(
             "UPDATE api_tokens SET last_used_at = now() WHERE id = $1",

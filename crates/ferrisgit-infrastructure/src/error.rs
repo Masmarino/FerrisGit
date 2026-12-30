@@ -17,17 +17,3 @@ pub(crate) fn conflict_on_duplicate(
         _ => infra(error),
     }
 }
-
-/// Runs blocking work off the async executor; a failed join and the work's own error both become infra errors.
-pub(crate) async fn blocking<T, E>(
-    work: impl FnOnce() -> Result<T, E> + Send + 'static,
-) -> Result<T, DomainError>
-where
-    T: Send + 'static,
-    E: Display + Send + 'static,
-{
-    tokio::task::spawn_blocking(work)
-        .await
-        .map_err(infra)?
-        .map_err(infra)
-}

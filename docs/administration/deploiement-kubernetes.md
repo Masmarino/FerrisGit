@@ -14,15 +14,16 @@ Les noms ci-dessous supposent une release Helm appelée `ferrisgit`, dans le nam
 | `Deployment`, `Service` | `ferrisgit-postgres` | PostgreSQL 18, une réplique, stratégie `Recreate`, port 5432. Absents avec `postgres.enabled=false` (voir [Une base PostgreSQL externe](/docs/administration/deploiement-kubernetes#une-base-postgresql-externe)). |
 | `PersistentVolumeClaim` | `ferrisgit-postgres-data` | La base de données (10 Gio par défaut, `ReadWriteOnce`). Absent avec `postgres.enabled=false`. |
 | `Secret` | `ferrisgit-secrets` | Le mot de passe de la base, `JWT_SECRET`, `SETTINGS_ENCRYPTION_KEY`, le mot de passe du·de la premier·ère administrateur·rice et `DATABASE_URL`. |
-| `ServiceAccount`, `Role`, `RoleBinding` | `ferrisgit-ci` | Les droits du moteur d'exécution Kubernetes (voir plus bas). Absents avec `kubernetesExecutor.enabled=false`. |
-| `ClusterRole`, `ClusterRoleBinding` | `ferrisgit-ferrisgit-storageclasses` | Lecture des `StorageClass`, pour pré-remplir un réglage. Absents avec `kubernetesExecutor.detectStorageClass=false`. |
+| `ServiceAccount`, `Role`, `RoleBinding` | `ferrisgit-ci` | Les droits du moteur d'exécution Kubernetes (voir plus bas). Seulement avec `kubernetesExecutor.enabled=true`. |
+| `ClusterRole`, `ClusterRoleBinding` | `ferrisgit-ferrisgit-storageclasses` | Lecture des `StorageClass`, pour pré-remplir un réglage. Seulement avec `kubernetesExecutor.enabled=true`, et sauf `kubernetesExecutor.detectStorageClass=false`. |
 | `NetworkPolicy` | `ferrisgit`, `ferrisgit-postgres` | Seul le Pod de FerrisGit joint PostgreSQL ; le Pod de FerrisGit n'accepte que le port 8080. Absentes avec `networkPolicy.enabled=false`. |
+| `NetworkPolicy` | `ferrisgit-jobs` | Ce que les Pods des jobs peuvent joindre (voir [Le réseau des jobs](#le-réseau-des-jobs)). Seulement avec `kubernetesExecutor.enabled=true`. |
 | `Ingress` | `ferrisgit` | L'accès public en HTTPS. Absent avec `ingress.enabled=false`. |
 
 Le Pod du serveur :
 
 - tourne avec l'uid 100 et le gid 101, ceux du compte `ferrisgit` de l'image, sans élévation de privilèges, sans capacité Linux, avec le profil seccomp `RuntimeDefault` et un système de fichiers racine en lecture seule. Il n'écrit que dans `/data` (le volume) et `/tmp` (un `emptyDir`). `HOME` vaut `/tmp` : les commandes `git` que le serveur lance (`git init`, `git config`, `git http-backend`) y trouvent un répertoire personnel inscriptible, et leurs fichiers temporaires y vont aussi ;
-- utilise le `ServiceAccount` `ferrisgit-ci`, ce qui permet au [moteur Kubernetes](/docs/ci-cd/kubernetes) de créer des Pods sans autre configuration ;
+- utilise, avec `kubernetesExecutor.enabled=true`, le `ServiceAccount` `ferrisgit-ci`, ce qui permet au [moteur Kubernetes](/docs/ci-cd/kubernetes) de créer des Pods sans autre configuration ;
 - démarre avec trois sondes. Les migrations de la base s'appliquent avant que le serveur écoute : la sonde de démarrage (`GET /healthz`, toutes les 5 secondes, 60 échecs permis) laisse donc 5 minutes avant le premier succès. Ensuite, la sonde de vivacité appelle `GET /healthz` et la sonde de disponibilité `GET /readyz`. `/healthz` ne dépend pas de la base ; `/readyz` répond `503` quand elle ne répond pas, ce qui retire le Pod du `Service` sans le redémarrer. Voir [Administration](/docs/api/administration) ;
 - demande 100m de CPU et 256 Mio de mémoire, avec une limite mémoire de 2 Gio ;
 - laisse 30 secondes à l'arrêt (`terminationGracePeriodSeconds`). Sur `SIGTERM`, le serveur finit les requêtes en cours et abandonne au bout de 10 secondes les connexions encore ouvertes, comme les flux d'événements des pipelines.
@@ -66,12 +67,15 @@ Les valeurs que vous avez le plus souvent à régler (la liste complète, commen
 | `ferrisgit.trustedProxyCidrs` | vide | Le réseau des Pods du contrôleur d'entrée, plages CIDR séparées par des virgules. |
 | `ferrisgit.bootstrapAdminUsername` | `admin` | Le nom du·de la premier·ère administrateur·rice. Vide : pas de compte créé. |
 | `storage.size`, `postgres.storage.size` | `20Gi`, `10Gi` | Taille des volumes. |
-| `kubernetesExecutor.enabled` | `true` | Le `ServiceAccount` et le `Role` du moteur d'exécution. Désactivé, le Pod n'a pas de jeton d'API et seuls les runners Docker fonctionnent. |
+| `kubernetesExecutor.enabled` | `false` | Le `ServiceAccount` et le `Role` du moteur d'exécution. À activer pour lancer les jobs dans le cluster. Désactivé, le Pod n'a pas de jeton d'API et seuls les runners fonctionnent. |
 | `kubernetesExecutor.namespace` | vide | Le namespace des Pods de jobs. Vide : celui de la release. Un autre namespace doit exister, et le réglage `k8s_namespace` doit recevoir la même valeur. |
+| `kubernetesExecutor.jobTimeoutMinutes`, `jobCpuLimit`, `jobMemoryLimit`, `jobDiskLimit` | vide | Ce qu'un job peut prendre : `JOB_TIMEOUT_MINUTES` et les autres variables de la [configuration](/docs/administration/configuration#tableau-des-variables). |
+| `kubernetesExecutor.jobNetworkPolicy.enabled`, `extraEgress` | `true`, `[]` | Voir [Le réseau des jobs](#le-réseau-des-jobs). |
+| `networkPolicy.appIngressFrom` | `[]` | Qui peut joindre le serveur. Vide : tous les Pods du cluster. Mettez-y votre contrôleur d'entrée ; `helm` le rappelle à la fin de l'installation. |
 | `persistence.keepOnUninstall` | `true` | Garde les deux volumes quand vous désinstallez. |
 | `terminationGracePeriodSeconds` | `30` | Le délai laissé à l'arrêt. |
 
-**`ferrisgit.trustedProxyCidrs`.** Les limites de débit par adresse IP (connexion, inscription, activation) s'appuient sur l'en-tête `X-Forwarded-For` quand la connexion vient d'une adresse listée ici. Mettez-y uniquement le réseau des Pods de votre contrôleur d'entrée, jamais un réseau depuis lequel des clients ou des charges de travail non fiables peuvent se connecter. Vide, tous·tes les visiteur·euses partagent un seul quota, celui de l'adresse du contrôleur : avec l'`Ingress`, le chart refuse alors de s'afficher, sauf si `ferrisgit.allowSharedRateLimit=true`. Pour plusieurs plages en ligne de commande : `--set-string ferrisgit.trustedProxyCidrs='10.42.0.0/16\,10.43.0.0/16'`, ou un fichier de valeurs. Voir [Configuration](/docs/administration/configuration).
+**`ferrisgit.trustedProxyCidrs`.** Les limites de débit par adresse IP (connexion, inscription, activation) s'appuient sur l'en-tête `X-Forwarded-For` quand la connexion vient d'une adresse listée ici. Mettez-y uniquement le réseau des Pods de votre contrôleur d'entrée, jamais un réseau depuis lequel des clients ou des charges de travail non fiables peuvent se connecter. Sur k3s, `10.42.0.0/16` couvre **tous** les Pods du cluster, ceux des jobs compris. Préférez la plage du nœud du contrôleur d'entrée, par exemple `10.42.0.0/24` ; si vous utilisez la grande, renseignez `appIngressFrom` pour que seul le contrôleur d'entrée joigne le serveur. Vide, tous·tes les visiteur·euses partagent un seul quota, celui de l'adresse du contrôleur : avec l'`Ingress`, le chart refuse alors de s'afficher, sauf si `ferrisgit.allowSharedRateLimit=true`. Pour plusieurs plages en ligne de commande : `--set-string ferrisgit.trustedProxyCidrs='10.42.0.0/16\,10.43.0.0/16'`, ou un fichier de valeurs. Voir [Configuration](/docs/administration/configuration).
 
 **Le·la premier·ère administrateur·rice.** Le serveur le crée au démarrage, seulement tant que la table des utilisateur·rices est vide, avec `FERRISGIT_BOOTSTRAP_ADMIN_USERNAME` (`ferrisgit.bootstrapAdminUsername`) et le mot de passe de la clé `BOOTSTRAP_ADMIN_PASSWORD` du Secret :
 
@@ -89,7 +93,8 @@ Le chart écrit dans le Secret `ferrisgit-secrets` quatre valeurs, que vous pouv
 |---|---|---|
 | `secrets.postgresPassword` | `POSTGRES_PASSWORD` | Aucune ; la chaîne de connexion `DATABASE_URL` en est déduite avec l'encodage nécessaire. PostgreSQL ne lit ce mot de passe qu'en initialisant un volume vide : une fois stocké, il est conservé. |
 | `secrets.jwtSecret` | `JWT_SECRET` | 32 caractères au minimum. |
-| `secrets.settingsEncryptionKey` | `SETTINGS_ENCRYPTION_KEY` | Exactement 32 caractères. Elle chiffre les variables CI, les secrets de webhooks, les mots de passe des miroirs de push, le mot de passe SMTP et les secrets TOTP. **Elle ne peut pas être changée** : il n'y a pas de rotation, et un changement rend illisible tout ce qui est chiffré. |
+| `secrets.settingsEncryptionKey` | `SETTINGS_ENCRYPTION_KEY` | Exactement 32 caractères. Elle chiffre les variables CI, les secrets de webhooks, les mots de passe des miroirs de push, le mot de passe SMTP et les secrets TOTP. Pour la changer, donnez aussi l'ancienne ; sinon tout ce qui est chiffré devient illisible. |
+| `secrets.previousSettingsEncryptionKey` | `SETTINGS_ENCRYPTION_KEY_PREVIOUS` | Facultative : l'ancienne clé, le temps d'un déploiement. Voir [Changer la clé](/docs/administration/configuration#changer-la-clé). |
 | `secrets.bootstrapAdminPassword` | `BOOTSTRAP_ADMIN_PASSWORD` | 8 caractères au minimum. |
 
 À chaque mise à jour, le chart retrouve les valeurs déjà stockées avec la fonction Helm `lookup`. Une valeur explicite l'emporte sur la valeur stockée, sauf pour le mot de passe de la base. Le Secret porte `helm.sh/resource-policy: keep` : `helm uninstall` ne le supprime pas.
@@ -183,7 +188,26 @@ Avec `persistence.keepOnUninstall=false`, la désinstallation supprime les volum
 
 ## Les droits du moteur d'exécution
 
-Le `Role` `ferrisgit-ci` donne au Pod du serveur, dans le seul namespace des jobs : `get`, `list`, `watch`, `create` et `delete` sur les Pods et leurs journaux, et `get`, `list` et `create` sur les `PersistentVolumeClaim` (les caches), et `create` sur les Secrets : celui de chaque job, qui porte son jeton de clonage et les variables CI du dépôt, et que Kubernetes supprime avec le Pod. Il ne permet ni de lire ni de lister un Secret. Le chart donne au serveur `JOB_SERVER_URL`, l'adresse de son Service, pour que les Pods de jobs y clonent leur dépôt sans passer par l'ingress, et sa `NetworkPolicy` les laisse passer quand `networkPolicy.appIngressFrom` filtre l'accès au serveur. Avec Docker dans les jobs, le namespace des jobs doit accepter les Pods privilégiés. Un `ClusterRole` en lecture seule (`get` et `list` sur les `StorageClass`) sert seulement à pré-remplir le réglage de la classe de cache ; `kubernetesExecutor.detectStorageClass=false` ne le crée pas. Ces droits ne servent que si vous choisissez le moteur Kubernetes dans [Réglages de l'instance](/docs/administration/reglages). Pour le détail du moteur, voir [Moteur Kubernetes](/docs/ci-cd/kubernetes).
+Ils n'existent qu'avec `kubernetesExecutor.enabled=true`. Le `Role` `ferrisgit-ci` donne au Pod du serveur, dans le seul namespace des jobs : `get`, `list`, `watch`, `create` et `delete` sur les Pods et leurs journaux, et `get`, `list` et `create` sur les `PersistentVolumeClaim` (les caches), et `create` sur les Secrets : celui de chaque job, qui porte son jeton de clonage et les variables CI du dépôt, et que Kubernetes supprime avec le Pod. Il ne permet ni de lire ni de lister un Secret. Le chart donne au serveur `JOB_SERVER_URL`, l'adresse de son Service, pour que les Pods de jobs y clonent leur dépôt sans passer par l'ingress, et sa `NetworkPolicy` les laisse passer quand `networkPolicy.appIngressFrom` filtre l'accès au serveur. Avec Docker dans les jobs, le namespace des jobs doit accepter les Pods privilégiés. Un `ClusterRole` en lecture seule (`get` et `list` sur les `StorageClass`) sert seulement à pré-remplir le réglage de la classe de cache ; `kubernetesExecutor.detectStorageClass=false` ne le crée pas. Ces droits ne servent que si vous choisissez le moteur Kubernetes dans [Réglages de l'instance](/docs/administration/reglages). Pour le détail du moteur, voir [Moteur Kubernetes](/docs/ci-cd/kubernetes).
+
+## Le réseau des jobs
+
+Un job exécute ce que quelqu'un a poussé. La `NetworkPolicy` `ferrisgit-jobs` l'écarte donc du reste du cluster et du réseau privé : rien n'entre dans ses Pods, et ils ne joignent que le DNS, le serveur FerrisGit et les adresses publiques. Votre CNI doit appliquer les `NetworkPolicy`.
+
+Pour un registre ou un miroir sur votre réseau privé, ajoutez une règle :
+
+```yaml
+kubernetesExecutor:
+  enabled: true
+  jobNetworkPolicy:
+    extraEgress:
+      - to:
+          - ipBlock: { cidr: 192.168.1.20/32 }
+        ports:
+          - port: 443
+```
+
+`kubernetesExecutor.jobNetworkPolicy.enabled=false` ne crée pas la règle.
 
 ## Les droits de la CI
 
@@ -261,7 +285,7 @@ roleRef: { kind: ClusterRole, name: ferrisgit-deployer, apiGroup: rbac.authoriza
 Trois précisions :
 
 - Le namespace `ferrisgit` doit exister avant le premier déploiement. L'option `--create-namespace` de la CI demande de créer un namespace, un droit du cluster entier que ce compte n'a pas : faites la première installation vous-même, avec un compte d'administration. Les mises à jour suivantes n'ont pas besoin de ce droit.
-- Si `kubernetesExecutor.namespace` désigne un autre namespace, le compte doit aussi pouvoir gérer les `Role` et `RoleBinding` dans celui-ci, avec les droits sur les Pods et les PVC ci-dessus.
+- Si `kubernetesExecutor.namespace` désigne un autre namespace, le compte doit aussi pouvoir gérer les `Role` et `RoleBinding` dans celui-ci, avec les droits sur les Pods et les PVC ci-dessus, et la `NetworkPolicy` des jobs.
 - Ces droits sont déduits des modèles du chart et du comportement de Helm ; ils n'ont pas été éprouvés sur un cluster. Au premier déploiement, un message `forbidden` de Helm indique le verbe manquant : ajoutez-le.
 
 Construisez ensuite un kubeconfig qui utilise le jeton de ce compte (par exemple celui d'un Secret de type `kubernetes.io/service-account-token`), encodez-le en base64 et placez-le dans le secret GitHub `KUBE_CONFIG`.

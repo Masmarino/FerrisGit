@@ -38,6 +38,9 @@ pub fn required_access(method: &Method, template: &str) -> TokenAccess {
         ["auth", "me"] if method == Method::GET => TokenAccess::AnyToken,
         ["settings", "public"] => TokenAccess::AnyToken,
 
+        // What they create outlives the token: an account, a link that sets a password, a runner.
+        ["admin", "users" | "runners", ..] if method == Method::POST => TokenAccess::SessionOnly,
+        ["admin", "users", _, "admin"] => TokenAccess::SessionOnly,
         ["admin", ..] => scoped(ScopeArea::Admin, level),
 
         // Their answers mix repositories, issues and merge requests, so a token must be able to read all three.
@@ -49,13 +52,24 @@ pub fn required_access(method: &Method, template: &str) -> TokenAccess {
 
         ["resolve", ..] => scoped(ScopeArea::Repositories, level),
 
+        // These write to a branch, as a push does.
+        ["merge-requests", _, "merge"]
+        | ["merge-requests", _, "comments", _, "apply-suggestion"] => TokenAccess::Requires(vec![
+            TokenScope::new(ScopeArea::MergeRequests, ScopeLevel::Write),
+            TokenScope::new(ScopeArea::Repositories, ScopeLevel::Write),
+        ]),
         ["merge-requests", ..] => scoped(ScopeArea::MergeRequests, level),
         ["pipelines", ..] => scoped(ScopeArea::Pipelines, level),
         // These two only compute from their body: they are POSTs that change nothing.
         ["pipeline-definitions", ..] => scoped(ScopeArea::Pipelines, ScopeLevel::Read),
         ["labels", ..] | ["milestones", ..] => scoped(ScopeArea::Issues, level),
 
-        ["groups", _, "runners" | "runner-registration-token", ..] => runners_access(level),
+        [
+            "groups",
+            _,
+            area @ ("runners" | "runner-registration-token"),
+            ..,
+        ] => runners_access(method, area),
         ["groups", _, "labels" | "milestones", ..] => scoped(ScopeArea::Issues, level),
         ["groups", ..] => scoped(ScopeArea::Repositories, level),
 
@@ -66,16 +80,22 @@ pub fn required_access(method: &Method, template: &str) -> TokenAccess {
             TokenScope::new(ScopeArea::MergeRequests, ScopeLevel::Write),
         ]),
 
-        ["repositories", id, area, ..] if id.starts_with('{') => repository_area(area, level),
+        ["repositories", id, area, ..] if id.starts_with('{') => {
+            repository_area(method, area, level)
+        }
         ["repositories", ..] => scoped(ScopeArea::Repositories, level),
 
         _ => TokenAccess::SessionOnly,
     }
 }
 
-/// A runner reads the code and receives the variables of what it serves, so adding one takes both scopes.
-fn runners_access(level: ScopeLevel) -> TokenAccess {
-    match level {
+/// A runner reads the code and receives the variables of what it serves: changing one takes both scopes. Its token never
+/// expires, so adding one, or the registration token that adds them, stays with sessions.
+fn runners_access(method: &Method, area: &str) -> TokenAccess {
+    if method == Method::POST && area != "runner-settings" {
+        return TokenAccess::SessionOnly;
+    }
+    match level_of(method) {
         ScopeLevel::Read => scoped(ScopeArea::Pipelines, ScopeLevel::Read),
         ScopeLevel::Write => TokenAccess::Requires(vec![
             TokenScope::new(ScopeArea::Pipelines, ScopeLevel::Write),
@@ -84,7 +104,7 @@ fn runners_access(level: ScopeLevel) -> TokenAccess {
     }
 }
 
-fn repository_area(area: &str, level: ScopeLevel) -> TokenAccess {
+fn repository_area(method: &Method, area: &str, level: ScopeLevel) -> TokenAccess {
     match area {
         "issues" | "labels" | "milestones" => scoped(ScopeArea::Issues, level),
         "merge-requests" => scoped(ScopeArea::MergeRequests, level),
@@ -94,7 +114,7 @@ fn repository_area(area: &str, level: ScopeLevel) -> TokenAccess {
         | "ci-variables"
         | "ci-secrets" => scoped(ScopeArea::Pipelines, level),
         "releases" | "tags" => scoped(ScopeArea::Releases, level),
-        "runners" | "runner-registration-token" | "runner-settings" => runners_access(level),
+        "runners" | "runner-registration-token" | "runner-settings" => runners_access(method, area),
         // A webhook's URL often carries a secret, and its deliveries hold whole payloads.
         "webhooks" => scoped(ScopeArea::Repositories, ScopeLevel::Write),
         // A mirror pushes with stored credentials, to a server outside: reading them is managing them.
@@ -151,7 +171,7 @@ mod tests {
     }
 
     #[test]
-    fn adding_a_runner_takes_the_pipelines_and_the_repositories() {
+    fn a_token_changes_a_runner_but_adds_none() {
         for template in [
             "/api/repositories/{repository_id}/runners",
             "/api/repositories/{repository_id}/runner-registration-token",
@@ -160,16 +180,43 @@ mod tests {
             "/api/groups/{id}/runner-registration-token",
         ] {
             assert_eq!(get(template), scope("pipelines:read"), "GET {template}");
-            assert_eq!(
-                post(template),
-                TokenAccess::Requires(vec![
-                    "pipelines:write".parse().unwrap(),
-                    "repositories:write".parse().unwrap(),
-                ]),
-                "POST {template}"
-            );
+            let write = TokenAccess::Requires(vec![
+                "pipelines:write".parse().unwrap(),
+                "repositories:write".parse().unwrap(),
+            ]);
+            for method in [Method::PUT, Method::PATCH, Method::DELETE] {
+                assert_eq!(
+                    required_access(&method, template),
+                    write,
+                    "{method} {template}"
+                );
+            }
+            if !template.ends_with("runner-settings") {
+                assert_eq!(post(template), TokenAccess::SessionOnly, "POST {template}");
+            }
         }
         assert_eq!(post("/api/me/runners"), TokenAccess::SessionOnly);
+    }
+
+    #[test]
+    fn an_administrators_token_creates_nothing_that_outlives_it() {
+        for template in [
+            "/api/admin/users",
+            "/api/admin/users/invite",
+            "/api/admin/users/{id}/invitation",
+            "/api/admin/users/{id}/reset-password",
+            "/api/admin/runners",
+        ] {
+            assert_eq!(post(template), TokenAccess::SessionOnly, "POST {template}");
+        }
+        assert_eq!(
+            required_access(&Method::PUT, "/api/admin/users/{id}/admin"),
+            TokenAccess::SessionOnly
+        );
+        assert_eq!(
+            required_access(&Method::DELETE, "/api/admin/users/{id}"),
+            scope("admin:write")
+        );
     }
 
     #[test]
@@ -203,6 +250,24 @@ mod tests {
         assert_eq!(
             required_access(&Method::PATCH, &format!("{template}/{{id}}")),
             post(template)
+        );
+    }
+
+    #[test]
+    fn what_writes_to_a_branch_takes_the_scope_of_a_push() {
+        for template in [
+            "/api/merge-requests/{id}/merge",
+            "/api/merge-requests/{id}/comments/{comment_id}/apply-suggestion",
+        ] {
+            let TokenAccess::Requires(scopes) = post(template) else {
+                panic!("{template} must be scoped");
+            };
+            let scopes: Vec<String> = scopes.iter().map(ToString::to_string).collect();
+            assert_eq!(scopes, ["merge-requests:write", "repositories:write"]);
+        }
+        assert_eq!(
+            post("/api/merge-requests/{id}/comments"),
+            scope("merge-requests:write")
         );
     }
 

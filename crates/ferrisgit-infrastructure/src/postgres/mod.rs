@@ -33,6 +33,7 @@ pub mod repository_settings_store;
 pub mod repository_star_store;
 pub mod repository_store;
 pub mod runner_repository;
+pub mod secret_context;
 pub mod smtp_settings_store;
 pub mod system_settings_store;
 pub mod totp_credential_store;

@@ -231,21 +231,35 @@ impl UserRepositoryPort for PostgresUserRepository {
         .execute(&mut *tx)
         .await
         .map_err(infra)?;
-        let orphaned_group: Option<String> = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+        let orphaned_groups: Vec<(Uuid, String, bool)> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
             "{MAINTAINED_CHAINS}, flagged AS ( \
-                SELECT c.root, c.name, c.depth, EXISTS (SELECT 1 FROM group_members m WHERE m.group_id = c.id AND m.role = 'maintainer' AND m.user_id <> $1) AS has_other \
+                SELECT c.root, c.name, c.depth, \
+                       EXISTS (SELECT 1 FROM group_members m WHERE m.group_id = c.id AND m.role = 'maintainer' AND m.user_id <> $1) AS has_other, \
+                       EXISTS (SELECT 1 FROM group_members m WHERE m.group_id = c.id AND m.user_id NOT IN ($1, $2)) AS has_members \
                 FROM chain c) \
-             SELECT string_agg(name, '/' ORDER BY depth DESC) FROM flagged GROUP BY root HAVING NOT bool_or(has_other) ORDER BY 1 LIMIT 1"
+             SELECT root, string_agg(name, '/' ORDER BY depth DESC), bool_or(has_members) \
+             FROM flagged GROUP BY root HAVING NOT bool_or(has_other) ORDER BY 2"
         )))
         .bind(user_id)
-        .fetch_optional(&mut *tx)
+        .bind(heir_id)
+        .fetch_all(&mut *tx)
         .await
         .map_err(infra)?;
-        if let Some(path) = orphaned_group {
+        if let Some((_, path, _)) = orphaned_groups.iter().find(|(_, _, members)| *members) {
             return Err(DomainError::Conflict(format!(
                 "the user is the last maintainer of the group {path}; promote another member first"
             )));
         }
+        // Nobody else is there to be promoted.
+        sqlx::query(
+            "INSERT INTO group_members (group_id, user_id, role) SELECT unnest($1::uuid[]), $2, 'maintainer' \
+             ON CONFLICT (group_id, user_id) DO UPDATE SET role = 'maintainer'",
+        )
+        .bind(orphaned_groups.iter().map(|(id, ..)| *id).collect::<Vec<_>>())
+        .bind(heir_id)
+        .execute(&mut *tx)
+        .await
+        .map_err(infra)?;
 
         let deleted: Vec<RepositoryRow> = sqlx::query_as(
             "DELETE FROM repositories WHERE owner_id = $1 AND group_id IS NULL RETURNING id, owner_id, name, group_id, description, disk_path, visibility, created_at",

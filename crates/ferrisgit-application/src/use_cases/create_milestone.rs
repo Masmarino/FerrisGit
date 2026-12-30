@@ -3,6 +3,7 @@ use std::sync::Arc;
 use chrono::{DateTime, Utc};
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::milestone::{Milestone, MilestoneStorePort, NewMilestone};
+use ferrisgit_domain::text_limits::{check_text, check_title};
 use uuid::Uuid;
 
 pub struct CreateMilestoneUseCase {
@@ -22,6 +23,8 @@ impl CreateMilestoneUseCase {
         repository_id: Option<Uuid>,
         group_id: Option<Uuid>,
     ) -> Result<Milestone, DomainError> {
+        check_title("a title", &title)?;
+        check_text("a description", &description)?;
         self.milestones
             .create(NewMilestone {
                 title,

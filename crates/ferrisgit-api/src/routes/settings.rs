@@ -1,5 +1,6 @@
 use axum::Json;
 use axum::extract::{Path, State};
+use axum::http::HeaderMap;
 use axum::response::NoContent;
 use ferrisgit_application::use_cases::update_system_settings::UpdateSystemSettingsUseCase;
 use ferrisgit_domain::error::DomainError;
@@ -15,7 +16,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::auth_middleware::{AdminUser, AuthUser};
+use crate::auth_middleware::{AdminUser, AuthUser, is_access_token};
 use crate::authz::require_role_by_id;
 use crate::error::ApiError;
 use crate::openapi::{ApiRouter, delete, get, put};
@@ -42,6 +43,8 @@ struct SystemSettingsResponse {
     jwt_ttl_hours: i32,
     max_push_size_mb: i32,
     max_artifact_size_mb: i32,
+    max_repository_size_mb: Option<i32>,
+    max_repositories_per_user: Option<i32>,
     registration_enabled: bool,
     public_pages_enabled: bool,
     seo_indexing_enabled: bool,
@@ -69,6 +72,8 @@ impl SystemSettingsResponse {
             jwt_ttl_hours: s.jwt_ttl_hours,
             max_push_size_mb: s.max_push_size_mb,
             max_artifact_size_mb: s.max_artifact_size_mb,
+            max_repository_size_mb: s.max_repository_size_mb,
+            max_repositories_per_user: s.max_repositories_per_user,
             registration_enabled,
             public_pages_enabled: public_pages.public_pages_enabled,
             seo_indexing_enabled: public_pages.seo_indexing_enabled,
@@ -100,6 +105,10 @@ struct SystemSettingsUpdateRequest {
     max_push_size_mb: Option<i32>,
     #[serde(default)]
     max_artifact_size_mb: Option<i32>,
+    #[serde(default, deserialize_with = "deserialize_some")]
+    max_repository_size_mb: Option<Option<i32>>,
+    #[serde(default, deserialize_with = "deserialize_some")]
+    max_repositories_per_user: Option<Option<i32>>,
     #[serde(default)]
     registration_enabled: Option<bool>,
     #[serde(default)]
@@ -125,6 +134,8 @@ impl SystemSettingsUpdateRequest {
             jwt_ttl_hours: self.jwt_ttl_hours,
             max_push_size_mb: self.max_push_size_mb,
             max_artifact_size_mb: self.max_artifact_size_mb,
+            max_repository_size_mb: self.max_repository_size_mb,
+            max_repositories_per_user: self.max_repositories_per_user,
         })
     }
 }
@@ -148,9 +159,17 @@ async fn get_admin_settings(
 
 async fn update_admin_settings(
     AdminUser(_admin_id): AdminUser,
+    headers: HeaderMap,
     State(state): State<AppState>,
     Json(req): Json<SystemSettingsUpdateRequest>,
 ) -> Result<Json<SystemSettingsResponse>, ApiError> {
+    // It adds runners, which outlive the token.
+    if matches!(req.runner_registration_token, Some(Some(_))) && is_access_token(&headers) {
+        return Err(DomainError::Forbidden(
+            "an API token can't set the registration token of runners".to_string(),
+        )
+        .into());
+    }
     if let Some(hours) = req.jwt_ttl_hours
         && !(1..=720).contains(&hours)
     {
@@ -164,6 +183,26 @@ async fn update_admin_settings(
         return Err(DomainError::Validation(format!(
             "max_artifact_size_mb must be between 1 and {MAX_ARTIFACT_SIZE_MB_LIMIT}"
         ))
+        .into());
+    }
+    if req
+        .max_repository_size_mb
+        .flatten()
+        .is_some_and(|size| size < 1)
+    {
+        return Err(DomainError::Validation(
+            "max_repository_size_mb must be at least 1".to_string(),
+        )
+        .into());
+    }
+    if req
+        .max_repositories_per_user
+        .flatten()
+        .is_some_and(|count| count < 0)
+    {
+        return Err(DomainError::Validation(
+            "max_repositories_per_user can't be negative".to_string(),
+        )
         .into());
     }
     let registration_enabled = req.registration_enabled;
@@ -347,6 +386,35 @@ fn default_masked() -> bool {
     true
 }
 
+/// Every job receives them, and each masked one is looked for in every log.
+const MAX_CI_VARIABLES: usize = 200;
+const MAX_CI_VARIABLE_BYTES: usize = 64 * 1024;
+
+/// What a variable and a secret have in common: they are the same rows.
+async fn check_ci_variable(
+    state: &AppState,
+    repository_id: Uuid,
+    key: &str,
+    value: &str,
+) -> Result<(), DomainError> {
+    if value.len() > MAX_CI_VARIABLE_BYTES {
+        return Err(DomainError::Validation(format!(
+            "the value of a CI variable is {} KiB at most",
+            MAX_CI_VARIABLE_BYTES / 1024
+        )));
+    }
+    let variables = state
+        .repository_settings
+        .list_ci_variables(repository_id)
+        .await?;
+    if variables.len() >= MAX_CI_VARIABLES && !variables.iter().any(|v| v.key == key) {
+        return Err(DomainError::Validation(format!(
+            "a repository has {MAX_CI_VARIABLES} CI variables at most, secrets included"
+        )));
+    }
+    Ok(())
+}
+
 async fn set_ci_variable(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
@@ -360,6 +428,7 @@ async fn set_ci_variable(
         )
         .into());
     }
+    check_ci_variable(&state, repository_id, &req.key, &req.value).await?;
     let variable = state
         .repository_settings
         .set_ci_variable(NewCiVariable {
@@ -464,6 +533,7 @@ async fn set_ci_secret(
     if req.value.is_empty() {
         return Err(DomainError::Validation("a CI secret can't be empty".to_string()).into());
     }
+    check_ci_variable(&state, repository_id, &key, &req.value).await?;
     let secret = state
         .repository_settings
         .set_ci_secret(repository_id, &key, &req.value, req.protected)

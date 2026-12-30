@@ -16,6 +16,8 @@ const SETTINGS: SystemSettings = {
   jwtTtlHours: 8,
   maxPushSizeMb: 100,
   maxArtifactSizeMb: 100,
+  maxRepositorySizeMb: null,
+  maxRepositoriesPerUser: null,
   registrationEnabled: false,
   publicPagesEnabled: true,
   seoIndexingEnabled: false,
@@ -113,8 +115,8 @@ describe('AdminSettings', () => {
       const { harness, el } = await setup();
 
       const cards = harness.routeDebugElement!.queryAll(By.css('gbt-card'));
-      expect(cards.map((card) => text(card.nativeElement.querySelector('h2')))).toEqual(["Moteur d'exécution", 'Runners Docker', 'Docker dans les jobs', 'Journaux des jobs', 'Artefacts des jobs']);
-      expect(cards.map((card) => (card.query(By.directive(Icon))?.componentInstance as Icon | undefined)?.name())).toEqual(['server', 'key', 'shield-alert', 'clock', 'hard-drive']);
+      expect(cards.map((card) => text(card.nativeElement.querySelector('h2')))).toEqual(["Moteur d'exécution", 'Runners Docker', 'Docker dans les jobs', 'Journaux des jobs', 'Artefacts des jobs', 'Quotas des dépôts']);
+      expect(cards.map((card) => (card.query(By.directive(Icon))?.componentInstance as Icon | undefined)?.name())).toEqual(['server', 'key', 'shield-alert', 'clock', 'hard-drive', 'folder']);
       expect(cards.every((card) => !!text(card.nativeElement.querySelector('.gbt-card__description')))).toBe(true);
       expect(el().querySelector('gbt-slider')).toBeNull();
     });
@@ -196,7 +198,7 @@ describe('AdminSettings', () => {
       http.expectOne('/api/admin/settings').flush(SETTINGS);
       await settle(harness);
       expect(el.querySelector('[aria-busy="true"]')).toBeNull();
-      expect(el.querySelectorAll('gbt-card')).toHaveLength(5);
+      expect(el.querySelectorAll('gbt-card')).toHaveLength(6);
     });
 
     it('shows a toast and a retry card when loading fails; retrying loads again', async () => {
@@ -248,14 +250,14 @@ describe('AdminSettings', () => {
         const { el } = await setup();
 
         expect(checkedEngine(el())).toBe('Docker / runners');
-        expect(cardTitles(el())).toEqual(["Moteur d'exécution", 'Runners Docker', 'Docker dans les jobs', 'Journaux des jobs', 'Artefacts des jobs']);
+        expect(cardTitles(el())).toEqual(["Moteur d'exécution", 'Runners Docker', 'Docker dans les jobs', 'Journaux des jobs', 'Artefacts des jobs', 'Quotas des dépôts']);
       });
 
       it("shows only the cluster's settings for Kubernetes", async () => {
         const { el } = await setup(SETTINGS_URL, { ...SETTINGS, executionEngine: 'kubernetes' });
 
         expect(checkedEngine(el())).toBe('Kubernetes');
-        expect(cardTitles(el())).toEqual(["Moteur d'exécution", 'Kubernetes', 'Docker dans les jobs', 'Journaux des jobs', 'Artefacts des jobs']);
+        expect(cardTitles(el())).toEqual(["Moteur d'exécution", 'Kubernetes', 'Docker dans les jobs', 'Journaux des jobs', 'Artefacts des jobs', 'Quotas des dépôts']);
       });
 
       it('shows the settings of both when both work, and saves them together', async () => {
@@ -264,7 +266,7 @@ describe('AdminSettings', () => {
         await settle(harness);
 
         expect(checkedEngine(el())).toBe('Kubernetes et runners');
-        expect(cardTitles(el())).toEqual(["Moteur d'exécution", 'Kubernetes', 'Runners Docker', 'Docker dans les jobs', 'Journaux des jobs', 'Artefacts des jobs']);
+        expect(cardTitles(el())).toEqual(["Moteur d'exécution", 'Kubernetes', 'Runners Docker', 'Docker dans les jobs', 'Journaux des jobs', 'Artefacts des jobs', 'Quotas des dépôts']);
         expect(text(el().querySelector('[data-field="executionEngine"]'))).toContain('Un job avec des tags attend un runner');
 
         type(fieldLabelled(el(), 'Namespace Kubernetes'), 'ci');
@@ -281,7 +283,7 @@ describe('AdminSettings', () => {
         await settle(harness);
 
         http.expectNone('/api/admin/settings');
-        expect(cardTitles(el())).toEqual(["Moteur d'exécution", 'Kubernetes', 'Docker dans les jobs', 'Journaux des jobs', 'Artefacts des jobs']);
+        expect(cardTitles(el())).toEqual(["Moteur d'exécution", 'Kubernetes', 'Docker dans les jobs', 'Journaux des jobs', 'Artefacts des jobs', 'Quotas des dépôts']);
         expect(text(el().querySelector('[data-field="executionEngine"]'))).toContain('Le moteur change une fois les réglages enregistrés.');
         expect(summary(el())).toBe('Modifications non enregistrées');
       });
@@ -581,6 +583,36 @@ describe('AdminSettings', () => {
         await save(harness, el());
 
         expect(error(el())).toBe('Entrez un nombre entier de jours, 1 ou plus, ou laissez vide pour tout conserver');
+        http.expectNone('/api/admin/settings');
+      });
+    });
+
+    describe('quotas of repositories', () => {
+      const SIZE = "Taille maximale d'un dépôt (Mio)";
+      const COUNT = 'Dépôts par personne';
+
+      it('has none at first, and saves both', async () => {
+        const { harness, el, http } = await setup();
+
+        expect(fieldLabelled(el(), SIZE).value).toBe('');
+        type(fieldLabelled(el(), SIZE), '2048');
+        type(fieldLabelled(el(), COUNT), '0');
+        await settle(harness);
+        await save(harness, el());
+
+        expect(http.expectOne('/api/admin/settings').request.body).toEqual({ maxRepositorySizeMb: 2048, maxRepositoriesPerUser: 0 });
+      });
+
+      it('explains on save what is not valid', async () => {
+        const { harness, el, http } = await setup();
+
+        type(fieldLabelled(el(), SIZE), '0');
+        type(fieldLabelled(el(), COUNT), '-1');
+        await settle(harness);
+        await save(harness, el());
+
+        expect(text(el().querySelector('[data-field="maxRepositorySizeMb"] .gbt-input__error'))).toContain('1 ou plus');
+        expect(text(el().querySelector('[data-field="maxRepositoriesPerUser"] .gbt-input__error'))).toContain('0 ou plus');
         http.expectNone('/api/admin/settings');
       });
     });

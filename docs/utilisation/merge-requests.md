@@ -71,9 +71,9 @@ L'application échoue si la demande n'est plus ouverte, si la suggestion a déj�
 
 ## Revues : approbations et demandes de changements
 
-Tout Contributeur·rice peut cliquer sur **Approuver** ou **Demander des changements**. Il n'y a pas de relecteur·rice désigné : n'importe quel Contributeur·rice convient. Chacun n'a qu'une revue par demande, qu'il remplace en en envoyant une nouvelle. L'auteur·rice d'une demande ne peut pas l'approuver lui-même.
+Tout Contributeur·rice peut cliquer sur **Approuver** ou **Demander des changements**. Il n'y a pas de relecteur·rice désigné : n'importe quel Contributeur·rice convient. Chacun n'a qu'une revue par demande, qu'il remplace en en envoyant une nouvelle. L'auteur·rice d'une demande ne peut pas l'approuver, ni les personnes qui ont poussé sur sa branche source.
 
-Une revue est liée à la pointe de la branche source au moment où elle est donnée. Si de nouveaux commits sont poussés, elle est marquée « obsolète, nouveaux commits » et ne compte plus.
+Une revue est liée à la pointe de la branche source au moment où elle est donnée. Si de nouveaux commits sont poussés, elle est marquée « obsolète, nouveaux commits » et ne compte plus. Si des commits arrivent pendant que vous lisez, votre revue ou votre fusion est refusée : rechargez la page pour les relire.
 
 Le nombre d'approbations exigées se règle par dépôt, dans **Réglages > Pipeline**, carte **Demandes de fusion**, champ **Approbations requises avant fusion** (0 par défaut, ce qui signifie aucune exigence). Réglé sur 1 ou plus, la fusion est bloquée tant que :
 
