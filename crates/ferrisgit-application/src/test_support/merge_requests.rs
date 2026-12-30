@@ -25,6 +25,7 @@ pub struct FakeMergeRequests {
     merge_requests: Mutex<Vec<MergeRequest>>,
     comments: Mutex<Vec<MergeRequestComment>>,
     reviews: Mutex<Vec<MergeRequestReview>>,
+    pushers: Mutex<Vec<Uuid>>,
     list_awaiting_review_by_calls: Mutex<Vec<(Uuid, Vec<Uuid>)>>,
 }
 
@@ -34,6 +35,7 @@ impl FakeMergeRequests {
             merge_requests: Mutex::new(merge_requests),
             comments: Mutex::new(vec![]),
             reviews: Mutex::new(vec![]),
+            pushers: Mutex::new(vec![]),
             list_awaiting_review_by_calls: Mutex::new(vec![]),
         }
     }
@@ -45,6 +47,12 @@ impl FakeMergeRequests {
     /// Seeds review rows directly, skipping `upsert_review`'s overwrite rules and timestamps.
     pub fn with_reviews(self, reviews: Vec<MergeRequestReview>) -> Self {
         *self.reviews.lock().unwrap() = reviews;
+        self
+    }
+
+    /// Who pushed to the merge requests, whichever it is.
+    pub fn with_pushers(self, pushers: Vec<Uuid>) -> Self {
+        *self.pushers.lock().unwrap() = pushers;
         self
     }
 
@@ -369,6 +377,10 @@ impl MergeRequestReviewPort for FakeMergeRequests {
             filter_in(&self.reviews, |r| r.merge_request_id == merge_request_id);
         reviews.sort_by_key(|r| r.created_at);
         Ok(reviews)
+    }
+
+    async fn pushers(&self, _merge_request_id: Uuid) -> Result<Vec<Uuid>, DomainError> {
+        Ok(self.pushers.lock().unwrap().clone())
     }
 }
 

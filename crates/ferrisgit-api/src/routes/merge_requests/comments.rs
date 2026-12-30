@@ -209,8 +209,12 @@ async fn apply_suggestion(
     let comment = use_case
         .execute(merge_request_id, comment_id, user_id)
         .await?;
-    // The suggestion is a new commit on the source branch, like a push.
-    super::run_merge_request_pipeline(&state, &mr, &repo, user_id).await;
+    // The suggestion is a new commit on the source branch, like a push: it is recorded as one, with its pipelines.
+    let recorded = state.merge_request_events.head_sha(mr.id).await?.is_some();
+    crate::routes::git_http::record_pushed_commits(&state, &repo, user_id).await;
+    if !recorded {
+        super::run_merge_request_pipeline(&state, &mr, &repo, user_id).await;
+    }
     crate::routes::push_mirrors::mirror_after_refs_moved(
         &state,
         repo.id,

@@ -9,6 +9,16 @@ const WINDOW: Duration = Duration::from_secs(5 * 60);
 /// Cap on tracked users, like in `LoginRateLimiter`. On overflow, expired windows go first.
 const MAX_TRACKED: usize = 50_000;
 
+const FIRST_REFUSED: u32 = MAX_ATTEMPTS + 1;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Attempt {
+    Allowed,
+    /// The first one over the budget of the window: the moment to tell the account's owner.
+    FirstRefused,
+    Refused,
+}
+
 /// Keyed by user, not IP: a TOTP code has only a million values, so the budget follows the account whoever holds
 /// the `mfa-pending` token. Every call counts, successes included, and nothing is refunded.
 pub struct MfaRateLimiter {
@@ -39,6 +49,10 @@ impl MfaRateLimiter {
     }
 
     pub fn check(&self, user_id: Uuid) -> bool {
+        self.attempt(user_id) == Attempt::Allowed
+    }
+
+    pub fn attempt(&self, user_id: Uuid) -> Attempt {
         let mut attempts = self
             .attempts
             .lock()
@@ -55,7 +69,11 @@ impl MfaRateLimiter {
             *entry = (0, now);
         }
         entry.0 = entry.0.saturating_add(1);
-        entry.0 <= MAX_ATTEMPTS
+        match entry.0 {
+            ..=MAX_ATTEMPTS => Attempt::Allowed,
+            FIRST_REFUSED => Attempt::FirstRefused,
+            _ => Attempt::Refused,
+        }
     }
 }
 

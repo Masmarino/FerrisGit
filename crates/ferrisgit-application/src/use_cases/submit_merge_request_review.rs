@@ -13,7 +13,7 @@ use ferrisgit_domain::webhook_event::WebhookEvent;
 use uuid::Uuid;
 
 use super::event_context::EventContext;
-use super::source_branch_tip::source_branch_tip;
+use super::source_branch_tip::{check_still_at, source_branch_tip};
 
 pub struct SubmitMergeRequestReviewUseCase {
     merge_requests: Arc<dyn MergeRequestStorePort>,
@@ -46,6 +46,9 @@ impl SubmitMergeRequestReviewUseCase {
         }
     }
 
+    /// `reviewed_sha` is the source commit the reviewer read: `Conflict` when the branch has moved since. `None` reviews
+    /// whatever the branch holds.
+    ///
     /// Doesn't check access (owner or collaborator), the caller does, as with `AddMergeRequestCommentUseCase`.
     pub async fn execute(
         &self,
@@ -54,6 +57,7 @@ impl SubmitMergeRequestReviewUseCase {
         source_branch: &str,
         user_id: Uuid,
         decision: ReviewDecision,
+        reviewed_sha: Option<&str>,
     ) -> Result<MergeRequestReview, DomainError> {
         if decision == ReviewDecision::Approved
             && let Ok(Some(mr)) = self.merge_requests.find_by_id(merge_request_id).await
@@ -70,6 +74,19 @@ impl SubmitMergeRequestReviewUseCase {
             source_branch,
         )
         .await?;
+        check_still_at(&tip_sha, reviewed_sha)?;
+        if decision == ReviewDecision::Approved
+            && self
+                .merge_request_reviews
+                .pushers(merge_request_id)
+                .await?
+                .contains(&user_id)
+        {
+            return Err(DomainError::Validation(
+                "you pushed commits to this merge request: somebody else has to approve them"
+                    .to_string(),
+            ));
+        }
         let previous_review = self
             .merge_request_reviews
             .list_reviews(merge_request_id)
@@ -236,7 +253,7 @@ mod tests {
             decision: ReviewDecision,
         ) -> Result<MergeRequestReview, DomainError> {
             self.use_case
-                .execute(self.mr.id, "disk/path", "feature", user_id, decision)
+                .execute(self.mr.id, "disk/path", "feature", user_id, decision, None)
                 .await
         }
     }

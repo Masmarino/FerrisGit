@@ -83,8 +83,10 @@ impl GitPushMirrorPusher {
                 .iter()
                 .find(|ip| is_disallowed_webhook_target(**ip))
         {
+            // The address is for the server's log: whoever manages the mirror has no reason to map this network.
+            tracing::warn!(%host, address = %ip, "a push mirror was refused: its host is in the server's own network");
             return Err(format!(
-                "the host '{host}' is in the server's own network ({ip}): a mirror can't push there"
+                "the host '{host}' is in the server's own network: a mirror can't push there"
             ));
         }
         Ok((host, port, first))

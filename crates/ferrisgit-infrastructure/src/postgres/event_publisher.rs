@@ -43,7 +43,11 @@ impl EventPublisherPort for PostgresEventPublisher {
             | SecurityEvent::SessionsRevoked { user_id }
             | SecurityEvent::AccessTokenCreated { user_id, .. }
             | SecurityEvent::AccessTokenRevoked { user_id, .. }
-            | SecurityEvent::DeviceLoginApproved { user_id } => user_id.to_string(),
+            | SecurityEvent::DeviceLoginApproved { user_id }
+            | SecurityEvent::GitTokenCreated { user_id, .. }
+            | SecurityEvent::GitTokenRevoked { user_id, .. }
+            | SecurityEvent::EmailChanged { user_id } => user_id.to_string(),
+            SecurityEvent::RunnerRegistered { runner_id, .. } => runner_id.to_string(),
             SecurityEvent::MfaResetByAdmin { target_user_id }
             | SecurityEvent::PasswordResetByAdmin { target_user_id }
             | SecurityEvent::AdminGranted { target_user_id }

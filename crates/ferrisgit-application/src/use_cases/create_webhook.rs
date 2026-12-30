@@ -94,9 +94,11 @@ pub(crate) async fn validate_webhook_url(url: &str) -> Result<(), DomainError> {
 
 fn reject_if_disallowed_ip(ip: IpAddr) -> Result<(), DomainError> {
     if is_disallowed_webhook_target(ip) {
-        return Err(DomainError::Validation(format!(
-            "webhook url resolves to a disallowed address ({ip})"
-        )));
+        // The address is for the server's log: whoever writes the webhook has no reason to map this network.
+        tracing::warn!(address = %ip, "a webhook was refused: its host is in the server's own network");
+        return Err(DomainError::Validation(
+            "webhook url leads into the server's own network".to_string(),
+        ));
     }
     Ok(())
 }

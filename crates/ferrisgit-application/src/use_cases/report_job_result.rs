@@ -243,6 +243,7 @@ pub async fn notify_pipeline_failure(
     notifications
         .create(NewNotification {
             recipient_id: pusher_id,
+            repository_id: repo.id,
             kind: NotificationKind::PipelineFailed,
             repository_owner: owner.username,
             repository_name: repo.name,

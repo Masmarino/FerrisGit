@@ -74,4 +74,15 @@ impl MergeRequestReviewPort for PostgresMergeRequestStore {
         .map_err(infra)?;
         rows.into_iter().map(MergeRequestReview::try_from).collect()
     }
+
+    async fn pushers(&self, merge_request_id: Uuid) -> Result<Vec<Uuid>, DomainError> {
+        sqlx::query_scalar(
+            "SELECT DISTINCT actor_id FROM merge_request_events \
+             WHERE merge_request_id = $1 AND kind = 'commits_pushed' AND actor_id IS NOT NULL",
+        )
+        .bind(merge_request_id)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(infra)
+    }
 }

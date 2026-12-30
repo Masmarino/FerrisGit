@@ -70,6 +70,7 @@ async fn main() {
     let (shutdown_tx, shutdown_rx) = watch::channel(false);
     let log_retention_sweep = log_retention_sweep::spawn(
         state.purge_expired_job_logs.clone(),
+        state.audit_log.clone(),
         log_retention_sweep::SWEEP_EVERY,
         shutdown_rx.clone(),
     );
@@ -89,13 +90,25 @@ async fn main() {
         shutdown_rx.clone(),
     );
 
-    BootstrapAdminUseCase::new(state.users.clone(), state.hasher.clone())
+    let bootstrap = BootstrapAdminUseCase::new(state.users.clone(), state.hasher.clone());
+    bootstrap
         .execute(
             config.bootstrap_admin_username.clone(),
             config.bootstrap_admin_password.clone(),
         )
         .await
         .expect("bootstrap admin failed");
+    match bootstrap.admins_with_the_example_password().await {
+        Ok(usernames) => {
+            for username in usernames {
+                tracing::error!(
+                    username,
+                    "this administrator still has the password of .env.example, which anyone can read: change it now"
+                );
+            }
+        }
+        Err(error) => tracing::warn!(%error, "could not look for the example password"),
+    }
 
     // The token issuer only learns the JWT TTL when an admin saves settings, so seed it here or every restart
     // falls back to its hardcoded default.

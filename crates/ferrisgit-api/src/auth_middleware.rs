@@ -1,6 +1,6 @@
 use axum::extract::{FromRequestParts, MatchedPath};
-use axum::http::header;
 use axum::http::request::Parts;
+use axum::http::{HeaderMap, header};
 use chrono::Utc;
 use ferrisgit_application::token_hash::hash_token;
 use ferrisgit_domain::access_token::{ACCESS_TOKEN_PREFIX, AccessToken, ScopeArea};
@@ -109,6 +109,15 @@ async fn authenticate_access_token(
         user_id: token.user_id,
         token: Some(token),
     })
+}
+
+/// Whether a request comes with an API token rather than a session, for the routes where one field matters.
+pub fn is_access_token(headers: &HeaderMap) -> bool {
+    headers
+        .get(header::AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.strip_prefix("Bearer "))
+        .is_some_and(|token| token.starts_with(ACCESS_TOKEN_PREFIX))
 }
 
 impl FromRequestParts<AppState> for AuthUser {

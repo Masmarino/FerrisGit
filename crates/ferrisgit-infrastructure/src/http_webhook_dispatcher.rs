@@ -42,11 +42,9 @@ impl Resolve for SafeWebhookResolver {
                 .iter()
                 .find(|addr| is_disallowed_webhook_target(addr.ip()))
             {
-                return Err(format!(
-                    "webhook host '{host}' resolves to a disallowed address ({})",
-                    disallowed.ip()
-                )
-                .into());
+                // The address is for the server's log: whoever manages the webhook has no reason to map this network.
+                tracing::warn!(%host, address = %disallowed.ip(), "a webhook was refused: its host is in the server's own network");
+                return Err(format!("webhook host '{host}' is in the server's own network").into());
             }
             Ok(Box::new(addrs.into_iter()) as Addrs)
         })
@@ -369,7 +367,7 @@ mod tests {
         );
         let error_message = deliveries[0].error_message.as_deref().unwrap_or_default();
         assert!(
-            error_message.contains("disallowed"),
+            error_message.contains("own network") && !error_message.contains("127.0.0.1"),
             "the failure must be attributed to the disallow-list check specifically, got: {error_message}"
         );
     }

@@ -78,6 +78,11 @@ impl ApiTokenRepositoryPort for FakeApiTokens {
         Ok(())
     }
 
+    async fn revoke_all(&self, user_id: Uuid) -> Result<(), DomainError> {
+        self.tokens.lock().unwrap().retain(|t| t.user_id != user_id);
+        Ok(())
+    }
+
     async fn touch_last_used(&self, id: Uuid) -> Result<(), DomainError> {
         update_in(
             &self.tokens,
@@ -137,6 +142,11 @@ impl AccessTokenRepositoryPort for FakeAccessTokens {
         if tokens.len() == before {
             return Err(DomainError::NotFound("access token".to_string()));
         }
+        Ok(())
+    }
+
+    async fn revoke_all(&self, user_id: Uuid) -> Result<(), DomainError> {
+        self.tokens.lock().unwrap().retain(|t| t.user_id != user_id);
         Ok(())
     }
 

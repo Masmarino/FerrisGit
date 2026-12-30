@@ -19,6 +19,7 @@ use ferrisgit_domain::audit::SecurityEvent;
 use ferrisgit_domain::email::is_valid_mailbox;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::language::Language;
+use ferrisgit_domain::runner::RunnerScope;
 use ferrisgit_domain::user::User;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -29,7 +30,7 @@ use crate::error::ApiError;
 use crate::openapi::{ApiRouter, delete, get, post, put};
 use crate::request_language::RequestLanguage;
 use crate::routes::auth::remember_language;
-use crate::routes::repositories::remove_git_storage;
+use crate::routes::repositories::{remove_git_storage, stop_pipelines};
 use crate::routes::user_ref::require_user;
 use crate::state::AppState;
 
@@ -72,6 +73,23 @@ async fn create(
     }))
 }
 
+/// Everything that opens the account without its password. An administrator resets an account when someone else may have
+/// got into it, and whoever did may have left one of these behind.
+async fn revoke_lasting_access(state: &AppState, user_id: Uuid) -> Result<(), ApiError> {
+    state.api_tokens.revoke_all(user_id).await?;
+    state.access_tokens.revoke_all(user_id).await?;
+    let scope = RunnerScope::User(user_id);
+    state
+        .runner_scope_settings
+        .remove_registration_token(scope)
+        .await?;
+    let runners = state.runners_use_case();
+    for runner in state.runners.list_in(scope).await? {
+        runners.revoke(runner.id).await?;
+    }
+    Ok(())
+}
+
 /// Bumps the target's token epoch, which kills their sessions and pending MFA tokens (the admin's own session
 /// only on a self-reset), then deletes their factors. Idempotent, 404 for an unknown user.
 async fn reset_mfa(
@@ -85,6 +103,7 @@ async fn reset_mfa(
     // other order could leave live sessions with no factor.
     state.users.bump_token_epoch(user_id).await?;
     state.mfa.reset(user_id).await?;
+    revoke_lasting_access(&state, user_id).await?;
     state
         .events
         .publish_security_event(
@@ -282,6 +301,7 @@ async fn reset_password(
     )
     .execute(admin_id, user_id)
     .await?;
+    revoke_lasting_access(&state, user_id).await?;
     state
         .events
         .publish_security_event(
@@ -458,20 +478,28 @@ async fn delete_user(
     State(state): State<AppState>,
     Path(user_id): Path<Uuid>,
 ) -> Result<NoContent, ApiError> {
-    let deleted = DeleteUserUseCase::new(
+    let use_case = DeleteUserUseCase::new(
         state.users.clone(),
         state.invitations.clone(),
         state.password_resets.clone(),
         state.release_asset_storage.clone(),
         state.groups.clone(),
         state.group_membership.clone(),
-    )
-    .execute(admin_id, user_id, |repo| remove_git_storage(&state, repo))
-    .await?;
+    );
+    use_case.ensure_deletable(admin_id, user_id).await?;
+    for repository in state.repositories.list_for_owner(user_id).await? {
+        if repository.group_id.is_none() {
+            stop_pipelines(&state, repository.id).await?;
+        }
+    }
+    let deleted = use_case
+        .execute(admin_id, user_id, |repo| remove_git_storage(&state, repo))
+        .await?;
     let event = SecurityEvent::UserDeletedByAdmin {
         target_user_id: user_id,
         username: deleted.username,
         deleted_repositories: deleted.deleted_repositories,
+        inherited_groups: deleted.inherited_groups,
     };
     state
         .events

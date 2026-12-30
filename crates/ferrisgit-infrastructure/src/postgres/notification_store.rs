@@ -144,6 +144,7 @@ mod tests {
     fn minimal(recipient_id: Uuid) -> NewNotification {
         NewNotification {
             recipient_id,
+            repository_id: Uuid::new_v4(),
             kind: NotificationKind::CollaboratorAdded,
             repository_owner: "owner".to_string(),
             repository_name: "hello".to_string(),

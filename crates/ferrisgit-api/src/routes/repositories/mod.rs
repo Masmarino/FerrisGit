@@ -482,6 +482,9 @@ async fn update_by_id(
         .as_deref()
         .map(RepositoryVisibility::parse)
         .transpose()?;
+    if req.namespace.is_some() {
+        require_owner(&repo, user_id)?;
+    }
     if req.name.is_some() || req.namespace.is_some() {
         let namespace = match req.namespace.as_deref() {
             Some(path) => Some(destination_namespace(&state, user_id, path).await?),
@@ -506,14 +509,41 @@ async fn update_by_id(
     ))
 }
 
+/// A personal repository belongs to one person: a collaborator, even a Maintainer, neither takes it away nor deletes it.
+/// One in a group belongs to the group, whose Maintainers decide.
+fn require_owner(repo: &Repository, user_id: Uuid) -> Result<(), DomainError> {
+    if repo.group_id.is_none() && repo.owner_id != user_id {
+        return Err(DomainError::Forbidden(
+            "only the owner of a personal repository can transfer or delete it".to_string(),
+        ));
+    }
+    Ok(())
+}
+
 async fn delete_by_id(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
 ) -> Result<NoContent, ApiError> {
-    require_role_by_id(&state, user_id, id, CollaboratorRole::Maintainer).await?;
+    let repo = require_role_by_id(&state, user_id, id, CollaboratorRole::Maintainer).await?;
+    require_owner(&repo, user_id)?;
 
-    // Once their rows are gone, nothing knows of the jobs that run on Kubernetes any more, nor of the secrets they hold.
+    stop_pipelines(&state, id).await?;
+
+    let use_case = DeleteRepositoryUseCase::new(
+        state.repositories.clone(),
+        state.release_asset_storage.clone(),
+    );
+    use_case
+        .execute(id, |repo| remove_git_storage(&state, repo))
+        .await?;
+
+    Ok(NoContent)
+}
+
+/// Before a repository is deleted: once its rows are gone, nothing knows of the jobs that run on Kubernetes any more, nor
+/// of the secrets they hold.
+pub(crate) async fn stop_pipelines(state: &AppState, id: Uuid) -> Result<(), ApiError> {
     let cancel = CancelPipelineUseCase::new(
         state.pipelines.clone(),
         state.jobs.clone(),
@@ -527,16 +557,7 @@ async fn delete_by_id(
             tracing::warn!(error = %err, pipeline_id = %pipeline.id, "failed to stop a pipeline of a repository that is deleted");
         }
     }
-
-    let use_case = DeleteRepositoryUseCase::new(
-        state.repositories.clone(),
-        state.release_asset_storage.clone(),
-    );
-    use_case
-        .execute(id, |repo| remove_git_storage(&state, repo))
-        .await?;
-
-    Ok(NoContent)
+    Ok(())
 }
 
 /// A filesystem failure is only logged, the deletion already happened. Also used when an admin deletes a user.

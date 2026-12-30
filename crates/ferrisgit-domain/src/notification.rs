@@ -86,6 +86,8 @@ pub struct Notification {
 
 pub struct NewNotification {
     pub recipient_id: Uuid,
+    /// What it is about: nothing is written to someone who can't read it any more.
+    pub repository_id: Uuid,
     pub kind: NotificationKind,
     pub repository_owner: String,
     pub repository_name: String,

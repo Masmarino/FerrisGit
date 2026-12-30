@@ -206,6 +206,8 @@ pub struct RefRefusal {
 /// force-pushed, nor deleted: its changes arrive through a merge request. The one exception is creating a branch that
 /// does not exist yet, which a Maintainer may do, so that the first push to a new repository (or the creation of a
 /// release branch) can happen with its protection already in place. `pusher_role` is the role of whoever pushes.
+///
+/// A tag names what was released: anyone who pushes may create one, only a Maintainer moves or deletes it.
 pub fn refused_ref_updates(
     protections: &[ProtectedBranch],
     updates: &[RefUpdate],
@@ -214,6 +216,13 @@ pub fn refused_ref_updates(
     updates
         .iter()
         .filter_map(|update| {
+            if let Some(tag) = update.tag() {
+                let allowed = update.is_creation() || pusher_role >= Some(CollaboratorRole::Maintainer);
+                return (!allowed).then(|| RefRefusal {
+                    ref_name: update.ref_name.clone(),
+                    reason: format!("tag '{tag}' exists: only a Maintainer can move or delete it"),
+                });
+            }
             let branch = update.branch()?;
             if !is_protected(protections, branch) {
                 return None;
@@ -387,12 +396,12 @@ mod tests {
     }
 
     #[test]
-    fn only_the_commands_on_protected_branches_are_refused_and_tags_are_left_alone() {
+    fn only_the_commands_on_protected_branches_are_refused() {
         let protections = [protection("main")];
         let updates = [
             update(A, B, "refs/heads/feature"),
             update(A, B, "refs/heads/main"),
-            update(A, B, "refs/tags/main"),
+            update(ZERO, B, "refs/tags/main"),
         ];
         let refused =
             refused_ref_updates(&protections, &updates, Some(CollaboratorRole::Contributor));
@@ -403,6 +412,36 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec!["refs/heads/main"]
         );
+    }
+
+    #[test]
+    fn a_tag_that_exists_is_for_maintainers() {
+        let zero = "0".repeat(40);
+        for (update, role, refused) in [
+            (
+                update(A, B, "refs/tags/v1"),
+                CollaboratorRole::Contributor,
+                1,
+            ),
+            (
+                update(A, &zero, "refs/tags/v1"),
+                CollaboratorRole::Contributor,
+                1,
+            ),
+            (
+                update(&zero, A, "refs/tags/v2"),
+                CollaboratorRole::Contributor,
+                0,
+            ),
+            (
+                update(A, &zero, "refs/tags/v1"),
+                CollaboratorRole::Maintainer,
+                0,
+            ),
+        ] {
+            let refusals = refused_ref_updates(&[], std::slice::from_ref(&update), Some(role));
+            assert_eq!(refusals.len(), refused, "{update:?} by {role:?}");
+        }
     }
 
     #[test]

@@ -450,6 +450,11 @@ async fn propose(
         CollaboratorRole::Contributor,
     )
     .await?;
+    let branch = PipelineProposal::new_branch_name();
+    state
+        .protected_branches
+        .check_creation(&repo, &branch, user_id)
+        .await?;
     let proposed = ProposePipelineDefinitionUseCase::new(
         state.repository_settings.clone(),
         state.users.clone(),
@@ -459,6 +464,7 @@ async fn propose(
         state.merge_requests.clone(),
     )
     .execute(PipelineProposal {
+        branch,
         repository_id: repo.id,
         repository_disk_path: repo.disk_path.clone(),
         author_id: user_id,

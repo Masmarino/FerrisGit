@@ -25,6 +25,7 @@ use crate::mergeability::MergeabilityChecker;
 use crate::use_cases::create_pipeline::{CreatePipelineUseCase, PipelineTrigger};
 use crate::use_cases::event_context::EventContext;
 use crate::use_cases::protected_branches::ProtectedBranches;
+use crate::use_cases::source_branch_tip::check_still_at;
 
 #[derive(Debug)]
 pub enum MergeMergeRequestResult {
@@ -110,13 +111,15 @@ impl MergeMergeRequestUseCase {
         }
     }
 
-    /// Clean merges only, with `method` or else the repository's default one. The pipeline on the new tip is started
+    /// Clean merges only, with `method` or else the repository's default one. `reviewed_sha` is the source commit the
+    /// caller read: `Conflict` when the branch has moved since. The pipeline on the new tip is started
     /// here, since the merge never goes through the push path that normally triggers one.
     pub async fn execute(
         &self,
         merge_request_id: Uuid,
         user_id: Uuid,
         method: Option<MergeMethod>,
+        reviewed_sha: Option<&str>,
     ) -> Result<MergeMergeRequestResult, DomainError> {
         let mr = self
             .merge_requests
@@ -143,6 +146,9 @@ impl MergeMergeRequestUseCase {
             .into_iter()
             .find(|branch| branch.name == mr.source_branch)
             .map(|branch| branch.tip_sha);
+        if let Some(tip) = &source_sha {
+            check_still_at(tip, reviewed_sha)?;
+        }
         let mergeability = MergeabilityChecker::new(
             self.repository_settings.clone(),
             self.protected_branches.clone(),
@@ -530,7 +536,7 @@ mod tests {
     impl Harness {
         async fn merge_as_author(&self) -> Result<MergeMergeRequestResult, DomainError> {
             self.use_case
-                .execute(self.mr.id, self.mr.author_id.unwrap(), None)
+                .execute(self.mr.id, self.mr.author_id.unwrap(), None, None)
                 .await
         }
 
@@ -602,7 +608,7 @@ mod tests {
 
         let result = h
             .use_case
-            .execute(Uuid::new_v4(), Uuid::new_v4(), None)
+            .execute(Uuid::new_v4(), Uuid::new_v4(), None, None)
             .await;
 
         assert!(matches!(result, Err(DomainError::NotFound(_))));
@@ -747,7 +753,11 @@ mod tests {
         }
         .build();
 
-        let result = h.use_case.execute(h.mr.id, merger_id, None).await.unwrap();
+        let result = h
+            .use_case
+            .execute(h.mr.id, merger_id, None, None)
+            .await
+            .unwrap();
 
         assert!(matches!(result, MergeMergeRequestResult::Merged(..)));
         let created = h.notifications.snapshot();
@@ -870,7 +880,7 @@ mod tests {
             .build();
 
             h.use_case
-                .execute(h.mr.id, h.mr.author_id.unwrap(), requested)
+                .execute(h.mr.id, h.mr.author_id.unwrap(), requested, None)
                 .await
                 .unwrap();
 
@@ -892,7 +902,7 @@ mod tests {
         .build();
 
         h.use_case
-            .execute(h.mr.id, author_id, Some(MergeMethod::Squash))
+            .execute(h.mr.id, author_id, Some(MergeMethod::Squash), None)
             .await
             .unwrap();
 

@@ -118,6 +118,20 @@ impl AccessTokenRepositoryPort for PostgresAccessTokenRepository {
         Ok(())
     }
 
+    async fn revoke_all(&self, user_id: Uuid) -> Result<(), DomainError> {
+        for statement in [
+            "DELETE FROM device_authorizations WHERE user_id = $1",
+            "DELETE FROM access_tokens WHERE user_id = $1",
+        ] {
+            sqlx::query(statement)
+                .bind(user_id)
+                .execute(&self.pool)
+                .await
+                .map_err(infra)?;
+        }
+        Ok(())
+    }
+
     async fn touch_last_used(&self, id: Uuid) -> Result<(), DomainError> {
         sqlx::query!(
             "UPDATE access_tokens SET last_used_at = now()

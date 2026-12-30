@@ -29,8 +29,13 @@ impl LoginUseCase {
         }
     }
 
-    /// Only checks credentials and returns the user's id. Issuing the session or MFA token is the caller's job.
-    pub async fn execute(&self, username: &str, password: &str) -> Result<Uuid, DomainError> {
+    /// Only checks credentials. Issuing the session or MFA token is the caller's job, with the epoch given here: it is
+    /// read before the password is checked, so a password changed meanwhile leaves what is issued revoked.
+    pub async fn execute(
+        &self,
+        username: &str,
+        password: &str,
+    ) -> Result<(Uuid, i32), DomainError> {
         let mut user = self.users.find_by_username(username).await?;
         // Usernames are stored trimmed and lower-cased. Try the exact name first so legacy mixed-case accounts keep
         // working, then the normalised one. That's unambiguous, new names being unique case-insensitively.
@@ -40,6 +45,12 @@ impl LoginUseCase {
                 user = self.users.find_by_username(&normalised).await?;
             }
         }
+
+        // Asked for an unknown user too, who would otherwise be answered a little sooner.
+        let epoch = self
+            .users
+            .get_token_epoch(user.as_ref().map_or_else(Uuid::nil, |user| user.id))
+            .await;
 
         let (user, password_hash) = match user {
             Some(user) => {
@@ -75,7 +86,7 @@ impl LoginUseCase {
             ));
         };
 
-        Ok(user.id)
+        Ok((user.id, epoch?))
     }
 }
 
@@ -138,7 +149,8 @@ mod tests {
         let user = account("florian", "secret");
         let use_case = use_case_with(vec![user.clone()]);
 
-        let user_id = use_case.execute("florian", "secret").await.unwrap();
+        let (user_id, epoch) = use_case.execute("florian", "secret").await.unwrap();
+        assert_eq!(epoch, 0);
         assert_eq!(user_id, user.id);
     }
 
@@ -233,15 +245,15 @@ mod tests {
         let use_case = use_case_with(vec![alice.clone()]);
 
         assert_eq!(
-            use_case.execute("Alice_1", "secret").await.unwrap(),
+            use_case.execute("Alice_1", "secret").await.unwrap().0,
             alice.id
         );
         assert_eq!(
-            use_case.execute("ALICE_1", "secret").await.unwrap(),
+            use_case.execute("ALICE_1", "secret").await.unwrap().0,
             alice.id
         );
         assert_eq!(
-            use_case.execute("  Alice_1 ", "secret").await.unwrap(),
+            use_case.execute("  Alice_1 ", "secret").await.unwrap().0,
             alice.id,
             "surrounding whitespace is trimmed like at sign-up"
         );
@@ -261,11 +273,19 @@ mod tests {
         let use_case = use_case_with(vec![legacy.clone(), modern.clone()]);
 
         assert_eq!(
-            use_case.execute("Florian", "legacy-secret").await.unwrap(),
+            use_case
+                .execute("Florian", "legacy-secret")
+                .await
+                .unwrap()
+                .0,
             legacy.id
         );
         assert_eq!(
-            use_case.execute("florian", "modern-secret").await.unwrap(),
+            use_case
+                .execute("florian", "modern-secret")
+                .await
+                .unwrap()
+                .0,
             modern.id
         );
         assert!(

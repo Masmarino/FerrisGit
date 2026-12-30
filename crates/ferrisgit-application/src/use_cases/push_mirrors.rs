@@ -409,6 +409,7 @@ impl PushMirrorsUseCase {
             self.notifications
                 .create(NewNotification {
                     recipient_id: recipient,
+                    repository_id: repo.id,
                     kind: NotificationKind::PushMirrorFailed,
                     repository_owner: owner.username.clone(),
                     repository_name: repo.name.clone(),

@@ -228,6 +228,13 @@ impl<T: JsonSchema> Answer for Json<T> {
     }
 }
 
+/// JSON with headers beside it.
+impl<T: JsonSchema> Answer for (HeaderMap, Json<T>) {
+    fn describe(operation: &mut Operation, schemas: &mut Schemas) {
+        operation.answers_json::<T>(200, schemas);
+    }
+}
+
 /// A 201 with what was created.
 pub struct Created<T>(pub T);
 

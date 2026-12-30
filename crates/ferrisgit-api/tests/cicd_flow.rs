@@ -240,7 +240,7 @@ async fn a_pushed_pipeline_file_runs_to_success_via_a_real_runner(pool: PgPool) 
         addr,
         &jwt,
         "/admin/settings",
-        &json!({ "runnerRegistrationToken": "shared-secret-123" }),
+        &json!({ "runnerRegistrationToken": "shared-secret-of-this-test" }),
     )
     .await
     .error_for_status()
@@ -258,7 +258,7 @@ async fn a_pushed_pipeline_file_runs_to_success_via_a_real_runner(pool: PgPool) 
         reqwest::StatusCode::UNAUTHORIZED
     );
 
-    let correct_token_res: serde_json::Value = post_anon(&client, addr, "/runner/register", &json!({ "registration_token": "shared-secret-123", "name": "self-registered", "tags": [] })).await
+    let correct_token_res: serde_json::Value = post_anon(&client, addr, "/runner/register", &json!({ "registration_token": "shared-secret-of-this-test", "name": "self-registered", "tags": [] })).await
         .error_for_status()
         .unwrap()
         .json()

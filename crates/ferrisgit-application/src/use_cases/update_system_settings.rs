@@ -6,6 +6,8 @@ use ferrisgit_domain::user::TokenIssuerPort;
 
 use crate::token_hash::hash_token;
 
+const MIN_REGISTRATION_TOKEN_CHARS: usize = 20;
+
 pub struct UpdateSystemSettingsUseCase {
     system_settings: Arc<dyn SystemSettingsStorePort>,
     token_issuer: Arc<dyn TokenIssuerPort>,
@@ -41,13 +43,13 @@ impl UpdateSystemSettingsUseCase {
                 "max_concurrent_jobs must be at least 1".to_string(),
             ));
         }
-        // An empty token would let anyone register a runner.
+        // Whoever guesses it registers a runner, which receives code and secrets.
         if let Some(Some(token)) = &update.runner_registration_token
-            && token.trim().is_empty()
+            && token.trim().chars().count() < MIN_REGISTRATION_TOKEN_CHARS
         {
-            return Err(DomainError::Validation(
-                "runner_registration_token must not be empty".to_string(),
-            ));
+            return Err(DomainError::Validation(format!(
+                "runner_registration_token must have at least {MIN_REGISTRATION_TOKEN_CHARS} characters"
+            )));
         }
         // Hashed like the other tokens. Whoever has it can register a runner, and a runner can read every
         // repository's decrypted CI variables.
@@ -129,7 +131,7 @@ mod tests {
 
         let settings = use_case
             .execute(SystemSettingsUpdate {
-                runner_registration_token: Some(Some("shared-secret-123".to_string())),
+                runner_registration_token: Some(Some("shared-secret-of-this-test".to_string())),
                 ..Default::default()
             })
             .await
@@ -137,10 +139,10 @@ mod tests {
 
         let stored = settings.runner_registration_token.unwrap();
         assert_ne!(
-            stored, "shared-secret-123",
+            stored, "shared-secret-of-this-test",
             "the plaintext registration token must never be persisted"
         );
-        assert_eq!(stored, hash_token("shared-secret-123"));
+        assert_eq!(stored, hash_token("shared-secret-of-this-test"));
     }
 
     #[tokio::test]
@@ -201,24 +203,24 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn an_empty_runner_registration_token_is_refused_but_none_removes_it() {
+    async fn a_short_runner_registration_token_is_refused_but_none_removes_it() {
         let use_case = UpdateSystemSettingsUseCase::new(
             Arc::new(FakeSystemSettings::default()),
             Arc::new(FakeTokenIssuer::default()),
         );
         use_case
             .execute(SystemSettingsUpdate {
-                runner_registration_token: Some(Some("a-secret".to_string())),
+                runner_registration_token: Some(Some("a-secret-that-is-long-enough".to_string())),
                 ..Default::default()
             })
             .await
             .unwrap();
 
-        for empty in ["", "   "] {
+        for short in ["", "                         ", "nineteen-characters"] {
             assert!(matches!(
                 use_case
                     .execute(SystemSettingsUpdate {
-                        runner_registration_token: Some(Some(empty.to_string())),
+                        runner_registration_token: Some(Some(short.to_string())),
                         ..Default::default()
                     })
                     .await,

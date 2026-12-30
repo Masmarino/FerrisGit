@@ -4,7 +4,7 @@ use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::user::{User, UserRepositoryPort};
 use uuid::Uuid;
 
-use crate::account_rules::ensure_email_available;
+use crate::account_rules::{ensure_email_available, normalize_email};
 
 pub struct UpdateEmailUseCase {
     users: Arc<dyn UserRepositoryPort>,
@@ -16,14 +16,14 @@ impl UpdateEmailUseCase {
     }
 
     pub async fn execute(&self, user_id: Uuid, email: String) -> Result<User, DomainError> {
-        let email = email.trim();
-        if email.is_empty() || !email.contains('@') {
-            return Err(DomainError::Validation(
-                "email is not a valid address".to_string(),
-            ));
-        }
-        ensure_email_available(&self.users, email, Some(user_id)).await?;
-        self.users.update_email(user_id, email.to_string()).await
+        // Writing one's own address differently is always possible, even one no mail reaches (`admin@localhost`).
+        let current = self.users.find_by_id(user_id).await?;
+        let email = match current {
+            Some(user) if user.email.eq_ignore_ascii_case(email.trim()) => email.trim().to_string(),
+            _ => normalize_email(&email)?,
+        };
+        ensure_email_available(&self.users, &email, Some(user_id)).await?;
+        self.users.update_email(user_id, email).await
     }
 }
 

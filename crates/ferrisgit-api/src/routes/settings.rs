@@ -1,5 +1,6 @@
 use axum::Json;
 use axum::extract::{Path, State};
+use axum::http::HeaderMap;
 use axum::response::NoContent;
 use ferrisgit_application::use_cases::update_system_settings::UpdateSystemSettingsUseCase;
 use ferrisgit_domain::error::DomainError;
@@ -15,7 +16,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::auth_middleware::{AdminUser, AuthUser};
+use crate::auth_middleware::{AdminUser, AuthUser, is_access_token};
 use crate::authz::require_role_by_id;
 use crate::error::ApiError;
 use crate::openapi::{ApiRouter, delete, get, put};
@@ -148,9 +149,17 @@ async fn get_admin_settings(
 
 async fn update_admin_settings(
     AdminUser(_admin_id): AdminUser,
+    headers: HeaderMap,
     State(state): State<AppState>,
     Json(req): Json<SystemSettingsUpdateRequest>,
 ) -> Result<Json<SystemSettingsResponse>, ApiError> {
+    // It adds runners, which outlive the token.
+    if matches!(req.runner_registration_token, Some(Some(_))) && is_access_token(&headers) {
+        return Err(DomainError::Forbidden(
+            "an API token can't set the registration token of runners".to_string(),
+        )
+        .into());
+    }
     if let Some(hours) = req.jwt_ttl_hours
         && !(1..=720).contains(&hours)
     {

@@ -47,6 +47,9 @@ pub enum SecurityEvent {
         target_user_id: Uuid,
         username: String,
         deleted_repositories: Vec<String>,
+        /// The groups that had no other member, which the administrator now maintains.
+        #[serde(default)]
+        inherited_groups: Vec<String>,
     },
     PasskeyAdded {
         user_id: Uuid,
@@ -73,10 +76,33 @@ pub enum SecurityEvent {
     DeviceLoginApproved {
         user_id: Uuid,
     },
+    GitTokenCreated {
+        user_id: Uuid,
+        token_id: Uuid,
+    },
+    GitTokenRevoked {
+        user_id: Uuid,
+        token_id: Uuid,
+    },
+    /// Whoever registered it is the actor, unless it used a registration token, which names nobody.
+    RunnerRegistered {
+        runner_id: Uuid,
+        runner: String,
+        /// `instance`, `group`, `repository` or `user`.
+        scope: String,
+        /// The owner of a personal runner.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        user_id: Option<Uuid>,
+    },
+    EmailChanged {
+        user_id: Uuid,
+    },
 }
 
 /// More than any username, a hundred times less than what a request can carry.
 const MAX_GIVEN_NAME_CHARS: usize = 100;
+
+pub const REFUSALS_KEPT_DAYS: i64 = 90;
 
 impl SecurityEvent {
     /// The name given to a failed sign-in or Git access is kept as it came, and anyone can send one: cut, so that nobody
@@ -93,7 +119,7 @@ impl SecurityEvent {
     }
 
     /// Every name `event_type` gives, for whoever filters the log: a new variant goes here too.
-    pub const EVENT_TYPES: [&'static str; 19] = [
+    pub const EVENT_TYPES: [&'static str; 23] = [
         "LoginFailed",
         "LoginSucceeded",
         "GitAccessDenied",
@@ -113,7 +139,14 @@ impl SecurityEvent {
         "AccessTokenCreated",
         "AccessTokenRevoked",
         "DeviceLoginApproved",
+        "GitTokenCreated",
+        "GitTokenRevoked",
+        "RunnerRegistered",
+        "EmailChanged",
     ];
+
+    /// Those that anyone can cause, without an account: they are kept for [`REFUSALS_KEPT_DAYS`], the others for good.
+    pub const REFUSALS: [&'static str; 3] = ["LoginFailed", "GitAccessDenied", "GitTokenInvalid"];
 
     pub fn event_type(&self) -> &'static str {
         match self {
@@ -136,6 +169,10 @@ impl SecurityEvent {
             SecurityEvent::AccessTokenCreated { .. } => "AccessTokenCreated",
             SecurityEvent::AccessTokenRevoked { .. } => "AccessTokenRevoked",
             SecurityEvent::DeviceLoginApproved { .. } => "DeviceLoginApproved",
+            SecurityEvent::GitTokenCreated { .. } => "GitTokenCreated",
+            SecurityEvent::GitTokenRevoked { .. } => "GitTokenRevoked",
+            SecurityEvent::RunnerRegistered { .. } => "RunnerRegistered",
+            SecurityEvent::EmailChanged { .. } => "EmailChanged",
         }
     }
 }
@@ -199,6 +236,9 @@ pub trait AuditLogPort: Send + Sync {
         offset: i64,
         limit: i64,
     ) -> Result<Vec<AuditEntry>, DomainError>;
+
+    /// Deletes the [`SecurityEvent::REFUSALS`] older than `before`, and says how many.
+    async fn purge_refusals(&self, before: DateTime<Utc>) -> Result<u64, DomainError>;
 }
 
 #[cfg(test)]
@@ -295,7 +335,8 @@ mod tests {
             SecurityEvent::UserDeletedByAdmin {
                 target_user_id: id,
                 username: "alice".to_string(),
-                deleted_repositories: vec![]
+                deleted_repositories: vec![],
+                inherited_groups: vec![],
             }
             .event_type(),
             "UserDeletedByAdmin"
@@ -318,6 +359,7 @@ mod tests {
                 target_user_id: Uuid::new_v4(),
                 username: "alice".to_string(),
                 deleted_repositories: vec!["hello".to_string()],
+                inherited_groups: vec!["acme".to_string()],
             },
         ] {
             let json = serde_json::to_string(&event).unwrap();

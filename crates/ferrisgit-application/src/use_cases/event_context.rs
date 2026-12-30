@@ -50,6 +50,7 @@ impl EventContext {
     ) -> NewNotification {
         NewNotification {
             recipient_id,
+            repository_id: self.repository.id,
             kind,
             repository_owner: self.owner_username.clone(),
             repository_name: self.repository.name.clone(),

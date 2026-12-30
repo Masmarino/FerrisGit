@@ -154,6 +154,8 @@ pub trait MergeRequestReviewPort: Send + Sync {
         &self,
         merge_request_id: Uuid,
     ) -> Result<Vec<MergeRequestReview>, DomainError>;
+    /// Who pushed commits to the merge request since it was opened. They can't approve what they wrote.
+    async fn pushers(&self, merge_request_id: Uuid) -> Result<Vec<Uuid>, DomainError>;
 }
 
 #[cfg(test)]

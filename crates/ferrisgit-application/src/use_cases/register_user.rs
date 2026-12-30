@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use chrono::{Duration, Utc};
 use ferrisgit_domain::email::SmtpSettingsPort;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::group::GroupStorePort;
@@ -9,9 +10,21 @@ use ferrisgit_domain::user::{NewUser, PasswordHasherPort, UserRepositoryPort};
 
 use super::invitations::{InvitedUser, issue_invitation, renew_invitation};
 use crate::account_rules::{
-    ensure_account_available, generate_invitation_token, hash_blocking, normalize_email,
-    normalize_username,
+    INVITATION_TTL_HOURS, ensure_account_available, generate_invitation_token, hash_blocking,
+    normalize_email, normalize_username,
 };
+use crate::token_hash::hash_token;
+
+/// How long after a link the same name and address get another one.
+const RESEND_AFTER_MINUTES: i64 = 10;
+
+/// What is known of a name and an address that someone registers.
+enum Pending {
+    /// Nothing, or an active account.
+    Unknown,
+    JustSent,
+    Renewed(Box<InvitedUser>),
+}
 
 /// Self-registration, only while an admin has it switched on. The account starts out like an invited one: its password
 /// is unusable until the owner follows the link mailed to the address they gave and picks one, so nobody can register
@@ -44,11 +57,12 @@ impl RegisterUserUseCase {
         }
     }
 
+    /// `None` when a link went out moments ago: sending another would cancel it, and anyone can ask.
     pub async fn execute(
         &self,
         username: String,
         email: String,
-    ) -> Result<InvitedUser, DomainError> {
+    ) -> Result<Option<InvitedUser>, DomainError> {
         // First, so a disabled instance answers the same whatever is submitted and nobody can probe usernames.
         if !self.registration.is_enabled().await? {
             return Err(DomainError::Validation(
@@ -63,8 +77,10 @@ impl RegisterUserUseCase {
         }
         let username = normalize_username(&username)?;
         let email = normalize_email(&email)?;
-        if let Some(pending) = self.resend_to_pending(&username, &email).await? {
-            return Ok(pending);
+        match self.pending(&username, &email).await? {
+            Pending::Unknown => {}
+            Pending::JustSent => return Ok(None),
+            Pending::Renewed(invited) => return Ok(Some(*invited)),
         }
         ensure_account_available(&self.users, &self.groups, &username, &email).await?;
         // Hash of a secret that's thrown away, so nothing can log in before activation.
@@ -79,25 +95,40 @@ impl RegisterUserUseCase {
             })
             .await?;
         let token = issue_invitation(&self.invitations, user.id).await?;
-        Ok(InvitedUser { user, token })
+        Ok(Some(InvitedUser { user, token }))
+    }
+
+    /// The link never left: the same name and address may ask for another one at once.
+    pub async fn link_not_sent(&self, invited: &InvitedUser) -> Result<(), DomainError> {
+        let expires_at = Utc::now() + Duration::hours(INVITATION_TTL_HOURS)
+            - Duration::minutes(RESEND_AFTER_MINUTES);
+        self.invitations
+            .renew(invited.user.id, &hash_token(&invited.token), expires_at)
+            .await
+            .map(|_| ())
     }
 
     /// The same name and address as a registration nobody has activated yet gets a fresh link instead of a conflict, so
     /// a lost mail doesn't lock people out of their own name. An active account has no pending invitation and falls
     /// through to the usual conflict.
-    async fn resend_to_pending(
-        &self,
-        username: &str,
-        email: &str,
-    ) -> Result<Option<InvitedUser>, DomainError> {
+    async fn pending(&self, username: &str, email: &str) -> Result<Pending, DomainError> {
         let Some(user) = self.users.find_by_username_ignore_case(username).await? else {
-            return Ok(None);
+            return Ok(Pending::Unknown);
         };
         if !user.email.eq_ignore_ascii_case(email) {
-            return Ok(None);
+            return Ok(Pending::Unknown);
+        }
+        let just_sent = Utc::now() + Duration::hours(INVITATION_TTL_HOURS)
+            - Duration::minutes(RESEND_AFTER_MINUTES);
+        if let Some((_, expires_at)) = self.invitations.expiries(&[user.id]).await?.first()
+            && *expires_at > just_sent
+        {
+            return Ok(Pending::JustSent);
         }
         let token = renew_invitation(&self.invitations, user.id).await?;
-        Ok(token.map(|token| InvitedUser { user, token }))
+        Ok(token.map_or(Pending::Unknown, |token| {
+            Pending::Renewed(Box::new(InvitedUser { user, token }))
+        }))
     }
 }
 
@@ -154,6 +185,7 @@ mod tests {
         f.use_case
             .execute(username.to_string(), email.to_string())
             .await
+            .map(|invited| invited.expect("no link was sent"))
     }
 
     /// An account whose registration nobody has activated: it has a pending invitation.
@@ -330,7 +362,8 @@ mod tests {
     async fn registering_again_with_the_same_name_and_address_sends_a_fresh_link() {
         let alice = existing("alice", "Alice@Example.com");
         let f = fixture(true, vec![alice.clone()], vec![]);
-        pending(&f, &alice);
+        f.invitations
+            .insert(alice.id, "old-token-hash", Utc::now() + Duration::hours(23));
 
         let again = register(&f, "ALICE", "alice@example.com").await.unwrap();
 
@@ -341,6 +374,28 @@ mod tests {
         assert_ne!(
             stored_hash, "old-token-hash",
             "the previous link stops working"
+        );
+    }
+
+    #[tokio::test]
+    async fn registering_again_at_once_neither_sends_nor_cancels_a_link() {
+        let f = fixture(true, vec![], vec![]);
+        let first = register(&f, "alice", "alice@example.com").await.unwrap();
+
+        let again = f
+            .use_case
+            .execute("alice".to_string(), "alice@example.com".to_string())
+            .await
+            .unwrap();
+
+        assert!(again.is_none());
+        assert!(
+            f.invitations
+                .consume(&hash_token(&first.token))
+                .await
+                .unwrap()
+                .is_some(),
+            "the first link still works"
         );
     }
 

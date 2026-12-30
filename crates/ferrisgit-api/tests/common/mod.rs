@@ -228,6 +228,9 @@ pub async fn spawn_unthrottled(pool: PgPool) -> Server {
         state.mfa_limiter = Arc::new(
             ferrisgit_api::mfa_rate_limiter::MfaRateLimiter::with_window(std::time::Duration::ZERO),
         );
+        state.account_limiter = Arc::new(
+            ferrisgit_api::mfa_rate_limiter::MfaRateLimiter::with_window(std::time::Duration::ZERO),
+        );
     })
     .await
 }
@@ -490,6 +493,7 @@ impl Server {
     /// Renews the budget without depending on wall-clock time.
     pub fn reset_budget(&self, user_id: &str) {
         self.state.mfa_limiter.reset(user_id.parse().unwrap());
+        self.state.account_limiter.reset(user_id.parse().unwrap());
     }
 
     pub async fn user_id(&self, username: &str) -> String {

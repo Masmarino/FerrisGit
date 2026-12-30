@@ -15,3 +15,14 @@ pub(crate) async fn source_branch_tip(
         .map(|branch| branch.tip_sha)
         .ok_or_else(|| DomainError::Validation("source branch no longer exists".to_string()))
 }
+
+/// `Conflict` when the source branch is no longer at the commit the caller read.
+pub(crate) fn check_still_at(tip_sha: &str, read_sha: Option<&str>) -> Result<(), DomainError> {
+    match read_sha {
+        Some(read) if read != tip_sha => Err(DomainError::Conflict(
+            "commits were pushed to this merge request since you read it: review them first"
+                .to_string(),
+        )),
+        _ => Ok(()),
+    }
+}

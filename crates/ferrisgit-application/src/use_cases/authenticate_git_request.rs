@@ -27,6 +27,8 @@ pub enum GitAccess {
     Write,
 }
 
+const MAX_UNKNOWN_NAME_CHARS: usize = 100;
+
 /// Authenticates and authorizes a git smart-HTTP request for a repository the route has already resolved.
 pub struct AuthenticateGitRequestUseCase {
     api_tokens: Arc<dyn ApiTokenRepositoryPort>,
@@ -38,6 +40,7 @@ pub struct AuthenticateGitRequestUseCase {
     groups: Arc<dyn GroupStorePort>,
     group_membership: Arc<dyn GroupMembershipPort>,
     public_pages: Arc<dyn PublicPagesSettingsPort>,
+    keeps_refusals: bool,
 }
 
 impl AuthenticateGitRequestUseCase {
@@ -63,6 +66,37 @@ impl AuthenticateGitRequestUseCase {
             groups,
             group_membership,
             public_pages,
+            keeps_refusals: true,
+        }
+    }
+
+    /// Refusals leave no trace in the audit log: for a client that already caused many.
+    pub fn without_a_trace(mut self) -> Self {
+        self.keeps_refusals = false;
+        self
+    }
+
+    /// The refusal of a repository that doesn't exist, after the work a private one takes: the time it takes doesn't
+    /// tell them apart.
+    pub async fn refuse_unknown(
+        &self,
+        credentials: Option<(String, String)>,
+        name: &str,
+        access: GitAccess,
+    ) -> DomainError {
+        let unknown = Repository {
+            id: Uuid::new_v4(),
+            owner_id: Uuid::nil(),
+            name: name.chars().take(MAX_UNKNOWN_NAME_CHARS).collect(),
+            group_id: None,
+            description: String::new(),
+            disk_path: String::new(),
+            visibility: RepositoryVisibility::Private,
+            created_at: Utc::now(),
+        };
+        match self.execute(credentials, unknown, access).await {
+            Err(error) => error,
+            Ok(_) => DomainError::NotFound("repository".to_string()),
         }
     }
 
@@ -83,8 +117,7 @@ impl AuthenticateGitRequestUseCase {
         }
 
         let Some((username, plain_token)) = credentials else {
-            self.publish_denied("anonymous".to_string(), &repo, None)
-                .await;
+            // Not a refusal to keep: git always asks first without credentials.
             return Err(DomainError::Unauthorized("missing credentials".to_string()));
         };
 
@@ -157,10 +190,8 @@ impl AuthenticateGitRequestUseCase {
             ));
         }
 
-        self.events
-            .publish_security_event(SecurityEvent::GitTokenInvalid { username }, None)
-            .await
-            .ok();
+        self.publish_refusal(SecurityEvent::GitTokenInvalid { username }, None)
+            .await;
         Err(DomainError::Unauthorized("invalid token".to_string()))
     }
 
@@ -179,10 +210,8 @@ impl AuthenticateGitRequestUseCase {
             .await?
             .filter(|token| !token.is_expired(Utc::now()));
         let Some(token) = token else {
-            self.events
-                .publish_security_event(SecurityEvent::GitTokenInvalid { username }, None)
-                .await
-                .ok();
+            self.publish_refusal(SecurityEvent::GitTokenInvalid { username }, None)
+                .await;
             return Err(DomainError::Unauthorized("invalid token".to_string()));
         };
 
@@ -208,16 +237,20 @@ impl AuthenticateGitRequestUseCase {
     }
 
     async fn publish_denied(&self, username: String, repo: &Repository, actor_id: Option<Uuid>) {
-        self.events
-            .publish_security_event(
-                SecurityEvent::GitAccessDenied {
-                    username,
-                    repository: repo.name.clone(),
-                },
-                actor_id,
-            )
-            .await
-            .ok();
+        let event = SecurityEvent::GitAccessDenied {
+            username,
+            repository: repo.name.clone(),
+        };
+        self.publish_refusal(event, actor_id).await;
+    }
+
+    async fn publish_refusal(&self, event: SecurityEvent, actor_id: Option<Uuid>) {
+        if self.keeps_refusals {
+            self.events
+                .publish_security_event(event, actor_id)
+                .await
+                .ok();
+        }
     }
 
     async fn anonymous_public_read_allowed(&self) -> bool {
@@ -416,16 +449,8 @@ mod tests {
         let result = f.use_case.execute(None, f.repo, GitAccess::Read).await;
         assert!(matches!(result, Err(DomainError::Unauthorized(_))));
 
-        let published = f.events.security_events();
-        assert_eq!(
-            published.len(),
-            1,
-            "expected exactly one published event, got {published:?}"
-        );
-        assert!(
-            matches!(&published[0], (SecurityEvent::GitAccessDenied { username, .. }, None) if username == "anonymous"),
-            "expected a GitAccessDenied event for \"anonymous\" with no actor, got {published:?}"
-        );
+        // How every `git clone` starts: nothing to keep.
+        assert!(f.events.security_events().is_empty());
     }
 
     #[tokio::test]
@@ -860,11 +885,46 @@ mod tests {
         let result = use_case.execute(None, repo, GitAccess::Read).await;
 
         assert!(matches!(result, Err(DomainError::Unauthorized(_))));
-        let published = events.security_events();
-        assert!(
-            matches!(&published[..], [(SecurityEvent::GitAccessDenied { username, .. }, None)] if username == "anonymous"),
-            "the refusal must be audited like a private repository's, got {published:?}"
-        );
+        assert!(events.security_events().is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_repository_that_does_not_exist_is_refused_like_a_private_one() {
+        let f = fixture(RepositoryVisibility::Private);
+
+        for (username, token) in [("florian", "fg_valid"), ("mallory", "fg_unknown")] {
+            let refused = f
+                .use_case
+                .refuse_unknown(
+                    credentials(username, token),
+                    "nothing-here",
+                    GitAccess::Read,
+                )
+                .await;
+            assert!(
+                matches!(refused, DomainError::Unauthorized(_)),
+                "{refused:?}"
+            );
+        }
+        assert_eq!(f.events.security_events().len(), 2);
+    }
+
+    #[tokio::test]
+    async fn a_refusal_can_leave_no_trace() {
+        let f = fixture(RepositoryVisibility::Private);
+
+        let result = f
+            .use_case
+            .without_a_trace()
+            .execute(
+                credentials("mallory", "fg_unknown"),
+                f.repo,
+                GitAccess::Read,
+            )
+            .await;
+
+        assert!(matches!(result, Err(DomainError::Unauthorized(_))));
+        assert!(f.events.security_events().is_empty());
     }
 
     #[tokio::test]

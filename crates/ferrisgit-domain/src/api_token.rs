@@ -28,6 +28,7 @@ pub trait ApiTokenRepositoryPort: Send + Sync {
     async fn list_for_user(&self, user_id: Uuid) -> Result<Vec<ApiToken>, DomainError>;
     async fn find_by_hash(&self, token_hash: &str) -> Result<Option<ApiToken>, DomainError>;
     async fn revoke(&self, id: Uuid, user_id: Uuid) -> Result<(), DomainError>;
+    async fn revoke_all(&self, user_id: Uuid) -> Result<(), DomainError>;
     async fn touch_last_used(&self, id: Uuid) -> Result<(), DomainError>;
 }
 

@@ -9,6 +9,7 @@ use ferrisgit_application::job_execution_resolver::JobExecutionResolver;
 use ferrisgit_application::mailer::Mailer;
 use ferrisgit_application::merge_request_activity::MergeRequestActivity;
 use ferrisgit_application::passkey_ceremonies::PasskeyCeremonies;
+use ferrisgit_application::readers_only_notifications::ReadersOnlyNotifications;
 use ferrisgit_application::single_use_tokens::SingleUseTokens;
 use ferrisgit_application::use_cases::create_pipeline::CreatePipelineUseCase;
 use ferrisgit_application::use_cases::job_artifacts::JobArtifactsUseCase;
@@ -162,6 +163,8 @@ const ACCOUNT_CREATION_MAX_ATTEMPTS: u32 = 10;
 const ACCOUNT_CREATION_WINDOW: std::time::Duration = std::time::Duration::from_secs(300);
 
 /// Generous, a fleet of runners can register from one address, yet a short registration token can't be guessed.
+const GIT_REFUSALS_MAX: u32 = 60;
+const GIT_REFUSALS_WINDOW: std::time::Duration = std::time::Duration::from_secs(60);
 const RUNNER_REGISTRATION_MAX_ATTEMPTS: u32 = 30;
 const RUNNER_REGISTRATION_WINDOW: std::time::Duration = std::time::Duration::from_secs(60);
 
@@ -273,7 +276,13 @@ pub struct AppState {
     /// Tokens that already finished a login or enrolment. Only a success spends one.
     pub mfa_spent_tokens: SingleUseTokens,
     pub first_setup_locks: Arc<FirstSetupLocks>,
+    /// The second factor at sign-in.
     pub mfa_limiter: Arc<MfaRateLimiter>,
+    /// The password or the second factor asked again of someone who is signed in. Apart from `mfa_limiter`: whoever only
+    /// knows the password can't spend it.
+    pub account_limiter: Arc<MfaRateLimiter>,
+    /// Refused Git credentials, by address.
+    pub git_refusal_limiter: Arc<LoginRateLimiter>,
     /// Tests only: nothing at runtime changes it, so production can't turn MFA off. Tests that aren't about MFA set
     /// it to false so login returns a plain session.
     pub mfa_enforced: bool,
@@ -396,8 +405,6 @@ impl AppState {
             Arc::new(PostgresRepositoryStore::new(pool.clone()));
         let users: Arc<dyn UserRepositoryPort> =
             Arc::new(PostgresUserRepository::new(pool.clone()));
-        let notifications: Arc<dyn NotificationStorePort> =
-            Arc::new(PostgresNotificationStore::new(pool.clone()));
         let issue_store = Arc::new(PostgresIssueStore::new(pool.clone()));
         let issues: Arc<dyn IssueStorePort> = issue_store.clone();
         let issue_comments: Arc<dyn IssueCommentPort> = issue_store;
@@ -457,6 +464,18 @@ impl AppState {
             Arc::new(PostgresJobCloneTokenStore::new(pool.clone()));
         let repository_collaborators: Arc<dyn RepositoryCollaboratorStorePort> =
             Arc::new(PostgresRepositoryCollaboratorStore::new(pool.clone()));
+        let protected_branches = Arc::new(ProtectedBranches::new(
+            Arc::new(PostgresProtectedBranchStore::new(pool.clone())),
+            repository_collaborators.clone(),
+            groups.clone(),
+            group_membership.clone(),
+        ));
+        let notifications: Arc<dyn NotificationStorePort> =
+            Arc::new(ReadersOnlyNotifications::new(
+                Arc::new(PostgresNotificationStore::new(pool.clone())),
+                repositories.clone(),
+                protected_branches.clone(),
+            ));
         let job_tokens: Arc<dyn JobTokenPort> = Arc::new(PostgresJobTokenStore::new(pool.clone()));
         let job_environments = Arc::new(JobEnvironments::new(
             pipelines.clone(),
@@ -575,13 +594,6 @@ impl AppState {
             metrics_snapshots.clone(),
         ));
 
-        let protected_branches = Arc::new(ProtectedBranches::new(
-            Arc::new(PostgresProtectedBranchStore::new(pool.clone())),
-            repository_collaborators.clone(),
-            groups.clone(),
-            group_membership.clone(),
-        ));
-
         let purge_expired_job_logs = Arc::new(PurgeExpiredJobLogsUseCase::new(
             system_settings.clone(),
             job_log_retention.clone(),
@@ -698,6 +710,11 @@ impl AppState {
             mfa_spent_tokens: SingleUseTokens::new(std::time::Duration::from_secs(600)),
             first_setup_locks: Arc::new(FirstSetupLocks::default()),
             mfa_limiter: Arc::new(MfaRateLimiter::default()),
+            account_limiter: Arc::new(MfaRateLimiter::default()),
+            git_refusal_limiter: Arc::new(LoginRateLimiter::with_limits(
+                GIT_REFUSALS_MAX,
+                GIT_REFUSALS_WINDOW,
+            )),
             mfa_enforced: true,
             git_places: Arc::default(),
             metrics_snapshots,

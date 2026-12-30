@@ -83,6 +83,7 @@ impl MergeabilityChecker {
 
         let (mut approved_by, mut changes_requested_by) = (0, Vec::new());
         if required_approvals > 0 {
+            let pushers = self.reviews.pushers(mr.id).await?;
             for review in self
                 .reviews
                 .list_reviews(mr.id)
@@ -91,6 +92,8 @@ impl MergeabilityChecker {
                 .filter(|review| review.source_sha == tip_sha)
             {
                 match review.decision {
+                    // Refused when it is submitted, unless the push wasn't known yet.
+                    ReviewDecision::Approved if pushers.contains(&review.user_id) => {}
                     ReviewDecision::Approved => approved_by += 1,
                     ReviewDecision::ChangesRequested => changes_requested_by.push(review.username),
                 }

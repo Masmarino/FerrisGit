@@ -33,6 +33,7 @@ use webauthn_rs::prelude::{PublicKeyCredential, RegisterPublicKeyCredential};
 
 use crate::auth_middleware::AuthUser;
 use crate::error::ApiError;
+use crate::mfa_rate_limiter::Attempt;
 use crate::openapi::{ApiRouter, Created, get, post};
 use crate::request_language::RequestLanguage;
 use crate::routes::auth::{MaybeConnectInfo, SessionResponse, client_ip, issue_session_with_epoch};
@@ -100,7 +101,11 @@ async fn verified_pending(state: &AppState, mfa_token: &str) -> Result<PendingTo
 
 async fn pending_user(state: &AppState, mfa_token: &str) -> Result<PendingToken, ApiError> {
     let pending = verified_pending(state, mfa_token).await?;
-    if !state.mfa_limiter.check(pending.user_id) {
+    let attempt = state.mfa_limiter.attempt(pending.user_id);
+    if attempt == Attempt::FirstRefused {
+        notify(state, pending.user_id, None, email_templates::sign_in_alert).await;
+    }
+    if attempt != Attempt::Allowed {
         return Err(DomainError::RateLimited(TOO_MANY_ATTEMPTS.to_string()).into());
     }
     Ok(pending)
@@ -503,10 +508,47 @@ struct BackupCodesResponse {
 /// Called before the business call whatever its outcome, so a wrong password can't be probed faster than a wrong
 /// code.
 pub(crate) fn within_budget(state: &AppState, user_id: Uuid) -> Result<(), ApiError> {
-    if state.mfa_limiter.check(user_id) {
+    if state.account_limiter.check(user_id) {
         Ok(())
     } else {
         Err(DomainError::RateLimited(TOO_MANY_ATTEMPTS.to_string()).into())
+    }
+}
+
+/// Asks the password again before what outlives the session, so that a stolen one isn't enough.
+pub(crate) async fn confirm_password(
+    state: &AppState,
+    user_id: Uuid,
+    current_password: Option<&str>,
+) -> Result<(), ApiError> {
+    if !state.mfa_enforced {
+        return Ok(());
+    }
+    let current_password = current_password
+        .ok_or_else(|| DomainError::Validation("currentPassword is required".to_string()))?;
+    within_budget(state, user_id)?;
+    state
+        .mfa
+        .check_password(user_id, current_password)
+        .await
+        .map_err(Into::into)
+}
+
+/// Tells the owner of an account what just happened to it. Neither an address that can't get mail nor a failure to send
+/// changes anything for what already happened.
+pub(crate) async fn notify(
+    state: &AppState,
+    user_id: Uuid,
+    requested: Option<Language>,
+    mail: impl FnOnce(Language, &str) -> email_templates::EmailContent,
+) {
+    if let Ok(Some(user)) = state.users.find_by_id(user_id).await
+        && is_valid_mailbox(&user.email)
+    {
+        let language = language_of_actor(state.users.as_ref(), user_id, requested).await;
+        state
+            .mailer
+            .send_in_background(user.email.clone(), mail(language, &user.username));
     }
 }
 

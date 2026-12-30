@@ -229,7 +229,7 @@ fn refusal(commands: &ReceivePackCommands, answer: Vec<u8>, reason: &str) -> Res
 
 /// The journal keeps the last tip seen per source branch: the first sighting only stores it, a changed tip records
 /// the move. Failures are logged and swallowed.
-async fn record_pushed_commits(state: &AppState, repo: &Repository, actor: Uuid) {
+pub(crate) async fn record_pushed_commits(state: &AppState, repo: &Repository, actor: Uuid) {
     let branches = match state.branch_reader.list_branches(&repo.disk_path).await {
         Ok(branches) => branches,
         Err(err) => {
@@ -376,6 +376,31 @@ pub async fn git_smart_http(state: AppState, req: axum::extract::Request) -> Res
         state.groups.clone(),
         state.repositories.clone(),
     );
+    let credentials = parse_basic_auth(&parts.headers);
+    let peer = parts.extensions.get::<ConnectInfo<SocketAddr>>();
+    let address = client_ip(&state, peer.map(|peer| peer.0), &parts.headers);
+    let refusals_left = state.git_refusal_limiter.has_room(address);
+    let authentication = if refusals_left {
+        authentication(&state)
+    } else {
+        authentication(&state).without_a_trace()
+    };
+    // Valid credentials go through whatever others did from the same address.
+    let refuse = |error: &DomainError| {
+        if credentials.is_some() {
+            state.git_refusal_limiter.check(address);
+        }
+        if refusals_left {
+            map_auth_error(error)
+        } else {
+            (
+                StatusCode::TOO_MANY_REQUESTS,
+                [(axum::http::header::RETRY_AFTER, "60")],
+                "too many refused Git requests, try again later",
+            )
+                .into_response()
+        }
+    };
     let repo = match resolve_use_case.execute(&resolve_segments).await {
         Ok(ferrisgit_application::use_cases::resolve_path::ResolvedPath::PersonalRepository(
             repo,
@@ -386,29 +411,26 @@ pub async fn git_smart_http(state: AppState, req: axum::extract::Request) -> Res
         }) => repository,
         // A path that is a group, or doesn't resolve, gets the same 401 as any auth failure so existence isn't
         // revealed.
-        _ => return map_auth_error(&DomainError::NotFound("repository".to_string())),
+        _ => {
+            let name = resolve_segments.last().map_or("", String::as_str);
+            let error = authentication
+                .refuse_unknown(credentials.clone(), name, access)
+                .await;
+            return refuse(&error);
+        }
     };
 
-    let credentials = parse_basic_auth(&parts.headers);
     let token_hash = credentials
         .as_ref()
         .map(|(_, token)| hash_token(token))
         .unwrap_or_default();
 
-    let use_case = AuthenticateGitRequestUseCase::new(
-        state.api_tokens.clone(),
-        state.access_tokens.clone(),
-        state.events.clone(),
-        state.runners.clone(),
-        state.job_clone_tokens.clone(),
-        state.repository_collaborators.clone(),
-        state.groups.clone(),
-        state.group_membership.clone(),
-        state.public_pages_settings.clone(),
-    );
-    let (repo, pusher_id) = match use_case.execute(credentials, repo, access).await {
+    let (repo, pusher_id) = match authentication
+        .execute(credentials.clone(), repo, access)
+        .await
+    {
         Ok(resolved) => resolved,
-        Err(err) => return map_auth_error(&err),
+        Err(err) => return refuse(&err),
     };
 
     let gzip = match parts.headers.get(axum::http::header::CONTENT_ENCODING) {
@@ -424,10 +446,7 @@ pub async fn git_smart_http(state: AppState, req: axum::extract::Request) -> Res
     let client = match pusher_id {
         Some(user_id) => GitClient::User(user_id),
         // Read without looking at the credentials.
-        None if repo.visibility == RepositoryVisibility::Public => {
-            let peer = parts.extensions.get::<ConnectInfo<SocketAddr>>();
-            GitClient::Address(client_ip(&state, peer.map(|peer| peer.0), &parts.headers))
-        }
+        None if repo.visibility == RepositoryVisibility::Public => GitClient::Address(address),
         None => GitClient::Token(token_hash),
     };
     let request = GitRequest {
@@ -446,6 +465,7 @@ pub async fn git_smart_http(state: AppState, req: axum::extract::Request) -> Res
         repo,
         pusher_id,
         client,
+        credentials,
     };
     // In a task of its own, that goes on when the client leaves: otherwise what follows a push would be lost, and git
     // would still be at work after its place went to somebody else.
@@ -470,6 +490,21 @@ struct GitRequest {
     repo: Repository,
     pusher_id: Option<Uuid>,
     client: GitClient,
+    credentials: Option<(String, String)>,
+}
+
+fn authentication(state: &AppState) -> AuthenticateGitRequestUseCase {
+    AuthenticateGitRequestUseCase::new(
+        state.api_tokens.clone(),
+        state.access_tokens.clone(),
+        state.events.clone(),
+        state.runners.clone(),
+        state.job_clone_tokens.clone(),
+        state.repository_collaborators.clone(),
+        state.groups.clone(),
+        state.group_membership.clone(),
+        state.public_pages_settings.clone(),
+    )
 }
 
 async fn serve(state: AppState, request: GitRequest, body: Body) -> Response {
@@ -484,6 +519,7 @@ async fn serve(state: AppState, request: GitRequest, body: Body) -> Response {
         repo,
         pusher_id,
         client,
+        credentials,
     } = request;
     let is_push = is_receive_pack_rpc(&access, &rest);
 
@@ -539,6 +575,14 @@ async fn serve(state: AppState, request: GitRequest, body: Body) -> Response {
         Ok(bytes) => bytes,
         Err(status) => return status.into_response(),
     };
+    // Receiving a push can take an hour: the token may be revoked since, or its owner's role lowered.
+    if is_push
+        && let Err(err) = authentication(&state)
+            .execute(credentials, repo.clone(), access)
+            .await
+    {
+        return map_auth_error(&err);
+    }
 
     let disk_path = if is_wiki {
         match access {

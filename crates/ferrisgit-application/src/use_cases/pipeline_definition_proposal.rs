@@ -115,6 +115,8 @@ pub struct ProposePipelineDefinitionUseCase {
 
 pub struct PipelineProposal {
     pub repository_id: Uuid,
+    /// The branch to create, from `new_branch_name`. Whether the author may create it is for the caller to check.
+    pub branch: String,
     pub repository_disk_path: String,
     pub author_id: Uuid,
     pub yaml: String,
@@ -122,6 +124,15 @@ pub struct PipelineProposal {
     pub base_sha: String,
     pub title: String,
     pub description: String,
+}
+
+impl PipelineProposal {
+    pub fn new_branch_name() -> String {
+        format!(
+            "pipeline-editor/{}",
+            &Uuid::new_v4().simple().to_string()[..8]
+        )
+    }
 }
 
 impl ProposePipelineDefinitionUseCase {
@@ -202,10 +213,7 @@ impl ProposePipelineDefinitionUseCase {
             title => title,
         }
         .to_string();
-        let branch = format!(
-            "pipeline-editor/{}",
-            &Uuid::new_v4().simple().to_string()[..8]
-        );
+        let branch = proposal.branch;
         let commit_sha = self
             .writer
             .commit_file_to_new_branch(
@@ -427,6 +435,7 @@ mod tests {
 
     fn proposal(setup: &Setup, yaml: &str, base_sha: &str) -> PipelineProposal {
         PipelineProposal {
+            branch: PipelineProposal::new_branch_name(),
             repository_id: Uuid::new_v4(),
             repository_disk_path: "hello.git".to_string(),
             author_id: setup.author_id,
