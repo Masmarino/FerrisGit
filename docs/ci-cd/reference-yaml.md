@@ -396,10 +396,12 @@ Une pipeline a l'un de ces statuts : **En attente**, **En cours**, **Réussie**,
 ## Limites
 
 - Aucun délai maximal d'exécution d'un job : un script qui ne rend jamais la main laisse le job **En cours** jusqu'à l'annulation de la pipeline.
-- Une pipeline a au plus 500 jobs, ceux des [workflows qu'elle appelle](/docs/ci-cd/workflows#appeler-un-workflow-depuis-un-autre) compris, 100 étapes, et 1 000 motifs `changes` en tout.
+- Une pipeline a au plus 500 jobs, ceux des [workflows qu'elle appelle](/docs/ci-cd/workflows#appeler-un-workflow-depuis-un-autre) compris, 100 étapes, 1 000 motifs `changes` et 20 clés de cache différentes en tout. Le nom d'un job ou d'une étape a 100 caractères au plus.
+- Une pipeline appelle au plus 20 workflows différents. Ses scripts, variables et `needs`, ceux des workflows appelés compris, prennent au plus 8 Mio.
+- Un dépôt a au plus 500 pipelines en attente ou en cours. Au-delà, un push crée une pipeline **Échouée** qui le dit, et un lancement à la main ou une planification est refusé.
 - Un fichier qui utilise des ancres YAML (`&nom`, `*nom`) est mesuré une fois celles-ci remplacées par ce qu'elles désignent : au plus 100 000 valeurs et 4 Mio de texte.
 - Le journal d'un job s'arrête à 4 Mio, et une ligne à 256 Kio avec un runner. Une mention le signale ; le job, lui, continue.
-- Un même push ne lance de pipelines que pour 20 branches et tags : ceux au-delà, dans l'ordre où le push les envoie, n'en reçoivent pas.
+- Un même push ne lance de pipelines que pour 20 branches et tags, et 20 demandes de fusion : ceux au-delà, dans l'ordre où le push les envoie, n'en reçoivent pas.
 - Un job en attente d'un runner (étiquettes qu'aucun runner ne porte, aucun runner en ligne) reste en attente sans limite de temps.
 - Le nombre de jobs simultanés des runners Docker peut être plafonné, pour les runners de l'instance, par un·e administrateur·rice (réglage **Jobs simultanés** dans **Administration > Réglages > Exécution**). Il ne s'applique pas au moteur Kubernetes.
 - La taille d'un push est limitée par le réglage de l'instance (voir [Réglages de l'instance](/docs/administration/reglages)), pas par le fichier de pipeline.

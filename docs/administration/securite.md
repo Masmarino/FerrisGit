@@ -26,9 +26,11 @@ Les mots de passe font au moins 8 caractères et sont hachés avec Argon2 (param
 
 Une session est un jeton JWT signé avec `JWT_SECRET`, d'une durée de 12 heures par défaut, réglable de 1 à 720 heures (voir [Réglages de l'instance](/docs/administration/reglages)). Le navigateur le conserve dans le `localStorage`, pas dans un cookie `HttpOnly` : un script injecté dans la page pourrait le lire. Pour réduire ce risque, chaque réponse du serveur porte :
 
-- `Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'` : aucun script externe ;
+- `Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'` : aucun script externe ;
 - `X-Frame-Options: DENY` : l'application ne s'affiche pas dans un cadre d'une autre page ;
 - `X-Content-Type-Options: nosniff` et `Referrer-Policy: no-referrer`.
+
+Les réponses de l'API portent aussi `Cache-Control: no-store` : le navigateur n'en garde pas de copie. Se déconnecter dans un onglet déconnecte les autres.
 
 Un jeton est révoqué avant son échéance quand son titulaire change de mot de passe (une nouvelle session lui est alors remise), retire son application d'authentification, ou quand un·e administrateur·rice réinitialise son mot de passe ou sa double authentification. Un compte supprimé n'a plus de session valable. Le statut d'administrateur·rice n'est pas dans le jeton : il est relu à chaque requête, donc un retrait de droits est immédiat.
 
@@ -77,9 +79,26 @@ Quiconque peut pousser choisit ce que contient un dépôt. Le serveur limite don
 - les commandes Git que le serveur lance lui-même (fusion, éditeur, suggestions) sont mesurées avant de partir, s'arrêtent après 2 minutes et, sous Linux, n'ont pas plus de 1 Gio de mémoire. Un rebase porte sur 500 commits au plus ;
 - seuls les branches et les tags se poussent : une autre référence peut changer ce que Git lit à la place d'un commit ;
 - le corps d'une requête Git n'est lu qu'une fois l'accès accordé. Il est abandonné s'il n'arrive plus rien pendant une minute ;
-- un clone est envoyé au fil de l'eau, sans être gardé en mémoire. 32 clones et 8 pushs au plus avancent en même temps : les suivants attendent une minute, puis reçoivent une réponse 503.
+- un push déplace au plus 5 000 branches et tags. Un dépôt en a 20 000 au plus : au-delà, on ne peut plus en créer ;
+- 16 lectures de dépôts au plus avancent en même temps. Les suivantes attendent 30 secondes, puis reçoivent une réponse 503.
 
-Ces places sont communes à toute l'instance. Si elle expose de gros dépôts publics, limitez les connexions simultanées par client au niveau du proxy, pour qu'un seul client ne les prenne pas toutes.
+### Clones et pushs simultanés
+
+Un clone est envoyé au fil de l'eau, sans être gardé en mémoire, et sa place reste prise jusqu'à ce que son client l'ait reçu.
+
+| | En même temps pour l'instance | Pour un même client |
+|---|---|---|
+| Clones et fetchs, avec un compte ou un jeton | 32 | 8 |
+| Clones et fetchs sans compte | 16 | 8 |
+| Pushs | 8 | 3 |
+
+Les suivants attendent une minute, puis reçoivent une réponse 503. Un client est un compte, un jeton de runner ou, sans compte, une adresse IP. Lire un dépôt public ne demande pas de compte : ces clones comptent donc par adresse, même quand Git envoie un jeton. Derrière un proxy, renseignez `TRUSTED_PROXY_CIDRS`, sinon tous partagent une seule adresse.
+
+Sous Linux, chaque processus Git qui sert un clone ou reçoit un push a au plus 2 Gio de mémoire. Donnez au conteneur une limite de mémoire adaptée à la taille de vos dépôts.
+
+### Disque presque plein
+
+Quand il reste moins d'un vingtième du disque de stockage, avec un maximum de 5 Gio, le serveur refuse les pushs (réponse 507), les fichiers de version et les artefacts (réponse 503). Le reste continue. Il n'y a pas de quota par compte ni par dépôt : surveillez la place libre dans **Admin**.
 
 ### Pipelines, journaux et groupes
 
@@ -133,4 +152,5 @@ N'ouvrez pas de ticket public. Utilisez le signalement privé de GitHub : dans l
 - Sauvegardes de la base et du stockage planifiées, et une restauration testée. Voir [Sauvegardes et mises à jour](/docs/administration/sauvegardes-et-mises-a-jour).
 - Version épinglée, et lecture des notes de version avant chaque mise à jour.
 - Reverse proxy qui met les requêtes en tampon et limite les connexions par client.
+- Alerte sur la place libre du disque de stockage.
 - Consultation occasionnelle du journal d'audit (`LoginFailed`, `GitAccessDenied`, `MfaResetByAdmin`).

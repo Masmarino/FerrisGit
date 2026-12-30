@@ -230,6 +230,18 @@ An instance that still uses the `JWT_SECRET` of `.env.example` no longer starts:
 - Groups are nested 20 levels deep at most, and the names of accounts, groups and repositories have 100 characters.
 - On Kubernetes, the jobs that receive the protected CI variables have their own caches, which no other branch can write to.
   They start empty after the upgrade. The former volumes stay, for the other jobs.
+- A push moves 5 000 branches and tags at most, and a repository has 20 000 at most. A push that the server can't read, a signed
+  one included, is refused.
+- One account, runner or address has 8 clones and 3 pushes at once at most, so that slow clients no longer block the others.
+  Without `TRUSTED_PROXY_CIDRS`, everyone behind a proxy who doesn't sign in shares one address. Each `git` process that serves a
+  clone or receives a push has 2 GiB of memory at most, on Linux.
+- Pushes, release files and artifacts are refused once less than a twentieth of the disk is free, 5 GiB at most.
+- A repository has 500 pipelines waiting or running at most, a pipeline calls 20 workflows and names 20 cache keys at most, and what
+  it holds is counted with the workflows it calls. The migration is `0027_job_queue_indexes.sql`.
+- Release files are written as they arrive, and the limits of CI variables hold for CI secrets too.
+- Signing out in a tab signs the others out. Markdown no longer shows SVG nor MathML, and the API asks browsers to keep nothing.
+- The default work folder of a runner is closed to the other users of the machine, and a runner warns when its server isn't
+  reached over HTTPS. `fgit` no longer takes a folder name from the server without a check.
 - Runner registration is limited to 30 requests a minute per address, sign-in bodies to 16 KiB, and the names given to failed
   sign-ins to 100 characters in the audit log.
 - Masked values that overlap or touch are hidden together in the logs, and the token of a job is always hidden on Kubernetes.
