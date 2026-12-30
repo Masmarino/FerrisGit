@@ -81,7 +81,7 @@ Ce sont les secrets : jetons d'API, mots de passe de registre, URL privées. Hor
 
 La liste **Variables** affiche chaque variable avec un badge **Masquée**. Sa valeur n'est plus jamais réaffichée, ni par l'interface ni par l'API : pour la changer, ajoutez une variable du même nom, qui remplace l'ancienne. Pour la retirer, cliquez sur l'icône de corbeille puis confirmez **Supprimer** ; les prochains jobs ne la recevront plus.
 
-Le nom doit être celui d'une variable d'environnement : des lettres, des chiffres et `_`, sans commencer par un chiffre. FerrisGit refuse les autres.
+Le nom doit être celui d'une variable d'environnement : des lettres, des chiffres et `_`, sans commencer par un chiffre. FerrisGit refuse les autres. Une valeur fait au plus 64 Kio, et un dépôt a au plus 200 variables.
 
 ### Variables protégées
 

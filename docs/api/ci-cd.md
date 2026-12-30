@@ -114,7 +114,7 @@ Réponse 200 : les mêmes champs que dans la liste (`commitMessage` est résolu 
 }
 ```
 
-Les journaux de chaque job sont dans le champ `logs`, en un seul texte. Il n'y a pas de route séparée pour les journaux : relisez la pipeline pour suivre un job en cours. Quand la rétention des journaux de l'instance (`logRetentionDays`, voir [API d'administration](/docs/api/administration)) a effacé le journal d'un job terminé, `logs` est vide et `logsPurgedAt` donne la date de l'effacement ; il vaut `null` tant que le journal est intact. `needs` liste les jobs dont celui-ci dépend, `tags` les étiquettes de runner exigées. `image` vaut `null` pour un job qui tourne [sur la machine d'un runner](/docs/ci-cd/runners-machine). `manual` vaut `true` pour un job déclaré `rules: { manual: true }`, même après son lancement ; `startedBy` est la personne qui l'a lancé, `null` pour un job qui démarre seul, ou si le compte a été supprimé. `artifactPaths` reprend les `paths` des [artefacts](/docs/ci-cd/artefacts) du job (vide sans `artifacts`) ; `artifacts` décrit l'archive qu'il a gardée, `null` s'il n'en a pas ou qu'elle a expiré. `noMatchingRunner` vaut `true` pour un job `pending` qui attend un runner alors qu'aucun runner enregistré ne sert le dépôt avec toutes ses étiquettes, ou qu'aucun de ceux-là n'exécute ses jobs où il faut (dans un conteneur avec `image`, sur la machine sans). Erreur : 404 `pipeline`.
+Les journaux de chaque job sont dans le champ `logs`, en un seul texte. Quand ceux d'une pipeline dépassent 32 Mio ensemble, les plus longs n'ont que leur fin, et leur première ligne le dit. Il n'y a pas de route séparée pour les journaux : relisez la pipeline pour suivre un job en cours. Quand la rétention des journaux de l'instance (`logRetentionDays`, voir [API d'administration](/docs/api/administration)) a effacé le journal d'un job terminé, `logs` est vide et `logsPurgedAt` donne la date de l'effacement ; il vaut `null` tant que le journal est intact. `needs` liste les jobs dont celui-ci dépend, `tags` les étiquettes de runner exigées. `image` vaut `null` pour un job qui tourne [sur la machine d'un runner](/docs/ci-cd/runners-machine). `manual` vaut `true` pour un job déclaré `rules: { manual: true }`, même après son lancement ; `startedBy` est la personne qui l'a lancé, `null` pour un job qui démarre seul, ou si le compte a été supprimé. `artifactPaths` reprend les `paths` des [artefacts](/docs/ci-cd/artefacts) du job (vide sans `artifacts`) ; `artifacts` décrit l'archive qu'il a gardée, `null` s'il n'en a pas ou qu'elle a expiré. `noMatchingRunner` vaut `true` pour un job `pending` qui attend un runner alors qu'aucun runner enregistré ne sert le dépôt avec toutes ses étiquettes, ou qu'aucun de ceux-là n'exécute ses jobs où il faut (dans un conteneur avec `image`, sur la machine sans). Erreur : 404 `pipeline`.
 
 ### `POST /api/repositories/{repository_id}/pipelines`
 
@@ -235,7 +235,7 @@ Réponse 201 :
 }
 ```
 
-Erreurs : 400 `unknown report format '<format>': use sarif, lcov, cobertura, cyclonedx or junit`, 400 `invalid report name '<name>': …`, 400 `this is not a valid <format> report: <raison>`, 400 `a job attaches 50 reports at most`, 401 `expected Bearer token`, 401 `invalid token` (jeton inconnu, ou job terminé), 404 `job` (jeton d'un autre job), 409 `the job is not running: it can't attach reports any more`, 413 `the report is larger than 50 MiB`.
+Erreurs : 400 `unknown report format '<format>': use sarif, lcov, cobertura, cyclonedx or junit`, 400 `invalid report name '<name>': …`, 400 `this is not a valid <format> report: <raison>`, 400 `a job attaches 50 reports at most`, 503 `too many reports at once, try again later` avec un en-tête `Retry-After`, 401 `expected Bearer token`, 401 `invalid token` (jeton inconnu, ou job terminé), 404 `job` (jeton d'un autre job), 409 `the job is not running: it can't attach reports any more`, 413 `the report is larger than 50 MiB`.
 
 ### `GET /api/pipelines/{id}/reports`
 
@@ -331,7 +331,7 @@ Ces deux routes sont celles de l'[éditeur visuel](/docs/ci-cd/editeur-visuel) :
 
 Une description a la forme `{ "stages": ["build", "test"], "jobs": { "compile": { "stage": "build", "image": "rust:1", "script": ["cargo build"], "variables": {}, "needs": [], "tags": [], "cache": [] } } }`. Les champs vides d'un job peuvent être omis. `image` vaut `""` pour un job qui n'en a pas : avec des `tags`, il tourne sur la machine d'un runner. Un job limité par des [`rules`](/docs/ci-cd/reference-yaml#rules) a aussi un champ `"rules": { "branches": [], "tags": [], "mergeRequests": true, "schedules": true, "changes": [], "manual": true }`, où seules figurent les clés du fichier ; il est absent sans `rules`. Une clé inconnue dans `rules` est refusée en 422. Quand le fichier les a, la description porte aussi `name`, `on` et `inputs`, et un job `artifacts`, ou `workflow`, `with` et `secrets` s'il appelle un [workflow](/docs/ci-cd/workflows).
 
-Un problème est un objet `{ "code", "message", … }` avec, selon le cas, `job`, `stage`, `dependency`, `key` ou `jobs`. Ce sont les erreurs de [validation](/docs/ci-cd/reference-yaml#erreurs-de-validation), mais toutes sont rapportées d'un coup, pas seulement la première. Les codes sont `invalid_yaml`, `unknown_stage`, `unknown_dependency`, `needs_must_precede_own_stage`, `needs_cycle`, `invalid_cache_key`, `invalid_image`, `invalid_artifacts`, `invalid_rules`, `invalid_call` et `invalid_workflow`. Un avertissement est un objet `{ "code", "job"?, "stage"? }` qui n'empêche pas le fichier d'être accepté : `empty_image`, `empty_script`, `duplicate_stage`.
+Un problème est un objet `{ "code", "message", … }` avec, selon le cas, `job`, `stage`, `dependency`, `key` ou `jobs`. Ce sont les erreurs de [validation](/docs/ci-cd/reference-yaml#erreurs-de-validation), mais toutes sont rapportées d'un coup, pas seulement la première. Les codes sont `invalid_yaml`, `unknown_stage`, `unknown_dependency`, `needs_must_precede_own_stage`, `needs_cycle`, `invalid_cache_key`, `invalid_image`, `invalid_artifacts`, `invalid_rules`, `invalid_call`, `invalid_workflow` et `too_large`. Au-delà de 100 problèmes, les suivants ne sont pas rapportés. Un avertissement est un objet `{ "code", "job"?, "stage"? }` qui n'empêche pas le fichier d'être accepté : `empty_image`, `empty_script`, `duplicate_stage`.
 
 ### `POST /api/pipeline-definitions/parse`
 
@@ -424,7 +424,7 @@ Corps :
 | `masked` | booléen | non | Si `true` (défaut), la valeur est masquée dans les journaux des jobs. |
 | `protected` | booléen | non | Si `true`, seuls les jobs des branches protégées et des tags d'un·e Mainteneur·euse la reçoivent. Absent : `true` pour une nouvelle variable, inchangé pour une existante. |
 
-Réponse 200 : `{ "id", "key", "masked", "protected" }`. L'appel est un « créer ou remplacer » : la clé est unique par dépôt. Un nom invalide est refusé avec 400. `"masked": false` sur la clé d'un secret répond 409 et ne change rien : un secret ne redevient pas une variable simple par un simple remplacement.
+Réponse 200 : `{ "id", "key", "masked", "protected" }`. L'appel est un « créer ou remplacer » : la clé est unique par dépôt. Un nom invalide, une valeur de plus de 64 Kio ou une 201ᵉ variable sont refusés avec 400. `"masked": false` sur la clé d'un secret répond 409 et ne change rien : un secret ne redevient pas une variable simple par un simple remplacement.
 
 ```bash
 curl -s -X POST "$BASE/api/repositories/$REPO_ID/ci-variables" \
@@ -669,9 +669,9 @@ Erreur : 404 `job` (inconnu, ou pris par un autre runner).
 
 Ajoute un morceau de journal au job. Authentification : jeton de runner.
 
-Corps : `{ "chunk": "Compiling…\n" }`. Le texte est ajouté à la suite des journaux déjà reçus. Réponse 204.
+Corps : `{ "chunk": "Compiling…\n" }`. Le texte est ajouté à la suite des journaux déjà reçus. Au-delà de 4 Mio par job, il n'est plus gardé et le journal le signale. Réponse 204.
 
-Erreur : 404 `job` si le job n'existe pas ou n'a pas été pris par ce runner (la réponse est la même, pour ne pas révéler les identifiants).
+Erreurs : 404 `job` si le job n'existe pas ou n'a pas été pris par ce runner (la réponse est la même, pour ne pas révéler les identifiants), 409 `the job is over` si le job a déjà réussi ou échoué.
 
 ### `POST /api/runner/jobs/{id}/artifacts`
 

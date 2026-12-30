@@ -119,6 +119,17 @@ git clone https://ferrisgit.example.com/alice/site-web.wiki.git
 
 Voir [Wikis](/docs/utilisation/wikis).
 
+## Ce qui peut être poussé
+
+Seuls les branches (`refs/heads/…`) et les tags (`refs/tags/…`) sont acceptés. Git refuse les autres références, par exemple avec `git push --mirror` depuis un dépôt qui a des `refs/notes/…` ou des `refs/pull/…`. Pour envoyer un dépôt entier, poussez les branches puis les tags :
+
+```bash
+git push origin --all
+git push origin --tags
+```
+
+Une branche ne peut pas s'appeler `HEAD`, ni commencer par `refs/`.
+
 ## Taille maximale d'un push
 
 Le serveur refuse un push dont les données dépassent la limite configurée par l'administrateur·rice, avec une erreur HTTP 413.
@@ -144,6 +155,8 @@ git push origin main
 | `fatal: Authentication failed` ou `HTTP 401` | Mot de passe de compte saisi à la place du jeton. Jeton incomplet, mal copié ou révoqué. Identifiants périmés dans votre gestionnaire d'identifiants. Chemin du dépôt faux. Dépôt privé auquel vous n'avez pas accès. Dépôt public dont l'instance a désactivé les pages publiques, cloné sans jeton. Vous poussez avec le rôle Lecteur·rice. |
 | `fatal: could not read Username` | Git ne peut pas poser la question (script, CI) : fournissez les identifiants autrement. |
 | `HTTP 413` ou `RPC failed` pendant un push | Push plus gros que la limite. Voir ci-dessus. |
+| `HTTP 503` | Trop de clones ou de pushs en même temps. Réessayez dans un instant. |
+| `deny updating a hidden ref` | Référence qui n'est ni une branche ni un tag. Voir [Ce qui peut être poussé](#ce-qui-peut-être-poussé). |
 | `HTTP 500` | Erreur côté serveur. Réessayez, puis prévenez l'administrateur·rice. |
 | `repository '...' not found` en clonant un `.wiki.git` | Le wiki n'a pas encore de page. |
 

@@ -188,6 +188,8 @@ An instance that still uses the `JWT_SECRET` of `.env.example` no longer starts:
   a successful pipeline could never merge it.
 - Creating an account, or changing one's e-mail, with an address another account already has answers 409 `email already in
   use`, whatever its case, instead of a server error, and the *Account* page says so.
+- A repository with some twenty branches or tags can be cloned: Git then compresses its request, which the server didn't
+  understand.
 - Merging a merge request whose source or target branch was deleted says which one is gone, instead of a server error.
 - Moving a card to *Done* on the board closes the issue like the button does: its author is notified and the
   `issue_closed` webhook is sent.
@@ -218,11 +220,19 @@ An instance that still uses the `JWT_SECRET` of `.env.example` no longer starts:
   the body is read, and a body that stops coming is given up.
 - What the server reads in a repository is limited, so that a small push can't exhaust its memory or a processor: files of more
   than 1 MiB are neither shown nor compared, and a merge request says when it is too large to be compared.
+- Clones are sent as they are prepared instead of being held in memory, 32 at once. The ones after wait a minute, then get a 503.
+- Only branches and tags can be pushed: other references can change what Git reads in place of a commit. The server ignores the
+  replacements a repository may already have.
+- The `git` commands of a merge, a suggestion or an edit in the browser are limited in time and, on Linux, in memory. A merge
+  takes exactly the commit that was checked, and a rebase 500 commits at most.
+- A pipeline has 500 jobs at most, and its YAML aliases are counted. The log of a job stops at 4 MiB, a CI variable is 64 KiB at
+  most and a repository has 200 of them. The reference of the pipeline file has the whole list.
+- Groups are nested 20 levels deep at most, and the names of accounts, groups and repositories have 100 characters.
 - On Kubernetes, the jobs that receive the protected CI variables have their own caches, which no other branch can write to.
   They start empty after the upgrade. The former volumes stay, for the other jobs.
 - Runner registration is limited to 30 requests a minute per address, sign-in bodies to 16 KiB, and the names given to failed
   sign-ins to 100 characters in the audit log.
-- Masked values that overlap are hidden together in the logs, and the token of a job is always hidden on Kubernetes.
+- Masked values that overlap or touch are hidden together in the logs, and the token of a job is always hidden on Kubernetes.
 - A job's `image` that starts with `-` is refused: Docker would read it as an option.
 - `docker-compose.override.yml` publishes PostgreSQL on this machine only.
 - `zbus`, `zvariant` (`fgit`) and `minimatch` (website) are updated for published advisories.

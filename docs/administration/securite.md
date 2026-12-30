@@ -73,9 +73,17 @@ Quiconque peut pousser choisit ce que contient un dépôt. Le serveur limite don
 - un fichier de plus de 1 Mio n'est ni affiché, ni comparé dans une demande de fusion, ni lu comme fichier de pipeline ;
 - la comparaison de deux branches est refusée au-delà de 200 000 fichiers et dossiers parcourus, et ne détaille plus les fichiers après 32 Mio ou 400 000 lignes ;
 - des dossiers imbriqués sur plus de 128 niveaux ne sont pas suivis ;
-- le corps d'une requête Git n'est lu qu'une fois l'accès accordé. Il est abandonné s'il n'arrive plus rien pendant une minute, et huit pushs au plus sont reçus en même temps.
+- le dernier commit de chaque fichier n'est plus affiché dans un dossier de plus de 5 000 éléments, ou si le trouver prend plus de 2 secondes ;
+- les commandes Git que le serveur lance lui-même (fusion, éditeur, suggestions) sont mesurées avant de partir, s'arrêtent après 2 minutes et, sous Linux, n'ont pas plus de 1 Gio de mémoire. Un rebase porte sur 500 commits au plus ;
+- seuls les branches et les tags se poussent : une autre référence peut changer ce que Git lit à la place d'un commit ;
+- le corps d'une requête Git n'est lu qu'une fois l'accès accordé. Il est abandonné s'il n'arrive plus rien pendant une minute ;
+- un clone est envoyé au fil de l'eau, sans être gardé en mémoire. 32 clones et 8 pushs au plus avancent en même temps : les suivants attendent une minute, puis reçoivent une réponse 503.
 
-Un clone, lui, est encore préparé en entier en mémoire, sans limite de nombre : si l'instance expose de gros dépôts publics, limitez les connexions simultanées par client au niveau du proxy.
+Ces places sont communes à toute l'instance. Si elle expose de gros dépôts publics, limitez les connexions simultanées par client au niveau du proxy, pour qu'un seul client ne les prenne pas toutes.
+
+### Pipelines, journaux et groupes
+
+Un·e Contributeur·rice écrit le fichier de pipeline de sa branche. Le nombre de jobs, la taille des journaux et celle des rapports ont donc aussi des limites : elles sont dans la [référence du fichier](/docs/ci-cd/reference-yaml#limites) et sur la page des [rapports](/docs/ci-cd/rapports). Les groupes s'imbriquent sur 20 niveaux au plus.
 
 ## Clés d'accès et PUBLIC_URL
 
