@@ -10,6 +10,7 @@ use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::repository::{Repository, RepositoryNamespace, RepositoryVisibility};
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
 use ferrisgit_domain::settings::RepositorySettingsUpdate;
+use ferrisgit_domain::text_limits::{PAGE_SIZE, Page, check_text};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -505,6 +506,9 @@ async fn update_by_id(
             })
             .await?;
     }
+    if let Some(description) = &req.description {
+        check_text("a description", description)?;
+    }
     if req.description.is_none() && visibility.is_none() {
         return Ok(Json(repository_summary(&state, repo, Some(user_id)).await?));
     }
@@ -558,12 +562,20 @@ pub(crate) async fn stop_pipelines(state: &AppState, id: Uuid) -> Result<(), Api
         state.job_execution.clone(),
         state.pipeline_events.clone(),
     );
-    for pipeline in state.pipelines.list_for_repository(id).await? {
-        if pipeline.status.is_active()
-            && let Err(err) = cancel.execute(pipeline.id).await
-        {
-            tracing::warn!(error = %err, pipeline_id = %pipeline.id, "failed to stop a pipeline of a repository that is deleted");
+    let mut page = Page::default();
+    loop {
+        let pipelines = state.pipelines.list_for_repository(id, page).await?;
+        for pipeline in &pipelines {
+            if pipeline.status.is_active()
+                && let Err(err) = cancel.execute(pipeline.id).await
+            {
+                tracing::warn!(error = %err, pipeline_id = %pipeline.id, "failed to stop a pipeline of a repository that is deleted");
+            }
         }
+        if pipelines.len() < PAGE_SIZE as usize {
+            break;
+        }
+        page = page.next();
     }
     Ok(())
 }

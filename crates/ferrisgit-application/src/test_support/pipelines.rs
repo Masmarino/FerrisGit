@@ -301,7 +301,11 @@ impl PipelineStorePort for FakePipelines {
         Ok(find_in(&self.pipelines, |p| p.id == id))
     }
 
-    async fn list_for_repository(&self, repository_id: Uuid) -> Result<Vec<Pipeline>, DomainError> {
+    async fn list_for_repository(
+        &self,
+        repository_id: Uuid,
+        _page: ferrisgit_domain::text_limits::Page,
+    ) -> Result<Vec<Pipeline>, DomainError> {
         let mut pipelines: Vec<Pipeline> =
             filter_in(&self.pipelines, |p| p.repository_id == repository_id);
         pipelines.sort_by_key(|p| Reverse(p.created_at));

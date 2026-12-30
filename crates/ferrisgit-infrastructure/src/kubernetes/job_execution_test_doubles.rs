@@ -44,6 +44,7 @@ impl PipelineStorePort for FakePipelines {
     async fn list_for_repository(
         &self,
         _repository_id: Uuid,
+        _page: ferrisgit_domain::text_limits::Page,
     ) -> Result<Vec<Pipeline>, DomainError> {
         unimplemented!()
     }

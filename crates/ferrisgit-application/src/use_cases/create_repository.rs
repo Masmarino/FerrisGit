@@ -6,6 +6,7 @@ use ferrisgit_domain::repository::{
     repository_disk_path,
 };
 use ferrisgit_domain::settings::{RepositorySettingsStorePort, RepositorySettingsUpdate};
+use ferrisgit_domain::text_limits::check_text;
 use uuid::Uuid;
 
 use super::name_rules::is_valid_path_name;
@@ -39,6 +40,7 @@ impl CreateRepositoryUseCase {
         settings_update: RepositorySettingsUpdate,
         init_disk_repo: impl FnOnce(&str) -> std::io::Result<()>,
     ) -> Result<Repository, DomainError> {
+        check_text("a description", &description)?;
         if !is_valid_path_name(&name) {
             return Err(DomainError::Validation(
                 "repository name must be 1 to 100 characters, alphanumeric/-/_ only".to_string(),

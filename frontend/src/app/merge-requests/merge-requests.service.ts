@@ -4,6 +4,7 @@ import { Label } from '../labels/labels.service';
 import { UserRef } from '../shared/user-ref';
 import { PipelineSummary } from '../pipelines/pipelines.service';
 import { CommitInfo } from '../repositories/repositories.service';
+import { allPages } from '../shared/all-pages';
 
 export type { UserRef } from '../shared/user-ref';
 
@@ -195,7 +196,9 @@ export class MergeRequestsService {
     if (filters.milestoneId) {
       params['milestoneId'] = filters.milestoneId;
     }
-    return this.http.get<MergeRequestSummary[]>(`/api/repositories/${repositoryId}/merge-requests`, { params });
+    return allPages((page) =>
+      this.http.get<MergeRequestSummary[]>(`/api/repositories/${repositoryId}/merge-requests`, { params: page > 1 ? { ...params, page } : params }),
+    );
   }
 
   create(repositoryId: string, payload: CreateMergeRequestPayload) {

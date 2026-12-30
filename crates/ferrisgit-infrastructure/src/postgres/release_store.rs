@@ -1,3 +1,4 @@
+use ferrisgit_domain::text_limits::{PAGE_SIZE, Page};
 use std::collections::HashMap;
 
 use crate::error::{conflict_on_duplicate, infra};
@@ -103,14 +104,17 @@ impl ReleaseStorePort for PostgresReleaseStore {
         &self,
         repository_id: Uuid,
         include_drafts: bool,
+        page: Page,
     ) -> Result<Vec<Release>, DomainError> {
         let rows = sqlx::query_as!(
             Row,
             "SELECT id, repository_id, tag_name, title, notes, draft, prerelease, author_id, created_at, published_at FROM releases \
              WHERE repository_id = $1 AND (draft = FALSE OR $2) \
-             ORDER BY COALESCE(published_at, created_at) DESC",
+             ORDER BY COALESCE(published_at, created_at) DESC, id LIMIT $3 OFFSET $4",
             repository_id,
             include_drafts,
+            PAGE_SIZE,
+            page.offset(),
         )
         .fetch_all(&self.pool)
         .await
@@ -357,7 +361,7 @@ mod tests {
             .unwrap();
 
         let visible_to_reader = store
-            .list_for_repository(repository_id, false)
+            .list_for_repository(repository_id, false, Page::default())
             .await
             .unwrap();
         assert_eq!(
@@ -366,7 +370,7 @@ mod tests {
         );
 
         let visible_to_maintainer = store
-            .list_for_repository(repository_id, true)
+            .list_for_repository(repository_id, true, Page::default())
             .await
             .unwrap();
         let mut ids: Vec<Uuid> = visible_to_maintainer.iter().map(|r| r.id).collect();

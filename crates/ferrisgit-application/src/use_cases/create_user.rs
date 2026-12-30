@@ -43,7 +43,7 @@ impl CreateUserUseCase {
         }
         if self
             .groups
-            .find_child_by_name(None, &username)
+            .find_root_ignore_case(&username)
             .await?
             .is_some()
         {

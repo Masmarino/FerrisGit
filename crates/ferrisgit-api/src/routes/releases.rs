@@ -1,7 +1,8 @@
+use crate::routes::labels::PageQuery;
 use axum::Json;
 use axum::body::Body;
 use axum::extract::multipart::{Field, MultipartError};
-use axum::extract::{Multipart, Path, State};
+use axum::extract::{Multipart, Path, Query, State};
 use axum::http::header;
 use axum::response::{IntoResponse, NoContent, Response};
 use chrono::{DateTime, Utc};
@@ -15,6 +16,7 @@ use ferrisgit_domain::release::{Release, ReleaseAsset, ReleaseUpdate};
 use ferrisgit_domain::release_asset_storage::IncomingFile;
 use ferrisgit_domain::repository::Repository;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
+use ferrisgit_domain::text_limits::Page;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -181,6 +183,7 @@ async fn list(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path(repository_id): Path<Uuid>,
+    Query(query): Query<PageQuery>,
 ) -> Result<Json<Vec<ReleaseSummaryResponse>>, ApiError> {
     let repo = require_role_by_id(&state, user_id, repository_id, CollaboratorRole::Reader).await?;
     // Separate from the Reader check above: this only decides whether drafts are included, hence `.is_ok()`
@@ -189,17 +192,18 @@ async fn list(
         require_role_by_id(&state, user_id, repository_id, CollaboratorRole::Maintainer)
             .await
             .is_ok();
-    releases_response(&state, &repo, include_drafts).await
+    releases_response(&state, &repo, include_drafts, Page::number(query.page)).await
 }
 
 pub(crate) async fn releases_response(
     state: &AppState,
     repo: &Repository,
     include_drafts: bool,
+    page: Page,
 ) -> Result<Json<Vec<ReleaseSummaryResponse>>, ApiError> {
     let releases = state
         .releases
-        .list_for_repository(repo.id, include_drafts)
+        .list_for_repository(repo.id, include_drafts, page)
         .await?;
     Ok(Json(
         ReleaseSummaryResponse::build_many(state, releases).await?,

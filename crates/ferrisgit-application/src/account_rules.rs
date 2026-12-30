@@ -192,7 +192,7 @@ pub(crate) async fn ensure_username_available(
     {
         return Err(DomainError::Conflict("username already taken".to_string()));
     }
-    if groups.find_child_by_name(None, username).await?.is_some() {
+    if groups.find_root_ignore_case(username).await?.is_some() {
         return Err(DomainError::Conflict(
             "username collides with an existing root group".to_string(),
         ));

@@ -96,6 +96,7 @@ impl ReleaseStorePort for FakeReleases {
         &self,
         repository_id: Uuid,
         include_drafts: bool,
+        _page: ferrisgit_domain::text_limits::Page,
     ) -> Result<Vec<Release>, DomainError> {
         let mut releases: Vec<Release> = filter_in(&self.releases, |r| {
             r.repository_id == repository_id && (!r.draft || include_drafts)

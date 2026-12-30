@@ -4,6 +4,7 @@ use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::group::{Group, GroupStorePort, NewGroup};
 use ferrisgit_domain::group_membership::GroupMembershipPort;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
+use ferrisgit_domain::text_limits::check_title;
 use ferrisgit_domain::user::UserRepositoryPort;
 use uuid::Uuid;
 
@@ -40,6 +41,7 @@ impl CreateGroupUseCase {
         name: String,
         description: String,
     ) -> Result<Group, DomainError> {
+        check_title("a description", &description)?;
         if !is_valid_path_name(&name) {
             return Err(DomainError::Validation(
                 "group name must be 1 to 100 characters, alphanumeric/-/_ only".to_string(),
@@ -54,7 +56,12 @@ impl CreateGroupUseCase {
 
         match parent_group_id {
             None => {
-                if self.users.find_by_username(&name).await?.is_some() {
+                if self
+                    .users
+                    .find_by_username_ignore_case(&name)
+                    .await?
+                    .is_some()
+                {
                     return Err(DomainError::Conflict(format!(
                         "'{name}' is already taken by a user account"
                     )));

@@ -5,6 +5,7 @@ use ferrisgit_domain::group::GroupStorePort;
 use ferrisgit_domain::merge_request::{MergeRequest, MergeRequestStorePort};
 use ferrisgit_domain::milestone::MilestoneStorePort;
 use ferrisgit_domain::repository::Repository;
+use ferrisgit_domain::text_limits::{check_text, check_title};
 use uuid::Uuid;
 
 use super::require_in_scope::require_milestone_in_scope;
@@ -36,6 +37,8 @@ impl UpdateMergeRequestUseCase {
         description: String,
         milestone_id: Option<Uuid>,
     ) -> Result<MergeRequest, DomainError> {
+        check_title("a title", &title)?;
+        check_text("a description", &description)?;
         if let Some(milestone_id) = milestone_id {
             require_milestone_in_scope(
                 self.milestones.as_ref(),

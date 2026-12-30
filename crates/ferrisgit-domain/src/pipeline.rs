@@ -1,3 +1,4 @@
+use crate::text_limits::Page;
 use std::collections::BTreeMap;
 
 use async_trait::async_trait;
@@ -201,7 +202,11 @@ pub trait PipelineStorePort: Send + Sync {
         error: &str,
     ) -> Result<Pipeline, DomainError>;
     async fn find_by_id(&self, id: Uuid) -> Result<Option<Pipeline>, DomainError>;
-    async fn list_for_repository(&self, repository_id: Uuid) -> Result<Vec<Pipeline>, DomainError>;
+    async fn list_for_repository(
+        &self,
+        repository_id: Uuid,
+        page: Page,
+    ) -> Result<Vec<Pipeline>, DomainError>;
     async fn update_status(&self, id: Uuid, status: PipelineStatus) -> Result<(), DomainError>;
     /// `Pending` to `Running`, and only from `Pending`: a finished or canceled pipeline stays as it is. `true` if it changed,
     /// so the event is published once.

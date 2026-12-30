@@ -51,6 +51,17 @@ pub(crate) struct LabelFilterQuery {
     label_ids: Option<String>,
     #[serde(default)]
     pub(crate) milestone_id: Option<Uuid>,
+    /// From 1. A page has 500 entries, the last one fewer.
+    #[serde(default)]
+    pub(crate) page: Option<u32>,
+}
+
+/// Query of the lists that only have pages.
+#[derive(Deserialize, JsonSchema)]
+pub(crate) struct PageQuery {
+    /// From 1. A page has 500 entries, the last one fewer.
+    #[serde(default)]
+    pub(crate) page: Option<u32>,
 }
 
 impl LabelFilterQuery {

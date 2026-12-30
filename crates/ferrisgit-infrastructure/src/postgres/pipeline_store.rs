@@ -1,6 +1,7 @@
 use crate::error::infra;
 use async_trait::async_trait;
 use ferrisgit_domain::error::DomainError;
+use ferrisgit_domain::text_limits::{PAGE_SIZE, Page};
 use std::collections::BTreeMap;
 
 use ferrisgit_domain::pipeline::{
@@ -156,11 +157,17 @@ impl PipelineStorePort for PostgresPipelineStore {
         row.map(Pipeline::try_from).transpose()
     }
 
-    async fn list_for_repository(&self, repository_id: Uuid) -> Result<Vec<Pipeline>, DomainError> {
+    async fn list_for_repository(
+        &self,
+        repository_id: Uuid,
+        page: Page,
+    ) -> Result<Vec<Pipeline>, DomainError> {
         let rows: Vec<Row> = sqlx::query_as(
-            "SELECT * FROM pipelines WHERE repository_id = $1 ORDER BY created_at DESC",
+            "SELECT * FROM pipelines WHERE repository_id = $1 ORDER BY created_at DESC, id LIMIT $2 OFFSET $3",
         )
         .bind(repository_id)
+        .bind(PAGE_SIZE)
+        .bind(page.offset())
         .fetch_all(&self.pool)
         .await
         .map_err(infra)?;
@@ -485,7 +492,10 @@ mod tests {
             .await
             .unwrap();
 
-        let pipelines = store.list_for_repository(repository_id).await.unwrap();
+        let pipelines = store
+            .list_for_repository(repository_id, Page::default())
+            .await
+            .unwrap();
         assert_eq!(pipelines.len(), 2);
     }
 
@@ -630,7 +640,10 @@ mod tests {
         assert_eq!(found.status, PipelineStatus::Failed);
         assert_eq!(found.error.as_deref(), Some("invalid YAML: boom"));
         assert!(found.finished_at.is_some());
-        let listed = store.list_for_repository(repository_id).await.unwrap();
+        let listed = store
+            .list_for_repository(repository_id, Page::default())
+            .await
+            .unwrap();
         assert_eq!(listed[0].error.as_deref(), Some("invalid YAML: boom"));
     }
 

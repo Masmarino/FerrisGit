@@ -5,6 +5,7 @@ use ferrisgit_domain::pipeline::Pipeline;
 use ferrisgit_domain::release::{NewRelease, Release, ReleaseStorePort};
 use ferrisgit_domain::repository::{Repository, RepositoryStorePort};
 use ferrisgit_domain::tag::{TagCreatorPort, TagReaderPort};
+use ferrisgit_domain::text_limits::{check_text, check_title};
 use uuid::Uuid;
 
 use crate::use_cases::create_pipeline::{CreatePipelineUseCase, PipelineTrigger};
@@ -49,6 +50,9 @@ impl CreateReleaseUseCase {
         prerelease: bool,
         author_id: Uuid,
     ) -> Result<Release, DomainError> {
+        check_title("a title", &title)?;
+        check_title("a tag name", &tag_name)?;
+        check_text("the notes of a release", &notes)?;
         let repo = self
             .repositories
             .find_by_id(repository_id)

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, repository_id, tag_name, title, notes, draft, prerelease, author_id, created_at, published_at FROM releases WHERE repository_id = $1 AND (draft = FALSE OR $2) ORDER BY COALESCE(published_at, created_at) DESC",
+  "query": "SELECT id, repository_id, tag_name, title, notes, draft, prerelease, author_id, created_at, published_at FROM releases WHERE repository_id = $1 AND (draft = FALSE OR $2) ORDER BY COALESCE(published_at, created_at) DESC, id LIMIT $3 OFFSET $4",
   "describe": {
     "columns": [
       {
@@ -117,7 +117,9 @@
     "parameters": {
       "Left": [
         "Uuid",
-        "Bool"
+        "Bool",
+        "Int8",
+        "Int8"
       ]
     },
     "nullable": [
@@ -133,5 +135,5 @@
       true
     ]
   },
-  "hash": "7590da0c1f99beef188930d9cf3ceaa1256a3fba793be4706dd5b77e429353d7"
+  "hash": "3e190e5acbd28b959b7f67c7b599ca0d3bace5b6804c2d72b1402f1925ba8ded"
 }

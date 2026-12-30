@@ -7,7 +7,7 @@ use ferrisgit_domain::repository_collaborator::CollaboratorRole;
 use ferrisgit_domain::user::UserRepositoryPort;
 use uuid::Uuid;
 
-use super::group_maintainer_guard::would_leave_chain_without_a_maintainer;
+use super::group_maintainer_guard::{ONE_CHANGE_AT_A_TIME, would_leave_chain_without_a_maintainer};
 use super::require_group_maintainer::require_group_maintainer;
 
 pub struct RemoveGroupMemberUseCase {
@@ -35,6 +35,7 @@ impl RemoveGroupMemberUseCase {
         caller_id: Uuid,
         username: &str,
     ) -> Result<(), DomainError> {
+        let _turn = ONE_CHANGE_AT_A_TIME.lock().await;
         let chain = require_group_maintainer(
             self.groups.as_ref(),
             self.group_membership.as_ref(),

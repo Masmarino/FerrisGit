@@ -3,6 +3,7 @@ use std::sync::Arc;
 use chrono::{DateTime, Utc};
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::milestone::{Milestone, MilestoneState, MilestoneStorePort};
+use ferrisgit_domain::text_limits::{check_text, check_title};
 use uuid::Uuid;
 
 pub struct UpdateMilestoneUseCase {
@@ -22,6 +23,8 @@ impl UpdateMilestoneUseCase {
         due_date: Option<DateTime<Utc>>,
         state: MilestoneState,
     ) -> Result<Milestone, DomainError> {
+        check_title("a title", &title)?;
+        check_text("a description", &description)?;
         self.milestones
             .update(milestone_id, title, description, due_date, state)
             .await?;

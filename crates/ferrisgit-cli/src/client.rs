@@ -8,6 +8,9 @@ use crate::error::{CliError, Result};
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
+/// How many entries the server puts in a page: one with fewer is the last.
+const PAGE_SIZE: usize = 500;
+
 /// Asset uploads and downloads go up to 100 MiB, on connections nobody here can vouch for.
 pub const TRANSFER_TIMEOUT: Duration = Duration::from_secs(30 * 60);
 
@@ -70,6 +73,20 @@ impl Client {
 
     pub async fn get<T: DeserializeOwned>(&self, path: &str) -> Result<T> {
         self.json(self.request(Method::GET, path)).await
+    }
+
+    /// A list the server gives by pages, whole.
+    pub async fn get_every_page<T: DeserializeOwned>(&self, path: &str) -> Result<Vec<T>> {
+        let mut all = Vec::new();
+        for number in 1.. {
+            let page: Vec<T> = self.get(&format!("{path}?page={number}")).await?;
+            let is_last = page.len() < PAGE_SIZE;
+            all.extend(page);
+            if is_last {
+                break;
+            }
+        }
+        Ok(all)
     }
 
     pub async fn post<B: Serialize + ?Sized, T: DeserializeOwned>(

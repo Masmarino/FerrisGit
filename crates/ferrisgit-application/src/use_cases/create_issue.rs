@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::issue::{Issue, IssueKind, IssueStorePort, NewIssue};
+use ferrisgit_domain::text_limits::{check_text, check_title};
 use uuid::Uuid;
 
 pub struct CreateIssueUseCase {
@@ -21,6 +22,8 @@ impl CreateIssueUseCase {
         description: String,
         kind: IssueKind,
     ) -> Result<Issue, DomainError> {
+        check_title("a title", &title)?;
+        check_text("a description", &description)?;
         self.issues
             .create(NewIssue {
                 repository_id,

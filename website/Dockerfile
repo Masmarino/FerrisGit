@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM node:26.15.1-alpine3.25 AS build
+FROM --platform=$BUILDPLATFORM node:26.15.1-alpine3.25@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 
 WORKDIR /app
 
@@ -13,7 +13,7 @@ RUN npm run build
 # The Content-Security-Policy is derived from the built pages.
 RUN node docker/generate-csp.mjs dist/ferrisgit-website/browser /app/content-security-policy.conf
 
-FROM nginx:alpine3.24 AS runtime
+FROM nginx:alpine3.24@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8 AS runtime
 
 # The base image lags behind Alpine's security fixes, so the pipeline's Trivy and Grype scans fail on libraries that
 # are already fixed upstream. Take the current packages, and drop the welcome and error pages the image ships with.

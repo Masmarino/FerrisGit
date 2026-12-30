@@ -15,6 +15,7 @@ use ferrisgit_application::use_cases::public_pages::{
 use ferrisgit_application::use_cases::resolve_path::ResolvedPath;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::repository::Repository;
+use ferrisgit_domain::text_limits::Page;
 use ferrisgit_infrastructure::gix_reader::{
     BranchGraph, CommitInfo, ContributorInfo, TreeEntryInfo,
 };
@@ -26,6 +27,7 @@ use uuid::Uuid;
 use crate::error::ApiError;
 use crate::openapi::{ApiRouter, get};
 use crate::routes::auth::{MaybeConnectInfo, client_ip};
+use crate::routes::labels::PageQuery;
 use crate::routes::merge_requests::{BranchResponse, branches_response};
 use crate::routes::releases::{
     ReleaseDetailResponse, ReleaseSummaryResponse, TagResponse, asset_download_response,
@@ -300,9 +302,10 @@ async fn tags(
 async fn releases(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
+    Query(query): Query<PageQuery>,
 ) -> Result<Json<Vec<ReleaseSummaryResponse>>, ApiError> {
     let repo = require_public_repository(&state, id).await?;
-    releases_response(&state, &repo, false).await
+    releases_response(&state, &repo, false, Page::number(query.page)).await
 }
 
 async fn release_detail(

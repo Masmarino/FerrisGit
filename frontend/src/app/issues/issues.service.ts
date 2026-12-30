@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Label } from '../labels/labels.service';
 import { UserRef } from '../shared/user-ref';
+import { allPages } from '../shared/all-pages';
 
 export interface Issue {
   id: string;
@@ -52,7 +53,9 @@ export class IssuesService {
     if (filters.milestoneId) {
       params['milestoneId'] = filters.milestoneId;
     }
-    return this.http.get<Issue[]>(`/api/repositories/${repositoryId}/issues`, { params });
+    return allPages((page) =>
+      this.http.get<Issue[]>(`/api/repositories/${repositoryId}/issues`, { params: page > 1 ? { ...params, page } : params }),
+    );
   }
 
   create(repositoryId: string, title: string, description: string, kind: string) {

@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::PathBuf;
 
+use crate::routes::labels::PageQuery;
 use axum::Json;
 use axum::body::Body;
 use axum::extract::{Path, Query, State};
@@ -17,6 +18,7 @@ use ferrisgit_domain::pipeline::{Pipeline, PipelineRef};
 use ferrisgit_domain::repository::Repository;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
 use ferrisgit_domain::runner::jobs_without_runner;
+use ferrisgit_domain::text_limits::Page;
 use ferrisgit_domain::workflow::{InputType, Trigger};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -323,9 +325,13 @@ async fn list_for_repository(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path(repository_id): Path<Uuid>,
+    Query(query): Query<PageQuery>,
 ) -> Result<Json<Vec<PipelineResponse>>, ApiError> {
     let repo = require_role_by_id(&state, user_id, repository_id, CollaboratorRole::Reader).await?;
-    let pipelines = state.pipelines.list_for_repository(repo.id).await?;
+    let pipelines = state
+        .pipelines
+        .list_for_repository(repo.id, Page::number(query.page))
+        .await?;
     Ok(Json(
         PipelineResponse::build_many(
             &state,

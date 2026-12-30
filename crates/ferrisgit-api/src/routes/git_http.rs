@@ -13,7 +13,7 @@ use ferrisgit_application::use_cases::authenticate_git_request::{
 };
 use ferrisgit_application::use_cases::create_pipeline::pipelines_of_push;
 use ferrisgit_domain::error::DomainError;
-use ferrisgit_domain::merge_request::MergeRequestStatus;
+
 use ferrisgit_domain::protected_branch::RefUpdate;
 use ferrisgit_domain::repository::{Repository, RepositoryVisibility};
 use ferrisgit_domain::wiki::{NewWiki, wiki_disk_path_for};
@@ -237,11 +237,7 @@ pub(crate) async fn record_pushed_commits(state: &AppState, repo: &Repository, a
             return;
         }
     };
-    let merge_requests = match state
-        .merge_requests
-        .list_for_repository_filtered(repo.id, None, None)
-        .await
-    {
+    let merge_requests = match state.merge_requests.list_open(repo.id).await {
         Ok(merge_requests) => merge_requests,
         Err(err) => {
             tracing::error!(error = %err, repository_id = %repo.id, "failed to list merge requests to record pushed commits");
@@ -253,10 +249,7 @@ pub(crate) async fn record_pushed_commits(state: &AppState, repo: &Repository, a
         .map(|b| (b.name.as_str(), b.tip_sha.as_str()))
         .collect();
     let mut pipelines = 0;
-    for merge_request in merge_requests
-        .iter()
-        .filter(|mr| mr.status == MergeRequestStatus::Open)
-    {
+    for merge_request in &merge_requests {
         let Some(tip) = tips.get(merge_request.source_branch.as_str()).copied() else {
             continue;
         };

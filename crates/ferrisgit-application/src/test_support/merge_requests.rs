@@ -115,6 +115,7 @@ impl MergeRequestStorePort for FakeMergeRequests {
         repository_id: Uuid,
         label_ids: Option<Vec<Uuid>>,
         milestone_id: Option<Uuid>,
+        _page: ferrisgit_domain::text_limits::Page,
     ) -> Result<Vec<MergeRequest>, DomainError> {
         if label_ids.is_some_and(|ids| !ids.is_empty()) {
             return Ok(vec![]);

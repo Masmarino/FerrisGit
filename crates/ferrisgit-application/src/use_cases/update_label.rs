@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::label::{Label, LabelStorePort};
+use ferrisgit_domain::text_limits::check_title;
 use uuid::Uuid;
 
 pub struct UpdateLabelUseCase {
@@ -19,6 +20,8 @@ impl UpdateLabelUseCase {
         name: String,
         color: String,
     ) -> Result<Label, DomainError> {
+        check_title("a label", &name)?;
+        check_title("a color", &color)?;
         self.labels.update(label_id, name, color).await?;
         self.labels
             .find_by_id(label_id)

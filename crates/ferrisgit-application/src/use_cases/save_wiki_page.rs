@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::repository::RepositoryStorePort;
+use ferrisgit_domain::text_limits::{check_text, check_title};
 use ferrisgit_domain::wiki::{NewWiki, WikiStorePort, wiki_disk_path_for};
 use ferrisgit_domain::wiki_page::{WikiRevision, WikiWriterPort, is_valid_wiki_slug};
 use uuid::Uuid;
@@ -36,6 +37,8 @@ impl SaveWikiPageUseCase {
         author_email: &str,
         message: &str,
     ) -> Result<WikiRevision, DomainError> {
+        check_text("a page", content)?;
+        check_title("a message", message)?;
         if !is_valid_wiki_slug(slug) {
             return Err(DomainError::Validation(format!(
                 "'{slug}' is not a valid wiki page name"

@@ -63,6 +63,9 @@ pub trait MergeRequestCommentPort: Send + Sync {
         &self,
         merge_request_id: Uuid,
     ) -> Result<Vec<MergeRequestComment>, DomainError>;
+    async fn count_comments(&self, merge_request_id: Uuid) -> Result<i64, DomainError> {
+        Ok(self.list_comments(merge_request_id).await?.len() as i64)
+    }
     /// `NotFound` if there is no such comment. Pure persistence: callers check it belongs to the merge request and is a
     /// thread root.
     async fn set_comment_resolved(

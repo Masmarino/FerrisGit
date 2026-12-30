@@ -68,6 +68,20 @@ impl GroupStorePort for PostgresGroupStore {
         Ok(row.map(Group::from))
     }
 
+    async fn find_root_ignore_case(&self, name: &str) -> Result<Option<Group>, DomainError> {
+        let stored: Option<String> = sqlx::query_scalar(
+            "SELECT name FROM groups WHERE parent_group_id IS NULL AND lower(name) = lower($1) LIMIT 1",
+        )
+        .bind(name)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(infra)?;
+        match stored {
+            Some(stored) => self.find_child_by_name(None, &stored).await,
+            None => Ok(None),
+        }
+    }
+
     async fn find_child_by_name(
         &self,
         parent_id: Option<Uuid>,

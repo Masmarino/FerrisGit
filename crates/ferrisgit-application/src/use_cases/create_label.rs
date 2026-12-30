@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::label::{Label, LabelStorePort, NewLabel};
+use ferrisgit_domain::text_limits::check_title;
 use uuid::Uuid;
 
 pub struct CreateLabelUseCase {
@@ -20,6 +21,8 @@ impl CreateLabelUseCase {
         repository_id: Option<Uuid>,
         group_id: Option<Uuid>,
     ) -> Result<Label, DomainError> {
+        check_title("a label", &name)?;
+        check_title("a color", &color)?;
         self.labels
             .create(NewLabel {
                 name,

@@ -52,6 +52,7 @@ pub mod secret_encryption;
 pub mod settings;
 pub mod storage_size;
 pub mod tag;
+pub mod text_limits;
 pub mod user;
 pub mod webauthn;
 pub mod webhook;

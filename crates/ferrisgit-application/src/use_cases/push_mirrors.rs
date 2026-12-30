@@ -22,6 +22,7 @@ use ferrisgit_domain::repository_collaborator::{
     CollaboratorRole, RepositoryCollaboratorStorePort,
 };
 use ferrisgit_domain::tag::TagReaderPort;
+use ferrisgit_domain::text_limits::Page;
 use ferrisgit_domain::user::UserRepositoryPort;
 use ferrisgit_domain::webhook_dispatcher::WebhookDispatcherPort;
 use ferrisgit_domain::webhook_event::WebhookEvent;
@@ -127,7 +128,10 @@ impl PushMirrorsUseCase {
             ));
         }
         let refs = if mirror.releases_only {
-            let releases = self.releases.list_for_repository(repo.id, false).await?;
+            let releases = self
+                .releases
+                .list_for_repository(repo.id, false, Page::default())
+                .await?;
             let Some(release) = releases.first() else {
                 return Err(DomainError::Validation(
                     "this mirror publishes releases only, and the repository has no published release yet"

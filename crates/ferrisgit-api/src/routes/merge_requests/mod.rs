@@ -17,6 +17,7 @@ use ferrisgit_domain::merge_request::MergeRequest;
 use ferrisgit_domain::pipeline::Pipeline;
 use ferrisgit_domain::repository::Repository;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
+use ferrisgit_domain::text_limits::Page;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -265,7 +266,12 @@ async fn list_for_repository(
     let label_ids = query.label_ids()?;
     let merge_requests = state
         .merge_requests
-        .list_for_repository_filtered(repo.id, label_ids, query.milestone_id)
+        .list_for_repository_filtered(
+            repo.id,
+            label_ids,
+            query.milestone_id,
+            Page::number(query.page),
+        )
         .await?;
     Ok(Json(
         MergeRequestResponse::build_many(&state, merge_requests).await?,
