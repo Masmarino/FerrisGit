@@ -175,7 +175,7 @@ Réponse 200, avec un champ `outcome` :
 
 En cas de succès, la réponse reprend tous les champs de la demande, avec `outcome: "merged"`. En cas de conflit, la demande reste ouverte et la réponse est simplement `{ "outcome": "conflicting" }` (code 200).
 
-Erreurs : 400 `unknown merge method: …`, 400 `the source branch contains merge commits and cannot be rebased: use a merge commit or a squash instead`, 400 `merge request is not open`, 400 `changes requested by <utilisateur>`, 400 `<n>/<requis> approvals`, 400 `check '<nom>' has not run on the latest commit of the source branch`, 400 `check '<nom>' has not finished`, 400 `check '<nom>' is failed` (ou `canceled`, `skipped`), 400 `source branch no longer exists`, 404 `merge request`, 409 `target branch <cible> changed since this merge started, please retry: …` (un push est arrivé sur la branche cible pendant l'opération).
+Erreurs : 400 `unknown merge method: …`, 400 `the source branch contains merge commits and cannot be rebased: use a merge commit or a squash instead`, 400 `merge request is not open`, 400 `changes requested by <utilisateur>`, 400 `<n>/<requis> approvals`, 400 `check '<nom>' has not run on the latest commit of the source branch`, 400 `check '<nom>' has not finished`, 400 `check '<nom>' is failed` (ou `canceled`, `skipped`), 400 `source branch no longer exists`, 400 `target branch no longer exists`, 404 `merge request`, 409 `target branch <cible> changed since this merge started, please retry: …` (un push est arrivé sur la branche cible pendant l'opération).
 
 ## Diff et fil d'activité
 

@@ -7,6 +7,7 @@ use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::group::GroupStorePort;
 use ferrisgit_domain::user::{PasswordHasherPort, UserRepositoryPort};
 use rand::Rng;
+use uuid::Uuid;
 
 pub const MIN_PASSWORD_LEN: usize = 8;
 pub const INVITATION_TTL_HOURS: i64 = 24;
@@ -162,10 +163,21 @@ pub(crate) async fn ensure_account_available(
     email: &str,
 ) -> Result<(), DomainError> {
     ensure_username_available(users, groups, username).await?;
-    if users.find_by_email_ignore_case(email).await?.is_some() {
-        return Err(DomainError::Conflict("email already in use".to_string()));
+    ensure_email_available(users, email, None).await
+}
+
+/// Email not in use (case-insensitive) by an account other than `owner`.
+pub(crate) async fn ensure_email_available(
+    users: &Arc<dyn UserRepositoryPort>,
+    email: &str,
+    owner: Option<Uuid>,
+) -> Result<(), DomainError> {
+    match users.find_by_email_ignore_case(email).await? {
+        Some(user) if Some(user.id) != owner => {
+            Err(DomainError::Conflict("email already in use".to_string()))
+        }
+        _ => Ok(()),
     }
-    Ok(())
 }
 
 pub(crate) async fn ensure_username_available(

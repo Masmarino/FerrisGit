@@ -110,7 +110,7 @@ Erreurs : 400 `unknown issue kind: …`, 400 `milestoneId is required on an issu
 
 Déplace le ticket dans une colonne du kanban. Rôle minimal : Contributeur·rice.
 
-Corps : `{ "status": "in_progress" }`, avec `status` parmi `todo`, `in_progress`, `in_review`, `done`. Passer à `done` renseigne `closedAt` ; tout autre statut l'efface.
+Corps : `{ "status": "in_progress" }`, avec `status` parmi `todo`, `in_progress`, `in_review`, `done`. Passer à `done` ferme le ticket, comme `POST …/close` : `closedAt` est renseigné, l'auteur·rice est notifié·e et le webhook `issue_closed` part. Tout autre statut efface `closedAt`.
 
 Réponse 200 : le ticket. Erreurs : 400 `unknown issue status: …`, 404 `issue`.
 

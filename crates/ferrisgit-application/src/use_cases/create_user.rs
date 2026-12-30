@@ -5,7 +5,7 @@ use ferrisgit_domain::group::GroupStorePort;
 use ferrisgit_domain::user::{NewUser, PasswordHasherPort, User, UserRepositoryPort};
 
 use super::name_rules::is_valid_path_name;
-use crate::account_rules::validate_password;
+use crate::account_rules::{ensure_email_available, validate_password};
 
 pub struct CreateUserUseCase {
     users: Arc<dyn UserRepositoryPort>,
@@ -51,6 +51,7 @@ impl CreateUserUseCase {
                 "username collides with an existing root group".to_string(),
             ));
         }
+        ensure_email_available(&self.users, &email, None).await?;
         let password_hash = self.hasher.hash(&password)?;
         self.users
             .create(NewUser {

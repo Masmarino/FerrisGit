@@ -358,6 +358,20 @@ describe('AccountPage', () => {
       expect(error()).toBeUndefined();
     });
 
+    it('says that the email is taken when another account has it', async () => {
+      const { commit, settle, field, meStub, toastStub } = await setup();
+      const refused = new Subject<Me>();
+      meStub.updateEmail.mockReturnValue(refused);
+
+      commit('E-mail', 'bob@exemple.fr');
+      await settle();
+      refused.error({ status: 409 });
+      await settle();
+
+      expect(field('E-mail')?.value).toBe('alice@example.com');
+      expect(toastStub.show).toHaveBeenCalledWith('Cette adresse e-mail est déjà utilisée par un compte', 'error');
+    });
+
     it('shows the saved email again when the save fails, says so and toasts the error', async () => {
       const { el, commit, settle, field, meStub, toastStub } = await setup();
       const refused = new Subject<Me>();

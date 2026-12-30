@@ -87,7 +87,9 @@ impl UserRepositoryPort for PostgresUserRepository {
         )
         .fetch_one(&self.pool)
         .await
-        .map_err(infra)
+        .map_err(conflict_on_duplicate(|| {
+            "username or email already in use".to_string()
+        }))
     }
 
     async fn count(&self) -> Result<i64, DomainError> {
@@ -102,7 +104,7 @@ impl UserRepositoryPort for PostgresUserRepository {
         sqlx::query_as!(User, "UPDATE users SET email = $1 WHERE id = $2 RETURNING id, username, email, password_hash, is_admin, created_at", email, user_id)
             .fetch_optional(&self.pool)
             .await
-            .map_err(infra)?
+            .map_err(conflict_on_duplicate(|| "email already in use".to_string()))?
             .ok_or_else(|| DomainError::NotFound("user".to_string()))
     }
 

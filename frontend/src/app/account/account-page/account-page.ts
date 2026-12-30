@@ -1,4 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, linkedSignal, OnInit, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -147,10 +148,10 @@ export class AccountPage implements OnInit {
         this.emailState.set('saved');
         this.toast.show(t('account.emailUpdated'));
       },
-      error: () => {
+      error: (error: HttpErrorResponse) => {
         this.emailShown.set(previous);
         this.emailState.set('error');
-        this.toast.show(t('account.emailUpdateFailed'), 'error');
+        this.toast.show(t(error.status === 409 ? 'admin.users.inviteModal.emailTaken' : 'account.emailUpdateFailed'), 'error');
       },
     });
   }

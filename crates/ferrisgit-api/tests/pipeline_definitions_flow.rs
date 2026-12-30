@@ -399,6 +399,9 @@ mod saving {
         assert_eq!(mr["targetBranch"], "main");
         assert_eq!(mr["title"], "Run the tests");
         assert_eq!(mr["status"], "open");
+        // Its pipeline has started, as for any merge request: one that must succeed would block it forever otherwise.
+        assert_eq!(mr["pipeline"]["status"], "pending", "{mr:#}");
+        assert_eq!(mr["pipeline"]["sourceSha"], proposed["commitSha"]);
     }
 
     #[sqlx::test]

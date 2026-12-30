@@ -41,7 +41,7 @@ Corps (tous les champs sont obligatoires) :
 
 Réponse 200 : `{ "id", "username", "email", "isAdmin", "createdAt" }`.
 
-Erreurs : 400 `password must be at least 8 characters`, 400 `username must be non-empty and alphanumeric/-/_ only`, 409 `username already taken`, 409 `username collides with an existing root group`.
+Erreurs : 400 `password must be at least 8 characters`, 400 `username must be non-empty and alphanumeric/-/_ only`, 409 `username already taken`, 409 `username collides with an existing root group`, 409 `email already in use`.
 
 ### `POST /api/admin/users/invite`
 

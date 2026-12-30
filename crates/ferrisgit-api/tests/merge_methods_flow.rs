@@ -208,3 +208,51 @@ async fn a_merge_request_lands_by_merge_commit_squash_or_rebase(pool: PgPool) {
     .await;
     assert_eq!(res.status(), 400);
 }
+
+#[sqlx::test]
+async fn merging_says_which_branch_is_gone(pool: PgPool) {
+    let addr = common::spawn_app(pool).await.addr;
+    let client = reqwest::Client::new();
+    let jwt = login(&client, addr, "admin", "adminpassword123").await;
+    let token = mint_api_token(&client, addr, &jwt, "dev").await;
+    let repo: Value = post_json(
+        &client,
+        addr,
+        &jwt,
+        "/repositories",
+        &json!({ "name": "hello", "visibility": "private" }),
+    )
+    .await;
+    let repo_id = repo["id"].as_str().unwrap().to_string();
+    let parent = tempfile::tempdir().unwrap();
+    let url = format!("http://admin:{token}@{addr}/admin/hello.git");
+    git(&["clone", "-q", &url, "work"], parent.path()).await;
+    let work = parent.path().join("work");
+    commit_file(&work, "README.md", "hello\n", "init").await;
+    git(&["push", "-q", "origin", "HEAD:main"], &work).await;
+    git(&["fetch", "-q", "origin"], &work).await;
+    let mr = open_merge_request(
+        &client,
+        addr,
+        &jwt,
+        &repo_id,
+        &work,
+        "gone",
+        &[("a.txt", "add a")],
+    )
+    .await;
+    git(&["push", "-q", "origin", "--delete", "gone"], &work).await;
+
+    let res = post(
+        &client,
+        addr,
+        &jwt,
+        &format!("/merge-requests/{mr}/merge"),
+        &json!({}),
+    )
+    .await;
+
+    assert_eq!(res.status(), 400);
+    let body = res.text().await.unwrap();
+    assert!(body.contains("source branch no longer exists"), "{body}");
+}

@@ -182,6 +182,13 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Fixed
 
+- A merge request opened by the pipeline editor gets its pipeline, like any other. Without one, a repository that requires
+  a successful pipeline could never merge it.
+- Creating an account, or changing one's e-mail, with an address another account already has answers 409 `email already in
+  use`, whatever its case, instead of a server error, and the *Account* page says so.
+- Merging a merge request whose source or target branch was deleted says which one is gone, instead of a server error.
+- Moving a card to *Done* on the board closes the issue like the button does: its author is notified and the
+  `issue_closed` webhook is sent.
 - On Kubernetes, the pipeline of a merge request finds its commit. It runs on a merge commit that no branch holds, so the
   clone didn't bring it and every job failed before its script.
 - In the log of a Docker runner, a masked value that contains a shorter one is masked whole. Its end could stay readable.

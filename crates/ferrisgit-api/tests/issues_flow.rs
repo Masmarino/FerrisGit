@@ -584,3 +584,61 @@ async fn issues_carry_labels_and_milestones_and_the_list_can_be_filtered_by_both
         "a malformed labelIds filter must be a clean 400, not a 500"
     );
 }
+
+#[sqlx::test]
+async fn moving_a_card_to_done_closes_the_issue_like_the_button(pool: PgPool) {
+    let api = common::http::Api::start(pool).await;
+    let admin = api.login("admin", "adminpassword123").await;
+    api.post(
+        &admin,
+        "/admin/users",
+        json!({ "username": "carol", "email": "carol@example.com", "password": "password12345" }),
+    )
+    .await;
+    let repo = api
+        .post(
+            &admin,
+            "/repositories",
+            json!({ "name": "hello", "visibility": "private" }),
+        )
+        .await;
+    let repo_id = repo["id"].as_str().unwrap();
+    common::http::add_collaborator(
+        &api.client,
+        api.addr,
+        &admin,
+        repo_id,
+        "carol",
+        "contributor",
+    )
+    .await;
+    api.post(
+        &admin,
+        &format!("/repositories/{repo_id}/issues"),
+        json!({ "title": "Bug", "description": "", "kind": "bug" }),
+    )
+    .await;
+    let carol = api.login("carol", "password12345").await;
+
+    // The second move finds the card there already: nothing new to tell.
+    for _ in 0..2 {
+        let moved = api
+            .patch(
+                &carol,
+                &format!("/repositories/{repo_id}/issues/1/status"),
+                json!({ "status": "done" }),
+            )
+            .await;
+        assert_eq!(moved["status"], "done");
+        assert!(moved["closedAt"].is_string(), "{moved:#}");
+    }
+
+    let notifications = api.get(&admin, "/notifications").await;
+    let closed: Vec<_> = notifications
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|n| n["kind"] == "issue_closed")
+        .collect();
+    assert_eq!(closed.len(), 1, "{notifications:#}");
+}

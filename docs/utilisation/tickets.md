@@ -76,7 +76,7 @@ Un ticket ou une demande de fusion n'a qu'un jalon, choisi dans son panneau lat�
 FerrisGit ne gère pas les mentions (`@nom`) ni les liens automatiques entre tickets (`#12`) : ces textes restent du texte. Les personnes concernées sont prévenues autrement (voir [Notifications et recherche](/docs/utilisation/notifications-et-recherche)) :
 
 - l'auteur·rice et l'assigné d'un ticket quand quelqu'un le commente ;
-- l'auteur·rice quand quelqu'un d'autre ferme son ticket (déplacer sa carte vers **Terminé** ne notifie pas) ;
+- l'auteur·rice quand quelqu'un d'autre ferme son ticket, avec le bouton ou en déplaçant sa carte vers **Terminé** ;
 - l'assigné quand on lui attribue un ticket.
 
 Les [webhooks](/docs/utilisation/webhooks) peuvent aussi signaler ces trois événements. Les routes sont décrites dans [l'API des tickets](/docs/api/tickets).

@@ -482,7 +482,7 @@ Les e-mails sont envoyés dans cette langue. Tant qu'elle vaut `null`, l'en-têt
 
 Change l'adresse e-mail du compte connecté.
 
-Corps : `{ "email": "nouvelle@example.com" }`. Réponse 200 : le compte, comme `GET /api/auth/me`. Erreur : 400 `email is not a valid address` (vide, ou sans `@`).
+Corps : `{ "email": "nouvelle@example.com" }`. Réponse 200 : le compte, comme `GET /api/auth/me`. Erreurs : 400 `email is not a valid address` (vide, ou sans `@`), 409 `email already in use` (par un autre compte, sans tenir compte de la casse).
 
 ### `PUT /api/auth/me/language`
 

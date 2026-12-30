@@ -39,11 +39,18 @@ async fn run_git_with_env(
     Ok((output.success, output.stdout_trimmed(), output.stderr))
 }
 
-/// The tip of `refs/heads/{branch}`.
+/// The tip of `refs/heads/{branch}`. A branch deleted since is the caller's to know about, not a failure of the server.
 async fn branch_tip(repo_path: &Path, branch: &str, role: &str) -> Result<String, DomainError> {
+    let ref_name = format!("refs/heads/{branch}");
     let (ok, tip, stderr) =
-        run_git(repo_path, &["rev-parse", &format!("refs/heads/{branch}")]).await?;
+        run_git(repo_path, &["rev-parse", "--verify", "--quiet", &ref_name]).await?;
     if !ok {
+        // With `--quiet`, a ref that isn't there is the one failure git says nothing about.
+        if stderr.trim().is_empty() {
+            return Err(DomainError::Validation(format!(
+                "{role} branch no longer exists"
+            )));
+        }
         return Err(DomainError::Infrastructure(format!(
             "failed to resolve {role} branch {branch}: {stderr}"
         )));
@@ -514,6 +521,25 @@ mod tests {
         );
         let parents = git_stdout(&bare, &["log", "--pretty=%P", "-1", &merge_ref.commit_sha]);
         assert_eq!(parents, format!("{main_before} {feature_before}"));
+    }
+
+    #[tokio::test]
+    async fn a_branch_that_is_gone_is_named_and_is_not_a_server_failure() {
+        let tmp = tempfile::tempdir().unwrap();
+        let bare = init_bare_repo_with_diverging_branches(tmp.path());
+
+        for role in ["source", "target"] {
+            let gone = branch_tip(&bare, "gone", role).await;
+            assert!(
+                matches!(&gone, Err(DomainError::Validation(m)) if *m == format!("{role} branch no longer exists")),
+                "{gone:?}"
+            );
+        }
+        let no_repository = branch_tip(tmp.path(), "main", "source").await;
+        assert!(
+            matches!(no_repository, Err(DomainError::Infrastructure(_))),
+            "{no_repository:?}"
+        );
     }
 
     #[tokio::test]
