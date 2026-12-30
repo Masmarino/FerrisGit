@@ -39,6 +39,8 @@
                 <!-- Read: folded, so that what is left stands out. -->
               } @else if (entry.file.change === 'binary') {
                 <p class="mr-diff__binary">{{ 'mergeRequests.binaryChanged' | transloco }}</p>
+              } @else if (entry.file.change === 'too_large') {
+                <p class="mr-diff__binary">{{ 'mergeRequests.tooLargeToCompare' | transloco }}</p>
               } @else if (entry.tooLong) {
                 <div class="mr-diff__too-long">
                   <p>{{ 'mergeRequests.diffTooLong' | transloco: { count: entry.file.hiddenRows } }}</p>

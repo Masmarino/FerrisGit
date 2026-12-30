@@ -622,16 +622,19 @@ describe('MergeRequestDetail', () => {
           { path: 'README.md', change: 'added', hiddenRows: 0, hunks: [] },
           { path: 'old.txt', change: 'deleted', hiddenRows: 0, hunks: [] },
           { path: 'logo.png', change: 'binary', hiddenRows: 0, hunks: [] },
+          { path: 'dump.sql', change: 'too_large', hiddenRows: 0, hunks: [] },
         ],
       });
       clickTab(fixture, 'Modifications');
 
       const files = Array.from(el(fixture).querySelectorAll('.mr-diff__file'));
-      expect(files.map((file) => text(file.querySelector('.mr-diff__path')))).toEqual(['src/main.rs', 'README.md', 'old.txt', 'logo.png']);
-      expect(files.map((file) => text(file.querySelector('.mr-diff__change')))).toEqual(['Modifié', 'Ajouté', 'Supprimé', 'Binaire']);
-      expect(text(files[3])).toContain('Fichier binaire modifié.');
-      expect(files[3].querySelector('fg-file-diff-view')).toBeNull();
-      expect(text(el(fixture).querySelector('.mr-diff__summary'))).toBe('4 fichiers modifiés');
+      expect(files.map((file) => text(file.querySelector('.mr-diff__path')))).toEqual(['src/main.rs', 'dump.sql', 'README.md', 'old.txt', 'logo.png']);
+      expect(files.map((file) => text(file.querySelector('.mr-diff__change')))).toEqual(['Modifié', 'Trop gros', 'Ajouté', 'Supprimé', 'Binaire']);
+      expect(text(files[4])).toContain('Fichier binaire modifié.');
+      expect(files[4].querySelector('fg-file-diff-view')).toBeNull();
+      expect(text(files[1])).toContain('trop gros pour être comparé');
+      expect(files[1].querySelector('fg-file-diff-view')).toBeNull();
+      expect(text(el(fixture).querySelector('.mr-diff__summary'))).toBe('5 fichiers modifiés');
     });
 
     it('says "1 fichier modifié" in the singular, and "Aucune modification." when the diff is empty', () => {

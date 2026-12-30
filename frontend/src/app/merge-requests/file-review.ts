@@ -40,6 +40,13 @@ const FILE_CHANGES: Record<FileDiff['change'], FileChangePresentation> = {
     variant: 'neutral',
     icon: 'file',
   },
+  too_large: {
+    get label() {
+      return t('mergeRequests.changes.too_large');
+    },
+    variant: 'neutral',
+    icon: 'file',
+  },
 };
 
 export interface DiffEntry {

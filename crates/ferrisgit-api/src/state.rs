@@ -161,6 +161,10 @@ use crate::config::Config;
 const ACCOUNT_CREATION_MAX_ATTEMPTS: u32 = 10;
 const ACCOUNT_CREATION_WINDOW: std::time::Duration = std::time::Duration::from_secs(300);
 
+/// Generous, a fleet of runners can register from one address, yet a short registration token can't be guessed.
+const RUNNER_REGISTRATION_MAX_ATTEMPTS: u32 = 30;
+const RUNNER_REGISTRATION_WINDOW: std::time::Duration = std::time::Duration::from_secs(60);
+
 const PASSKEY_START_MAX_ATTEMPTS: u32 = 30;
 const PASSKEY_START_WINDOW: std::time::Duration = std::time::Duration::from_secs(300);
 
@@ -242,6 +246,7 @@ pub struct AppState {
     /// Shared by activate and reset-password: both redeem a token, so one budget caps a client's argon2 cost
     /// across the two.
     pub activation_rate_limiter: Arc<LoginRateLimiter>,
+    pub runner_registration_limiter: Arc<LoginRateLimiter>,
     pub invitations: Arc<dyn UserInvitationPort>,
     pub password_resets: Arc<dyn PasswordResetPort>,
     pub registration_settings: Arc<dyn RegistrationSettingsPort>,
@@ -272,7 +277,7 @@ pub struct AppState {
     /// Tests only: nothing at runtime changes it, so production can't turn MFA off. Tests that aren't about MFA set
     /// it to false so login returns a plain session.
     pub mfa_enforced: bool,
-    /// Caps the git request bodies buffered at once before authentication (see `MAX_BUFFERED_GIT_BODY_MB`).
+    /// Caps the pushes buffered at once (see `MAX_BUFFERED_GIT_BODY_MB`).
     pub git_body_semaphore: Arc<tokio::sync::Semaphore>,
     pub metrics_snapshots: Arc<dyn MetricsSnapshotRepositoryPort>,
     pub health_check: Arc<dyn HealthCheckPort>,
@@ -661,6 +666,10 @@ impl AppState {
             activation_rate_limiter: Arc::new(LoginRateLimiter::with_limits(
                 ACCOUNT_CREATION_MAX_ATTEMPTS,
                 ACCOUNT_CREATION_WINDOW,
+            )),
+            runner_registration_limiter: Arc::new(LoginRateLimiter::with_limits(
+                RUNNER_REGISTRATION_MAX_ATTEMPTS,
+                RUNNER_REGISTRATION_WINDOW,
             )),
             invitations: Arc::new(PostgresUserInvitationStore::new(pool.clone())),
             password_resets: Arc::new(PostgresPasswordResetStore::new(pool.clone())),

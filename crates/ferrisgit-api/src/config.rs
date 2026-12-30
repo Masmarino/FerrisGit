@@ -21,6 +21,14 @@ pub struct Config {
     pub trusted_proxy_cidrs: Vec<Cidr>,
 }
 
+/// How every secret of `.env.example` and of the chart's example values begins. They are long enough to pass the other
+/// checks and anyone can read them: with that `JWT_SECRET`, anyone can sign a session for any account.
+const EXAMPLE_SECRET_PREFIX: &str = "change-me";
+
+fn is_example_secret(value: &str) -> bool {
+    value.starts_with(EXAMPLE_SECRET_PREFIX)
+}
+
 /// Returns the normalised origin, or the message the server panics with.
 fn parse_public_url(raw: &str) -> Result<String, String> {
     let trimmed = raw.trim();
@@ -67,6 +75,10 @@ impl Config {
             "JWT_SECRET must be at least 32 characters long, got {}",
             jwt_secret.len()
         );
+        assert!(
+            !is_example_secret(&jwt_secret),
+            "JWT_SECRET is the example value, which anyone can read: generate one, with `openssl rand -base64 48` for example"
+        );
 
         let settings_encryption_key_raw =
             var("SETTINGS_ENCRYPTION_KEY").expect("SETTINGS_ENCRYPTION_KEY must be set");
@@ -76,6 +88,12 @@ impl Config {
             "SETTINGS_ENCRYPTION_KEY must be exactly 32 bytes long, got {}",
             settings_encryption_key_raw.len()
         );
+        // Not refused: it can't be changed once secrets are stored, so an instance that runs with it couldn't start again.
+        if is_example_secret(&settings_encryption_key_raw) {
+            tracing::error!(
+                "SETTINGS_ENCRYPTION_KEY is the example value, which anyone can read: the secrets in the database are not protected"
+            );
+        }
         let mut settings_encryption_key = [0u8; 32];
         settings_encryption_key.copy_from_slice(settings_encryption_key_raw.as_bytes());
 
@@ -146,6 +164,32 @@ mod tests {
     #[should_panic(expected = "JWT_SECRET must be at least")]
     fn a_too_short_jwt_secret_is_refused() {
         read_with(&[("JWT_SECRET", "short")]);
+    }
+
+    #[test]
+    fn the_secrets_of_the_example_files_are_recognised() {
+        let env = include_str!("../../../.env.example");
+        let values = include_str!("../../../helm/ferrisgit/values-secrets.example.yaml");
+        for (file, key, separator) in [
+            (env, "JWT_SECRET", "="),
+            (env, "SETTINGS_ENCRYPTION_KEY", "="),
+            (env, "FERRISGIT_BOOTSTRAP_ADMIN_PASSWORD", "="),
+            (values, "jwtSecret", ": "),
+            (values, "settingsEncryptionKey", ": "),
+        ] {
+            let value = file
+                .lines()
+                .find_map(|line| line.trim().strip_prefix(&format!("{key}{separator}")))
+                .unwrap_or_else(|| panic!("no {key}"))
+                .trim_matches('"');
+            assert!(is_example_secret(value), "{key}: {value}");
+        }
+    }
+
+    #[test]
+    #[should_panic(expected = "JWT_SECRET is the example value")]
+    fn the_example_jwt_secret_is_refused() {
+        read_with(&[("JWT_SECRET", "change-me-to-a-long-random-string")]);
     }
 
     #[test]

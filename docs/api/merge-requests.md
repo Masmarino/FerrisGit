@@ -208,7 +208,7 @@ Réponse 200 :
 ]
 ```
 
-`change` vaut `added`, `modified`, `deleted` ou `binary`. `kind` vaut `context`, `modified` (une ligne retirée suivie d'une ligne ajoutée), `removed` ou `added`. Les champs absents d'un côté valent `null`. `hiddenRows` est le nombre de lignes du fichier que `hunks` laisse de côté.
+`change` vaut `added`, `modified`, `deleted`, `binary` ou `too_large` : un fichier de plus de 1 Mio, ou qui arrive après 32 Mio ou 400 000 lignes de contenu déjà lus, n'est pas comparé et `hunks` est vide. Au-delà de 200 000 entrées parcourues, la requête est refusée (400). `kind` vaut `context`, `modified` (une ligne retirée suivie d'une ligne ajoutée), `removed` ou `added`. Les champs absents d'un côté valent `null`. `hiddenRows` est le nombre de lignes du fichier que `hunks` laisse de côté.
 
 ### `GET /api/merge-requests/{id}/commits`
 

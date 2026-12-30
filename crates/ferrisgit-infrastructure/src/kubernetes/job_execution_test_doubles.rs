@@ -189,6 +189,7 @@ impl ferrisgit_application::use_cases::job_environment::JobEnvironmentSource for
                 ci_variables: self.ci_variables.clone(),
                 masked_values: self.masked_values.clone(),
                 docker: self.docker,
+                protected: false,
             },
         )
     }

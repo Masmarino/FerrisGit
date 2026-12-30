@@ -1508,7 +1508,8 @@
       "added": "Added",
       "modified": "Changed",
       "deleted": "Deleted",
-      "binary": "Binary"
+      "binary": "Binary",
+      "too_large": "Too large"
     },
     "loadFailedToast": "Could not load this merge request.",
     "commentFailed": "Could not send the comment. The diff may have changed: reload the page.",
@@ -1558,6 +1559,7 @@
     "requestChanges": "Request changes",
     "noChange": "No changes.",
     "binaryChanged": "Binary file changed.",
+    "tooLargeToCompare": "This file is too large to be compared here. Fetch the branch to see what changes.",
     "approvals": "Approvals",
     "mrLabels": "Merge request labels",
     "oneFailed": "Could not load this merge request.",

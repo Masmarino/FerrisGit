@@ -83,7 +83,7 @@ impl JobExecutionPort for KubernetesPodExecutor {
             ensure_cache_pvcs(
                 &self.client,
                 &namespace,
-                environment.repository_id,
+                (environment.repository_id, environment.protected),
                 &job.cache,
                 &storage_class,
             )
@@ -110,6 +110,7 @@ impl JobExecutionPort for KubernetesPodExecutor {
         let pod = build_pod(&PodJob {
             job,
             repository_id: environment.repository_id,
+            protected: environment.protected,
             namespace: &namespace,
             clone_url: &clone_url,
             commit_sha: &environment.commit_sha,
@@ -403,7 +404,7 @@ mod tests {
         use k8s_openapi::api::core::v1::PersistentVolumeClaim;
         let pvcs: Api<PersistentVolumeClaim> = Api::namespaced(client, &ns.name);
         assert!(
-            pvcs.get(&pvc_name(pipeline.repository_id, "cargo-registry"))
+            pvcs.get(&pvc_name(pipeline.repository_id, false, "cargo-registry"))
                 .await
                 .is_ok()
         );

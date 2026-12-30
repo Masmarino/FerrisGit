@@ -128,7 +128,7 @@ Curseur de **1 à 600 Mio**, valeur par défaut **500 Mio**. C'est la taille max
 
 Quelle que soit la valeur, le serveur applique en plus un plafond fixe de 600 Mio.
 
-> **Attention** : pour contrôler la taille, FerrisGit reçoit tout le corps de la requête en mémoire avant de l'examiner. Jusqu'à 8 requêtes de ce type peuvent être en cours en même temps. Prévoyez la mémoire du conteneur en conséquence, et la limite de taille de votre reverse proxy (voir [Installation](/docs/administration/installation)). Dans le chart Helm du dépôt, la limite mémoire par défaut est de 2 Gio (`resources.limits.memory`).
+> **Attention** : pour contrôler la taille, FerrisGit reçoit tout le corps du push en mémoire avant de l'examiner. Jusqu'à 8 pushs peuvent être reçus en même temps, les suivants attendent. Prévoyez la mémoire du conteneur en conséquence, et la limite de taille de votre reverse proxy (voir [Installation](/docs/administration/installation)). Dans le chart Helm du dépôt, la limite mémoire par défaut est de 2 Gio (`resources.limits.memory`).
 
 ## Onglet E-mail
 

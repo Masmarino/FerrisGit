@@ -249,12 +249,14 @@ FerrisGit valide le fichier au moment de créer la pipeline. Les contrôles s'ar
 | Cause | Message |
 |---|---|
 | Fichier non encodé en UTF-8 | `pipeline file is not valid UTF-8: <détail>` |
+| Fichier de plus de 1 Mio | `the file is larger than 1 MiB` |
 | YAML mal formé, clé obligatoire absente, mauvais type | `invalid YAML: <détail>` |
 | Appel à un [workflow](/docs/ci-cd/workflows#appeler-un-workflow-depuis-un-autre) mal écrit | `job '<job>' can't call its workflow: <raison>` |
 | Étape d'un job absente de `stages` | `job '<job>' references stage '<étape>' which is not declared in `stages`` |
 | Entrée de `needs` qui n'est pas un job | `job '<job>' has a `needs` entry '<dépendance>' which is not a declared job` |
 | Dépendance située dans une étape ultérieure | `job '<job>' needs '<dépendance>', but that job's stage does not come before '<job>''s own stage` |
 | Clé de cache invalide | `job '<job>' declares cache key '<clé>', which is not valid: cache keys must be lowercase alphanumeric characters and hyphens only (matching `^[a-z0-9-]+$`)` |
+| Image qui commence par `-`, que Docker lirait comme une option | `job '<job>' has an image that starts with `-`: Docker would read '<image>' as an option` |
 | `artifacts` invalide : chemin hors du dossier du job, durée illisible ou liste vide | `job '<job>' has invalid `artifacts`: <raison>` |
 | Règles qui ne peuvent rien vouloir dire (voir [Règles refusées](#règles-refusées)) | `job '<job>' has invalid `rules`: <raison>` |
 | Cycle dans les `needs` | ``needs` form a cycle: <job> -> <job> -> <job>` |

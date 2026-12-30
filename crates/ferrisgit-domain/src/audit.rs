@@ -75,7 +75,23 @@ pub enum SecurityEvent {
     },
 }
 
+/// More than any username, a hundred times less than what a request can carry.
+const MAX_GIVEN_NAME_CHARS: usize = 100;
+
 impl SecurityEvent {
+    /// The name given to a failed sign-in or Git access is kept as it came, and anyone can send one: cut, so that nobody
+    /// fills the database with them.
+    pub fn with_given_name_cut(mut self) -> Self {
+        if let SecurityEvent::LoginFailed { username }
+        | SecurityEvent::GitAccessDenied { username, .. }
+        | SecurityEvent::GitTokenInvalid { username } = &mut self
+            && let Some((end, _)) = username.char_indices().nth(MAX_GIVEN_NAME_CHARS)
+        {
+            username.truncate(end);
+        }
+        self
+    }
+
     /// Every name `event_type` gives, for whoever filters the log: a new variant goes here too.
     pub const EVENT_TYPES: [&'static str; 19] = [
         "LoginFailed",
@@ -188,6 +204,18 @@ pub trait AuditLogPort: Send + Sync {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_given_name_is_cut_on_a_character() {
+        let cut = |username: String| match (SecurityEvent::LoginFailed { username })
+            .with_given_name_cut()
+        {
+            SecurityEvent::LoginFailed { username } => username,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(cut("alice".to_string()), "alice");
+        assert_eq!(cut("é".repeat(5_000)), "é".repeat(100));
+    }
 
     #[test]
     fn event_type_matches_the_variant() {

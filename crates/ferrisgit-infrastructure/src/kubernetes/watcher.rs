@@ -102,7 +102,7 @@ impl PodWatcher {
 
         let logs = self.logs_of(pods, &name, job_id).await;
         // Kubernetes does not mask anything: the values of the masked CI variables, and the job's token, are hidden here,
-        // before storing.
+        // before storing. The token first: a masked value found inside it would keep it from being recognised.
         let masked = match &job {
             Some(job) => match self.environments.environment(job).await {
                 Ok(environment) => environment.masked_values,
@@ -115,7 +115,7 @@ impl PodWatcher {
         };
         if !logs.is_empty() {
             self.append_logs
-                .execute(job_id, &mask_job_tokens(&mask_values(&logs, &masked)))
+                .execute(job_id, &mask_values(&mask_job_tokens(&logs), &masked))
                 .await?;
         }
 

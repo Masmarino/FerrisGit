@@ -10,6 +10,9 @@ pub enum FileChangeKind {
     Modified,
     Deleted,
     Binary,
+    /// Not compared, for want of time and memory.
+    #[serde(rename = "too_large")]
+    TooLarge,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

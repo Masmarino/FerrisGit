@@ -40,6 +40,7 @@ Le serveur contrôle ses variables dans cet ordre et s'arrête au premier probl�
 |---|---|
 | `JWT_SECRET must be set` | La variable est absente. |
 | `JWT_SECRET must be at least 32 characters long, got N` | Moins de 32 octets. |
+| `JWT_SECRET is the example value, which anyone can read: …` | La valeur vient de `.env.example` : n'importe qui pourrait signer une session. |
 | `SETTINGS_ENCRYPTION_KEY must be set` | La variable est absente. |
 | `SETTINGS_ENCRYPTION_KEY must be exactly 32 bytes long, got N` | La longueur n'est pas 32 octets. |
 | `PUBLIC_URL must be set` | La variable est absente. |

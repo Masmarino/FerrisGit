@@ -121,6 +121,7 @@ fn change_kind_str(kind: FileChangeKind) -> &'static str {
         FileChangeKind::Modified => "modified",
         FileChangeKind::Deleted => "deleted",
         FileChangeKind::Binary => "binary",
+        FileChangeKind::TooLarge => "too_large",
     }
 }
 

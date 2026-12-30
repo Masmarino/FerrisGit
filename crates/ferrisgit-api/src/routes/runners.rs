@@ -1,5 +1,6 @@
 use axum::Json;
 use axum::extract::{Path, State};
+use axum::http::HeaderMap;
 use axum::response::NoContent;
 use chrono::{DateTime, Utc};
 use ferrisgit_application::token_hash::hash_token;
@@ -15,6 +16,7 @@ use crate::auth_middleware::{AdminUser, AuthUser};
 use crate::authz::{require_group_role_by_id, require_role_by_id};
 use crate::error::ApiError;
 use crate::openapi::{ApiRouter, Created, get, patch, post, put};
+use crate::routes::auth::{MaybeConnectInfo, client_ip};
 use crate::state::AppState;
 
 /// Constant time, so comparing a caller-supplied hash can't leak how many leading bytes matched.
@@ -184,9 +186,20 @@ struct SelfRegisterRunnerRequest {
 
 /// The registration token says where the runner goes: the instance, or the group, repository or user it belongs to.
 async fn self_register(
+    MaybeConnectInfo(connect_info): MaybeConnectInfo,
+    headers: HeaderMap,
     State(state): State<AppState>,
     Json(req): Json<SelfRegisterRunnerRequest>,
 ) -> Result<Json<RegisterRunnerResponse>, ApiError> {
+    if !state
+        .runner_registration_limiter
+        .check(client_ip(&state, connect_info, &headers))
+    {
+        return Err(DomainError::RateLimited(
+            "too many runner registrations, try again later".to_string(),
+        )
+        .into());
+    }
     let settings = state.system_settings.get().await?;
     let of_the_instance = settings
         .runner_registration_token

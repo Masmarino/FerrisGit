@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use super::limits::{object_size, text_object};
 use super::{
     CommitInfo, GitReadError, GixRepositoryReader, TreeEntryInfo, commit_by_sha, commit_info,
     id_at_path, newest_first_walk, open, walked_commit,
@@ -171,7 +172,7 @@ impl GixRepositoryReader {
     }
 
     /// `Ok(None)` for a missing file or a revision that doesn't exist or isn't a commit, so a malformed sha
-    /// doesn't turn into a 500.
+    /// doesn't turn into a 500. A file over `MAX_TEXT_BYTES` is refused without being loaded.
     pub fn read_file_at_revision(
         &self,
         disk_path: &Path,
@@ -182,8 +183,7 @@ impl GixRepositoryReader {
         let Some(blob_id) = file_blob_id(&repo, revision, path)? else {
             return Ok(None);
         };
-        let blob = repo.find_object(blob_id).map_err(GitReadError::other)?;
-        Ok(Some(blob.data.clone()))
+        text_object(&repo, blob_id).map(Some)
     }
 
     /// Reads only the object header, so oversized blobs can be rejected before loading them. `Ok(None)` in the
@@ -198,8 +198,7 @@ impl GixRepositoryReader {
         let Some(blob_id) = file_blob_id(&repo, revision, path)? else {
             return Ok(None);
         };
-        let header = repo.find_header(blob_id).map_err(GitReadError::other)?;
-        Ok(Some(header.size()))
+        object_size(&repo, blob_id).map(Some)
     }
 }
 

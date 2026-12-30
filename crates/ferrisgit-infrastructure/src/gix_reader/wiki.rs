@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use super::limits::text_object;
 use super::{
     GitReadError, GixRepositoryReader, WikiPageContentRaw, WikiPageInfoRaw, WikiRevisionRaw,
     commit_info, id_at_path, newest_first_walk, open, walked_commit,
@@ -67,9 +68,8 @@ impl GixRepositoryReader {
         if entry.mode().is_tree() {
             return Ok(None);
         }
-        let blob = entry.object().map_err(GitReadError::other)?;
         Ok(Some(WikiPageContentRaw {
-            content: String::from_utf8_lossy(&blob.data).to_string(),
+            content: String::from_utf8_lossy(&text_object(&repo, entry.object_id())?).into_owned(),
             head_sha: head_id.to_string(),
         }))
     }

@@ -265,6 +265,7 @@ impl ferrisgit_application::use_cases::job_environment::JobEnvironmentSource
                 ci_variables: Default::default(),
                 masked_values: vec![],
                 docker: self.docker,
+                protected: false,
             },
         )
     }

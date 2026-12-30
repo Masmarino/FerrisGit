@@ -1508,7 +1508,8 @@
       "added": "Añadido",
       "modified": "Modificado",
       "deleted": "Eliminado",
-      "binary": "Binario"
+      "binary": "Binario",
+      "too_large": "Demasiado grande"
     },
     "loadFailedToast": "No se ha podido cargar esta solicitud de fusión.",
     "commentFailed": "No se ha podido enviar el comentario. Puede que el diff haya cambiado: recargue la página.",
@@ -1558,6 +1559,7 @@
     "requestChanges": "Pedir cambios",
     "noChange": "Ningún cambio.",
     "binaryChanged": "Archivo binario modificado.",
+    "tooLargeToCompare": "Este archivo es demasiado grande para compararlo aquí. Descargue la rama para ver los cambios.",
     "approvals": "Aprobaciones",
     "mrLabels": "Etiquetas de la solicitud de fusión",
     "oneFailed": "No se ha podido cargar esta solicitud de fusión.",

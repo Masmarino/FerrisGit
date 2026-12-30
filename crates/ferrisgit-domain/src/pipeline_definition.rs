@@ -151,6 +151,10 @@ pub enum PipelineDefinitionError {
         "job '{job}' declares cache key '{key}', which is not valid: cache keys must be lowercase alphanumeric characters and hyphens only (matching `^[a-z0-9-]+$`)"
     )]
     InvalidCacheKey { job: String, key: String },
+    #[error(
+        "job '{job}' has an image that starts with `-`: Docker would read '{image}' as an option"
+    )]
+    InvalidImage { job: String, image: String },
     #[error("job '{job}' has invalid `artifacts`: {reason}")]
     InvalidArtifacts { job: String, reason: String },
     #[error("job '{job}' has invalid `rules`: {reason}")]
@@ -291,6 +295,12 @@ pub fn check_pipeline_definition(definition: &PipelineDefinition) -> Vec<Pipelin
                     key: cache_key.clone(),
                 });
             }
+        }
+        if let Some(image) = job.image.as_ref().filter(|image| image.starts_with('-')) {
+            report(PipelineDefinitionError::InvalidImage {
+                job: job_name.clone(),
+                image: image.clone(),
+            });
         }
         if let Some(Err(reason)) = job.artifacts.as_ref().map(ArtifactsDefinition::check) {
             report(PipelineDefinitionError::InvalidArtifacts {
@@ -1200,6 +1210,18 @@ jobs:
         assert!(
             read_pipeline_definition(&fine)
                 .is_err_and(|error| !error.to_string().contains("nested"))
+        );
+    }
+
+    #[test]
+    fn an_image_that_docker_would_read_as_an_option_is_refused() {
+        let yaml = "stages: [build]\njobs:\n  compile:\n    stage: build\n    image: --volume=/:/host\n    script: [id]\n";
+        assert_eq!(
+            parse_pipeline_definition(yaml).unwrap_err(),
+            PipelineDefinitionError::InvalidImage {
+                job: "compile".into(),
+                image: "--volume=/:/host".into()
+            }
         );
     }
 }

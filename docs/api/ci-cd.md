@@ -331,7 +331,7 @@ Ces deux routes sont celles de l'[éditeur visuel](/docs/ci-cd/editeur-visuel) :
 
 Une description a la forme `{ "stages": ["build", "test"], "jobs": { "compile": { "stage": "build", "image": "rust:1", "script": ["cargo build"], "variables": {}, "needs": [], "tags": [], "cache": [] } } }`. Les champs vides d'un job peuvent être omis. `image` vaut `""` pour un job qui n'en a pas : avec des `tags`, il tourne sur la machine d'un runner. Un job limité par des [`rules`](/docs/ci-cd/reference-yaml#rules) a aussi un champ `"rules": { "branches": [], "tags": [], "mergeRequests": true, "schedules": true, "changes": [], "manual": true }`, où seules figurent les clés du fichier ; il est absent sans `rules`. Une clé inconnue dans `rules` est refusée en 422. Quand le fichier les a, la description porte aussi `name`, `on` et `inputs`, et un job `artifacts`, ou `workflow`, `with` et `secrets` s'il appelle un [workflow](/docs/ci-cd/workflows).
 
-Un problème est un objet `{ "code", "message", … }` avec, selon le cas, `job`, `stage`, `dependency`, `key` ou `jobs`. Ce sont les erreurs de [validation](/docs/ci-cd/reference-yaml#erreurs-de-validation), mais toutes sont rapportées d'un coup, pas seulement la première. Les codes sont `invalid_yaml`, `unknown_stage`, `unknown_dependency`, `needs_must_precede_own_stage`, `needs_cycle`, `invalid_cache_key`, `invalid_artifacts`, `invalid_rules`, `invalid_call` et `invalid_workflow`. Un avertissement est un objet `{ "code", "job"?, "stage"? }` qui n'empêche pas le fichier d'être accepté : `empty_image`, `empty_script`, `duplicate_stage`.
+Un problème est un objet `{ "code", "message", … }` avec, selon le cas, `job`, `stage`, `dependency`, `key` ou `jobs`. Ce sont les erreurs de [validation](/docs/ci-cd/reference-yaml#erreurs-de-validation), mais toutes sont rapportées d'un coup, pas seulement la première. Les codes sont `invalid_yaml`, `unknown_stage`, `unknown_dependency`, `needs_must_precede_own_stage`, `needs_cycle`, `invalid_cache_key`, `invalid_image`, `invalid_artifacts`, `invalid_rules`, `invalid_call` et `invalid_workflow`. Un avertissement est un objet `{ "code", "job"?, "stage"? }` qui n'empêche pas le fichier d'être accepté : `empty_image`, `empty_script`, `duplicate_stage`.
 
 ### `POST /api/pipeline-definitions/parse`
 
@@ -623,7 +623,7 @@ Corps :
 | `name` | texte | oui | Nom du runner. |
 | `tags` | tableau de textes | non | Étiquettes du runner. |
 
-Réponse 200 : `{ "id", "name", "tags", "token" }`, comme `POST /api/admin/runners`.
+Réponse 200 : `{ "id", "name", "tags", "token" }`, comme `POST /api/admin/runners`. Au-delà de 30 requêtes par minute depuis une même adresse, 429.
 
 Erreurs : 401 `invalid registration token`, y compris quand aucun jeton n'est configuré ; 409 quand la portée a déjà 50 runners.
 

@@ -40,6 +40,8 @@ pub struct JobEnvironment {
     /// being protected while its job runs, and the log must still hide what the job was given.
     pub masked_values: Vec<String>,
     pub docker: bool,
+    /// Whether it receives the protected CI variables: nothing an ordinary job writes may then reach it.
+    pub protected: bool,
 }
 
 /// `owner/name` for a personal repository, the group's path then the name for a group's.
@@ -256,17 +258,36 @@ impl JobEnvironmentSource for JobEnvironments {
             ci_variables,
             masked_values,
             docker: self.docker.is_enabled().await?,
+            protected,
         })
     }
 }
 
-/// Every masked value in `text` replaced with `***`, longest first so that one holding another is hidden whole.
+/// Every masked value in `text` replaced with `***`. Values that overlap are hidden together: replaced one after the other,
+/// the first would leave the end of the second readable. The runner has the same function (`redact_secrets`).
 pub fn mask_values(text: &str, masked_values: &[String]) -> String {
-    let mut values: Vec<&String> = masked_values.iter().filter(|v| !v.is_empty()).collect();
-    values.sort_by_key(|value| std::cmp::Reverse(value.len()));
-    values.into_iter().fold(text.to_string(), |text, value| {
-        text.replace(value.as_str(), "***")
-    })
+    let mut spans: Vec<(usize, usize)> = Vec::new();
+    for value in masked_values.iter().filter(|value| !value.is_empty()) {
+        let mut from = 0;
+        while let Some(at) = text[from..].find(value) {
+            let start = from + at;
+            spans.push((start, start + value.len()));
+            // One character further, not after the value: it can overlap itself.
+            from = start + value.chars().next().map_or(1, char::len_utf8);
+        }
+    }
+    spans.sort_unstable();
+    let mut masked = String::with_capacity(text.len());
+    let mut end = 0;
+    for (start, stop) in spans {
+        if start >= end {
+            masked.push_str(&text[end..start]);
+            masked.push_str("***");
+        }
+        end = end.max(stop);
+    }
+    masked.push_str(&text[end..]);
+    masked
 }
 
 #[cfg(test)]
@@ -311,5 +332,15 @@ mod tests {
             mask_values("token=abcdef, short=abc, none", &masked),
             "token=***, short=***, none"
         );
+    }
+
+    #[test]
+    fn masked_values_that_overlap_are_hidden_together() {
+        let values = |values: &[&str]| values.iter().map(|v| v.to_string()).collect::<Vec<_>>();
+        assert_eq!(
+            mask_values("x abcdef y", &values(&["abcd", "cdef"])),
+            "x *** y"
+        );
+        assert_eq!(mask_values("ababa-é", &values(&["aba", "é"])), "***-***");
     }
 }

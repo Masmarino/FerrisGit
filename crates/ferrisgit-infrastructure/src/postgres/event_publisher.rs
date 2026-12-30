@@ -27,6 +27,7 @@ impl EventPublisherPort for PostgresEventPublisher {
         event: SecurityEvent,
         actor_id: Option<Uuid>,
     ) -> Result<(), DomainError> {
+        let event = event.with_given_name_cut();
         let payload = serde_json::to_value(&event).map_err(infra)?;
 
         // Use the subject id when the event names one, so the audit log can filter by aggregate_id. Only events

@@ -1508,7 +1508,8 @@
       "added": "Hinzugefügt",
       "modified": "Geändert",
       "deleted": "Gelöscht",
-      "binary": "Binär"
+      "binary": "Binär",
+      "too_large": "Zu groß"
     },
     "loadFailedToast": "Dieser Merge-Request kann nicht geladen werden.",
     "commentFailed": "Der Kommentar konnte nicht gesendet werden. Das Diff hat sich eventuell geändert: Laden Sie die Seite neu.",
@@ -1558,6 +1559,7 @@
     "requestChanges": "Änderungen anfordern",
     "noChange": "Keine Änderungen.",
     "binaryChanged": "Binärdatei geändert.",
+    "tooLargeToCompare": "Diese Datei ist zu groß, um hier verglichen zu werden. Holen Sie den Branch, um die Änderungen zu sehen.",
     "approvals": "Genehmigungen",
     "mrLabels": "Labels des Merge-Requests",
     "oneFailed": "Dieser Merge-Request konnte nicht geladen werden.",

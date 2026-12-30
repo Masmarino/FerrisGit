@@ -111,16 +111,19 @@ impl CreatePipelineUseCase {
         key: Option<&str>,
         path: &str,
     ) -> Result<Option<PipelineFile>, DomainError> {
-        let Some(bytes) = self
+        let definition = match self
             .file_reader
             .read_file_at_revision(repository_disk_path, commit_sha, path)
-            .await?
-        else {
-            return Ok(None);
-        };
-        let definition = match String::from_utf8(bytes) {
-            Ok(yaml) => parse_pipeline_definition(&yaml).map_err(|e| e.to_string()),
-            Err(e) => Err(format!("pipeline file is not valid UTF-8: {e}")),
+            .await
+        {
+            Ok(None) => return Ok(None),
+            Ok(Some(bytes)) => match String::from_utf8(bytes) {
+                Ok(yaml) => parse_pipeline_definition(&yaml).map_err(|e| e.to_string()),
+                Err(e) => Err(format!("pipeline file is not valid UTF-8: {e}")),
+            },
+            // Too large to be read: said like any other mistake in the file.
+            Err(DomainError::Validation(reason)) => Err(reason),
+            Err(e) => return Err(e),
         };
         Ok(Some(PipelineFile {
             key: key.map(str::to_string),

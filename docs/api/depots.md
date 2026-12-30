@@ -193,7 +193,7 @@ Réponse 200 :
 
 Renvoie le `README.md` de la racine (la casse du nom est libre). Rôle minimal : Lecteur·rice.
 
-Réponse 200 : `{ "content": "# Titre\n…" }`. `content` vaut `null` s'il n'y a pas de README ou si la référence n'existe pas.
+Réponse 200 : `{ "content": "# Titre\n…" }`. `content` vaut `null` s'il n'y a pas de README, s'il dépasse 1 Mio ou si la référence n'existe pas.
 
 ### `GET /api/repositories/by-id/{id}/contributors/{ref}`
 

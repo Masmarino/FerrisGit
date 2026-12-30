@@ -4,6 +4,7 @@ mod diff;
 mod graph;
 mod history;
 mod languages;
+mod limits;
 mod refs;
 mod tree;
 mod wiki;
@@ -17,7 +18,10 @@ use std::fmt::Display;
 use std::path::Path;
 
 use chrono::{DateTime, NaiveDate, Utc};
+use ferrisgit_domain::error::DomainError;
 use serde::Serialize;
+
+pub use limits::MAX_TEXT_BYTES;
 
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
@@ -133,6 +137,9 @@ pub enum GitReadError {
     Open(String),
     #[error("git read error: {0}")]
     Other(String),
+    /// What the repository holds costs too much to read (see `limits`): its owner's doing, not a failure of the server.
+    #[error("{0}")]
+    TooLarge(String),
 }
 
 impl GitReadError {
@@ -141,12 +148,33 @@ impl GitReadError {
     }
 }
 
+impl From<GitReadError> for DomainError {
+    fn from(error: GitReadError) -> Self {
+        match error {
+            GitReadError::TooLarge(reason) => DomainError::Validation(reason),
+            other => DomainError::Infrastructure(other.to_string()),
+        }
+    }
+}
+
+/// Runs a read off the async executor: it is synchronous disk work, and once deadlocked a `#[sqlx::test]` runtime.
+pub(crate) async fn reading<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, GitReadError> + Send + 'static,
+) -> Result<T, DomainError> {
+    tokio::task::spawn_blocking(work)
+        .await
+        .map_err(crate::error::infra)?
+        .map_err(DomainError::from)
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum FileChangeKindRaw {
     Added,
     Modified,
     Deleted,
     Binary,
+    /// Not compared: too large on its own, or once the files before it are.
+    TooLarge,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -186,7 +214,11 @@ pub struct Activity {
 pub struct GixRepositoryReader;
 
 fn open(disk_path: &Path) -> Result<gix::Repository, GitReadError> {
-    gix::open(disk_path).map_err(|e| GitReadError::Open(e.to_string()))
+    let options = gix::open::Options::default().config_overrides([format!(
+        "gitoxide.objects.allocLimit={}",
+        limits::MAX_OBJECT_BYTES
+    )]);
+    gix::open_opts(disk_path, options).map_err(|e| GitReadError::Open(e.to_string()))
 }
 
 /// The commit with this full 40-character hex id. A malformed id, an unknown object or a non-commit all

@@ -508,6 +508,7 @@ pub fn router() -> ApiRouter {
                 "Get what the instance allows before signing in",
             ),
         )
+        .route("/auth/login", post(login, "Sign in with a password"))
         .route("/auth/register", post(register, "Request an account"))
         .route("/auth/activate", post(activate, "Activate an account"))
         .route(
@@ -517,7 +518,6 @@ pub fn router() -> ApiRouter {
         .layer(DefaultBodyLimit::max(UNAUTHENTICATED_BODY_LIMIT_BYTES));
     unauthenticated.merge(
         ApiRouter::new()
-            .route("/auth/login", post(login, "Sign in with a password"))
             .route(
                 "/auth/me",
                 get(me, "Get your account").patch(update_email, "Change your e-mail address"),

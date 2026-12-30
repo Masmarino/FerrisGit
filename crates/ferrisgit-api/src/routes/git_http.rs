@@ -1,4 +1,7 @@
-use axum::http::StatusCode;
+use std::time::Duration;
+
+use axum::body::Body;
+use axum::http::{Method, StatusCode};
 use axum::response::{IntoResponse, Response};
 use ferrisgit_application::use_cases::authenticate_git_request::{
     AuthenticateGitRequestUseCase, GitAccess,
@@ -9,6 +12,7 @@ use ferrisgit_domain::merge_request::MergeRequestStatus;
 use ferrisgit_domain::wiki::{NewWiki, wiki_disk_path_for};
 use ferrisgit_infrastructure::git_backend::SmartHttpRequest;
 use ferrisgit_infrastructure::git_receive_pack::{is_push_probe, parse_commands, refusal_response};
+use futures_util::StreamExt;
 use uuid::Uuid;
 
 use crate::git_auth::parse_basic_auth;
@@ -25,21 +29,47 @@ pub fn is_git_request_path(path: &str) -> bool {
     find_git_segment(&segments).is_some()
 }
 
-/// The router's body limit is only a ceiling, this applies the admin's `max_push_size_mb`.
-fn exceeds_configured_limit(body_len: usize, max_push_size_mb: i32) -> bool {
-    body_len > (max_push_size_mb as usize) * 1024 * 1024
+/// The four requests of the Git protocol. Anything else is a 404: the older protocol that fetches a repository file by file
+/// would show the refs that are hidden, and `git http-backend` must never read a request differently from the checks made
+/// here. The discovery of a push counts as a write, so anonymous users can't read it on public repos.
+fn classify_access(method: &Method, rest: &str, query_string: &str) -> Option<GitAccess> {
+    match (method, rest, query_string) {
+        (&Method::GET, "info/refs", "service=git-upload-pack") => Some(GitAccess::Read),
+        (&Method::GET, "info/refs", "service=git-receive-pack") => Some(GitAccess::Write),
+        (&Method::POST, UPLOAD_PACK, _) => Some(GitAccess::Read),
+        (&Method::POST, RECEIVE_PACK, _) => Some(GitAccess::Write),
+        _ => None,
+    }
 }
 
-/// The `info/refs?service=git-receive-pack` advertisement counts as a write, so anonymous users can't read it on
-/// public repos.
-fn classify_access(rest: &str, query_string: &str) -> GitAccess {
-    let is_receive_pack_info_refs =
-        rest == "info/refs" && query_string.contains("service=git-receive-pack");
-    if rest.ends_with("git-receive-pack") || is_receive_pack_info_refs {
-        GitAccess::Write
-    } else {
-        GitAccess::Read
-    }
+const UPLOAD_PACK: &str = "git-upload-pack";
+const RECEIVE_PACK: &str = "git-receive-pack";
+
+/// The admin's `max_push_size_mb`, within what the server accepts to hold in memory.
+fn push_limit(max_push_size_mb: i32) -> usize {
+    (max_push_size_mb.max(0) as usize).min(MAX_BUFFERED_GIT_BODY_MB) * 1024 * 1024
+}
+
+/// Reads a body of at most `limit` bytes. One that stops coming is given up, so that it doesn't keep its place.
+async fn read_body(body: Body, limit: usize) -> Result<Vec<u8>, StatusCode> {
+    let read = async {
+        let mut chunks = body.into_data_stream();
+        let mut bytes = Vec::new();
+        while let Some(chunk) = tokio::time::timeout(BODY_IDLE_TIMEOUT, chunks.next())
+            .await
+            .map_err(|_| StatusCode::REQUEST_TIMEOUT)?
+        {
+            let chunk = chunk.map_err(|_| StatusCode::BAD_REQUEST)?;
+            if bytes.len() + chunk.len() > limit {
+                return Err(StatusCode::PAYLOAD_TOO_LARGE);
+            }
+            bytes.extend_from_slice(&chunk);
+        }
+        Ok(bytes)
+    };
+    tokio::time::timeout(BODY_TIMEOUT, read)
+        .await
+        .unwrap_or(Err(StatusCode::REQUEST_TIMEOUT))
 }
 
 fn should_trigger_pipeline_creation(access: &GitAccess, rest: &str, status: u16) -> bool {
@@ -303,24 +333,11 @@ pub async fn git_smart_http(state: AppState, req: axum::extract::Request) -> Res
         return StatusCode::NOT_FOUND.into_response();
     };
 
-    let max_push_size_mb = match state.system_settings.get().await {
-        Ok(settings) => settings.max_push_size_mb,
-        Err(err) => {
-            tracing::error!(error = %err, "failed to read system settings for push-size enforcement");
-            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
-        }
+    let rest = segments[git_idx + 1..].join("/");
+    let query_string = parts.uri.query().unwrap_or("").to_string();
+    let Some(access) = classify_access(&parts.method, &rest, &query_string) else {
+        return StatusCode::NOT_FOUND.into_response();
     };
-
-    // Held only while buffering: it caps memory used before auth, not authenticated throughput.
-    let permit = state.git_body_semaphore.clone().acquire_owned().await;
-    let body_bytes = axum::body::to_bytes(body, MAX_BUFFERED_GIT_BODY_MB * 1024 * 1024).await;
-    drop(permit);
-    let Ok(body_bytes) = body_bytes else {
-        return StatusCode::PAYLOAD_TOO_LARGE.into_response();
-    };
-    if exceeds_configured_limit(body_bytes.len(), max_push_size_mb) {
-        return StatusCode::PAYLOAD_TOO_LARGE.into_response();
-    }
 
     let mut resolve_segments = segments[..git_idx].to_vec();
     let repo_git_segment = &segments[git_idx];
@@ -335,8 +352,6 @@ pub async fn git_smart_http(state: AppState, req: axum::extract::Request) -> Res
         ),
     };
     resolve_segments.push(repo_name);
-    let rest = segments[git_idx + 1..].join("/");
-    let query_string = parts.uri.query().unwrap_or("").to_string();
 
     let resolve_use_case = ferrisgit_application::use_cases::resolve_path::ResolvePathUseCase::new(
         state.users.clone(),
@@ -356,7 +371,6 @@ pub async fn git_smart_http(state: AppState, req: axum::extract::Request) -> Res
         _ => return map_auth_error(&DomainError::NotFound("repository".to_string())),
     };
 
-    let access = classify_access(&rest, &query_string);
     let credentials = parse_basic_auth(&parts.headers);
 
     let use_case = AuthenticateGitRequestUseCase::new(
@@ -373,6 +387,27 @@ pub async fn git_smart_http(state: AppState, req: axum::extract::Request) -> Res
     let (repo, pusher_id) = match use_case.execute(credentials, repo, access).await {
         Ok(resolved) => resolved,
         Err(err) => return map_auth_error(&err),
+    };
+
+    // Only now: until here anyone can be asking, and a body costs memory and a place in the queue.
+    let body_bytes = match rest.as_str() {
+        RECEIVE_PACK => {
+            let max_push_size_mb = match state.system_settings.get().await {
+                Ok(settings) => settings.max_push_size_mb,
+                Err(err) => {
+                    tracing::error!(error = %err, "failed to read system settings for push-size enforcement");
+                    return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+                }
+            };
+            let _place = state.git_body_semaphore.clone().acquire_owned().await;
+            read_body(body, push_limit(max_push_size_mb)).await
+        }
+        UPLOAD_PACK => read_body(body, MAX_FETCH_BODY_BYTES).await,
+        _ => Ok(Vec::new()),
+    };
+    let body_bytes = match body_bytes {
+        Ok(bytes) => bytes,
+        Err(status) => return status.into_response(),
     };
 
     let disk_path = if is_wiki {
@@ -435,7 +470,7 @@ pub async fn git_smart_http(state: AppState, req: axum::extract::Request) -> Res
         method: parts.method.to_string(),
         query_string,
         content_type,
-        body: body_bytes.to_vec(),
+        body: body_bytes.clone(),
     };
 
     match state
@@ -464,7 +499,7 @@ pub async fn git_smart_http(state: AppState, req: axum::extract::Request) -> Res
             }
             match builder
                 .header(axum::http::header::CONTENT_TYPE, response.content_type)
-                .body(axum::body::Body::from(response.body))
+                .body(Body::from(response.body))
             {
                 Ok(response) => response,
                 Err(err) => {
@@ -477,13 +512,19 @@ pub async fn git_smart_http(state: AppState, req: axum::extract::Request) -> Res
     }
 }
 
-/// Ceiling on a buffered body, in MiB. It's the only limit before authentication (axum buffers the whole body),
-/// so keep it near a realistic maximum. Bigger pushes get a 413 whatever `max_push_size_mb` says. Checking
-/// Content-Length instead wouldn't help, git clients send large pushes chunked.
+/// Ceiling on a buffered push, in MiB, so keep it near a realistic maximum. Bigger pushes get a 413 whatever
+/// `max_push_size_mb` says. Checking Content-Length instead wouldn't help, git clients send large pushes chunked.
 const MAX_BUFFERED_GIT_BODY_MB: usize = 600;
 
-/// Caps the body buffers held before auth. Eight at the ceiling is about 4.7 GiB worst case.
+/// Caps the pushes buffered at once. Eight at the ceiling is about 4.7 GiB worst case.
 pub const MAX_CONCURRENT_GIT_BODY_BUFFERS: usize = 8;
+
+/// What a client asks for when it fetches: the ids it wants and those it has, compressed. Anyone can send one to a public
+/// repository.
+const MAX_FETCH_BODY_BYTES: usize = 16 * 1024 * 1024;
+
+const BODY_IDLE_TIMEOUT: Duration = Duration::from_secs(60);
+const BODY_TIMEOUT: Duration = Duration::from_secs(60 * 60);
 
 #[cfg(test)]
 mod git_http_tests {
@@ -511,23 +552,40 @@ mod git_http_tests {
     }
 
     #[test]
-    fn info_refs_with_receive_pack_service_query_classifies_as_write() {
-        assert!(matches!(
-            classify_access("info/refs", "service=git-receive-pack"),
-            GitAccess::Write
-        ));
-        assert!(matches!(
-            classify_access("info/refs", "service=git-upload-pack"),
-            GitAccess::Read
-        ));
-        assert!(matches!(
-            classify_access("git-receive-pack", ""),
-            GitAccess::Write
-        ));
-        assert!(matches!(
-            classify_access("git-upload-pack", ""),
-            GitAccess::Read
-        ));
+    fn only_the_four_requests_of_the_protocol_have_an_access() {
+        let discovery = |query| classify_access(&Method::GET, "info/refs", query);
+        assert!(discovery("service=git-receive-pack") == Some(GitAccess::Write));
+        assert!(discovery("service=git-upload-pack") == Some(GitAccess::Read));
+        assert!(discovery("").is_none());
+        assert!(discovery("service=git%2Dreceive-pack").is_none());
+        assert!(discovery("service=git-upload-pack&service=git-receive-pack").is_none());
+
+        let rpc = |method, rest| classify_access(method, rest, "");
+        assert!(rpc(&Method::POST, "git-receive-pack") == Some(GitAccess::Write));
+        assert!(rpc(&Method::POST, "git-upload-pack") == Some(GitAccess::Read));
+        assert!(rpc(&Method::GET, "git-receive-pack").is_none());
+        assert!(rpc(&Method::POST, "x/git-receive-pack").is_none());
+        assert!(rpc(&Method::GET, "HEAD").is_none());
+    }
+
+    #[tokio::test]
+    async fn a_body_over_its_limit_is_refused() {
+        let body = || Body::from("0123456789");
+        assert_eq!(read_body(body(), 10).await.unwrap(), b"0123456789");
+        assert_eq!(
+            read_body(body(), 9).await,
+            Err(StatusCode::PAYLOAD_TOO_LARGE)
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_body_that_stops_coming_is_given_up() {
+        let chunks = futures_util::stream::iter([Ok::<_, std::io::Error>("start")])
+            .chain(futures_util::stream::pending());
+        assert_eq!(
+            read_body(Body::from_stream(chunks), 100).await,
+            Err(StatusCode::REQUEST_TIMEOUT)
+        );
     }
 
     #[test]
@@ -610,16 +668,16 @@ mod git_http_tests {
             );
             assert!(
                 MAX_BUFFERED_GIT_BODY_MB <= 2 * DEFAULT_MAX_PUSH_SIZE_MB,
-                "an unauthenticated request buffers up to this much before any check runs; keep it close to a realistic maximum"
+                "a push is held in memory up to this much; keep it close to a realistic maximum"
             );
         }
     }
 
     #[test]
-    fn exceeds_configured_limit_compares_against_the_configured_megabyte_value() {
-        assert!(!exceeds_configured_limit(1024 * 1024, 1));
-        assert!(exceeds_configured_limit(2 * 1024 * 1024, 1));
-        assert!(!exceeds_configured_limit(500 * 1024 * 1024, 500));
-        assert!(exceeds_configured_limit(500 * 1024 * 1024 + 1, 500));
+    fn a_push_is_limited_by_the_setting_then_by_the_ceiling() {
+        assert_eq!(push_limit(1), 1024 * 1024);
+        assert_eq!(push_limit(500), 500 * 1024 * 1024);
+        assert_eq!(push_limit(5_000), MAX_BUFFERED_GIT_BODY_MB * 1024 * 1024);
+        assert_eq!(push_limit(-1), 0);
     }
 }

@@ -34,6 +34,12 @@ impl BootstrapAdminUseCase {
             return Ok(());
         }
 
+        // The password of `.env.example`, which anyone can read.
+        if password.starts_with("change-me") {
+            tracing::warn!("bootstrap admin password is the example value, skipping bootstrap");
+            return Ok(());
+        }
+
         let password_hash = self.hasher.hash(&password)?;
         self.users
             .create(NewUser {
@@ -96,6 +102,21 @@ mod tests {
         let (use_case, users) = use_case(vec![]);
 
         use_case.execute(None, None).await.unwrap();
+
+        assert!(users.snapshot().is_empty());
+    }
+
+    #[tokio::test]
+    async fn skips_bootstrap_when_the_password_is_the_example_one() {
+        let (use_case, users) = use_case(vec![]);
+
+        use_case
+            .execute(
+                Some("admin".to_string()),
+                Some("change-me-to-a-long-random-string".to_string()),
+            )
+            .await
+            .unwrap();
 
         assert!(users.snapshot().is_empty());
     }

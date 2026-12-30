@@ -12,8 +12,7 @@ use ferrisgit_domain::wiki_page::{
     wiki_page_title_from_slug,
 };
 
-use crate::error::blocking;
-use crate::gix_reader::{DiffLineKindRaw, FileChangeKindRaw, GixRepositoryReader};
+use crate::gix_reader::{DiffLineKindRaw, FileChangeKindRaw, GixRepositoryReader, reading};
 
 /// Reads merge-request data from a repo's refs and objects. Also implements `DiffReaderPort`.
 pub struct GixMergeRequestReader {
@@ -33,7 +32,7 @@ impl BranchReaderPort for GixMergeRequestReader {
         repository_disk_path: &str,
     ) -> Result<Vec<BranchInfo>, DomainError> {
         let full_path = self.storage_root.join(repository_disk_path);
-        let raw = blocking(move || GixRepositoryReader.list_branches(&full_path)).await?;
+        let raw = reading(move || GixRepositoryReader.list_branches(&full_path)).await?;
         Ok(raw
             .into_iter()
             .map(|b| BranchInfo {
@@ -49,7 +48,7 @@ impl BranchReaderPort for GixMergeRequestReader {
 impl TagReaderPort for GixMergeRequestReader {
     async fn list_tags(&self, repository_disk_path: &str) -> Result<Vec<TagInfo>, DomainError> {
         let full_path = self.storage_root.join(repository_disk_path);
-        let raw = blocking(move || GixRepositoryReader.list_tags(&full_path)).await?;
+        let raw = reading(move || GixRepositoryReader.list_tags(&full_path)).await?;
         Ok(raw
             .into_iter()
             .map(|t| TagInfo {
@@ -66,6 +65,7 @@ fn map_change_kind(raw: FileChangeKindRaw) -> FileChangeKind {
         FileChangeKindRaw::Modified => FileChangeKind::Modified,
         FileChangeKindRaw::Deleted => FileChangeKind::Deleted,
         FileChangeKindRaw::Binary => FileChangeKind::Binary,
+        FileChangeKindRaw::TooLarge => FileChangeKind::TooLarge,
     }
 }
 
@@ -88,7 +88,7 @@ impl DiffReaderPort for GixMergeRequestReader {
         let full_path = self.storage_root.join(repository_disk_path);
         let source_branch = source_branch.to_string();
         let target_branch = target_branch.to_string();
-        let raw = blocking(move || {
+        let raw = reading(move || {
             GixRepositoryReader.diff_branches(&full_path, &source_branch, &target_branch)
         })
         .await?;
@@ -122,12 +122,12 @@ impl DiffReaderPort for GixMergeRequestReader {
 impl WikiReaderPort for GixMergeRequestReader {
     async fn current_head_sha(&self, wiki_disk_path: &str) -> Result<Option<String>, DomainError> {
         let full_path = self.storage_root.join(wiki_disk_path);
-        blocking(move || GixRepositoryReader.wiki_head_sha(&full_path)).await
+        reading(move || GixRepositoryReader.wiki_head_sha(&full_path)).await
     }
 
     async fn list_pages(&self, wiki_disk_path: &str) -> Result<Vec<WikiPageInfo>, DomainError> {
         let full_path = self.storage_root.join(wiki_disk_path);
-        let raw = blocking(move || GixRepositoryReader.list_wiki_pages(&full_path)).await?;
+        let raw = reading(move || GixRepositoryReader.list_wiki_pages(&full_path)).await?;
         Ok(raw
             .into_iter()
             .filter(|p| is_valid_wiki_slug(&p.slug))
@@ -145,7 +145,7 @@ impl WikiReaderPort for GixMergeRequestReader {
     ) -> Result<Option<WikiPageContent>, DomainError> {
         let full_path = self.storage_root.join(wiki_disk_path);
         let slug = slug.to_string();
-        let raw = blocking(move || GixRepositoryReader.read_wiki_page(&full_path, &slug)).await?;
+        let raw = reading(move || GixRepositoryReader.read_wiki_page(&full_path, &slug)).await?;
         Ok(raw.map(|r| WikiPageContent {
             content: r.content,
             head_sha: r.head_sha,
@@ -159,7 +159,7 @@ impl WikiReaderPort for GixMergeRequestReader {
     ) -> Result<Vec<WikiRevision>, DomainError> {
         let full_path = self.storage_root.join(wiki_disk_path);
         let slug = slug.to_string();
-        let raw = blocking(move || GixRepositoryReader.list_wiki_page_revisions(&full_path, &slug))
+        let raw = reading(move || GixRepositoryReader.list_wiki_page_revisions(&full_path, &slug))
             .await?;
         Ok(raw
             .into_iter()
@@ -182,7 +182,7 @@ impl WikiReaderPort for GixMergeRequestReader {
         let full_path = self.storage_root.join(wiki_disk_path);
         let commit_sha = commit_sha.to_string();
         let file_name = format!("{slug}.md");
-        let raw = blocking(move || {
+        let raw = reading(move || {
             GixRepositoryReader.read_file_at_revision(&full_path, &commit_sha, &file_name)
         })
         .await?;

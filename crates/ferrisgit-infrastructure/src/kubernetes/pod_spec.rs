@@ -45,6 +45,8 @@ pub fn pod_name(job_id: Uuid) -> String {
 pub struct PodJob<'a> {
     pub job: &'a Job,
     pub repository_id: Uuid,
+    /// Whether its caches are those of the jobs that receive the protected CI variables.
+    pub protected: bool,
     pub namespace: &'a str,
     /// Where to clone the repository from, without credentials: the token comes from the Secret.
     pub clone_url: &'a str,
@@ -274,7 +276,7 @@ pub fn build_pod(pod: &PodJob) -> Pod {
         volumes.push(Volume {
             name: format!("cache-{i}"),
             persistent_volume_claim: Some(PersistentVolumeClaimVolumeSource {
-                claim_name: pvc_name(pod.repository_id, key),
+                claim_name: pvc_name(pod.repository_id, pod.protected, key),
                 read_only: Some(false),
             }),
             ..Default::default()
@@ -374,6 +376,7 @@ pub(crate) fn pod_without_clone(job: &Job, namespace: &str) -> Pod {
     let mut pod = build_pod(&PodJob {
         job,
         repository_id: Uuid::new_v4(),
+        protected: false,
         namespace,
         clone_url: "http://unused.test/none.git",
         commit_sha: "none",
@@ -428,6 +431,7 @@ mod tests {
         build_pod(&PodJob {
             job,
             repository_id,
+            protected: false,
             namespace: "ferrisgit-jobs",
             clone_url: "http://ferrisgit:8080/acme/widget.git",
             commit_sha: "abc123",
@@ -950,8 +954,8 @@ mod tests {
         assert_eq!(
             claim_names,
             [
-                pvc_name(repository_id, "cargo-registry"),
-                pvc_name(repository_id, "target-dir")
+                pvc_name(repository_id, false, "cargo-registry"),
+                pvc_name(repository_id, false, "target-dir")
             ]
         );
         let paths: Vec<&str> = spec.containers[0]

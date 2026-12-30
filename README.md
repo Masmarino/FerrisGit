@@ -145,7 +145,7 @@ the server at startup with an explicit message.
 | Variable | Required | Default | Description |
 |---|---|---|---|
 | `DATABASE_URL` | yes | | PostgreSQL connection string. |
-| `JWT_SECRET` | yes | | Signing key for session tokens. At least 32 characters. |
+| `JWT_SECRET` | yes | | Signing key for session tokens. At least 32 characters. The example value is refused. |
 | `SETTINGS_ENCRYPTION_KEY` | yes | | Exactly 32 characters. Encrypts CI variables, webhook secrets, the SMTP password and TOTP secrets at rest. See the warning below. |
 | `PUBLIC_URL` | yes | | The address users reach the application at: scheme and host (and port), no path. Activation and password-reset links and WebAuthn origins are built from it. `http://` is only accepted for `localhost`. |
 | `JOB_SERVER_URL` | no | `PUBLIC_URL` | Where Kubernetes job Pods reach the server to clone their repository. The Helm chart sets it to the in-cluster Service. |
@@ -154,7 +154,7 @@ the server at startup with an explicit message.
 | `BIND_ADDR` | no | `0.0.0.0:8080` | Listen address. |
 | `STATIC_DIR` | no | `./static` | Directory of the built Angular application (set to `/app/static` in the image). |
 | `FERRISGIT_BOOTSTRAP_ADMIN_USERNAME` | no | | Together with the password below, creates the first administrator when the user table is empty. Without them there is no way to create the first account. |
-| `FERRISGIT_BOOTSTRAP_ADMIN_PASSWORD` | no | | At least 8 characters, otherwise the bootstrap is skipped (and logged). |
+| `FERRISGIT_BOOTSTRAP_ADMIN_PASSWORD` | no | | At least 8 characters and not the example value, otherwise the bootstrap is skipped (and logged). |
 | `RUST_LOG` | no | | Log filter, for example `info` or `ferrisgit_api=debug`. |
 
 The Compose file additionally reads `POSTGRES_PASSWORD`, which is shared by the database and the connection string.
@@ -647,7 +647,7 @@ cp .env.example .env          # then set real secrets
 ./scripts/dev.sh
 ```
 
-The script starts PostgreSQL through Compose (published on port 5435), applies the migrations, runs the backend on
+The script starts PostgreSQL through Compose (published on port 5435 of this machine only), applies the migrations, runs the backend on
 port 8080 with `cargo run` and the Angular dev server on <http://localhost:4201>, which proxies `/api` and `/health`
 to the backend. Do not run the full Compose stack at the same time: only the database is needed.
 

@@ -9,7 +9,7 @@ use ferrisgit_domain::repository::Repository;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
 use ferrisgit_infrastructure::gix_reader::{
     BranchGraph, CommitInfo, ContributorInfo, GitReadError, GixRepositoryReader, LanguageStat,
-    TreeEntryInfo,
+    MAX_TEXT_BYTES, TreeEntryInfo,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -32,7 +32,7 @@ pub(crate) async fn read_git<T: Send + 'static>(
     tokio::task::spawn_blocking(move || read(&git_reader, &full_path))
         .await
         .map_err(|e| DomainError::Infrastructure(e.to_string()))?
-        .map_err(|e| DomainError::Infrastructure(e.to_string()))
+        .map_err(DomainError::from)
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -139,8 +139,6 @@ async fn tree_by_id_path(
     tree_response(&state, &repo, &r#ref, &path, query).await
 }
 
-const MAX_PREVIEWABLE_FILE_SIZE: usize = 1024 * 1024;
-
 #[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct BlobResponse {
@@ -178,7 +176,7 @@ pub(crate) async fn blob_response(
             let Some(size) = git.blob_size_at_revision(full_path, &sha, &path)? else {
                 return Ok(None);
             };
-            if size as usize > MAX_PREVIEWABLE_FILE_SIZE {
+            if size > MAX_TEXT_BYTES {
                 return Ok(Some((sha, size, None)));
             }
             let bytes = git.read_file_at_revision(full_path, &sha, &path)?;
@@ -239,7 +237,11 @@ pub(crate) async fn readme_response(
         else {
             return Ok(None);
         };
-        git.read_file_at_revision(full_path, &sha, &readme_entry.name)
+        match git.read_file_at_revision(full_path, &sha, &readme_entry.name) {
+            // Too large to be shown: the page does without it.
+            Err(GitReadError::TooLarge(_)) => Ok(None),
+            read => read,
+        }
     })
     .await?;
 

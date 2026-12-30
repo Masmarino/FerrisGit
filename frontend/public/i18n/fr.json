@@ -1508,7 +1508,8 @@
       "added": "Ajouté",
       "modified": "Modifié",
       "deleted": "Supprimé",
-      "binary": "Binaire"
+      "binary": "Binaire",
+      "too_large": "Trop gros"
     },
     "loadFailedToast": "Impossible de charger cette demande de fusion.",
     "commentFailed": "Impossible d'envoyer le commentaire. Le diff a peut-être changé : rechargez la page.",
@@ -1558,6 +1559,7 @@
     "requestChanges": "Demander des changements",
     "noChange": "Aucune modification.",
     "binaryChanged": "Fichier binaire modifié.",
+    "tooLargeToCompare": "Ce fichier est trop gros pour être comparé ici. Récupérez la branche pour voir ce qui change.",
     "approvals": "Approbations",
     "mrLabels": "Labels de la demande de fusion",
     "oneFailed": "Impossible de charger cette demande de fusion.",

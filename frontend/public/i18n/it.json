@@ -1508,7 +1508,8 @@
       "added": "Aggiunto",
       "modified": "Modificato",
       "deleted": "Eliminato",
-      "binary": "Binario"
+      "binary": "Binario",
+      "too_large": "Troppo grande"
     },
     "loadFailedToast": "Impossibile caricare questa richiesta di merge.",
     "commentFailed": "Impossibile inviare il commento. Il diff potrebbe essere cambiato: ricarica la pagina.",
@@ -1558,6 +1559,7 @@
     "requestChanges": "Chiedi modifiche",
     "noChange": "Nessuna modifica.",
     "binaryChanged": "File binario modificato.",
+    "tooLargeToCompare": "Questo file è troppo grande per essere confrontato qui. Scarica il branch per vedere cosa cambia.",
     "approvals": "Approvazioni",
     "mrLabels": "Etichette della richiesta di merge",
     "oneFailed": "Non è stato possibile caricare questa richiesta di merge.",

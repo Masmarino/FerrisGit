@@ -251,6 +251,10 @@ impl From<&PipelineDefinitionError> for ProblemDto {
                 key: Some(key.clone()),
                 ..Self::new("invalid_cache_key", error)
             },
+            PipelineDefinitionError::InvalidImage { job, .. } => Self {
+                job: Some(job.clone()),
+                ..Self::new("invalid_image", error)
+            },
             PipelineDefinitionError::InvalidArtifacts { job, .. } => Self {
                 job: Some(job.clone()),
                 ..Self::new("invalid_artifacts", error)

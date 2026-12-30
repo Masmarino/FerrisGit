@@ -5,8 +5,7 @@ use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::pipeline_file_reader::PipelineFileReaderPort;
 use ferrisgit_domain::repository_profile::RepositoryFilesPort;
 
-use crate::error::blocking;
-use crate::gix_reader::GixRepositoryReader;
+use crate::gix_reader::{GixRepositoryReader, reading};
 
 pub struct GixPipelineFileReader {
     storage_root: PathBuf,
@@ -30,7 +29,7 @@ impl PipelineFileReaderPort for GixPipelineFileReader {
         let revision = revision.to_string();
         let path = path.to_string();
         // Git work stays off the async executor: it once deadlocked a #[sqlx::test] runtime.
-        blocking(move || GixRepositoryReader.read_file_at_revision(&full_path, &revision, &path))
+        reading(move || GixRepositoryReader.read_file_at_revision(&full_path, &revision, &path))
             .await
     }
 
@@ -43,7 +42,7 @@ impl PipelineFileReaderPort for GixPipelineFileReader {
         let full_path = self.storage_root.join(repository_disk_path);
         let revision = revision.to_string();
         let directory = directory.to_string();
-        blocking(move || {
+        reading(move || {
             let entries = GixRepositoryReader
                 .list_tree_names_at_revision(&full_path, &revision, &directory)?
                 .unwrap_or_default();
@@ -67,7 +66,7 @@ impl PipelineFileReaderPort for GixPipelineFileReader {
         let full_path = self.storage_root.join(repository_disk_path);
         let base = base_revision.to_string();
         let head = head_revision.to_string();
-        blocking(move || GixRepositoryReader.changed_paths(&full_path, &base, &head)).await
+        reading(move || GixRepositoryReader.changed_paths(&full_path, &base, &head)).await
     }
 }
 
@@ -84,7 +83,7 @@ impl RepositoryFilesPort for GixPipelineFileReader {
         let full_path = self.storage_root.join(repository_disk_path);
         let revision = revision.to_string();
         let skip: Vec<String> = skip.iter().map(|name| name.to_string()).collect();
-        blocking(move || {
+        reading(move || {
             let skip: Vec<&str> = skip.iter().map(String::as_str).collect();
             GixRepositoryReader
                 .list_files_at_revision(&full_path, &revision, max_depth, &skip, limit)
@@ -103,7 +102,7 @@ impl RepositoryFilesPort for GixPipelineFileReader {
         let full_path = self.storage_root.join(repository_disk_path);
         let revision = revision.to_string();
         let paths = paths.to_vec();
-        blocking(move || {
+        reading(move || {
             GixRepositoryReader
                 .read_text_files_at_revision(&full_path, &revision, &paths, max_bytes)
         })

@@ -1,13 +1,24 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+use std::time::{Duration, Instant};
 
+use super::limits::{MAX_TEXT_BYTES, WalkBudget, load, object_size};
 use super::{
     DiffLineKindRaw, DiffLineRaw, FileChangeKindRaw, FileDiffRaw, GitReadError,
     GixRepositoryReader, HunkRaw, commit_by_sha, open,
 };
 
+/// What a whole diff loads and holds at most. The files that come once it is spent are named and not compared.
+const MAX_DIFF_BYTES: u64 = 32 * 1024 * 1024;
+const MAX_DIFF_LINES: usize = 400_000;
+/// Comparing two files that share nothing takes a time that grows with the square of their size. Past this, `similar`
+/// settles for a coarser diff, still a right one.
+const MAX_DIFF_TIME: Duration = Duration::from_secs(10);
+const MAX_FILE_DIFF_TIME: Duration = Duration::from_secs(2);
+
 impl GixRepositoryReader {
-    /// The files that differ between two commits, sorted. `Ok(None)` when a revision doesn't exist or isn't a commit.
+    /// The files that differ between two commits, sorted. `Ok(None)` when a revision doesn't exist or isn't a commit, or
+    /// when there are too many to tell.
     /// Folders whose tree is the same on both sides aren't entered, so that a small change in a large repository stays
     /// cheap: a push waits for this.
     pub fn changed_paths(
@@ -26,14 +37,15 @@ impl GixRepositoryReader {
         let (Some(base_tree), Some(head_tree)) = (tree_of(base)?, tree_of(head)?) else {
             return Ok(None);
         };
-        let mut paths = Vec::new();
-        collect_changed_paths(&repo, Some(base_tree), Some(head_tree), "", &mut paths)?;
-        paths.sort();
-        Ok(Some(paths))
+        match changed_files(&repo, base_tree, head_tree) {
+            Ok(files) => Ok(Some(files.into_keys().collect())),
+            Err(GitReadError::TooLarge(_)) => Ok(None),
+            Err(error) => Err(error),
+        }
     }
 
-    /// Diffs the merge base of the two branches against the source tip. Both trees are walked into BTreeMap
-    /// snapshots because gix's tree-diff feature isn't enabled; line diffs come from `similar`.
+    /// Diffs the merge base of the two branches against the source tip. Line diffs come from `similar`. Both sides are
+    /// chosen by whoever pushes, so every step is bounded (see `limits`).
     pub fn diff_branches(
         &self,
         disk_path: &Path,
@@ -59,40 +71,39 @@ impl GixRepositoryReader {
                 ))
             })?;
 
-        let base_tree = commit_tree(merge_base_id)?;
-        let source_tree = commit_tree(source_id)?;
-
-        let mut base_blobs = BTreeMap::new();
-        collect_blobs(&base_tree, "", &mut base_blobs)?;
-        let mut source_blobs = BTreeMap::new();
-        collect_blobs(&source_tree, "", &mut source_blobs)?;
-
-        let paths: BTreeSet<String> = base_blobs
-            .keys()
-            .chain(source_blobs.keys())
-            .cloned()
-            .collect();
+        let changed = changed_files(&repo, commit_tree(merge_base_id)?, commit_tree(source_id)?)?;
+        let deadline = Instant::now() + MAX_DIFF_TIME;
+        let mut bytes_left = MAX_DIFF_BYTES;
+        let mut lines_left = MAX_DIFF_LINES;
         let mut diffs = Vec::new();
-        for path in paths {
-            let base_blob_id = base_blobs.get(&path).copied();
-            let source_blob_id = source_blobs.get(&path).copied();
-            if base_blob_id == source_blob_id {
+        for (path, FileIds { old, new }) in changed {
+            // Only its mode changed.
+            if old == new {
                 continue;
             }
-
-            let (change, old_content, new_content) = match (base_blob_id, source_blob_id) {
-                (None, Some(id)) => (FileChangeKindRaw::Added, None, Some(read_blob(&repo, id)?)),
-                (Some(id), None) => (
-                    FileChangeKindRaw::Deleted,
-                    Some(read_blob(&repo, id)?),
-                    None,
-                ),
-                (Some(old_id), Some(new_id)) => (
-                    FileChangeKindRaw::Modified,
-                    Some(read_blob(&repo, old_id)?),
-                    Some(read_blob(&repo, new_id)?),
-                ),
-                (None, None) => unreachable!("path came from at least one of the two maps"),
+            let mut size = 0;
+            let mut largest = 0;
+            for id in [old, new].into_iter().flatten() {
+                let bytes = object_size(&repo, id)?;
+                size += bytes;
+                largest = largest.max(bytes);
+            }
+            let not_compared = |path| FileDiffRaw {
+                path,
+                change: FileChangeKindRaw::TooLarge,
+                hunks: vec![],
+            };
+            if largest > MAX_TEXT_BYTES || size > bytes_left {
+                diffs.push(not_compared(path));
+                continue;
+            }
+            bytes_left -= size;
+            let read = |id: Option<gix::ObjectId>| id.map(|id| load(&repo, id)).transpose();
+            let (old_content, new_content) = (read(old)?, read(new)?);
+            let change = match (old, new) {
+                (None, _) => FileChangeKindRaw::Added,
+                (_, None) => FileChangeKindRaw::Deleted,
+                _ => FileChangeKindRaw::Modified,
             };
 
             let is_binary = [&old_content, &new_content]
@@ -108,6 +119,21 @@ impl GixRepositoryReader {
                 continue;
             }
 
+            let lines_of = |content: &Option<Vec<u8>>| {
+                content
+                    .iter()
+                    .flatten()
+                    .filter(|byte| **byte == b'\n')
+                    .count()
+                    + 1
+            };
+            let line_count = lines_of(&old_content) + lines_of(&new_content);
+            if line_count > lines_left {
+                diffs.push(not_compared(path));
+                continue;
+            }
+            lines_left -= line_count;
+
             let old_text = old_content
                 .as_deref()
                 .map(String::from_utf8_lossy)
@@ -116,7 +142,9 @@ impl GixRepositoryReader {
                 .as_deref()
                 .map(String::from_utf8_lossy)
                 .unwrap_or_default();
-            let text_diff = similar::TextDiff::from_lines(old_text.as_ref(), new_text.as_ref());
+            let text_diff = similar::TextDiff::configure()
+                .deadline(deadline.min(Instant::now() + MAX_FILE_DIFF_TIME))
+                .diff_lines(old_text.as_ref(), new_text.as_ref());
             let lines: Vec<DiffLineRaw> = text_diff
                 .iter_all_changes()
                 .map(|change| {
@@ -145,10 +173,35 @@ impl GixRepositoryReader {
 
 type TreeEntry = (gix::ObjectId, gix::objs::tree::EntryMode);
 
+/// A file on both sides of a comparison, `None` where it isn't there.
+#[derive(Default)]
+struct FileIds {
+    old: Option<gix::ObjectId>,
+    new: Option<gix::ObjectId>,
+}
+
+/// The files that differ between two trees, by path.
+fn changed_files(
+    repo: &gix::Repository,
+    old: gix::ObjectId,
+    new: gix::ObjectId,
+) -> Result<BTreeMap<String, FileIds>, GitReadError> {
+    let mut files = BTreeMap::new();
+    collect_changed_files(
+        repo,
+        (Some(old), Some(new)),
+        ("", 0),
+        &mut WalkBudget::new(),
+        &mut files,
+    )?;
+    Ok(files)
+}
+
 /// What a tree holds, by name. `None` is a folder that isn't there.
 fn tree_entries(
     repo: &gix::Repository,
     tree: Option<gix::ObjectId>,
+    budget: &mut WalkBudget,
 ) -> Result<BTreeMap<String, TreeEntry>, GitReadError> {
     let mut entries = BTreeMap::new();
     let Some(tree) = tree else {
@@ -159,6 +212,7 @@ fn tree_entries(
         .map_err(GitReadError::other)?
         .into_tree();
     for entry in tree.iter() {
+        budget.entry()?;
         let entry = entry.map_err(GitReadError::other)?;
         entries.insert(
             entry.filename().to_string(),
@@ -168,23 +222,26 @@ fn tree_entries(
     Ok(entries)
 }
 
-/// A folder missing on one side counts as empty, so that all it holds on the other side is listed.
-fn collect_changed_paths(
+/// A folder missing on one side counts as empty, so that all it holds on the other side is listed. Folders that are the
+/// same on both sides aren't entered.
+fn collect_changed_files(
     repo: &gix::Repository,
-    base: Option<gix::ObjectId>,
-    head: Option<gix::ObjectId>,
-    prefix: &str,
-    out: &mut Vec<String>,
+    (old_tree, new_tree): (Option<gix::ObjectId>, Option<gix::ObjectId>),
+    (prefix, depth): (&str, usize),
+    budget: &mut WalkBudget,
+    out: &mut BTreeMap<String, FileIds>,
 ) -> Result<(), GitReadError> {
-    let base = tree_entries(repo, base)?;
-    let head = tree_entries(repo, head)?;
-    let names: BTreeSet<&String> = base.keys().chain(head.keys()).collect();
+    budget.depth(depth)?;
+    let old_entries = tree_entries(repo, old_tree, budget)?;
+    let new_entries = tree_entries(repo, new_tree, budget)?;
+    let names: BTreeSet<&String> = old_entries.keys().chain(new_entries.keys()).collect();
     for name in names {
-        let old = base.get(name);
-        let new = head.get(name);
+        let old = old_entries.get(name);
+        let new = new_entries.get(name);
         if old == new {
             continue;
         }
+        budget.path(prefix.len() + 1 + name.len())?;
         let path = if prefix.is_empty() {
             name.clone()
         } else {
@@ -192,53 +249,30 @@ fn collect_changed_paths(
         };
         let folder_of =
             |side: Option<&TreeEntry>| side.filter(|(_, mode)| mode.is_tree()).map(|(id, _)| *id);
-        let (old_folder, new_folder) = (folder_of(old), folder_of(new));
-        if old_folder.is_some() || new_folder.is_some() {
-            collect_changed_paths(repo, old_folder, new_folder, &path, out)?;
+        let folders = (folder_of(old), folder_of(new));
+        if folders != (None, None) {
+            collect_changed_files(repo, folders, (&path, depth + 1), budget, out)?;
         }
         // A file on either side has changed, even when a folder took its place.
-        let is_file = |side: Option<&TreeEntry>| side.is_some_and(|(_, mode)| !mode.is_tree());
-        if is_file(old) || is_file(new) {
-            out.push(path);
+        let file_of =
+            |side: Option<&TreeEntry>| side.filter(|(_, mode)| !mode.is_tree()).map(|(id, _)| *id);
+        let ids = FileIds {
+            old: file_of(old),
+            new: file_of(new),
+        };
+        if ids.old.is_some() || ids.new.is_some() {
+            out.insert(path, ids);
         }
     }
     Ok(())
 }
 
-fn commit_tree(id: gix::Id<'_>) -> Result<gix::Tree<'_>, GitReadError> {
-    id.object()
+fn commit_tree(id: gix::Id<'_>) -> Result<gix::ObjectId, GitReadError> {
+    Ok(id
+        .object()
         .map_err(GitReadError::other)?
         .into_commit()
-        .tree()
-        .map_err(GitReadError::other)
-}
-
-fn collect_blobs(
-    tree: &gix::Tree,
-    prefix: &str,
-    out: &mut BTreeMap<String, gix::ObjectId>,
-) -> Result<(), GitReadError> {
-    for entry in tree.iter() {
-        let entry = entry.map_err(GitReadError::other)?;
-        let full_path = if prefix.is_empty() {
-            entry.filename().to_string()
-        } else {
-            format!("{prefix}/{}", entry.filename())
-        };
-        if entry.mode().is_tree() {
-            let subtree = entry.object().map_err(GitReadError::other)?.into_tree();
-            collect_blobs(&subtree, &full_path, out)?;
-        } else {
-            out.insert(full_path, entry.oid().to_owned());
-        }
-    }
-    Ok(())
-}
-
-fn read_blob(repo: &gix::Repository, id: gix::ObjectId) -> Result<Vec<u8>, GitReadError> {
-    Ok(repo
-        .find_object(id)
+        .tree_id()
         .map_err(GitReadError::other)?
-        .data
-        .clone())
+        .detach())
 }

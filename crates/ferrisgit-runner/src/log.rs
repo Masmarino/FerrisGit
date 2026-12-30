@@ -53,18 +53,31 @@ impl<'a> JobLog<'a> {
     }
 }
 
-/// Replaces every occurrence of the secrets in `line` with `***`, the longest first: a secret inside another one would
-/// otherwise leave the rest of that one readable.
+/// Replaces every occurrence of the secrets in `line` with `***`. Secrets that overlap are hidden together: replaced one
+/// after the other, the first would leave the end of the second readable. The server has the same function (`mask_values`).
 fn redact_secrets(line: &str, secrets: &[&str]) -> String {
-    let mut secrets = secrets.to_vec();
-    secrets.sort_by_key(|secret| std::cmp::Reverse(secret.len()));
-    let mut redacted = line.to_string();
-    for secret in secrets {
-        if !secret.is_empty() {
-            redacted = redacted.replace(secret, "***");
+    let mut spans: Vec<(usize, usize)> = Vec::new();
+    for value in secrets.iter().filter(|value| !value.is_empty()) {
+        let mut from = 0;
+        while let Some(at) = line[from..].find(value) {
+            let start = from + at;
+            spans.push((start, start + value.len()));
+            // One character further, not after the value: it can overlap itself.
+            from = start + value.chars().next().map_or(1, char::len_utf8);
         }
     }
-    redacted
+    spans.sort_unstable();
+    let mut masked = String::with_capacity(line.len());
+    let mut end = 0;
+    for (start, stop) in spans {
+        if start >= end {
+            masked.push_str(&line[end..start]);
+            masked.push_str("***");
+        }
+        end = end.max(stop);
+    }
+    masked.push_str(&line[end..]);
+    masked
 }
 
 #[cfg(test)]
@@ -107,6 +120,13 @@ mod tests {
 
         assert_eq!(redacted, "token=*** masked_var=***");
     }
+
+    #[test]
+    fn secrets_that_overlap_are_hidden_together() {
+        assert_eq!(redact_secrets("x abcdef y", &["abcd", "cdef"]), "x *** y");
+        assert_eq!(redact_secrets("ababa-é", &["aba", "é"]), "***-***");
+    }
+
     #[test]
     fn a_secret_inside_a_longer_one_leaves_nothing_of_it_whatever_their_order() {
         let line = "token=abcdef, short=abc, none";

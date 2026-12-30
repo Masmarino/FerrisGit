@@ -62,7 +62,7 @@ export interface Hunk {
 
 export interface FileDiff {
   path: string;
-  change: 'added' | 'modified' | 'deleted' | 'binary';
+  change: 'added' | 'modified' | 'deleted' | 'binary' | 'too_large';
   hunks: Hunk[];
   /** Rows of the file left out of `hunks`: unchanged ones, or all of them when the file is too long to show at once. */
   hiddenRows: number;
