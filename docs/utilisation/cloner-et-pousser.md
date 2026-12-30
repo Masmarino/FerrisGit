@@ -20,7 +20,7 @@ Après un [renommage ou un transfert](/docs/utilisation/depots-et-groupes#renomm
 
 Git utilise l'authentification HTTP Basic : le **nom d'utilisateur·rice** est le vôtre, le **mot de passe** est un **jeton Git**, c'est-à-dire un jeton d'accès personnel. Votre mot de passe de compte ne fonctionne pas pour Git.
 
-1. Créez un jeton dans **Mon compte**, onglet **Jetons Git**, avec **Générer**. Il commence par `fg_` et n'est affiché qu'une fois.
+1. Créez un jeton dans **Mon compte**, onglet **Jetons Git**, avec **Générer** et votre mot de passe. Il commence par `fg_` et n'est affiché qu'une fois.
 2. Lancez une commande Git. Quand Git demande les identifiants, saisissez votre nom d'utilisateur·rice puis le jeton.
 3. Laissez le gestionnaire d'identifiants de votre système les mémoriser, pour ne pas les retaper.
 
@@ -98,7 +98,7 @@ To https://ferrisgit.example.com/alice/site-web.git
 error: failed to push some refs to 'https://ferrisgit.example.com/alice/site-web.git'
 ```
 
-Les tags ne sont pas concernés. Les push signés (`git push --signed`) sont refusés sur un dépôt qui protège au moins une branche.
+Tout Contributeur·rice peut créer un tag ; seul·e un·e Mainteneur·euse peut en déplacer ou en supprimer un. Les push signés (`git push --signed`) sont refusés sur un dépôt qui protège au moins une branche.
 
 ### Ce qui se passe après un push
 

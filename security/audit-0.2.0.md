@@ -4,8 +4,9 @@ Issue [#153](https://github.com/Masmarino/FerrisGit/issues/153), December 2026. 
 clean-up of #152. To report a vulnerability, don't open an issue: use *Report a vulnerability* in the *Security* tab of the
 repository.
 
-**Result of the three passes: no critical finding, 25 high, 19 medium, 53 low.** The twenty-five high findings are fixed. What is
-still open is medium or low, and is marked so below.
+**Result of the three passes: no critical finding, 25 high, 19 medium, 53 low.** The twenty-five high findings are fixed, and so are
+the medium ones. Of the low ones, four are fixed in part or only documented (L20, L27, L33, L34), because the rest can't be
+decided in the code: their status says what is left to do.
 
 The first pass went area by area. The second one went attacker by attacker, started from the fixes of the first, and found that
 some of them were incomplete: H1, H2 and H3 below are corrected accordingly, and four findings are now rated high.
@@ -13,6 +14,9 @@ some of them were incomplete: H1, H2 and H3 below are corrected accordingly, and
 The third pass did the same with the fixes of the second, then read what had been read least: `fgit`, the runner, the web
 interface, the deployment and the CI. Most of its nine high findings (H13 to H21) are a limit put in one place while another
 place did the same work without it. It found none of that rank in the areas read last.
+
+Everything that was medium or low was then fixed in the same branch instead of being filed for later. These last fixes were
+tested, but no new pass read them.
 
 ## Threat model
 
@@ -229,66 +233,66 @@ third pass were hasn't been checked version by version.
 | # | Finding | Who | Evidence | Status |
 |---|---|---|---|---|
 | M1 | **High. Clones were buffered whole in memory**, with no limit on how many ran at once. They are now streamed, 32 at once, and a client that stops reading is dropped after a minute. | Anonymous, on a large public repository | Tested | Fixed |
-| M2 | **The audit log can be filled up.** The name given to a failed sign-in or Git access is stored whatever its length, sign-in accepts bodies of 2 MB, failed Git access isn't rate limited, and nothing is ever purged. | Anonymous | Read | Fixed for the length and the body size; the Git rate limit and the retention are open |
-| M3 | **A stolen session becomes lasting access.** Creating a Git token, an API token or a personal runner asks for neither the password nor the second factor. A new Git token or runner sends no e-mail and isn't in the audit log. All of them survive a password or MFA reset by an administrator, who can't revoke tokens. | Whoever holds a session | Read | Open |
-| M4 | **The e-mail address changes with a session alone**: no password, no confirmation of the new address, no notice to the old one, nothing in the audit log. A later reset link goes to the new address. | Whoever holds a session | Read | Open |
-| M5 | **Runner registration tokens can be guessed without limit.** Serious only for a short token typed by an administrator: the generated one has 256 bits. | Anonymous | Read | Fixed with a limit per address; a minimum length is open |
-| M6 | **Merging and approving aren't tied to the commit that was reviewed.** A push that arrives while the page is open is merged unseen, and whoever pushes to someone else's merge request can approve it. Fix: send the expected commit with the merge and the review, answer 409 when it moved, merge exactly that commit. | Contributor | Tested for the server's part | Fixed in part: the commit that is merged is the one whose pipeline and approvals were checked. A push made while the page is open, and approving one's own push, are open |
-| M7 | **A Contributor can move or delete any tag with `git push`**, a release's included, and an active push mirror forwards it. The documentation reserves deleting tags to Maintainers. Fix: protected tags, or at least those of releases. | Contributor | Read | Open |
-| M8 | **A tag pipeline prepared by a Contributor gets the protected variables when a Maintainer starts its manual job.** Neither who started the pipeline, nor its run variables, nor who made the tag is shown at that moment. The same holds when a Maintainer runs the pipeline again: it keeps the commit and the run variables of the Contributor. Fix: require that a Maintainer started the pipeline as well, or show all of it before starting. | Contributor, with a Maintainer's click | Read | Open |
+| M2 | **The audit log can be filled up.** The name given to a failed sign-in or Git access is stored whatever its length, sign-in accepts bodies of 2 MB, failed Git access isn't rate limited, and nothing is ever purged. | Anonymous | Read | Fixed: bounded names and bodies, 60 refused Git requests a minute per address, refusals kept 90 days |
+| M3 | **A stolen session becomes lasting access.** Creating a Git token, an API token or a personal runner asks for neither the password nor the second factor. A new Git token or runner sends no e-mail and isn't in the audit log. All of them survive a password or MFA reset by an administrator, who can't revoke tokens. | Whoever holds a session | Read | Fixed: the password is asked, an e-mail is sent, the audit log records it, and a reset by an administrator revokes them. `a_session_alone_creates_no_lasting_access` |
+| M4 | **The e-mail address changes with a session alone**: no password, no confirmation of the new address, no notice to the old one, nothing in the audit log. A later reset link goes to the new address. | Whoever holds a session | Read | Fixed: the password is asked, the former address is told, the audit log records it. The new address isn't confirmed. `changing_the_address_takes_the_password_and_tells_the_former_one` |
+| M5 | **Runner registration tokens can be guessed without limit.** Serious only for a short token typed by an administrator: the generated one has 256 bits. | Anonymous | Read | Fixed: a limit per address, and 20 characters at least |
+| M6 | **Merging and approving aren't tied to the commit that was reviewed.** A push that arrives while the page is open is merged unseen, and whoever pushes to someone else's merge request can approve it. Fix: send the expected commit with the merge and the review, answer 409 when it moved, merge exactly that commit. | Contributor | Tested for the server's part | Fixed: the review and the merge carry the commit that was read, and whoever pushed can't approve. `a_push_after_the_diff_was_read_stops_the_review_and_the_merge` |
+| M7 | **A Contributor can move or delete any tag with `git push`**, a release's included, and an active push mirror forwards it. The documentation reserves deleting tags to Maintainers. Fix: protected tags, or at least those of releases. | Contributor | Read | Fixed: only Maintainers move or delete a tag. `a_contributor_creates_tags_and_leaves_the_existing_ones_alone` |
+| M8 | **A tag pipeline prepared by a Contributor gets the protected variables when a Maintainer starts its manual job.** Neither who started the pipeline, nor its run variables, nor who made the tag is shown at that moment. The same holds when a Maintainer runs the pipeline again: it keeps the commit and the run variables of the Contributor. Fix: require that a Maintainer started the pipeline as well, or show all of it before starting. | Contributor, with a Maintainer's click | Read | Fixed: everyone who started the pipeline, the job or a manual job before it has to be a Maintainer |
 | M9 | **High. One report upload could use a lot of memory.** Up to 50 MiB of JSON was parsed into a full tree just to check its header. Only the header is kept now, and eight reports are received at once. | Any job | Read | Fixed |
 | M10 | **High. Job logs had no limit**, and each new piece reloaded the whole log. A log now stops at 4 MiB, those of a pipeline are sent within 32 MiB, and a runner groups its lines and cuts one at 256 KiB. | Contributor | Tested | Fixed |
 | M11 | **A push gave its place back before Git had stored it**, so more than eight could be held in memory, and the bodies of fetches weren't counted at all. | Contributor; anonymous for fetches | Read | Fixed, completed by M15 |
 | M12 | **Submodules weren't counted** by the budget of H2. | Contributor | Read | Fixed |
 | M13 | **The pipeline of a tag could run for another commit than the one pushed**, when the tag moved in between. | Contributor | Tested | Fixed |
-| M14 | **A collaborator who is a Maintainer can transfer or delete a personal repository**, away from its owner. Whether only the owner should be able to is a product decision. | Maintainer of someone else's repository | Read | Open |
+| M14 | **A collaborator who is a Maintainer can transfer or delete a personal repository**, away from its owner. Whether only the owner should be able to is a product decision. | Maintainer of someone else's repository | Read | Fixed: only the owner can. `only_its_owner_transfers_or_deletes_a_personal_repository` |
 | M15 | **What follows a push was lost when its client left**, pipelines and protected merge requests' updates included, and its place was given back while Git still worked. | Contributor | Read | Fixed: a request goes on without its client |
-| M16 | **A Kubernetes job has no resources, no deadline and no limit on its temporary volume**, and each cache key keeps a volume of 5 GiB. Defaults would stop jobs that work today. | Contributor | Read | Fixed for the number of cache keys; the rest is open |
+| M16 | **A Kubernetes job has no resources, no deadline and no limit on its temporary volume**, and each cache key keeps a volume of 5 GiB. Defaults would stop jobs that work today. | Contributor | Read | Fixed: 6 hours and 20 GiB of disk by default, 20 cache keys. Limits of processor and memory are the administrator's to set. `a_pod_has_an_end_a_share_of_the_disk_and_no_way_to_more_rights` |
 | M17 | **The runner's work folder, in `/tmp`, was open to the other users of the machine**, who could prepare it first. | A local user of the runner's machine | Tested | Fixed for the default folder |
-| M18 | **A job in a Docker container has no limit of memory, processor or time**, and goes on after a cancellation (documented). | Contributor | Read | Open |
+| M18 | **A job in a Docker container has no limit of memory, processor or time**, and goes on after a cancellation (documented). | Contributor | Read | Fixed: 6 hours and 8 192 processes. Limits of processor and memory are the administrator's to set. A canceled job still goes on until its end or that limit (documented) |
 | M19 | **`fgit repo clone` used the name sent by the server as a folder**, without a check. | A hostile server | Tested | Fixed |
-| M20 | **`FERRISGIT_TOKEN` alone goes to the instance of the current folder's remote.** `fgit auth status` even sent it over plain HTTP, which the other commands refuse. | Whoever prepares the repository | Read | Fixed for `auth status`; the rest is documented: set `FERRISGIT_HOST` |
+| M20 | **`FERRISGIT_TOKEN` alone goes to the instance of the current folder's remote.** `fgit auth status` even sent it over plain HTTP, which the other commands refuse. | Whoever prepares the repository | Read | Fixed: refused without `FERRISGIT_HOST`. `a_remote_alone_does_not_choose_who_receives_the_token_of_the_environment` |
 | M21 | **The documentation put the Windows runner's script, with its token, in a folder every account can write to.** | A local user of the runner's machine | Read | Fixed |
-| M22 | **No quota per account or repository**, on the disk nor on the shared runners. | Any account | Read | Open |
+| M22 | **No quota per account or repository**, on the disk nor on the shared runners. | Any account | Read | Fixed: an administrator can limit the size of a repository and how many each person creates (no limit by default), and runners are shared out between repositories. `a_repository_and_a_person_can_be_given_a_limit` |
 
 ## Low findings
 
 | # | Finding | Evidence | Status |
 |---|---|---|---|
-| L1 | Whoever knows a password can use up the attempts at the second factor, which are shared with the owner's own password change: the owner is locked out of it meanwhile. Repeated failures don't alert the owner. | Read | Open |
-| L2 | An API token can create credentials that outlive it: a runner with `pipelines:write` and `repositories:write`, an administrator account with `admin:write`. | Read | Open |
-| L3 | With open registration, registering the same pending name and address again sends the e-mail again each time, and cancels the previous link. | Read | Open |
-| L4 | The answer to a Git request may take longer for a private repository than for an unknown one, which would reveal its name. | To confirm | Open |
-| L5 | A sign-in already under way during a password change may stay valid. The second factor is still required. | To confirm | Open |
-| L6 | A job left waiting on an unprotected branch gets the protected variables if a rule covers the name of its branch before it starts. | Read | Open |
+| L1 | Whoever knows a password can use up the attempts at the second factor, which are shared with the owner's own password change: the owner is locked out of it meanwhile. Repeated failures don't alert the owner. | Read | Fixed: separate budgets, and the owner is told. `failing_the_second_factor_warns_the_owner_once_and_leaves_them_their_settings` |
+| L2 | An API token can create credentials that outlive it: a runner with `pipelines:write` and `repositories:write`, an administrator account with `admin:write`. | Read | Fixed: these need a session. `an_administrators_token_creates_nothing_that_outlives_it` |
+| L3 | With open registration, registering the same pending name and address again sends the e-mail again each time, and cancels the previous link. | Read | Fixed: a link every 10 minutes at most. `registering_again_at_once_neither_sends_nor_cancels_a_link` |
+| L4 | The answer to a Git request may take longer for a private repository than for an unknown one, which would reveal its name. | To confirm | Fixed: both go through the same checks; the time itself wasn't measured. `a_repository_that_does_not_exist_is_refused_like_a_private_one` |
+| L5 | A sign-in already under way during a password change may stay valid. The second factor is still required. | To confirm | Fixed: a session belongs to the password that was checked |
+| L6 | A job left waiting on an unprotected branch gets the protected variables if a rule covers the name of its branch before it starts. | Read | Fixed: the branch has to be protected when the pipeline starts. `protecting_a_branch_later_trusts_nothing_that_already_started_on_it` |
 | L7 | A job's `image` that starts with `-` is read by Docker as an option. | Read | Fixed |
-| L8 | On Kubernetes, logs are masked with the values at the end of the job: one replaced or deleted while the job runs is stored in clear. | Read | Open |
-| L9 | On a Docker runner's machine, the runner's token is in the `git clone` command line. | Read | Open |
+| L8 | On Kubernetes, logs are masked with the values at the end of the job: one replaced or deleted while the job runs is stored in clear. | Read | Fixed: a former value stays masked for 7 days. `a_masked_value_is_remembered_for_a_while_after_it_changes` |
+| L9 | On a Docker runner's machine, the runner's token is in the `git clone` command line. | Read | Fixed: it goes through the environment |
 | L10 | **High.** Listing a folder with many files looked for the last commit of each one separately. One walk now serves the whole folder, for 2 seconds and 5 000 entries at most. Anonymous on a public repository. | Tested | Fixed |
 | L11 | The older Git protocol, file by file, is served too and may show the hidden merge request refs. Some unusual requests are classified differently by FerrisGit and Git; no way to push was found. | To confirm | Fixed |
-| L12 | The error for a refused webhook or mirror address contains the internal IP address it resolves to. | Read | Open |
-| L13 | Someone who lost access to a repository still gets notifications, with titles, for the issues and merge requests they wrote. | Read | Open |
-| L14 | The pipeline editor creates its branch without checking branch protection, for example with a `*` rule. | Read | Open |
-| L15 | Merging and applying a suggestion write to a branch with an API token that only has `merge-requests:write`. The owner's role still applies. | Read | Open |
+| L12 | The error for a refused webhook or mirror address contains the internal IP address it resolves to. | Read | Fixed |
+| L13 | Someone who lost access to a repository still gets notifications, with titles, for the issues and merge requests they wrote. | Read | Fixed. `losing_access_ends_the_notifications` |
+| L14 | The pipeline editor creates its branch without checking branch protection, for example with a `*` rule. | Read | Fixed. `the_pipeline_editor_creates_no_protected_branch_for_a_contributor` |
+| L15 | Merging and applying a suggestion write to a branch with an API token that only has `merge-requests:write`. The owner's role still applies. | Read | Fixed: `repositories:write` is needed too. `what_writes_to_a_branch_takes_the_scope_of_a_push` |
 | L16 | When two masked values overlap in a log, the end of the second one stays readable. | Read | Fixed |
 | L17 | On Kubernetes, a short masked value found inside a printed `CI_JOB_TOKEN` keeps the token from being masked. | Read | Fixed |
 | L18 | `docker-compose.override.yml` publishes PostgreSQL on every network interface. | Read | Fixed |
-| L19 | The containers of `docker-compose.yml` don't use a read-only file system, dropped capabilities or `no-new-privileges`. The Helm chart does. | Read | Open |
-| L20 | In the Helm chart, job Pods run by default in the server's namespace, have no egress policy, and the whole cluster can reach the server unless `appIngressFrom` is set. | Read | Open |
-| L21 | Base images are pinned by version, not by digest, and the release binaries have checksums but no signature. | Read | Open |
+| L19 | The containers of `docker-compose.yml` don't use a read-only file system, dropped capabilities or `no-new-privileges`. The Helm chart does. | Read | Fixed. The hardened server container wasn't run |
+| L20 | In the Helm chart, job Pods run by default in the server's namespace, have no egress policy, and the whole cluster can reach the server unless `appIngressFrom` is set. | Read | Fixed in part: a network policy keeps the Pods of jobs away from the private network. The chart can't guess `appIngressFrom`, and says so when it is empty; a namespace of their own is advised |
+| L21 | Base images are pinned by version, not by digest, and the release binaries have checksums but no signature. | Read | Fixed: pinned by digest, and the binaries have a signed provenance |
 | L22 | Published advisories: RUSTSEC-2026-0740 (`zbus`), RUSTSEC-2026-0741 (`zvariant`), GHSA-p9q2-3w37-w9wr (`minimatch`, website only). | Read | Fixed |
-| L23 | `SETTINGS_ENCRYPTION_KEY` can't be rotated (documented). | Read | Open |
-| L24 | A Contributor can start the manual job of a tag pipeline that a Maintainer created. That job gets no protected variable, but the ones that `needs` it then start by themselves, with them. | Read | Open |
-| L25 | Several lists have no pages, and several texts (issues, comments, releases, wiki pages) no limit of their own. | Read | Open |
+| L23 | `SETTINGS_ENCRYPTION_KEY` can't be rotated (documented). | Read | Fixed: `SETTINGS_ENCRYPTION_KEY_PREVIOUS`. `replacing_the_key_renews_every_secret_and_each_store_still_reads_its_own` |
+| L24 | A Contributor can start the manual job of a tag pipeline that a Maintainer created. That job gets no protected variable, but the ones that `needs` it then start by themselves, with them. | Read | Fixed, as M8. `who_started_what_a_job_runs_after_is_found_through_the_jobs_in_between` |
+| L25 | Several lists have no pages, and several texts (issues, comments, releases, wiki pages) no limit of their own. | Read | Fixed: pages of 500 for issues, merge requests, pipelines and releases, and a limit on every text. `long_lists_come_by_pages_and_long_texts_are_refused` |
 | L26 | The history of a wiki page was read to its first commit. | Read | Fixed: 10 000 commits, 500 revisions |
-| L27 | Changing one's e-mail address tells whether another account has it, and accepts addresses that are only loosely checked. | Read | Open |
-| L28 | The right to push is checked before the body is received and not again after, which can be an hour later. | Read | Open |
-| L29 | An administrator can't delete the account of someone who is the only member of a group. | Read | Open |
-| L30 | An instance that already has an administrator with the example password isn't told so. | Read | Open |
-| L31 | On Kubernetes, cancelling a pipeline that is being started can let its last jobs start. | Read | Open |
+| L27 | Changing one's e-mail address tells whether another account has it, and accepts addresses that are only loosely checked. | Read | Fixed in part: the password is asked first. A taken address is still refused as such, as at registration |
+| L28 | The right to push is checked before the body is received and not again after, which can be an hour later. | Read | Fixed: checked again once the body is received |
+| L29 | An administrator can't delete the account of someone who is the only member of a group. | Read | Fixed: the group goes to that administrator. `a_group_with_no_other_member_goes_to_the_acting_admin` |
+| L30 | An instance that already has an administrator with the example password isn't told so. | Read | Fixed: said in the server's logs at each start |
+| L31 | On Kubernetes, cancelling a pipeline that is being started can let its last jobs start. | Read | Fixed: the start stops, and a Pod created meanwhile is deleted. Not tried on a cluster |
 | L32 | An upload of artifacts that broke off could leave its unfinished file on the disk. | Read | Fixed |
 | L33 | The example `10.42.0.0/16` for trusted proxies covers every Pod of a k3s cluster, those of the jobs included. | Read | Documented |
-| L34 | The secrets that publish to Docker Hub and Homebrew aren't in a protected GitHub environment. | Read | Open |
+| L34 | The secrets that publish to Docker Hub and Homebrew aren't in a protected GitHub environment. | Read | Fixed in the workflow, which uses the environment `publish`. Protecting it and moving the secrets there is done in the settings of the repository |
 | L35 | Thousands of nested quotes in a comment broke the page that shows it. | Tested | Fixed: shown as written |
 | L36 | Markdown let SVG and MathML through, which most ways around a sanitizer use. None was found here. | Tested | Fixed |
 | L37 | The page's security policy didn't say where a form may send its content. | Read | Fixed |
@@ -297,25 +301,27 @@ third pass were hasn't been checked version by version.
 | L40 | `fgit` printed some texts of the server as they came, and let through the invisible characters that reorder a line. | Read | Fixed |
 | L41 | The documentation installed the runner without checking its checksum. | Read | Fixed |
 | L42 | The runner said nothing when its server's address isn't HTTPS. | Read | Fixed: a warning |
-| L43 | A runner doesn't mask a value that spans several lines. | Read | Documented |
-| L44 | Deleting a repository left its Kubernetes jobs running, with their secrets. | Read | Fixed for a repository; open for those deleted with an account |
+| L43 | A runner doesn't mask a value that spans several lines. | Read | Fixed: each line of 8 characters or more. `a_value_of_several_lines_is_masked_line_by_line_too` |
+| L44 | Deleting a repository left its Kubernetes jobs running, with their secrets. | Read | Fixed, for those deleted with an account too |
 | L45 | A NUL byte in a log kept its job from ending. | Tested | Fixed |
 | L46 | A cancellation stopped at the first job it could not stop. | Read | Fixed |
-| L47 | The containers of Kubernetes jobs have no security context. | Read | Open |
-| L48 | The Helm chart gives the server the rights to run jobs, Secrets included, even when the engine isn't used. | Read | Open |
-| L49 | Pushing a version tag again publishes its images and binaries over the former ones, whatever the commit. | Read | Open |
-| L50 | A `git` command that is stopped can leave a lock file, which blocks the next ones until it is removed. | Read | Open |
-| L51 | One job can hold the eight places of reports by sending slowly. | Read | Open |
-| L52 | Each piece of a log rewrites the whole log in the database. | Read | Open |
+| L47 | The containers of Kubernetes jobs have no security context. | Read | Fixed: no way to more rights, and the default seccomp profile |
+| L48 | The Helm chart gives the server the rights to run jobs, Secrets included, even when the engine isn't used. | Read | Fixed: off by default |
+| L49 | Pushing a version tag again publishes its images and binaries over the former ones, whatever the commit. | Read | Fixed: refused when the version was published from another commit. A ruleset that protects `v*` tags is still advised |
+| L50 | A `git` command that is stopped can leave a lock file, which blocks the next ones until it is removed. | Read | Fixed: removed after 3 hours. `what_a_stopped_git_left_is_removed_once_old_and_nothing_else_is` |
+| L51 | One job can hold the eight places of reports by sending slowly. | Read | Fixed: two at once per job. `a_job_sends_two_reports_at_once_and_others_keep_their_turn` |
+| L52 | Each piece of a log rewrites the whole log in the database. | Read | Fixed. `a_log_written_in_small_pieces_stays_whole_wherever_it_goes` |
 | L53 | A push that the server couldn't read went through when no branch was protected. Signed pushes are among them, and started no pipeline. | Read | Fixed: refused |
-| L54 | The jobs of the instance's runners are given in order of arrival: one repository can keep the others waiting. | Read | Open |
+| L54 | The jobs of the instance's runners are given in order of arrival: one repository can keep the others waiting. | Read | Fixed: the repository with the least running goes first. `a_repository_with_nothing_running_goes_before_one_that_keeps_runners_busy` |
 
 ## Hardening
 
-- Demoting and removing the last Maintainer of a group are checked, but not atomically.
-- A root group can take the name of a user with another case (`Alice` and `alice`).
-- Encrypted secrets aren't bound to the row they belong to.
-- Git doesn't check the format of every object it receives (`transfer.fsckObjects`).
+Not findings, but done with them:
+
+- Demoting and removing the last Maintainer of a group are checked and done one at a time.
+- A root group can't take the name of a user with another case (`Alice` and `alice`).
+- An encrypted secret is bound to the row it belongs to: copied elsewhere, it can't be read.
+- Git checks the format of the objects it receives, except for old mistakes that existing repositories have.
 
 ## Found sound
 
@@ -323,6 +329,6 @@ Password hashing, session signature and revocation, TOTP, backup codes and passk
 
 ## Limits of this audit
 
-It is mostly a reading of the code, and each pass found what the one before had missed: another one likely would too. Nothing was tested on a real cluster or against a running production instance, and the
+It is mostly a reading of the code, and each pass found what the one before had missed: another one likely would too. Nothing was tested on a real cluster, with a real Docker runner or against a running production instance, and the
 container image was scanned by the CI only. The advice for administrators is in
 [docs/administration/securite.md](../docs/administration/securite.md).

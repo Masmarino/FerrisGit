@@ -93,6 +93,15 @@ Champ **Taille maximale d'une archive (Mio)** : un nombre entier de 1 à 10240, 
 
 Les archives sont gardées sous `STORAGE_ROOT/job-artifacts/<dépôt>/`, jusqu'à leur expiration (`expire_in` du job, 30 jours par défaut). Un balayage supprime celles qui ont expiré au démarrage du serveur, puis toutes les heures ; la suppression d'un dépôt supprime les siennes. Prévoyez l'espace disque en conséquence.
 
+### Quotas des dépôts
+
+Deux champs, vides par défaut (pas de limite) :
+
+- **Taille maximale d'un dépôt (Mio)** : quand un dépôt l'atteint, FerrisGit refuse ses pushs (réponse 507), ses fichiers de version et ses artefacts (réponse 409). La taille compte ce que le dépôt prend déjà : le dernier push accepté peut donc la dépasser.
+- **Dépôts par personne** : combien de dépôts une même personne peut créer. Tous ceux qu'elle a créés comptent, dans son espace ou dans un groupe. `0` empêche d'en créer. Un transfert n'est pas vérifié.
+
+Baisser une limite ne supprime rien.
+
 ## Onglet Sécurité
 
 ### Sessions : Durée de vie du JWT (heures)

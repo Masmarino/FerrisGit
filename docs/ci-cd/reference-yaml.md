@@ -395,7 +395,7 @@ Une pipeline a l'un de ces statuts : **En attente**, **En cours**, **Réussie**,
 
 ## Limites
 
-- Aucun délai maximal d'exécution d'un job : un script qui ne rend jamais la main laisse le job **En cours** jusqu'à l'annulation de la pipeline.
+- Un job s'arrête et échoue après 6 heures, ou le délai réglé par l'administrateur·rice du [runner](/docs/ci-cd/runners-docker#configurer-et-lancer) ou du [serveur](/docs/administration/configuration#tableau-des-variables).
 - Une pipeline a au plus 500 jobs, ceux des [workflows qu'elle appelle](/docs/ci-cd/workflows#appeler-un-workflow-depuis-un-autre) compris, 100 étapes, 1 000 motifs `changes` et 20 clés de cache différentes en tout. Le nom d'un job ou d'une étape a 100 caractères au plus.
 - Une pipeline appelle au plus 20 workflows différents. Ses scripts, variables et `needs`, ceux des workflows appelés compris, prennent au plus 8 Mio.
 - Un dépôt a au plus 500 pipelines en attente ou en cours. Au-delà, un push crée une pipeline **Échouée** qui le dit, et un lancement à la main ou une planification est refusé.

@@ -611,7 +611,7 @@ describe('AdminUsers', () => {
 
       expect(text(dialog(context.el).querySelector('h2'))).toBe('Réinitialiser le mot de passe');
       expect(message(context.el)).toBe(
-        'Le mot de passe de bob sera désactivé et ses sessions fermées. bob recevra par e-mail un lien valable 1 heure pour en choisir un nouveau.',
+        'Le mot de passe de bob sera désactivé et ses sessions fermées. bob recevra par e-mail un lien valable 1 heure pour en choisir un nouveau. Ses jetons Git et d\'API et ses runners personnels seront révoqués.',
       );
       expect(usersStub.resetPassword).not.toHaveBeenCalled();
     });

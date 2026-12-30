@@ -100,7 +100,7 @@ Un renommage ou un transfert déplace le dépôt et son wiki, et laisse l'ancien
 
 Le changement de visibilité est immédiat. Un dépôt rendu privé disparaît du catalogue public et de l'API publique (`/api/public/…`), et le clonage anonyme cesse de fonctionner ; rendu public, il apparaît dans le catalogue (si les pages publiques sont activées).
 
-Erreurs : 400 `unknown visibility: …` (rien n'est modifié), 400 `repository name must be 1 to 100 characters, alphanumeric/-/_ only`, 400 `a repository can only be transferred to your own namespace or to a group you maintain`, 404 `repository`, 409 `a repository named '…' already exists there`.
+Erreurs : 400 `unknown visibility: …` (rien n'est modifié), 400 `repository name must be 1 to 100 characters, alphanumeric/-/_ only`, 400 `a repository can only be transferred to your own namespace or to a group you maintain`, 403 `only the owner of a personal repository can transfer or delete it`, 404 `repository`, 409 `a repository named '…' already exists there`.
 
 ```bash
 curl -s -X PATCH "$BASE/api/repositories/by-id/$REPO_ID" -H "Authorization: Bearer $JWT" \

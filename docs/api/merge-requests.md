@@ -157,7 +157,7 @@ Réponse 200 :
 
 Fusionne la demande. Rôle minimal : Mainteneur·euse.
 
-Corps facultatif : `{ "method": "squash" }`. `method` vaut `merge` (un commit de fusion, avec le message `Merge branch '<source>' into <cible>`), `squash` (un seul commit sur la cible, dont le message est le titre de la demande suivi de sa description, attribué à l'auteur·rice de la demande) ou `rebase` (chaque commit de la source rejoué sur la cible, sans commit de fusion). Sans corps, ou sans `method`, c'est la méthode par défaut du dépôt (`defaultMergeMethod`) qui s'applique. Voir [Fusionner](/docs/utilisation/merge-requests#fusionner).
+Corps facultatif : `{ "method": "squash", "sourceSha": "41b8e3a0…" }`. `sourceSha` est le commit que vous avez relu, tel que le donne l'en-tête `ferrisgit-source-sha` du [diff](#get-apimerge-requestsiddiff) : si la branche source a avancé depuis, rien n'est fusionné. `method` vaut `merge` (un commit de fusion, avec le message `Merge branch '<source>' into <cible>`), `squash` (un seul commit sur la cible, dont le message est le titre de la demande suivi de sa description, attribué à l'auteur·rice de la demande) ou `rebase` (chaque commit de la source rejoué sur la cible, sans commit de fusion). Sans corps, ou sans `method`, c'est la méthode par défaut du dépôt (`defaultMergeMethod`) qui s'applique. Voir [Fusionner](/docs/utilisation/merge-requests#fusionner).
 
 FerrisGit ne fait que des fusions sans conflit et ne modifie jamais la branche source. Après une fusion réussie, une pipeline démarre sur le nouveau sommet de la branche cible, et l'auteur·rice est notifié. `mergeCommitSha` est ce nouveau sommet : le commit de fusion, le commit de squash ou le dernier commit rebasé.
 
@@ -175,13 +175,13 @@ Réponse 200, avec un champ `outcome` :
 
 En cas de succès, la réponse reprend tous les champs de la demande, avec `outcome: "merged"`. En cas de conflit, la demande reste ouverte et la réponse est simplement `{ "outcome": "conflicting" }` (code 200).
 
-Erreurs : 400 `unknown merge method: …`, 400 `the source branch contains merge commits and cannot be rebased: use a merge commit or a squash instead`, 400 `merge request is not open`, 400 `changes requested by <utilisateur>`, 400 `<n>/<requis> approvals`, 400 `check '<nom>' has not run on the latest commit of the source branch`, 400 `check '<nom>' has not finished`, 400 `check '<nom>' is failed` (ou `canceled`, `skipped`), 400 `source branch no longer exists`, 400 `target branch no longer exists`, 404 `merge request`, 409 `target branch <cible> changed since this merge started, please retry: …` (un push est arrivé sur la branche cible pendant l'opération).
+Erreurs : 400 `unknown merge method: …`, 400 `the source branch contains merge commits and cannot be rebased: use a merge commit or a squash instead`, 400 `merge request is not open`, 400 `changes requested by <utilisateur>`, 400 `<n>/<requis> approvals`, 400 `check '<nom>' has not run on the latest commit of the source branch`, 400 `check '<nom>' has not finished`, 400 `check '<nom>' is failed` (ou `canceled`, `skipped`), 400 `source branch no longer exists`, 400 `target branch no longer exists`, 404 `merge request`, 409 `commits were pushed to this merge request since you read it: review them first` (avec `sourceSha`), 409 `target branch <cible> changed since this merge started, please retry: …` (un push est arrivé sur la branche cible pendant l'opération).
 
 ## Diff et fil d'activité
 
 ### `GET /api/merge-requests/{id}/diff`
 
-Renvoie le diff entre la branche source et la branche cible, en lignes appariées pour un affichage en deux colonnes. Rôle minimal : Lecteur·rice.
+Renvoie le diff entre la branche source et la branche cible, en lignes appariées pour un affichage en deux colonnes. Rôle minimal : Lecteur·rice. L'en-tête de réponse `ferrisgit-source-sha` donne le commit de la branche source qui a été comparé.
 
 Comme Git, il donne les lignes changées et 3 lignes autour, plus celles qui portent un commentaire. Paramètres, tous facultatifs :
 
@@ -306,8 +306,8 @@ Une relecture est `stale` quand la branche source a reçu un nouveau commit depu
 
 Soumet votre relecture. Rôle minimal : Contributeur·rice. Une nouvelle relecture remplace la vôtre précédente. Elle est liée au sommet actuel de la branche source.
 
-Corps : `{ "decision": "approved" }`, avec `decision` valant `approved` ou `changes_requested`.
+Corps : `{ "decision": "approved", "sourceSha": "41b8e3a0…" }`, avec `decision` valant `approved` ou `changes_requested`. `sourceSha`, facultatif, est le commit que vous avez relu : si la branche source a avancé depuis, la relecture est refusée.
 
 Réponse 200 : `{ "userId", "username", "decision", "stale": false, "createdAt" }`. L'auteur·rice de la demande est notifié quand la relecture change.
 
-Erreurs : 400 `unknown review decision: …`, 400 `a merge request's author cannot approve their own merge request`, 400 `source branch no longer exists`, 404 `merge request`.
+Erreurs : 400 `unknown review decision: …`, 400 `a merge request's author cannot approve their own merge request`, 400 `you pushed commits to this merge request: somebody else has to approve them`, 409 `commits were pushed to this merge request since you read it: review them first`, 400 `source branch no longer exists`, 404 `merge request`.

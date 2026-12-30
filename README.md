@@ -147,6 +147,7 @@ the server at startup with an explicit message.
 | `DATABASE_URL` | yes | | PostgreSQL connection string. |
 | `JWT_SECRET` | yes | | Signing key for session tokens. At least 32 characters. The example value is refused. |
 | `SETTINGS_ENCRYPTION_KEY` | yes | | Exactly 32 characters. Encrypts CI variables, webhook secrets, the SMTP password and TOTP secrets at rest. See the warning below. |
+| `SETTINGS_ENCRYPTION_KEY_PREVIOUS` | no | | The key the one above replaces, until the server has started once. |
 | `PUBLIC_URL` | yes | | The address users reach the application at: scheme and host (and port), no path. Activation and password-reset links and WebAuthn origins are built from it. `http://` is only accepted for `localhost`. |
 | `JOB_SERVER_URL` | no | `PUBLIC_URL` | Where Kubernetes job Pods reach the server to clone their repository. The Helm chart sets it to the in-cluster Service. |
 | `TRUSTED_PROXY_CIDRS` | no | empty | Comma-separated CIDRs of your reverse proxy or ingress. Rate limits are per client IP; behind a proxy, list it here so `X-Forwarded-For` is honoured. Leave empty when the server is reached directly. List the proxy only, never a network untrusted clients can connect from. |
@@ -159,9 +160,9 @@ the server at startup with an explicit message.
 
 The Compose file additionally reads `POSTGRES_PASSWORD`, which is shared by the database and the connection string.
 
-> **`SETTINGS_ENCRYPTION_KEY` cannot be rotated in place.** Every stored secret is encrypted with it and there is no
-> re-encryption path. Changing it makes existing CI variables, webhook secrets, the SMTP password and TOTP secrets
-> undecryptable: they have to be re-entered, and users whose TOTP secret can no longer be read have to have their MFA
+> **To change `SETTINGS_ENCRYPTION_KEY`, give the server the former key too**, as `SETTINGS_ENCRYPTION_KEY_PREVIOUS`: it
+> encrypts every stored secret again when it starts. Remove the former key afterwards. Changing the key without it makes
+> existing CI variables, webhook secrets, the SMTP password and TOTP secrets undecryptable: they have to be re-entered, and users whose TOTP secret can no longer be read have to have their MFA
 > reset. Restoring a database dump onto an instance with a different key has the same effect.
 
 Other settings are managed at runtime by an administrator, under **Réglages admin**:
@@ -174,6 +175,7 @@ Other settings are managed at runtime by an administrator, under **Réglages adm
 - **Docker runners**: the instance registration token that lets runners register themselves (stored hashed, can be
   generated in the browser and is shown once), and a ceiling on the number of jobs running at the same time (Docker
   runners only, empty for no limit).
+- **Repository quotas**: the size of a repository and the number each person creates (no limit by default).
 - **Job log retention**: a number of days after which the log text of finished jobs is deleted (empty to keep logs
   forever). See [Log retention](#log-retention).
 
@@ -401,8 +403,8 @@ pre-filled.
 - Creates one `PersistentVolumeClaim` per repository and cache key on first use and reuses it afterwards. Cache
   claims are never deleted automatically: delete one yourself to reset that cache.
 
-**Known limitation.** There is no timeout for a Pod that never reaches a terminal phase (unschedulable, stuck in
-`ImagePullBackOff`, waiting on a volume that cannot bind). Its job stays `Running`. If a pipeline never completes,
+**Known limitation.** The time limit of a job (6 hours by default) starts once its Pod is on a node. A Pod that never gets
+there (unschedulable, waiting on a volume that cannot bind) leaves its job `Running`. If a pipeline never completes,
 look for such a Pod with `kubectl get pods -n <namespace>`.
 
 ## Security
@@ -511,8 +513,8 @@ replaces the manifests that used to live in `k8s/`. Its templates:
 | `postgres.yaml` | PostgreSQL: volume claim, `Deployment` and `Service` (`postgres.enabled`). |
 | `secret.yaml` | The `ferrisgit-secrets` Secret. |
 | `ingress.yaml` | The Traefik `Ingress`. |
-| `networkpolicy.yaml` | Only the FerrisGit pod reaches PostgreSQL, and the FerrisGit pod only accepts port 8080 (`networkPolicy.enabled`). |
-| `rbac.yaml` | The `ferrisgit-ci` `ServiceAccount`, `Role` and `RoleBinding` of [Kubernetes execution engine](#kubernetes-execution-engine) (`kubernetesExecutor.enabled`). |
+| `networkpolicy.yaml` | Only the FerrisGit pod reaches PostgreSQL, and the FerrisGit pod only accepts port 8080 (`networkPolicy.enabled`). The Pods of jobs only reach the DNS, the server and public addresses (`kubernetesExecutor.jobNetworkPolicy`). |
+| `rbac.yaml` | The `ferrisgit-ci` `ServiceAccount`, `Role` and `RoleBinding` of [Kubernetes execution engine](#kubernetes-execution-engine) (`kubernetesExecutor.enabled`, off by default). |
 
 ```bash
 helm upgrade --install ferrisgit ./helm/ferrisgit \
@@ -540,8 +542,8 @@ The release must be called `ferrisgit` for the resource names to be the ones the
 - **Secrets.** Left empty, the chart generates the database password, `JWT_SECRET`, `SETTINGS_ENCRYPTION_KEY` and the
   bootstrap administrator's password in `ferrisgit-secrets` and finds them again with `lookup` on every upgrade. Under
   `helm template`, `--dry-run`, Argo CD or Flux `lookup` returns nothing, so pass every `secrets.*` value yourself
-  (`helm/ferrisgit/values-secrets.example.yaml`). Never delete the Secret while the database volume exists, and never
-  change `SETTINGS_ENCRYPTION_KEY`: there is no rotation, stored CI variables would become unreadable.
+  (`helm/ferrisgit/values-secrets.example.yaml`). Never delete the Secret while the database volume exists. To change
+  `SETTINGS_ENCRYPTION_KEY`, pass the former one as `secrets.previousSettingsEncryptionKey` for one deployment.
 - **External database.** `--set postgres.enabled=false --set externalDatabase.existingSecret=<secret>` deploys no
   PostgreSQL and reads `DATABASE_URL` from the key `externalDatabase.existingSecretKey` (`uri` by default) of that Secret,
   which fits CloudNativePG's `<cluster>-app` Secret; `externalDatabase.url` gives the connection string directly instead.

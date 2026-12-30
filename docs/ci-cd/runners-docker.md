@@ -118,6 +118,9 @@ Le runner se configure uniquement par variables d'environnement.
 | `FERRISGIT_RUNNER_TAGS` | non | vide | Liste séparée par des virgules, lue et affichée au démarrage. Voir ci-dessous : elle ne change pas les jobs reçus. |
 | `FERRISGIT_POLL_INTERVAL_SECS` | non | `5` | Secondes d'attente entre deux demandes de job. Une valeur qui n'est pas un entier positif ou nul est ignorée et remplacée par `5`. |
 | `FERRISGIT_WORKDIR_ROOT` | non | `/tmp/ferrisgit-runner` | Dossier où sont clonés les dépôts, un sous-dossier par job. Celui par défaut est fermé aux autres utilisateur·rices de la machine ; si vous en choisissez un autre, faites-le aussi. |
+| `FERRISGIT_JOB_TIMEOUT_MINUTES` | non | `360` | Durée maximale d'un job, une semaine (10 080) au plus. Au-delà, il est arrêté et échoue. |
+| `FERRISGIT_JOB_MEMORY` | non | aucune limite | Mémoire de chaque conteneur de job, comme `docker run --memory` : `512m`, `4g`. |
+| `FERRISGIT_JOB_CPUS` | non | aucune limite | Processeurs de chaque conteneur de job, comme `docker run --cpus` : `2`, `1.5`. |
 
 Si `FERRISGIT_SERVER_URL` ou `FERRISGIT_RUNNER_TOKEN` manque, le runner s'arrête au démarrage avec « FERRISGIT_SERVER_URL must be set » ou « FERRISGIT_RUNNER_TOKEN must be set ».
 
@@ -128,6 +131,8 @@ FERRISGIT_POLL_INTERVAL_SECS=5 \
 FERRISGIT_WORKDIR_ROOT=/var/lib/ferrisgit-runner \
 ./ferrisgit-runner
 ```
+
+Un conteneur de job a aussi 8 192 processus au plus.
 
 Les journaux du runner sortent sur la sortie standard (format `tracing` : démarrage avec les étiquettes et l'intervalle, « claimed job », « job finished », erreurs). Le niveau n'est pas réglable : il n'y a pas de variable de filtrage.
 

@@ -99,8 +99,8 @@ Chaque branche poussée exécute son propre fichier de pipeline. Sans limite, qu
 - Remplacer la valeur d'une variable par l'API ou `fgit` garde sa protection, sauf si vous en demandez une autre.
 - Une pipeline [relancée](/docs/ci-cd/premiers-pas#annuler-relancer) ou [lancée à la main](/docs/ci-cd/premiers-pas#lancer-une-pipeline-à-la-main) suit les mêmes règles. Pour un tag, c'est la personne qui relance ou qui lance qui compte : un·e Contributeur·rice ne reçoit pas les variables protégées.
 - Une pipeline [planifiée](/docs/ci-cd/premiers-pas#planifier-une-pipeline) tourne sur une branche : elle reçoit les variables protégées si cette branche est protégée. Seul·e un·e Mainteneur·euse peut programmer une branche protégée, et la planification cesse de tourner si son propriétaire perd ce rôle.
-- Pour un [job à lancer à la main](/docs/ci-cd/premiers-pas#jobs-à-lancer-à-la-main) d'une pipeline de tag, c'est la personne qui lance le job qui compte, pas celle qui a créé le tag.
-- La règle est lue quand le job démarre : protéger une branche suffit, il n'y a rien à refaire sur les variables.
+- Pour un [job à lancer à la main](/docs/ci-cd/premiers-pas#jobs-à-lancer-à-la-main) d'une pipeline de tag, la personne qui lance le job compte aussi, de même que celles qui ont lancé les jobs manuels dont il dépend : toutes doivent être Mainteneur·euses.
+- La règle doit être remplie quand la pipeline est créée, et l'être encore quand le job démarre. Après avoir protégé une branche, lancez donc une nouvelle pipeline : celles d'avant ne reçoivent pas les variables protégées.
 - Un job qui ne reçoit pas une variable la voit absente, donc vide dans un script. `CI_COMMIT_REF_PROTECTED` dit au job dans quel cas il est.
 - Si le dépôt ne protège aucune branche, aucun job de branche ne reçoit les variables protégées, et l'interface l'indique.
 
@@ -120,7 +120,7 @@ Une pipeline [lancée à la main](/docs/ci-cd/premiers-pas#lancer-une-pipeline-�
 
 Les valeurs sont chiffrées en base (AES-GCM) avec la clé `SETTINGS_ENCRYPTION_KEY` du serveur. Elles ne sont déchiffrées qu'au moment de confier un job à un runner ou de créer son Pod.
 
-> **Attention** : si vous changez `SETTINGS_ENCRYPTION_KEY`, toutes les variables déjà enregistrées deviennent illisibles, et il n'existe pas de rechiffrement. Il faut les ressaisir à la main. Voir [Configuration](/docs/administration/configuration).
+> **Attention** : si vous changez `SETTINGS_ENCRYPTION_KEY` sans donner l'ancienne clé au serveur, les variables déjà enregistrées deviennent illisibles et doivent être ressaisies. Voir [Changer la clé](/docs/administration/configuration#changer-la-clé).
 
 ### Précédence
 
@@ -132,13 +132,14 @@ Avec les runners Docker, le runner remplace par `***` toute occurrence, dans une
 
 Ce masquage est un garde-fou contre les fuites accidentelles, pas une protection :
 
-- il compare ligne par ligne. Une valeur sur plusieurs lignes (une clé privée, par exemple) n'est pas reconnue ;
+- une valeur sur plusieurs lignes (une clé privée, par exemple) est masquée ligne par ligne, sauf ses lignes de moins de 8 caractères ;
 - il ne reconnaît que la valeur exacte. Une version encodée (base64, URL), découpée ou transformée apparaît en clair ;
-- une valeur vide n'est pas masquée.
+- une valeur vide n'est pas masquée ;
+- l'ancienne valeur d'une variable remplacée ou supprimée reste masquée 7 jours sur Kubernetes, pour les jobs qui l'avaient reçue. Un runner ne masque que les valeurs données à son job.
 
 > **Attention** : quiconque peut modifier le fichier de pipeline qui s'exécute peut écrire un script qui affiche ou envoie ailleurs les variables que son job reçoit. Gardez [protégés](#variables-protégées) les secrets de déploiement, protégez la branche qui déploie, et exigez une approbation avant d'y fusionner. Les runners reçoivent en clair les variables du dépôt dont ils exécutent un job : voir [Runners Docker](/docs/ci-cd/runners-docker#sécurité).
 
-Avec Kubernetes, le serveur fait le même remplacement sur le journal du Pod, avant de l'enregistrer. Comme il travaille sur le journal entier, une valeur sur plusieurs lignes y est aussi masquée.
+Avec Kubernetes, le serveur fait le même remplacement sur le journal du Pod, avant de l'enregistrer.
 
 Le `CI_JOB_TOKEN` du job est masqué de la même façon, avec l'un ou l'autre moteur.
 

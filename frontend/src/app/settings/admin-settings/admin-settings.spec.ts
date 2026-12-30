@@ -116,7 +116,7 @@ describe('AdminSettings', () => {
 
       const cards = harness.routeDebugElement!.queryAll(By.css('gbt-card'));
       expect(cards.map((card) => text(card.nativeElement.querySelector('h2')))).toEqual(["Moteur d'exécution", 'Runners Docker', 'Docker dans les jobs', 'Journaux des jobs', 'Artefacts des jobs', 'Quotas des dépôts']);
-      expect(cards.map((card) => (card.query(By.directive(Icon))?.componentInstance as Icon | undefined)?.name())).toEqual(['server', 'key', 'shield-alert', 'clock', 'hard-drive']);
+      expect(cards.map((card) => (card.query(By.directive(Icon))?.componentInstance as Icon | undefined)?.name())).toEqual(['server', 'key', 'shield-alert', 'clock', 'hard-drive', 'folder']);
       expect(cards.every((card) => !!text(card.nativeElement.querySelector('.gbt-card__description')))).toBe(true);
       expect(el().querySelector('gbt-slider')).toBeNull();
     });

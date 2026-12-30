@@ -486,7 +486,7 @@ Un runner est un processus `ferrisgit-runner` qui interroge le serveur pour obte
 
 ### `POST /api/admin/runners`
 
-Enregistre un runner et renvoie son jeton.
+Enregistre un runner et renvoie son jeton. Demande une session.
 
 Corps :
 
@@ -575,7 +575,7 @@ Comme pour un dépôt, sans `ownRunnersOnly`.
 
 ### `POST /api/me/runners`
 
-Enregistre un runner de l'utilisateur·rice, comme pour un dépôt.
+Enregistre un runner de l'utilisateur·rice, comme pour un dépôt, avec `currentPassword` en plus dans le corps. `currentPassword` est votre mot de passe actuel, demandé de nouveau : 400 `currentPassword is required` ou `current password is incorrect`, 429 après 10 essais en 5 minutes. Un e-mail prévient le titulaire.
 
 ### `PATCH /api/me/runners/{id}`
 
@@ -587,7 +587,7 @@ Révoque un runner de l'utilisateur·rice. Réponse 204.
 
 ### `POST /api/me/runner-registration-token`
 
-Crée ou remplace le jeton d'enregistrement de l'utilisateur·rice.
+Crée ou remplace le jeton d'enregistrement de l'utilisateur·rice. Corps : `{ "currentPassword": "…" }`. `currentPassword` est votre mot de passe actuel, demandé de nouveau : 400 `currentPassword is required` ou `current password is incorrect`, 429 après 10 essais en 5 minutes.
 
 ### `DELETE /api/me/runner-registration-token`
 

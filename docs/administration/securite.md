@@ -16,7 +16,7 @@ Trois méthodes, qui peuvent coexister :
 
 Entre le mot de passe et le second facteur, l'utilisateur·rice détient un jeton intermédiaire valable 5 minutes. Le jeton d'une connexion terminée ne peut pas être réutilisé. La configuration d'une application d'authentification doit être confirmée dans les 15 minutes.
 
-Les facteurs se gèrent dans **Mon compte** (voir [Compte et sécurité](/docs/utilisation/compte-et-securite)). Changer de mot de passe ou retirer son application d'authentification demande le mot de passe actuel. Un·e administrateur·rice peut réinitialiser les facteurs d'un compte : voir [Utilisateur·rices et invitations](/docs/administration/utilisateurs).
+Les facteurs se gèrent dans **Mon compte** (voir [Compte et sécurité](/docs/utilisation/compte-et-securite)). Changer de mot de passe ou d'adresse e-mail, retirer son application d'authentification et tout ce qui donne un accès durable au compte (jeton Git, jeton d'API, runner personnel et son jeton d'enregistrement) demandent le mot de passe actuel. L'ancienne adresse est prévenue d'un changement d'adresse ; la nouvelle n'a pas à être confirmée. Un·e administrateur·rice peut réinitialiser les facteurs d'un compte : voir [Utilisateur·rices et invitations](/docs/administration/utilisateurs).
 
 ### Mots de passe
 
@@ -42,11 +42,11 @@ Les jetons Git ne servent que pour Git (HTTP Basic, avec le nom d'utilisateur·r
 
 Les jetons de runner sont stockés hachés, n'expirent jamais, et donnent un accès **en lecture à tous les dépôts que le runner sert** (ils ne peuvent pas pousser) : pour un runner de l'instance, tous sauf ceux qui [refusent ces runners](/docs/ci-cd/runners-docker#refuser-les-runners-de-linstance) ; pour celui d'un dépôt, d'un groupe ou d'un·e utilisateur·rice, les siens seulement ; un runner reçoit aussi les variables CI déchiffrées des jobs qu'il exécute, [variables protégées](/docs/ci-cd/variables-et-secrets#variables-protégées) comprises quand le job y a droit. Traitez-les comme des secrets, et supprimez un runner (page **Runners**) dont vous ne vous servez plus ou dont le jeton a fuité. De même, un jeton d'enregistrement permet d'en créer dans sa portée : celui de l'instance (voir [Réglages de l'instance](/docs/administration/reglages)), ou celui d'un dépôt, d'un groupe ou d'un·e utilisateur·rice. Ils sont eux aussi stockés hachés.
 
-Les jetons Git, les jetons d'API et les runners créés par un compte **restent valables après une réinitialisation de son mot de passe ou de sa double authentification**, et un·e administrateur·rice ne peut pas les révoquer à la place de leur titulaire. Après le vol d'une session, le ou la titulaire doit donc les passer en revue et supprimer ceux qu'il ou elle ne reconnaît pas ; pour couper l'accès sans attendre, supprimez le compte.
+Quand un·e administrateur·rice réinitialise le mot de passe ou la double authentification d'un compte, ses jetons Git, ses jetons d'API et ses runners personnels sont **révoqués** avec ses sessions. En revanche, ils restent valables quand le ou la titulaire change lui-même son mot de passe ou se déconnecte partout. Après le vol d'une session, il faut donc les passer en revue et supprimer ceux qu'on ne reconnaît pas, ou demander une réinitialisation.
 
 ## Secrets au repos
 
-La clé `SETTINGS_ENCRYPTION_KEY` chiffre en AES-256-GCM les variables CI des dépôts, les secrets des webhooks, les mots de passe des miroirs de push, le mot de passe SMTP et les secrets TOTP. Elle ne se change pas en place : voir [Configuration](/docs/administration/configuration). Les mots de passe des utilisateur·rices, les jetons Git, les jetons de runner, les codes de secours et les liens d'invitation ou de réinitialisation ne sont pas chiffrés mais hachés : le serveur ne peut pas les relire.
+La clé `SETTINGS_ENCRYPTION_KEY` chiffre en AES-256-GCM les variables CI des dépôts, les secrets des webhooks, les mots de passe des miroirs de push, le mot de passe SMTP et les secrets TOTP. Chaque valeur est liée à sa place : recopiée ailleurs dans la base, elle ne se déchiffre plus. Pour changer la clé, donnez l'ancienne au serveur le temps d'un démarrage : voir [Configuration](/docs/administration/configuration#changer-la-clé). Les mots de passe des utilisateur·rices, les jetons Git, les jetons de runner, les codes de secours et les liens d'invitation ou de réinitialisation ne sont pas chiffrés mais hachés : le serveur ne peut pas les relire.
 
 Les liens d'activation et de réinitialisation placent leur jeton après un `#` : les navigateurs ne l'envoient pas au serveur, il ne figure donc pas dans les journaux d'accès du serveur ni de votre proxy.
 
@@ -62,7 +62,10 @@ Plusieurs routes sensibles sont limitées. Les compteurs sont en mémoire : ils 
 | Début d'une connexion par clé d'accès | adresse IP du client | 30 requêtes par période de 5 minutes |
 | Début de la connexion d'un terminal (`fgit auth login`) | adresse IP du client | 30 requêtes par période de 5 minutes |
 | Enregistrement d'un runner avec un jeton d'enregistrement | adresse IP du client | 30 requêtes par minute |
-| Codes de la double authentification et changement de mot de passe | compte | 10 essais par période de 5 minutes |
+| Codes de la double authentification | compte | 10 essais par période de 5 minutes |
+| Mot de passe demandé de nouveau (changement de mot de passe ou d'adresse, facteurs, création de jetons et de runners) | compte | 10 essais par période de 5 minutes |
+| Accès Git refusés faute d'un jeton valable | adresse IP du client | 60 par minute |
+| Lien d'inscription renvoyé à la même adresse | compte | un toutes les 10 minutes |
 
 Au-delà, le serveur répond « 429 » avec un message ; sur les pages publiques, il ajoute un en-tête `Retry-After`. Les adresses IPv6 sont comptées par bloc /64, car un client en possède un entier. Les essais du second facteur sont comptés par compte et non par adresse : un code TOTP n'a qu'un million de valeurs, il faut empêcher de les essayer depuis plusieurs adresses.
 
@@ -98,11 +101,17 @@ Sous Linux, chaque processus Git qui sert un clone ou reçoit un push a au plus 
 
 ### Disque presque plein
 
-Quand il reste moins d'un vingtième du disque de stockage, avec un maximum de 5 Gio, le serveur refuse les pushs (réponse 507), les fichiers de version et les artefacts (réponse 503). Le reste continue. Il n'y a pas de quota par compte ni par dépôt : surveillez la place libre dans **Admin**.
+Quand il reste moins d'un vingtième du disque de stockage, avec un maximum de 5 Gio, le serveur refuse les pushs (réponse 507), les fichiers de version et les artefacts (réponse 503). Le reste continue. Surveillez la place libre dans **Admin**, et réglez au besoin une taille maximale par dépôt et un nombre de dépôts par personne : voir [Quotas des dépôts](/docs/administration/reglages#quotas-des-dépôts). Il n'y en a pas par défaut.
 
 ### Pipelines, journaux et groupes
 
 Un·e Contributeur·rice écrit le fichier de pipeline de sa branche. Le nombre de jobs, la taille des journaux et celle des rapports ont donc aussi des limites : elles sont dans la [référence du fichier](/docs/ci-cd/reference-yaml#limites) et sur la page des [rapports](/docs/ci-cd/rapports). Les groupes s'imbriquent sur 20 niveaux au plus.
+
+Un job s'arrête après 6 heures. Sur Kubernetes, il a 20 Gio de disque. Le reste se règle : [variables du serveur](/docs/administration/configuration#tableau-des-variables) pour Kubernetes, [variables du runner](/docs/ci-cd/runners-docker#configurer-et-lancer) pour Docker. Les jobs en attente sont servis à tour de rôle entre les dépôts : celui qui en a le moins en cours passe d'abord.
+
+### Textes et listes
+
+Un titre a au plus 255 caractères, une description, un commentaire ou une page de wiki 262 144, et un ticket ou une demande de fusion 2 500 commentaires. L'API donne les longues listes [par pages de 500](/docs/api/introduction#volumes-et-pagination).
 
 ## Clés d'accès et PUBLIC_URL
 
@@ -110,7 +119,7 @@ Une clé d'accès est liée à l'origine de `PUBLIC_URL`, c'est-à-dire à l'hô
 
 ## Journal d'audit
 
-Les événements de sécurité (connexions réussies et échouées, ajout ou retrait de facteurs, accès Git refusés, actions d'administration : réinitialisations, changement de droits, suppression de compte) sont enregistrés dans la base. Un·e administrateur·rice les consulte, les filtre et les exporte dans **Admin**, **Journal d'audit**. La liste des événements est dans [Utilisateur·rices et invitations](/docs/administration/utilisateurs#le-journal-daudit). Un nom saisi est coupé à 100 caractères. Aucun délai de conservation n'est appliqué : surveillez la taille de la table `domain_events` si l'instance est exposée à des tentatives répétées.
+Les événements de sécurité (connexions réussies et échouées, ajout ou retrait de facteurs, accès Git refusés, jetons et runners créés, changement d'adresse e-mail, actions d'administration : réinitialisations, changement de droits, suppression de compte) sont enregistrés dans la base. Un·e administrateur·rice les consulte, les filtre et les exporte dans **Admin**, **Journal d'audit**. La liste des événements est dans [Utilisateur·rices et invitations](/docs/administration/utilisateurs#le-journal-daudit). Un nom saisi est coupé à 100 caractères. Les refus (connexion, second facteur, accès Git) sont gardés 90 jours, les autres événements sans limite.
 
 ## Pages publiques et ce qu'elles exposent
 
@@ -146,8 +155,11 @@ N'ouvrez pas de ticket public. Utilisez le signalement privé de GitHub : dans l
 - Runners [sur la machine](/docs/ci-cd/runners-machine#ce-quun-job-peut-atteindre) réservés à des dépôts dont tous·tes les Contributeur·rices sont de confiance : rien n'y isole un job.
 - Jetons de runner et jeton d'enregistrement traités comme des secrets ; runners inutilisés supprimés.
 - Jeton d'enregistrement des runners créé avec **Générer un jeton**, pas choisi à la main.
-- Branches qui déploient protégées. Les tags ne le sont pas : un·e Contributeur·rice peut en pousser, en déplacer ou en supprimer un. Avant de lancer le job manuel d'une pipeline de tag, vérifiez qui a créé la pipeline et sur quel commit : le job reçoit les variables protégées.
-- Sur Kubernetes, Pods de jobs dans un [namespace à eux](/docs/ci-cd/kubernetes#namespace), avec une politique réseau qui limite leurs sorties et un `appIngressFrom` renseigné.
+- Branches qui déploient protégées. Un·e Contributeur·rice peut créer un tag, mais pas en déplacer ni en supprimer un. Avant de lancer le job manuel d'une pipeline de tag, vérifiez sur quel commit elle tourne.
+- Sur Kubernetes, Pods de jobs dans un [namespace à eux](/docs/ci-cd/kubernetes#namespace), avec la [politique réseau](/docs/administration/deploiement-kubernetes#le-réseau-des-jobs) que crée le chart (ou la vôtre) et un `appIngressFrom` renseigné.
+- `kubernetesExecutor.enabled` laissé à `false` dans le chart si vous n'utilisez que des runners.
+- Quotas des dépôts réglés si l'inscription est libre.
+- Binaires de `fgit` et du runner vérifiés après leur téléchargement : `gh attestation verify <fichier> --repo Masmarino/FerrisGit` dit s'ils viennent bien de la CI du projet. Les versions 0.1.9 et antérieures n'ont pas d'attestation.
 - Limite de taille de push et limite de mémoire du conteneur cohérentes entre elles.
 - Sauvegardes de la base et du stockage planifiées, et une restauration testée. Voir [Sauvegardes et mises à jour](/docs/administration/sauvegardes-et-mises-a-jour).
 - Version épinglée, et lecture des notes de version avant chaque mise à jour.

@@ -119,7 +119,7 @@ FerrisGit n'applique aucun délai. Les causes :
 
 - **Runner arrêté ou redémarré en plein job** : le job n'est pas repris. Annulez la pipeline, ou révoquez le runner (`DELETE /api/admin/runners/{id}`) : ses jobs en cours repassent alors à **En attente** et un autre runner les prend.
 - **Script qui ne rend jamais la main** : annulez la pipeline. Avec les runners Docker, le conteneur n'est pas arrêté pour autant : arrêtez-le sur la machine du runner (`docker ps`, `docker stop`).
-- **Variables CI illisibles** : si `SETTINGS_ENCRYPTION_KEY` a été changée, la lecture des variables du dépôt échoue au moment de confier le job au runner, qui reçoit une erreur du serveur alors que le job est déjà marqué **En cours**. Remettez l'ancienne clé, ou recréez les variables.
+- **Variables CI illisibles** : si `SETTINGS_ENCRYPTION_KEY` a été changée sans [donner l'ancienne clé au serveur](/docs/administration/configuration#changer-la-clé), la lecture des variables du dépôt échoue au moment de confier le job au runner, qui reçoit une erreur du serveur alors que le job est déjà marqué **En cours**. Remettez l'ancienne clé, ou recréez les variables.
 
 ## Kubernetes
 

@@ -116,7 +116,7 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
 ```
 
-Le Pod du serveur doit tourner avec ce compte de service (`serviceAccountName: ferrisgit-ci`). Pour les Secrets, ce rôle ne permet que d'en créer : FerrisGit ne peut ni les lire ni les lister, et Kubernetes supprime le Secret d'un job avec son Pod. Le chart Helm fourni avec FerrisGit le crée déjà (`kubernetesExecutor.enabled`, activé par défaut) : voir [Déploiement sur Kubernetes](/docs/administration/deploiement-kubernetes).
+Le Pod du serveur doit tourner avec ce compte de service (`serviceAccountName: ferrisgit-ci`). Pour les Secrets, ce rôle ne permet que d'en créer : FerrisGit ne peut ni les lire ni les lister, et Kubernetes supprime le Secret d'un job avec son Pod. Le chart Helm fourni avec FerrisGit le crée déjà (`kubernetesExecutor.enabled=true`, désactivé par défaut) : voir [Déploiement sur Kubernetes](/docs/administration/deploiement-kubernetes).
 
 Si les Pods de jobs doivent tourner dans un autre namespace que celui du serveur, créez le `Role` et le `RoleBinding` dans **ce** namespace (en gardant le compte de service du serveur comme sujet), et renseignez ce namespace dans les réglages.
 
@@ -147,7 +147,11 @@ Si la création du Pod est refusée par le cluster (quota de Pods dépassé, nam
 
 ## Ressources
 
-FerrisGit ne fixe aucune demande ni limite de CPU ou de mémoire, ne définit ni `imagePullSecrets`, ni sélecteur de nœud, et le conteneur du job n'a pas de `securityContext` (seul le démon Docker, quand il est activé, est privilégié). Les Pods prennent les valeurs par défaut du namespace :
+Un job s'arrête après 6 heures et a 20 Gio de disque. L'administrateur·rice change ces limites, et peut en mettre une au processeur et à la mémoire, avec les [variables `JOB_*`](/docs/administration/configuration#tableau-des-variables) du serveur.
+
+Le conteneur du job ne peut pas gagner de privilèges : `sudo` n'y fonctionne pas. Une image qui démarre en `root` le reste, et installe donc ses paquets directement. Le profil seccomp est `RuntimeDefault`. Seul le démon Docker, quand il est activé, est privilégié.
+
+FerrisGit ne définit ni `imagePullSecrets`, ni sélecteur de nœud. Pour le reste, les Pods prennent les valeurs par défaut du namespace :
 
 - un `LimitRange` du namespace peut fournir des demandes et des limites par défaut ;
 - si un `ResourceQuota` du namespace exige des demandes et des limites et qu'aucun `LimitRange` n'en fournit, le cluster refuse les Pods ;
@@ -178,7 +182,7 @@ Un Pod terminé dont la suppression échoue est laissé dans le cluster (avertis
 - **`tags` ignoré** quand l'instance n'utilise que Kubernetes. Voir [Kubernetes et runners à la fois](#kubernetes-et-runners-à-la-fois).
 - **Journaux à la fin seulement.**
 - **Le serveur doit être joignable depuis les Pods**, à l'adresse `JOB_SERVER_URL`, pour le clonage. Une `NetworkPolicy` qui filtre l'accès au serveur doit laisser passer les Pods des jobs (le chart Helm le fait).
-- **Pas de délai maximal.** Un Pod qui n'atteint jamais l'état terminal (non planifiable, image introuvable en `ImagePullBackOff`, volume qui ne peut pas être lié) laisse son job **En cours** indéfiniment. Si vous supprimez un Pod à la main pendant qu'il s'exécute, FerrisGit ne s'en aperçoit pas non plus.
+- **Le délai ne court qu'une fois le Pod placé sur un nœud.** Un Pod qui n'y arrive jamais (non planifiable, volume qui ne peut pas être lié) laisse son job **En cours** jusqu'à ce qu'on l'annule. Si vous supprimez un Pod à la main pendant qu'il s'exécute, FerrisGit ne s'en aperçoit pas non plus.
 - **Pas de plafond de jobs simultanés** : le réglage **Jobs simultanés** de **Administration > Réglages > Exécution** ne s'applique qu'aux runners Docker. FerrisGit crée un Pod pour chaque job dès qu'il est prêt, sans limite : ce plafond ne retient pas les jobs d'une pipeline Kubernetes.
 - **Un seul namespace**, lu au démarrage pour la surveillance.
 - **Une PVC `ReadWriteMany`** par clé de cache : la `StorageClass` doit le permettre. Voir [Caches](/docs/ci-cd/caches).

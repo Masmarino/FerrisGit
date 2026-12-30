@@ -80,7 +80,7 @@ Les routes d'un dépôt ou d'un groupe vérifient votre rôle : Lecteur·rice, C
 Quelques règles valent pour toute l'API :
 
 - Si vous n'avez pas le rôle nécessaire sur un dépôt ou un groupe, la route répond 404, comme si la ressource n'existait pas. Un dépôt privé ne révèle donc pas son existence.
-- Le code 403 concerne surtout les jetons d'API : la portée du jeton ne couvre pas la route, ou la route n'accepte qu'une session. Une session ne le reçoit que pour lancer ou programmer une pipeline sur une branche protégée sans être Mainteneur·euse.
+- Le code 403 concerne surtout les jetons d'API : la portée du jeton ne couvre pas la route, ou la route n'accepte qu'une session. Une session ne le reçoit que pour lancer ou programmer une pipeline sur une branche protégée sans être Mainteneur·euse, ou pour transférer ou supprimer le dépôt personnel de quelqu'un d'autre.
 - Un dépôt public donne le rôle Lecteur·rice à tout·e utilisateur·rice connecté·e sur les routes de lecture. La liste des collaborateur·rices fait exception : elle exige un rôle explicite.
 - Une route réservée aux administrateur·rices répond 401 avec `admin access required` à un·e utilisateur·rice qui ne l'est pas.
 
@@ -122,7 +122,8 @@ Plusieurs routes comptent les requêtes par adresse IP, ou par compte, sur une f
 | `POST /api/auth/activate` et `POST /api/auth/reset-password` | 10 par 5 minutes, budget partagé | adresse IP |
 | `POST /api/auth/mfa/passkey/start` et `POST /api/auth/mfa/setup/passkey/start` | 30 par 5 minutes | adresse IP |
 | `POST /api/auth/device/start` | 30 par 5 minutes | adresse IP |
-| Vérifications et enrôlements du second facteur, changement de mot de passe, gestion des facteurs | 10 par 5 minutes | compte |
+| Vérifications et enrôlements du second facteur | 10 par 5 minutes | compte |
+| Routes qui demandent `currentPassword` | 10 par 5 minutes, budget partagé entre elles | compte |
 | Toutes les routes `/api/public/*` | 120 par minute | adresse IP |
 
 Seules les routes publiques ajoutent un en-tête `Retry-After`, en secondes entières (au moins 1). Pour les autres, attendez la fin de la fenêtre.
@@ -131,7 +132,9 @@ L'adresse IP est celle de la connexion TCP. Derrière un reverse proxy, FerrisGi
 
 ## Volumes et pagination
 
-La plupart des listes renvoient tous les éléments, sans pagination. Les exceptions, avec leur limite :
+Un titre a au plus 255 caractères, une description, un commentaire ou une page de wiki 262 144 : au-delà, la réponse est 400. Un ticket ou une demande de fusion a au plus 2 500 commentaires : au-delà, 409.
+
+Les listes de tickets, de demandes de fusion, de pipelines et de releases d'un dépôt donnent 500 éléments par page, `?page=1` par défaut. Une page de moins de 500 éléments est la dernière. Les autres listes renvoient tous leurs éléments. Les exceptions, avec leur limite :
 
 | Route | Limite |
 |---|---|

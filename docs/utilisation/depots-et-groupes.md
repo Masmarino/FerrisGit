@@ -49,7 +49,7 @@ Les mêmes modifications sont possibles par l'API (`PATCH /api/repositories/by-i
 Dans **Réglages**, onglet **Informations**, la carte **Nom et emplacement** change l'adresse du dépôt. Elle est réservée aux Mainteneur·euses (et au propriétaire d'un dépôt personnel) :
 
 - **Nom** : le nouveau nom, en lettres, chiffres, `-` et `_`.
-- **Espace** : où le dépôt est rangé. Votre nom d'utilisateur·rice pour le ranger dans votre espace personnel, ou le chemin d'un groupe dont vous êtes Mainteneur·euse (`acme/backend`) pour l'y transférer. On ne transfère pas un dépôt dans l'espace personnel de quelqu'un d'autre.
+- **Espace** : où le dépôt est rangé. Votre nom d'utilisateur·rice pour le ranger dans votre espace personnel, ou le chemin d'un groupe dont vous êtes Mainteneur·euse (`acme/backend`) pour l'y transférer. On ne transfère pas un dépôt dans l'espace personnel de quelqu'un d'autre. Seul·e le ou la propriétaire d'un dépôt personnel peut le transférer.
 
 Après confirmation, le dépôt change d'adresse avec tout ce qu'il contient : son wiki, ses tickets, ses demandes de fusion, ses pipelines, ses releases, ses collaborateur·rices, ses webhooks et ses étoiles. Transféré dans un groupe, il donne aux membres du groupe les droits que leur rôle leur accorde ; ramené dans votre espace, vous en devenez le propriétaire.
 
@@ -101,7 +101,7 @@ Dans un dépôt de groupe, la personne qui l'a créé n'a aucun droit particulie
 
 ## Supprimer
 
-- **Un dépôt** : menu **Supprimer** de la liste, réservé au propriétaire et aux Mainteneur·euses. Il faut retaper le nom du dépôt pour confirmer. Le dépôt, ses tickets, ses demandes de fusion, ses releases et son wiki sont supprimés définitivement.
+- **Un dépôt** : menu **Supprimer** de la liste, réservé au propriétaire d'un dépôt personnel, et aux Mainteneur·euses d'un dépôt de groupe. Il faut retaper le nom du dépôt pour confirmer. Le dépôt, ses tickets, ses demandes de fusion, ses releases et son wiki sont supprimés définitivement.
 - **Un groupe** : menu **Supprimer** dans la liste des groupes, réservé aux Mainteneur·euses. Le groupe doit être vide : supprimez ou videz d'abord ses sous-groupes et ses dépôts.
 
 > **Attention** : il n'y a ni corbeille ni restauration. Pensez à cloner le dépôt avant de le supprimer.

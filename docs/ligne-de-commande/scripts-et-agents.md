@@ -15,11 +15,11 @@ fgit mr list --repo acme/api --json
 | Variable | Effet |
 |---|---|
 | `FERRISGIT_TOKEN` | Le jeton à utiliser à la place de celui qui est gardé. Rien n'est écrit sur le disque. |
-| `FERRISGIT_HOST` | L'instance à utiliser à la place de celle du remote Git. |
+| `FERRISGIT_HOST` | L'instance à utiliser à la place de celle du remote Git. Obligatoire avec `FERRISGIT_TOKEN` quand l'instance vient du remote. |
 | `FERRISGIT_CONFIG_DIR` | Le dossier de configuration de `fgit`. |
 | `NO_COLOR` | Pas de couleur, même dans un terminal. |
 
-Quand `FERRISGIT_HOST` est défini, `FERRISGIT_TOKEN` ne part que vers cette instance. Sans lui, le jeton va à l'instance du remote Git du dossier courant. Définissez-le donc dans un job qui travaille sur des dépôts que vous ne contrôlez pas.
+`FERRISGIT_TOKEN` ne part que vers l'instance de `FERRISGIT_HOST`. Sans cette variable, `fgit` refuse de l'envoyer à l'instance que nomme le remote Git du dossier courant, et sort avec le code 5 : ce remote peut être celui d'un dépôt que vous ne contrôlez pas.
 
 Git utilise le même jeton : `fgit repo clone`, `fgit mr create --push` et `fgit mr checkout` n'ont besoin de rien d'autre.
 

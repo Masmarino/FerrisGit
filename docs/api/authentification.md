@@ -94,6 +94,8 @@ Quelques cas particuliers :
 - `POST /api/repositories/{repository_id}/pipeline-definition/proposal` crée une branche et une demande de fusion : elle demande `write` sur `pipelines`, `repositories` et `merge-requests`.
 - `GET /api/auth/me` et `GET /api/settings/public` acceptent n'importe quel jeton valide.
 - Un jeton ne peut pas gérer les identifiants ni le compte : jetons Git et d'API, double authentification, mot de passe, adresse e-mail, déconnexion, approbation d'un terminal. Ces routes ne répondent qu'à une session.
+- Même avec `admin:write`, un jeton ne crée ni compte ni runner de l'instance, et ne change pas le jeton d'enregistrement des runners : ces accès survivraient à sa révocation. Il faut une session.
+- Fusionner une demande ou appliquer une suggestion écrit dans le dépôt : il faut `merge-requests:write` et `repositories:write`.
 - Une route qu'aucune règle ne nomme est refusée aux jetons.
 
 Erreurs communes à toutes les routes : 401 `invalid or expired token` (jeton inconnu, révoqué ou expiré), 403 `this token lacks the scope issues:write` (portée insuffisante), 403 `this route needs a signed-in session, an API token can't use it`. Un dépôt sur lequel le propriétaire n'a pas de rôle répond 404, comme pour une session.
@@ -113,6 +115,7 @@ Corps :
 | `name` | texte | oui | 1 à 100 caractères, sans caractère de contrôle. |
 | `scopes` | tableau de textes | oui | Au moins une portée, par exemple `["issues:read", "merge-requests:write"]`. |
 | `expiresInDays` | entier | oui | Durée de vie, de 1 à 365 jours. |
+| `currentPassword` | texte | oui | Votre mot de passe actuel, demandé de nouveau. |
 
 Réponse 200 :
 
@@ -131,7 +134,7 @@ Réponse 200 :
 
 `token` est la seule fois où la valeur en clair est visible : FerrisGit n'en garde que l'empreinte.
 
-Erreurs : 400 `unknown scope: …`, 400 `at least one scope is required`, 400 `a token lives between 1 and 365 days`, 400 `only an administrator can create a token with the admin scope`.
+Erreurs : 400 `unknown scope: …`, 400 `at least one scope is required`, 400 `a token lives between 1 and 365 days`, 400 `only an administrator can create a token with the admin scope`, 400 `currentPassword is required` ou `current password is incorrect`, 429 après 10 essais de mot de passe en 5 minutes. Un e-mail prévient le titulaire.
 
 ### `GET /api/access-tokens`
 
@@ -430,7 +433,7 @@ Les noms suivants sont réservés : `login`, `register`, `activate`, `invitation
 
 Réponse 204, sans corps ni session. L'e-mail « Confirmez votre inscription à FerrisGit » contient un lien `PUBLIC_URL/activate#token=…`, valable 24 heures et à usage unique. L'envoi est attendu : la réponse n'est un 204 que si le message est parti. Un compte qui n'est pas activé reçoit ensuite un rappel avec un nouveau lien chaque jour, et il est supprimé 7 jours après sa création (voir l'administration des utilisateur·rices).
 
-Le même nom et la même adresse que ceux d'un compte pas encore activé ne sont pas un conflit : un nouveau lien est envoyé et l'ancien cesse de fonctionner, pour qu'un message perdu ne bloque pas le nom. Dès que le compte est activé, ou si seul le nom ou seule l'adresse correspond à un autre compte, la réponse est un 409.
+Le même nom et la même adresse que ceux d'un compte pas encore activé ne sont pas un conflit : un nouveau lien est envoyé et l'ancien cesse de fonctionner, pour qu'un message perdu ne bloque pas le nom. Un nouveau lien ne part qu'une fois toutes les 10 minutes ; entre-temps, la réponse est la même. Dès que le compte est activé, ou si seul le nom ou seule l'adresse correspond à un autre compte, la réponse est un 409.
 
 Erreurs : 400 `registration is disabled` (cette réponse ne dépend pas de ce que vous envoyez), 400 sur une règle non respectée (message précis), 409 `username already taken`, 409 `username collides with an existing root group`, 409 `email already in use`, 429 `too many registration attempts, try again later`, 503 `registration needs e-mail to be configured` (aucun SMTP n'est configuré), 503 `the confirmation e-mail could not be sent, try again later` (le serveur SMTP n'a pas accepté le message ; le détail n'est volontairement pas renvoyé, et le même appel peut être refait).
 
@@ -482,7 +485,7 @@ Les e-mails sont envoyés dans cette langue. Tant qu'elle vaut `null`, l'en-têt
 
 Change l'adresse e-mail du compte connecté.
 
-Corps : `{ "email": "nouvelle@example.com" }`. Réponse 200 : le compte, comme `GET /api/auth/me`. Erreurs : 400 `email is not a valid address` (vide, ou sans `@`), 409 `email already in use` (par un autre compte, sans tenir compte de la casse).
+Corps : `{ "email": "nouvelle@example.com", "currentPassword": "…" }`. `currentPassword` est votre mot de passe actuel, demandé de nouveau : 400 `currentPassword is required` ou `current password is incorrect`, 429 après 10 essais en 5 minutes. L'ancienne adresse est prévenue par e-mail. Réponse 200 : le compte, comme `GET /api/auth/me`. Erreurs : 400 `email is not a valid address` (vide, ou sans `@`), 409 `email already in use` (par un autre compte, sans tenir compte de la casse).
 
 ### `PUT /api/auth/me/language`
 
@@ -611,7 +614,7 @@ Ces trois routes gèrent les jetons `fg_…` du compte connecté.
 
 Crée un jeton Git.
 
-Corps : `{ "name": "portable" }`. Le nom est libre.
+Corps : `{ "name": "portable", "currentPassword": "…" }`. Le nom est libre. `currentPassword` est votre mot de passe actuel, demandé de nouveau : 400 `currentPassword is required` ou `current password is incorrect`, 429 après 10 essais en 5 minutes. Un e-mail prévient le titulaire.
 
 Réponse 200 :
 
@@ -623,7 +626,7 @@ Réponse 200 :
 
 ```bash
 curl -s -X POST "$BASE/api/tokens" -H "Authorization: Bearer $JWT" \
-  -H 'Content-Type: application/json' -d '{"name":"portable"}'
+  -H 'Content-Type: application/json' -d "{\"name\":\"portable\",\"currentPassword\":\"$PASSWORD\"}"
 ```
 
 ### `GET /api/tokens`
