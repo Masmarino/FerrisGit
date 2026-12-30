@@ -12,6 +12,8 @@ its variables any more. For each repository whose pipelines use CI variables, pr
 the variables that aren't sensitive to every branch, under *Settings → CI/CD variables*. The migration is
 `0013_protected_ci_variables.sql`; Docker runners don't have to be upgraded.
 
+An instance that still uses the `JWT_SECRET` of `.env.example` no longer starts: set a random one, which signs everyone out.
+
 ### Added
 
 - The documentation shows how a pipeline publishes an npm package or a container image to an ArtiFerris registry when a
@@ -208,6 +210,22 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Security
 
+- The code was audited before this version: the report, with what is fixed and what is still open, is in
+  `security/audit-0.2.0.md`.
+- The server refuses to start with the `JWT_SECRET` of `.env.example`, which anyone can read, and no longer creates the first
+  administrator with the example password. The example `SETTINGS_ENCRYPTION_KEY` logs an error, since it can't be changed.
+- A few unfinished Git requests, sent without an account, no longer hold up every clone and push: the access is decided before
+  the body is read, and a body that stops coming is given up.
+- What the server reads in a repository is limited, so that a small push can't exhaust its memory or a processor: files of more
+  than 1 MiB are neither shown nor compared, and a merge request says when it is too large to be compared.
+- On Kubernetes, the jobs that receive the protected CI variables have their own caches, which no other branch can write to.
+  They start empty after the upgrade. The former volumes stay, for the other jobs.
+- Runner registration is limited to 30 requests a minute per address, sign-in bodies to 16 KiB, and the names given to failed
+  sign-ins to 100 characters in the audit log.
+- Masked values that overlap are hidden together in the logs, and the token of a job is always hidden on Kubernetes.
+- A job's `image` that starts with `-` is refused: Docker would read it as an option.
+- `docker-compose.override.yml` publishes PostgreSQL on this machine only.
+- `zbus`, `zvariant` (`fgit`) and `minimatch` (website) are updated for published advisories.
 - `zbus` 5.19.1 in `fgit` (RUSTSEC-2026-0724: on Linux, a local program could cut `fgit` off from the keyring).
 - Since 0.1.9 every pushed branch runs its own pipeline file, so anyone who could push a branch could read every CI
   variable of the repository, by printing or sending it from a job. Protected variables no longer reach those jobs.

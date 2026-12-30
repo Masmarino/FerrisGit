@@ -40,6 +40,8 @@ Les jetons Git ne servent que pour Git (HTTP Basic, avec le nom d'utilisateur·r
 
 Les jetons de runner sont stockés hachés, n'expirent jamais, et donnent un accès **en lecture à tous les dépôts que le runner sert** (ils ne peuvent pas pousser) : pour un runner de l'instance, tous sauf ceux qui [refusent ces runners](/docs/ci-cd/runners-docker#refuser-les-runners-de-linstance) ; pour celui d'un dépôt, d'un groupe ou d'un·e utilisateur·rice, les siens seulement ; un runner reçoit aussi les variables CI déchiffrées des jobs qu'il exécute, [variables protégées](/docs/ci-cd/variables-et-secrets#variables-protégées) comprises quand le job y a droit. Traitez-les comme des secrets, et supprimez un runner (page **Runners**) dont vous ne vous servez plus ou dont le jeton a fuité. De même, un jeton d'enregistrement permet d'en créer dans sa portée : celui de l'instance (voir [Réglages de l'instance](/docs/administration/reglages)), ou celui d'un dépôt, d'un groupe ou d'un·e utilisateur·rice. Ils sont eux aussi stockés hachés.
 
+Les jetons Git, les jetons d'API et les runners créés par un compte **restent valables après une réinitialisation de son mot de passe ou de sa double authentification**, et un·e administrateur·rice ne peut pas les révoquer à la place de leur titulaire. Après le vol d'une session, le ou la titulaire doit donc les passer en revue et supprimer ceux qu'il ou elle ne reconnaît pas ; pour couper l'accès sans attendre, supprimez le compte.
+
 ## Secrets au repos
 
 La clé `SETTINGS_ENCRYPTION_KEY` chiffre en AES-256-GCM les variables CI des dépôts, les secrets des webhooks, les mots de passe des miroirs de push, le mot de passe SMTP et les secrets TOTP. Elle ne se change pas en place : voir [Configuration](/docs/administration/configuration). Les mots de passe des utilisateur·rices, les jetons Git, les jetons de runner, les codes de secours et les liens d'invitation ou de réinitialisation ne sont pas chiffrés mais hachés : le serveur ne peut pas les relire.
@@ -57,11 +59,23 @@ Plusieurs routes sensibles sont limitées. Les compteurs sont en mémoire : ils 
 | Pages publiques (`/api/public/…`) | adresse IP du client | 120 requêtes par minute |
 | Début d'une connexion par clé d'accès | adresse IP du client | 30 requêtes par période de 5 minutes |
 | Début de la connexion d'un terminal (`fgit auth login`) | adresse IP du client | 30 requêtes par période de 5 minutes |
+| Enregistrement d'un runner avec un jeton d'enregistrement | adresse IP du client | 30 requêtes par minute |
 | Codes de la double authentification et changement de mot de passe | compte | 10 essais par période de 5 minutes |
 
 Au-delà, le serveur répond « 429 » avec un message ; sur les pages publiques, il ajoute un en-tête `Retry-After`. Les adresses IPv6 sont comptées par bloc /64, car un client en possède un entier. Les essais du second facteur sont comptés par compte et non par adresse : un code TOTP n'a qu'un million de valeurs, il faut empêcher de les essayer depuis plusieurs adresses.
 
 Les limites par adresse ne sont justes que si FerrisGit connaît la vraie adresse du client. Derrière un reverse proxy, renseignez `TRUSTED_PROXY_CIDRS` avec **uniquement** les adresses du proxy : sinon tous les clients partagent un seul quota, ou, si vous listez trop large, un client peut choisir son adresse. Voir [Configuration](/docs/administration/configuration).
+
+### Dépôts trop coûteux à lire
+
+Quiconque peut pousser choisit ce que contient un dépôt. Le serveur limite donc ce qu'il lit :
+
+- un fichier de plus de 1 Mio n'est ni affiché, ni comparé dans une demande de fusion, ni lu comme fichier de pipeline ;
+- la comparaison de deux branches est refusée au-delà de 200 000 fichiers et dossiers parcourus, et ne détaille plus les fichiers après 32 Mio ou 400 000 lignes ;
+- des dossiers imbriqués sur plus de 128 niveaux ne sont pas suivis ;
+- le corps d'une requête Git n'est lu qu'une fois l'accès accordé. Il est abandonné s'il n'arrive plus rien pendant une minute, et huit pushs au plus sont reçus en même temps.
+
+Un clone, lui, est encore préparé en entier en mémoire, sans limite de nombre : si l'instance expose de gros dépôts publics, limitez les connexions simultanées par client au niveau du proxy.
 
 ## Clés d'accès et PUBLIC_URL
 
@@ -69,11 +83,11 @@ Une clé d'accès est liée à l'origine de `PUBLIC_URL`, c'est-à-dire à l'hô
 
 ## Journal d'audit
 
-Les événements de sécurité (connexions réussies et échouées, ajout ou retrait de facteurs, accès Git refusés, actions d'administration : réinitialisations, changement de droits, suppression de compte) sont enregistrés dans la base. Un·e administrateur·rice les consulte, les filtre et les exporte dans **Admin**, **Journal d'audit**. La liste des événements est dans [Utilisateur·rices et invitations](/docs/administration/utilisateurs#le-journal-daudit). Aucun délai de conservation n'est appliqué : surveillez la taille de la table `domain_events` si l'instance est exposée à des tentatives répétées.
+Les événements de sécurité (connexions réussies et échouées, ajout ou retrait de facteurs, accès Git refusés, actions d'administration : réinitialisations, changement de droits, suppression de compte) sont enregistrés dans la base. Un·e administrateur·rice les consulte, les filtre et les exporte dans **Admin**, **Journal d'audit**. La liste des événements est dans [Utilisateur·rices et invitations](/docs/administration/utilisateurs#le-journal-daudit). Un nom saisi est coupé à 100 caractères. Aucun délai de conservation n'est appliqué : surveillez la taille de la table `domain_events` si l'instance est exposée à des tentatives répétées.
 
 ## Pages publiques et ce qu'elles exposent
 
-Les pages publiques ne montrent que les dépôts marqués **publics**, par une API en lecture seule qui prend une décision d'autorisation unique à chaque requête. Un dépôt privé, un dépôt inconnu et un dépôt masqué parce que les pages sont désactivées reçoivent exactement la même réponse « introuvable » : rien ne révèle l'existence d'un dépôt privé. Les groupes ne sont jamais publics. Les tickets, demandes de fusion, pipelines, wikis et réglages ne sont jamais exposés.
+Les pages publiques ne montrent que les dépôts marqués **publics**, par une API en lecture seule qui prend une décision d'autorisation unique à chaque requête. Un dépôt privé, un dépôt inconnu et un dépôt masqué parce que les pages sont désactivées reçoivent exactement la même réponse « introuvable » : rien ne révèle l'existence d'un dépôt privé. Les groupes ne sont jamais publics. Les tickets, demandes de fusion, pipelines et réglages ne sont jamais exposés. Le wiki d'un dépôt public n'a pas de page publique, mais [il se clone sans compte](/docs/utilisation/wikis).
 
 Un·e visiteur·euse voit ce qu'un `git clone` anonyme révèle déjà, en particulier les noms et adresses e-mail des auteur·rices de commits et les noms de tous les tags : la liste est dans [Pages publiques](/docs/utilisation/pages-publiques#ce-qui-est-tout-de-même-visible). Si cela vous gêne, rendez le dépôt privé ou désactivez les pages publiques (**Admin**, **Réglages**, **Sécurité**). Désactivées, elles refusent aussi le clonage anonyme, avec la même réponse 401 qu'un dépôt privé ; les utilisateur·rices authentifié·es lisent toujours les dépôts publics.
 
@@ -93,8 +107,8 @@ N'ouvrez pas de ticket public. Utilisez le signalement privé de GitHub : dans l
 
 ## Liste de contrôle de durcissement
 
-- `JWT_SECRET` et `SETTINGS_ENCRYPTION_KEY` générés aléatoirement, jamais les valeurs de `.env.example`, et sauvegardés à part.
-- Mot de passe PostgreSQL fort, base non exposée (supprimez `docker-compose.override.yml` qui publie le port 5435, ou ne publiez rien).
+- `JWT_SECRET` et `SETTINGS_ENCRYPTION_KEY` générés aléatoirement, jamais les valeurs de `.env.example` (le serveur refuse ce `JWT_SECRET`), et sauvegardés à part.
+- Mot de passe PostgreSQL fort, base non exposée (`docker-compose.override.yml` la publie sur le port 5435 de la machine : supprimez-le sur un serveur).
 - Instance en HTTPS, avec `PUBLIC_URL` à l'adresse HTTPS exacte ; port 8080 non exposé directement (`127.0.0.1:8080:8080` derrière un proxy local).
 - `TRUSTED_PROXY_CIDRS` limité à votre proxy, ou vide si le serveur est joint directement.
 - Mot de passe de l'administrateur·rice de départ changé, adresse e-mail réelle renseignée, variables `FERRISGIT_BOOTSTRAP_ADMIN_*` retirées de la configuration.
@@ -104,7 +118,11 @@ N'ouvrez pas de ticket public. Utilisez le signalement privé de GitHub : dans l
 - Pages publiques et référencement réglés selon votre besoin ; dépôts sensibles en privé.
 - Runners [sur la machine](/docs/ci-cd/runners-machine#ce-quun-job-peut-atteindre) réservés à des dépôts dont tous·tes les Contributeur·rices sont de confiance : rien n'y isole un job.
 - Jetons de runner et jeton d'enregistrement traités comme des secrets ; runners inutilisés supprimés.
+- Jeton d'enregistrement des runners créé avec **Générer un jeton**, pas choisi à la main.
+- Branches qui déploient protégées. Les tags ne le sont pas : un·e Contributeur·rice peut en pousser, en déplacer ou en supprimer un. Avant de lancer le job manuel d'une pipeline de tag, vérifiez qui a créé la pipeline et sur quel commit : le job reçoit les variables protégées.
+- Sur Kubernetes, Pods de jobs dans un [namespace à eux](/docs/ci-cd/kubernetes#namespace), avec une politique réseau qui limite leurs sorties et un `appIngressFrom` renseigné.
 - Limite de taille de push et limite de mémoire du conteneur cohérentes entre elles.
 - Sauvegardes de la base et du stockage planifiées, et une restauration testée. Voir [Sauvegardes et mises à jour](/docs/administration/sauvegardes-et-mises-a-jour).
 - Version épinglée, et lecture des notes de version avant chaque mise à jour.
+- Reverse proxy qui met les requêtes en tampon et limite les connexions par client.
 - Consultation occasionnelle du journal d'audit (`LoginFailed`, `GitAccessDenied`, `MfaResetByAdmin`).
