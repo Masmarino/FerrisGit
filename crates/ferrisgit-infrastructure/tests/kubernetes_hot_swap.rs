@@ -106,6 +106,8 @@ async fn canceling_a_kubernetes_pipeline_still_deletes_its_real_pod_after_the_li
         )
         .await
         .unwrap()
+        .into_iter()
+        .next()
         .unwrap();
     let build_job = jobs
         .list_for_pipeline(pipeline.id)

@@ -24,8 +24,8 @@ Then, depending on what you use:
   limits are set with `FERRISGIT_JOB_TIMEOUT_MINUTES` on a runner and `JOB_TIMEOUT_MINUTES` and `JOB_DISK_LIMIT` on the
   server.
 - **Scripts that call the API.** Creating a Git token, an access token or a personal runner, and changing one's e-mail
-  address, take `currentPassword`. Creating accounts or instance runners takes a session. Merging and applying a
-  suggestion take `repositories:write` with `merge-requests:write`. Issues, merge requests, pipelines and releases come
+  address, take `currentPassword`. Creating accounts or runners, and resetting a password, take a session.
+  Merging and applying a suggestion take `repositories:write` with `merge-requests:write`. Issues, merge requests, pipelines and releases come
   500 at a time, with `?page=`.
 - **`fgit` with `FERRISGIT_TOKEN`.** Set `FERRISGIT_HOST` too when the instance comes from the Git remote.
 - **Going back.** The server writes the secrets in a form an older version can't read: keep a backup of the database.

@@ -274,6 +274,11 @@ impl ferrisgit_application::use_cases::job_environment::JobEnvironmentSource
         // The dumb HTTP server reads no credentials.
         Ok(format!("fgj_{job_id}"))
     }
+
+    async fn issue_job_token(&self, job_id: Uuid) -> Result<String, DomainError> {
+        // Nothing here reads the reports a job would send with it.
+        Ok(format!("fgjt_{job_id}"))
+    }
 }
 
 pub fn protected_branches(

@@ -974,8 +974,9 @@ mod tests {
         );
 
         let container = job_container(&pod);
-        assert!(
-            container.security_context.is_none(),
+        assert_eq!(
+            container.security_context.as_ref().unwrap().privileged,
+            None,
             "the job itself is not privileged"
         );
         assert!(
@@ -1021,7 +1022,8 @@ mod tests {
                 .as_ref()
                 .unwrap()
                 .iter()
-                .all(|c| c.security_context.is_none())
+                .chain(&spec.containers)
+                .all(|c| c.security_context.as_ref().unwrap().privileged.is_none())
         );
         assert!(
             !job_container(&pod)

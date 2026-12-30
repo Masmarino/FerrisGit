@@ -517,7 +517,7 @@ Révoque un runner : son jeton cesse d'authentifier tout de suite. Les jobs qu'i
 
 ## Runners d'un dépôt, d'un groupe ou d'un·e utilisateur·rice
 
-Ces runners ne servent que [leur portée](/docs/ci-cd/runners-docker#à-qui-sert-un-runner). Les routes d'un dépôt demandent le rôle Mainteneur·euse sur le dépôt, celles d'un groupe le rôle Mainteneur·euse sur le groupe ; sans lui, la réponse est 404. Celles de `/api/me` portent sur les dépôts personnels de l'utilisateur·rice connecté·e et n'acceptent qu'une session.
+Ces runners ne servent que [leur portée](/docs/ci-cd/runners-docker#à-qui-sert-un-runner). Les routes d'un dépôt demandent le rôle Mainteneur·euse sur le dépôt, celles d'un groupe le rôle Mainteneur·euse sur le groupe ; sans lui, la réponse est 404. Enregistrer un runner ou créer un jeton d'enregistrement demande une session, pas un jeton d'API. Celles de `/api/me` portent sur les dépôts personnels de l'utilisateur·rice connecté·e et n'acceptent qu'une session.
 
 Un runner d'une autre portée répond 404 `runner`, même à quelqu'un qui gère les deux.
 

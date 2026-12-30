@@ -89,12 +89,12 @@ Une portée s'écrit `domaine:niveau`. Le niveau est `read` ou `write`, et `writ
 Quelques cas particuliers :
 
 - Les webhooks et les miroirs de push demandent `repositories:write`, même en lecture : l'URL d'un webhook contient souvent un secret et ses livraisons des contenus complets, et un miroir pousse avec des identifiants enregistrés.
-- Les runners d'un dépôt ou d'un groupe demandent `pipelines:read` pour être lus ; les gérer demande `write` sur `pipelines` et `repositories`, car un runner lit le code. Ceux d'un compte (`/api/me/…`) ne répondent qu'à une session.
+- Les runners d'un dépôt ou d'un groupe demandent `pipelines:read` pour être lus ; les renommer ou les révoquer demande `write` sur `pipelines` et `repositories`. En enregistrer un, ou créer le jeton d'enregistrement, demande une session. Ceux d'un compte (`/api/me/…`) ne répondent qu'à une session.
 - `GET /api/search`, `GET /api/dashboard` et `/api/notifications` mêlent plusieurs domaines. Ils demandent le même niveau sur `repositories`, `issues` et `merge-requests`.
 - `POST /api/repositories/{repository_id}/pipeline-definition/proposal` crée une branche et une demande de fusion : elle demande `write` sur `pipelines`, `repositories` et `merge-requests`.
 - `GET /api/auth/me` et `GET /api/settings/public` acceptent n'importe quel jeton valide.
 - Un jeton ne peut pas gérer les identifiants ni le compte : jetons Git et d'API, double authentification, mot de passe, adresse e-mail, déconnexion, approbation d'un terminal. Ces routes ne répondent qu'à une session.
-- Même avec `admin:write`, un jeton ne crée ni compte ni runner de l'instance, et ne change pas le jeton d'enregistrement des runners : ces accès survivraient à sa révocation. Il faut une session.
+- Même avec `admin:write`, un jeton n'invite ni ne crée de compte, ne réinitialise pas un mot de passe, ne change pas les droits d'administration, n'enregistre pas de runner et ne change pas le jeton d'enregistrement des runners : ces accès survivraient à sa révocation. Il faut une session.
 - Fusionner une demande ou appliquer une suggestion écrit dans le dépôt : il faut `merge-requests:write` et `repositories:write`.
 - Une route qu'aucune règle ne nomme est refusée aux jetons.
 
