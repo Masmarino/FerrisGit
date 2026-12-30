@@ -1103,6 +1103,28 @@ describe('MergeRequestDetail', () => {
       expect(toasts()).toContainEqual(['success', 'Demande de fusion fusionnée.']);
     });
 
+    it('approves and merges only the commit it shows, and says when others were pushed', () => {
+      const { fixture, httpMock } = setup();
+      httpMock.expectOne('/api/merge-requests/mr-1').flush(mergeRequestBody());
+      httpMock.expectOne('/api/merge-requests/mr-1/diff?bounded=true').flush([], { headers: { 'ferrisgit-source-sha': 'abc123' } });
+      httpMock.expectOne('/api/merge-requests/mr-1/reviews').flush(noReviews);
+      fixture.detectChanges();
+      const pushed = { error: 'commits were pushed to this merge request since you read it: review them first' };
+
+      approvalsPanel(fixture).approve.emit();
+      const review = httpMock.expectOne('/api/merge-requests/mr-1/reviews');
+      expect(review.request.body).toEqual({ decision: 'approved', sourceSha: 'abc123' });
+      review.flush(pushed, { status: 409, statusText: 'Conflict' });
+
+      headerButton(fixture, 'Fusionner')!.click();
+      const merge = httpMock.expectOne('/api/merge-requests/mr-1/merge');
+      expect(merge.request.body.sourceSha).toBe('abc123');
+      merge.flush(pushed, { status: 409, statusText: 'Conflict' });
+
+      const told = ['error', "Des commits ont été poussés depuis l'ouverture de cette page. Rechargez-la pour les relire."];
+      expect(toasts().filter((toast) => JSON.stringify(toast) === JSON.stringify(told))).toHaveLength(2);
+    });
+
     it('shows an error toast when the merge request fails', () => {
       const { fixture, httpMock } = setupLoaded();
 

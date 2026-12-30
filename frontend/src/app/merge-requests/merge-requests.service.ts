@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import { map } from 'rxjs';
 import { Label } from '../labels/labels.service';
 import { UserRef } from '../shared/user-ref';
 import { PipelineSummary } from '../pipelines/pipelines.service';
@@ -47,6 +48,11 @@ export interface BranchComparison {
   commits: CommitInfo[];
   /** Commits of the target branch the source one doesn't have yet. */
   behind: number;
+}
+
+export interface MergeRequestDiff {
+  files: FileDiff[];
+  sourceSha: string | null;
 }
 
 export interface SplitDiffRow {
@@ -213,8 +219,11 @@ export class MergeRequestsService {
     return this.http.patch<MergeRequestSummary>(`/api/merge-requests/${mergeRequestId}`, { title, description, milestoneId });
   }
 
+  /** The changes, with the commit of the source branch they were read at. */
   diff(id: string) {
-    return this.http.get<FileDiff[]>(`/api/merge-requests/${id}/diff`, { params: { bounded: true } });
+    return this.http
+      .get<FileDiff[]>(`/api/merge-requests/${id}/diff`, { params: { bounded: true }, observe: 'response' })
+      .pipe(map((response): MergeRequestDiff => ({ files: response.body ?? [], sourceSha: response.headers.get('ferrisgit-source-sha') })));
   }
 
   /** One file, however long: its changes, or with `full` every line of it. Empty when the file is no longer in the diff. */
@@ -255,17 +264,18 @@ export class MergeRequestsService {
     return this.http.get<ReviewSummary>(`/api/merge-requests/${id}/reviews`);
   }
 
-  submitReview(id: string, decision: 'approved' | 'changes_requested') {
-    return this.http.post<Review>(`/api/merge-requests/${id}/reviews`, { decision });
+  /** With the commit that was read, the server refuses to count the review for commits pushed since. */
+  submitReview(id: string, decision: 'approved' | 'changes_requested', sourceSha: string | null) {
+    return this.http.post<Review>(`/api/merge-requests/${id}/reviews`, sourceSha ? { decision, sourceSha } : { decision });
   }
 
   mergeability(id: string) {
     return this.http.get<Mergeability>(`/api/merge-requests/${id}/mergeability`);
   }
 
-  /** Without a method, the server applies the repository's default one. */
-  merge(id: string, method?: MergeMethod) {
-    return this.http.post<MergeAttemptResult>(`/api/merge-requests/${id}/merge`, method ? { method } : {});
+  /** Without a method, the server applies the repository's default one. With the commit that was read, it merges no other. */
+  merge(id: string, method?: MergeMethod, sourceSha?: string | null) {
+    return this.http.post<MergeAttemptResult>(`/api/merge-requests/${id}/merge`, { ...(method && { method }), ...(sourceSha && { sourceSha }) });
   }
 
   close(id: string) {

@@ -285,7 +285,10 @@ export class MergeRequestDetail implements OnInit {
       },
     });
     this.mergeRequests.diff(this.mergeRequestId()).subscribe({
-      next: (diffs) => this.files.open(diffs),
+      next: ({ files, sourceSha }) => {
+        this.files.open(files);
+        this.readSha = sourceSha;
+      },
       error: () => {
         this.diffFailed.set(true);
         this.toast.show(t('mergeRequests.loadFailedToast'), 'error');
@@ -412,20 +415,23 @@ export class MergeRequestDetail implements OnInit {
     });
   }
 
+  /** The commit of the source branch this page shows: only that one is approved or merged from here. */
+  private readSha: string | null = null;
+
   protected submitReview(decision: 'approved' | 'changes_requested'): void {
-    this.mergeRequests.submitReview(this.mergeRequestId(), decision).subscribe({
+    this.mergeRequests.submitReview(this.mergeRequestId(), decision, this.readSha).subscribe({
       next: () => {
         this.reloadReviews();
         this.reloadTimeline();
         this.toast.show(decision === 'approved' ? t('mergeRequests.reviewApproved') : t('mergeRequests.reviewChanges'));
       },
-      error: () => this.toast.show(t('mergeRequests.reviewFailed'), 'error'),
+      error: (error: HttpErrorResponse) => this.toast.show(t(error.status === 409 ? 'mergeRequests.changedSince' : 'mergeRequests.reviewFailed'), 'error'),
     });
   }
 
   protected merge(): void {
     this.mergeConflict.set(false);
-    this.mergeRequests.merge(this.mergeRequestId(), this.mergeMethod()).subscribe({
+    this.mergeRequests.merge(this.mergeRequestId(), this.mergeMethod(), this.readSha).subscribe({
       next: (result) => {
         if (result.outcome === 'conflicting') {
           this.mergeConflict.set(true);
@@ -439,6 +445,10 @@ export class MergeRequestDetail implements OnInit {
       // A refused merge says why (approvals, a pipeline, a branch that can't be rebased): show it rather than a generic error.
       error: (error: HttpErrorResponse) => {
         this.reloadMergeability();
+        if (error.status === 409) {
+          this.toast.show(t('mergeRequests.changedSince'), 'error');
+          return;
+        }
         const reason = error.status === 400 && typeof error.error?.error === 'string' ? error.error.error : null;
         this.toast.show(reason ? t('mergeRequests.mergeRefused', { reason }) : t('mergeRequests.mergeError'), 'error');
       },

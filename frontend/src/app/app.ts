@@ -2,13 +2,14 @@ import { Component, inject } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { AuthService } from './auth/auth.service';
 import { loginUrl } from './auth/login-link';
+import { PasswordPrompt } from './auth/password-prompt/password-prompt';
 import { LocaleScope } from './shared/i18n/locale-scope';
 import { activeLanguage } from './shared/i18n/translator';
 
 @Component({
   selector: 'fg-root',
   standalone: true,
-  imports: [RouterOutlet, LocaleScope],
+  imports: [RouterOutlet, LocaleScope, PasswordPrompt],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   host: { '(window:storage)': 'followSignOut()' },

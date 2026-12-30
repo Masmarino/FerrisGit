@@ -24,6 +24,8 @@ const DOCKER_SETTINGS: SystemSettings = {
   jwtTtlHours: 8,
   maxPushSizeMb: 100,
   maxArtifactSizeMb: 100,
+  maxRepositorySizeMb: null,
+  maxRepositoriesPerUser: null,
   registrationEnabled: false,
   publicPagesEnabled: true,
   seoIndexingEnabled: false,

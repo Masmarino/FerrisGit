@@ -212,7 +212,7 @@ function fakeMergeRequestsService(mr: MergeRequestSummary, options: DataOptions 
   const timeline = options.timeline ?? mixedTimeline;
   return {
     detail: options.detail ?? (() => of(mr)),
-    diff: () => of(diffs),
+    diff: () => of({ files: diffs, sourceSha: null }),
     fileDiff: (_id: string, path: string) => of(options.longFile ? [options.longFile] : diffs.filter((file) => file.path === path)),
     listComments: () => of(comments),
     commits: () => of({ commits: [], behind: 0 }),

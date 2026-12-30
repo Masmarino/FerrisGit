@@ -48,6 +48,20 @@ function setup() {
 }
 
 describe('RepositoryGeneralSettings', () => {
+  it.each([
+    { role: 'owner' as const, fixed: false },
+    { role: 'maintainer' as const, fixed: true },
+  ])('lets a personal repository change hands: $role', async ({ role, fixed }) => {
+    const { fixture, el, repositoriesStub } = setup();
+    repositoriesStub.getById.mockReturnValue(of({ ...REPOSITORY, owner: 'florian', role }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(el.querySelector<HTMLInputElement>('gbt-input[name="namespace"] input')!.disabled).toBe(fixed);
+    expect(el.textContent!.includes('Seule la personne à qui appartient ce dépôt personnel')).toBe(fixed);
+  });
+
   it('loads the repository by id and shows its information in one card', async () => {
     const { fixture, el, repositoriesStub } = setup();
     fixture.detectChanges();

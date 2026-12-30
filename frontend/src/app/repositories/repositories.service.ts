@@ -22,6 +22,11 @@ export interface Repository {
   sizeBytes?: number;
 }
 
+/** A personal repository is only transferred or deleted by the person it belongs to; one in a group, by its Maintainers. */
+export function isSomeoneElses(repository: Repository): boolean {
+  return repository.path.length === 2 && repository.path[0] === repository.owner && repository.role !== 'owner';
+}
+
 export interface CreateRepositoryOptions {
   description?: string;
   ciEnabled?: boolean;
