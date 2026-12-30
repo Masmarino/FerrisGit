@@ -33,7 +33,9 @@ import { PersonHue } from '../../shared/person/person-hue';
 @Component({
   selector: 'fg-release-detail',
   standalone: true,
-  imports: [PersonHue, TranslocoPipe, 
+  imports: [
+    PersonHue,
+    TranslocoPipe,
     FormsModule,
     RouterLink,
     GbtDateTimePipe,

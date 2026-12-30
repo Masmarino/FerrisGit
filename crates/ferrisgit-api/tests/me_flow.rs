@@ -1,6 +1,6 @@
 mod common;
 
-use common::http::{get, get_json, post_empty, put};
+use common::http::{create_user, get, get_json, patch, post, post_empty, put};
 
 use common::http::login;
 use sqlx::PgPool;
@@ -185,4 +185,70 @@ async fn logout_all_needs_a_session(pool: PgPool) {
         .unwrap();
 
     assert_eq!(res.status(), 401);
+}
+
+#[sqlx::test]
+async fn an_email_another_account_has_is_a_conflict_whatever_its_case(pool: PgPool) {
+    let addr = common::spawn_app(pool).await.addr;
+    let client = reqwest::Client::new();
+    let admin = login(&client, addr, "admin", "adminpassword123").await;
+    create_user(&client, addr, &admin, "alice").await;
+    let users: serde_json::Value = get_json(&client, addr, &admin, "/admin/users").await;
+    let taken = users
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|user| user["username"] == "alice")
+        .and_then(|user| user["email"].as_str())
+        .unwrap()
+        .to_string();
+
+    for email in [taken.clone(), taken.to_uppercase()] {
+        let changed = patch(
+            &client,
+            addr,
+            &admin,
+            "/auth/me",
+            &serde_json::json!({ "email": email }),
+        )
+        .await;
+        assert_eq!(changed.status(), 409, "changing to {email}");
+        assert!(
+            changed
+                .text()
+                .await
+                .unwrap()
+                .contains("email already in use")
+        );
+
+        let created = post(
+            &client,
+            addr,
+            &admin,
+            "/admin/users",
+            &serde_json::json!({ "username": "bob", "email": email, "password": "password12345" }),
+        )
+        .await;
+        assert_eq!(created.status(), 409, "creating with {email}");
+        assert!(
+            created
+                .text()
+                .await
+                .unwrap()
+                .contains("email already in use")
+        );
+    }
+
+    // One's own address, written differently, is not somebody else's.
+    let me: serde_json::Value = get_json(&client, addr, &admin, "/auth/me").await;
+    let own = me["email"].as_str().unwrap().to_uppercase();
+    let changed = patch(
+        &client,
+        addr,
+        &admin,
+        "/auth/me",
+        &serde_json::json!({ "email": own }),
+    )
+    .await;
+    assert_eq!(changed.status(), 200);
 }

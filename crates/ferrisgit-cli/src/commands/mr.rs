@@ -5,7 +5,7 @@ use crate::client::Client;
 use crate::context::{Context, Repo, is_full_id, short_id, unique_match};
 use crate::error::{CliError, Result};
 use crate::git;
-use crate::model::{Branch, Comment, DiffFile, MergeOutcome, MergeRequest, Review, UserRef};
+use crate::model::{Branch, Comment, DiffFile, MergeOutcome, MergeRequest, Review, username};
 use crate::output::{clean, clean_keeping_lines, confirm, required};
 
 fn matches_state(mr: &MergeRequest, state: StateFilter) -> bool {
@@ -15,11 +15,6 @@ fn matches_state(mr: &MergeRequest, state: StateFilter) -> bool {
         StateFilter::Merged => mr.status == "merged",
         StateFilter::Closed => mr.status == "closed",
     }
-}
-
-fn username(user: &Option<UserRef>) -> String {
-    user.as_ref()
-        .map_or_else(String::new, |u| u.username.clone())
 }
 
 /// The id, from a whole one (no repository needed), a start of one, or the open merge request of the current branch.

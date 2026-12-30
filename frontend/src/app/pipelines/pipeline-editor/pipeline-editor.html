@@ -88,8 +88,8 @@
             </div>
           }
           <gbt-button variant="secondary" size="small" iconName="key" [text]="'pipelines.editor.variablesAndSecrets' | transloco" (clicked)="openSecrets()" />
-          @if (missingSecretUses().length > 0) {
-            <gbt-badge variant="warning" class="pipeline-editor__secrets-badge">{{ 'pipelines.editor.toCreate' | transloco: { count: missingSecretUses().length } }}</gbt-badge>
+          @if (secrets.missing().length > 0) {
+            <gbt-badge variant="warning" class="pipeline-editor__secrets-badge">{{ 'pipelines.editor.toCreate' | transloco: { count: secrets.missing().length } }}</gbt-badge>
           }
           <gbt-button variant="ghost" size="small" [text]="'pipelines.editor.resetToFile' | transloco" [disabled]="!doc.edited()" (clicked)="askReset()" />
         </div>
@@ -256,7 +256,7 @@
               }
               @case ('tiles') {
                 <fg-editor-panel [heading]="'pipelines.editor.addJob' | transloco" (closed)="closePicker()">
-                  <fg-pipeline-tile-picker [stage]="pickerStage()!" [secrets]="secrets()" [dockerInJobs]="dockerInJobs()" [suggestions]="suggestions()" (chosen)="chooseTile($event.tile, $event.values)" (chosenJob)="chooseSuggested($event)" />
+                  <fg-pipeline-tile-picker [stage]="pickerStage()!" [secrets]="secrets.names()" [dockerInJobs]="dockerInJobs()" [suggestions]="suggestions()" (chosen)="chooseTile($event.tile, $event.values)" (chosenJob)="chooseSuggested($event)" />
                 </fg-editor-panel>
               }
               @case ('secrets') {
@@ -264,10 +264,10 @@
                   <fg-pipeline-secrets
                     [repositoryId]="repositoryId()"
                     [canManage]="canManageSecrets()"
-                    [missing]="missingSecretUses()"
-                    [existing]="existingSecretUses()"
+                    [missing]="secrets.missing()"
+                    [existing]="secrets.existing()"
                     [suggestion]="secretSuggestion()"
-                    (changed)="refreshSecrets()"
+                    (changed)="secrets.load()"
                   />
                 </fg-editor-panel>
               }
@@ -278,12 +278,12 @@
                     [job]="job"
                     [needOptions]="selectedNeeds()"
                     [problems]="selectedNotes()"
-                    [secrets]="secrets()"
+                    [secrets]="secrets.names()"
                     [canManageSecrets]="canManageSecrets()"
                     [engine]="engine()"
                     (patch)="patchJob(job.name, $event)"
                     (remove)="deleteJob(job.name)"
-                    (makeSecret)="convertToSecret(job.name, $event)"
+                    (makeSecret)="secrets.convert(job.name, $event)"
                     (createSecret)="openSecrets($event)"
                   />
                 </fg-editor-panel>
@@ -341,37 +341,7 @@
   }
 </gbt-page-layout>
 
-<gbt-modal [isOpen]="saveOpen()" [heading]="'pipelines.editor.propose' | transloco" [closeLabel]="'common.close' | transloco" [busy]="saving()" [busyLabel]="'common.sending' | transloco" (closed)="closeSave()">
-  <form class="pipeline-editor__save" (submit)="$event.preventDefault(); save()">
-    <p>
-      {{ 'pipelines.editor.saveFileBefore' | transloco }} <code>{{ doc.filePath() }}</code> {{ 'pipelines.editor.saveFileMiddle' | transloco }} <code>{{ doc.file()?.branch }}</code>.
-    </p>
-    <gbt-input [label]="'common.title' | transloco" [ngModel]="saveTitle()" (ngModelChange)="saveTitle.set($event)" [ngModelOptions]="{ standalone: true }" />
-    <gbt-textarea [label]="'common.description' | transloco" [rows]="3" [ngModel]="saveDescription()" (ngModelChange)="saveDescription.set($event)" [ngModelOptions]="{ standalone: true }" />
-    @if (saveFailure(); as failure) {
-      <gbt-alert variant="error" appearance="subtle" iconAlign="start">
-        @switch (failure.kind) {
-          @case ('changed') {
-            {{ 'pipelines.editor.changedBefore' | transloco }} <code>{{ doc.file()?.branch }}</code> {{ 'pipelines.editor.changedAfter' | transloco }}
-          }
-          @case ('refused') {
-            {{ 'pipelines.editor.refused' | transloco: { detail: failure.detail } }}
-          }
-          @default {
-            {{ 'pipelines.editor.saveFailed' | transloco }}
-          }
-        }
-        @if (failure.kind === 'changed') {
-          <gbt-button variant="secondary" size="small" [text]="'pipelines.editor.reopen' | transloco" (clicked)="reset()" />
-        }
-      </gbt-alert>
-    }
-    <div class="pipeline-editor__save-actions">
-      <gbt-button variant="secondary" [text]="'common.cancel' | transloco" [disabled]="saving()" (clicked)="closeSave()" />
-      <gbt-button type="submit" variant="primary" [text]="'pipelines.editor.propose' | transloco" [disabled]="saving()" />
-    </div>
-  </form>
-</gbt-modal>
+<fg-pipeline-proposal [repositoryId]="repositoryId()" [doc]="doc" [proposed]="onProposed" (reopen)="reset()" />
 
 <gbt-confirm-danger-modal
   [isOpen]="resetOpen()"

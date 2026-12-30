@@ -6,7 +6,7 @@ La fonctionnalité est active par défaut. Un·e administrateur·rice peut la co
 
 ## Ce que voient les visiteur·euses
 
-Les visiteur·euses sans session utilisent les mêmes adresses que les utilisateur·rices connecté·es. Une personne connectée qui ouvre ces adresses garde l'interface habituelle.
+Les visiteur·euses sans session utilisent les mêmes adresses que les utilisateur·rices connecté·es. Une personne connectée qui ouvre ces adresses garde l'interface habituelle, sauf pour le catalogue (`/explore`), qui a la même présentation pour tout le monde.
 
 | Adresse | Contenu |
 |---|---|
@@ -68,7 +68,7 @@ Le fichier `robots.txt` est une demande faite aux robots : il n'empêche pas une
 
 ## Limites
 
-- Les requêtes publiques sont limitées à **120 par minute et par adresse IP**. Au-delà, le·la visiteur·euse voit « Trop de requêtes en peu de temps » et doit patienter environ une minute. Derrière un proxy, l'administrateur·rice doit déclarer le proxy pour que la limite soit comptée par visiteur·euse ([configuration](/docs/administration/configuration)).
+- Les requêtes publiques sont limitées à **120 par minute et par adresse IP**. Au-delà, le·la visiteur·euse voit « Trop de requêtes. Réessayez dans une minute. » (« Trop de recherches… » dans le catalogue). Derrière un proxy, l'administrateur·rice doit déclarer le proxy pour que la limite soit comptée par visiteur·euse ([configuration](/docs/administration/configuration)).
 - Les réponses publiques ne sont pas mises en cache (`Cache-Control: no-cache`) : une modification est visible immédiatement.
 
 Pour l'API utilisée par ces pages, voir [l'API publique](/docs/api/api-publique).

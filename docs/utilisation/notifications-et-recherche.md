@@ -28,16 +28,16 @@ La cloche en haut à droite affiche le nombre de notifications non lues, mis à 
 
 ## Recherche globale
 
-La barre **Rechercher…** en haut de chaque page cherche pendant la frappe, après une courte pause. Quatre catégories sont proposées :
+**Rechercher ou aller à…**, en haut de chaque page, s'ouvre aussi avec ⌘K (Ctrl K hors de macOS) ou `/`. La fenêtre propose les derniers dépôts ouverts, les pages du dépôt courant, celles du menu et des actions comme **Nouveau ticket**. Pendant la frappe, après une courte pause, elle cherche aussi dans quatre catégories :
 
 | Catégorie | Ce qui est comparé | Où |
 |---|---|---|
 | **Dépôts** | le nom et la description | les dépôts visibles par vous |
 | **Tickets** | le titre et la description | les dépôts visibles par vous |
 | **Demandes de fusion** | le titre et la description | les dépôts visibles par vous |
-| **Utilisateur·rices** | le nom d'utilisateur·rice | tous les comptes |
+| **Utilisateur·rices** (administrateur·rices seulement) | le nom d'utilisateur·rice | tous les comptes |
 
-Les dépôts visibles sont ceux que vous possédez, ceux où vous êtes collaborateur·rice ou membre d'un groupe, et tous les dépôts publics. Un résultat est un lien vers le dépôt, le ticket ou la demande ; les utilisateur·rices ne sont pas cliquables.
+Les dépôts visibles sont ceux que vous possédez, ceux où vous êtes collaborateur·rice ou membre d'un groupe, et tous les dépôts publics. Un résultat est un lien vers le dépôt, le ticket, la demande ou la fiche du compte.
 
 La recherche ne porte pas sur le contenu des fichiers, les messages de commit, les commentaires, les pages de wiki ni les releases.
 
@@ -49,7 +49,7 @@ La recherche ne porte pas sur le contenu des fichiers, les messages de commit, l
 - `or` entre deux mots accepte l'un ou l'autre, et un tiret devant un mot l'exclut (`widget -interne`).
 - Les résultats sont triés par pertinence, un mot trouvé dans le titre ou le nom comptant plus qu'un mot trouvé dans la description.
 
-La liste déroulante affiche au plus 8 résultats par catégorie. Appuyer sur Entrée ouvre la page complète `/search?q=…` quand la liste déroulante ne propose rien. Cette page montre les mêmes catégories, avec un onglet pour chacune, les statuts, les branches et les dates, mais le plafond de 8 par catégorie s'y applique aussi : « Seuls les 8 résultats les plus pertinents sont affichés ». Précisez alors la recherche.
+La fenêtre affiche au plus 8 résultats par catégorie. **Rechercher « … » partout**, en bas de la liste, ouvre la page complète `/search?q=…`. Cette page montre les mêmes catégories, avec un onglet pour chacune, les statuts, les branches et les dates, mais le plafond de 8 par catégorie s'y applique aussi : « 8 premiers résultats affichés. Précisez la recherche pour affiner. »
 
 Pour chercher dans le catalogue public sans compte, voir [Pages publiques](/docs/utilisation/pages-publiques).
 
@@ -57,7 +57,7 @@ Pour chercher dans le catalogue public sans compte, voir [Pages publiques](/docs
 
 La page **Accueil** (« À traiter » dans le menu) montre ce qui dépend de vous, le plus rapide d'abord. Chaque élément a un bouton pour agir :
 
-- **Fusionner** : la demande est approuvée, sa pipeline a réussi, il ne manque rien et votre rôle vous permet de fusionner. La fusion se fait sans quitter la page, avec la méthode du dépôt. En cas de conflit, la demande s'ouvre ;
+- **Fusionner** : votre demande, ou celle d'une autre personne déjà approuvée. Sa pipeline a réussi, il ne manque rien et votre rôle vous permet de fusionner. La fusion se fait sans quitter la page, avec la méthode du dépôt. En cas de conflit, la demande s'ouvre ;
 - **Lancer** : un job manuel attend, dans la dernière pipeline d'une branche ou d'un tag, réussie depuis moins de 14 jours. Seul·es les Mainteneur·euses le voient ici ;
 - **Relire** : une demande d'une autre personne attend votre avis, la plus courte d'abord. FerrisGit n'a pas de relecteur·rice désigné : toute demande ouverte de vos dépôts où vous n'avez pas donné d'avis y figure ;
 - **Corriger** : votre demande a reçu une demande de changements, ou sa pipeline a échoué ;

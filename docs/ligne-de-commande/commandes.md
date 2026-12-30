@@ -70,16 +70,16 @@ Sans identifiant, ces commandes prennent la demande ouverte de la branche couran
 | Commande | Effet |
 |---|---|
 | `fgit pipeline list` | Les pipelines, du plus récent au plus ancien. `--limit`, 20 par défaut. |
-| `fgit pipeline view [id]` | Un pipeline et ses jobs, le plus récent sans identifiant. `--mr` prend celui d'une demande. `--watch` attend la fin. |
+| `fgit pipeline view [id]` | Une pipeline et ses jobs, la plus récente sans identifiant. `--mr` prend celle d'une demande. `--watch` attend la fin. |
 | `fgit pipeline logs [id]` | Les journaux des jobs. `--job` pour un seul, `--mr` pour une demande, `--follow` pour les suivre jusqu'à la fin. |
-| `fgit pipeline rerun [id]` | Relance un pipeline terminé et affiche l'identifiant du nouveau. `--job` ne relance que ce job échoué et ceux qui l'attendaient, `--mr` prend le pipeline d'une demande. |
-| `fgit pipeline run [workflow]` | Lance un pipeline à la main sur la branche courante, ou sur `--ref`, `--branch` ou `--tag` : celui du fichier principal, ou du [workflow](/docs/ci-cd/workflows) nommé. `-f CLÉ=VALEUR` (ou `--field`, `--var`), répétable, donne une entrée du workflow, ou une variable pour ses jobs s'il n'en déclare pas. `--watch` attend la fin. |
-| `fgit pipeline play [id] --job <nom>` | Lance un job qui attend d'être lancé à la main. `--mr` prend le pipeline d'une demande. |
-| `fgit pipeline artifacts [id] --job <nom>` | Télécharge les [artefacts](/docs/ci-cd/artefacts) d'un job dans `<nom>-artifacts.tar.gz`. `--output` choisit le fichier, `-o -` écrit sur la sortie standard ; `--clobber` remplace un fichier existant ; `--mr` prend le pipeline d'une demande. |
-| `fgit pipeline reports [id]` | Liste les [rapports](/docs/ci-cd/rapports) joints au pipeline. `--download <rapport>` en télécharge un, désigné par son identifiant ou par `<format>/<nom>` ; `--output` choisit le fichier, `-o -` écrit sur la sortie standard ; `--clobber` remplace un fichier existant ; `--mr` prend le pipeline d'une demande. |
-| `fgit pipeline cancel <id>` | Annule un pipeline. Demande `--yes` sans terminal. |
+| `fgit pipeline rerun [id]` | Relance une pipeline terminée et affiche l'identifiant de la nouvelle. `--job` ne relance que ce job échoué et ceux qui l'attendaient, `--mr` prend la pipeline d'une demande. |
+| `fgit pipeline run [workflow]` | Lance une pipeline à la main sur la branche courante, ou sur `--ref`, `--branch` ou `--tag` : celle du fichier principal, ou du [workflow](/docs/ci-cd/workflows) nommé. `-f CLÉ=VALEUR` (ou `--field`, `--var`), répétable, donne une entrée du workflow, ou une variable pour ses jobs s'il n'en déclare pas. `--watch` attend la fin. |
+| `fgit pipeline play [id] --job <nom>` | Lance un job qui attend d'être lancé à la main. `--mr` prend la pipeline d'une demande. |
+| `fgit pipeline artifacts [id] --job <nom>` | Télécharge les [artefacts](/docs/ci-cd/artefacts) d'un job dans `<nom>-artifacts.tar.gz`. `--output` choisit le fichier, `-o -` écrit sur la sortie standard ; `--clobber` remplace un fichier existant ; `--mr` prend la pipeline d'une demande. |
+| `fgit pipeline reports [id]` | Liste les [rapports](/docs/ci-cd/rapports) joints à la pipeline. `--download <rapport>` en télécharge un, désigné par son identifiant ou par `<format>/<nom>` ; `--output` choisit le fichier, `-o -` écrit sur la sortie standard ; `--clobber` remplace un fichier existant ; `--mr` prend la pipeline d'une demande. |
+| `fgit pipeline cancel <id>` | Annule une pipeline. Demande `--yes` sans terminal. |
 
-Avec `--watch` et `--follow`, le code de sortie est 1 si le pipeline ne réussit pas : un script peut s'arrêter là. Le suivi interroge le serveur toutes les 3 secondes, comme l'interface web.
+Avec `--watch` et `--follow`, le code de sortie est 1 si la pipeline ne réussit pas : un script peut s'arrêter là. Le suivi interroge le serveur toutes les 3 secondes, comme l'interface web.
 
 ## `workflow`
 

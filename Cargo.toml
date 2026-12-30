@@ -44,6 +44,14 @@ hex = "0.4"
 [profile.dev]
 debug = "line-tables-only"
 
+# Hashing a password is slow on purpose, and many times slower without optimisation: most tests create accounts, and
+# spent their time on it.
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3
+
 # Thin LTO and one codegen unit give a smaller, faster binary without the build time of fat LTO.
 [profile.release]
 lto = "thin"

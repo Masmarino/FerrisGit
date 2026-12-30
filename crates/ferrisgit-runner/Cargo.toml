@@ -28,4 +28,7 @@ nix = { version = "0.32", default-features = false, features = ["signal"] }
 
 [dev-dependencies]
 axum = "0.8"
+# Only to check that a job gets the same Docker daemon and script here as on Kubernetes: the runner itself stays free of the
+# server's crates.
+ferrisgit-domain = { path = "../ferrisgit-domain" }
 tempfile.workspace = true

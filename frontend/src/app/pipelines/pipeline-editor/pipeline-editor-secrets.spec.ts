@@ -30,21 +30,21 @@ describe('PipelineEditor secrets', () => {
     it('loads the secrets of the repository for a maintainer', async () => {
       const ctx = await asMaintainer();
 
-      expect(ctx.internals.secrets()).toEqual(['API_KEY', 'UNUSED']);
+      expect(ctx.internals.secrets.names()).toEqual(['API_KEY', 'UNUSED']);
     });
 
     it('does not ask for them when the person is only a contributor', async () => {
       const ctx = opened();
       await answerRender(ctx);
 
-      expect(ctx.internals.secrets()).toBeNull();
+      expect(ctx.internals.secrets.names()).toBeNull();
     });
 
     it('knows which secrets the jobs read that are missing, and which jobs read the existing ones', async () => {
       const ctx = await asMaintainer();
 
-      expect(ctx.internals.missingSecretUses()).toEqual([{ name: 'DEPLOY_TOKEN', jobs: ['unit'] }]);
-      expect(ctx.internals.existingSecretUses()).toEqual([
+      expect(ctx.internals.secrets.missing()).toEqual([{ name: 'DEPLOY_TOKEN', jobs: ['unit'] }]);
+      expect(ctx.internals.secrets.existing()).toEqual([
         { name: 'API_KEY', jobs: ['compile', 'unit'] },
         { name: 'UNUSED', jobs: [] },
       ]);
@@ -66,7 +66,7 @@ describe('PipelineEditor secrets', () => {
       const ctx = await asMaintainer();
       ctx.internals.patchJob('compile', { variables: [{ key: 'REGISTRY_TOKEN', value: 'abc' }, { key: 'MODE', value: 'fast' }] });
 
-      ctx.internals.convertToSecret('compile', 0);
+      ctx.internals.secrets.convert('compile', 0);
       const request = ctx.http.expectOne(SECRETS_URL);
       expect(request.request.method).toBe('POST');
       expect(request.request.body).toEqual({ key: 'REGISTRY_TOKEN', value: 'abc', masked: true });
@@ -74,7 +74,7 @@ describe('PipelineEditor secrets', () => {
       ctx.http.expectOne((r) => r.url === SECRETS_URL && r.method === 'GET').flush([{ id: '3', key: 'REGISTRY_TOKEN', masked: true, protected: true }]);
 
       expect(ctx.internals.state().jobs.find((j) => j.name === 'compile')).toMatchObject({ variables: [{ key: 'MODE', value: 'fast' }] });
-      expect(ctx.internals.secrets()).toEqual(['REGISTRY_TOKEN']);
+      expect(ctx.internals.secrets.names()).toEqual(['REGISTRY_TOKEN']);
       (await nextRequest(ctx, RENDER_URL)).flush(rendered());
     });
 
@@ -82,7 +82,7 @@ describe('PipelineEditor secrets', () => {
       const ctx = await asMaintainer();
       ctx.internals.patchJob('compile', { variables: [{ key: 'REGISTRY_TOKEN', value: 'abc' }, { key: 'MODE', value: 'fast' }] });
 
-      ctx.internals.convertToSecret('compile', 0);
+      ctx.internals.secrets.convert('compile', 0);
       ctx.internals.patchJob('compile', { variables: [{ key: 'EXTRA', value: '1' }, { key: 'REGISTRY_TOKEN', value: 'abc' }, { key: 'MODE', value: 'fast' }] });
       ctx.http.expectOne(SECRETS_URL).flush({ id: '3', key: 'REGISTRY_TOKEN', masked: true, protected: true });
       ctx.http.expectOne((r) => r.url === SECRETS_URL && r.method === 'GET').flush([{ id: '3', key: 'REGISTRY_TOKEN', masked: true, protected: true }]);
@@ -98,7 +98,7 @@ describe('PipelineEditor secrets', () => {
       const ctx = await asMaintainer();
       ctx.internals.patchJob('compile', { variables: [{ key: 'REGISTRY_TOKEN', value: 'abc' }] });
 
-      ctx.internals.convertToSecret('compile', 0);
+      ctx.internals.secrets.convert('compile', 0);
       ctx.http.expectOne(SECRETS_URL).flush(null, { status: 500, statusText: 'Server Error' });
 
       expect(ctx.internals.state().jobs.find((j) => j.name === 'compile')?.variables).toEqual([{ key: 'REGISTRY_TOKEN', value: 'abc' }]);

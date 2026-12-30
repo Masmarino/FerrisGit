@@ -4,6 +4,8 @@ use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::user::{User, UserRepositoryPort};
 use uuid::Uuid;
 
+use crate::account_rules::ensure_email_available;
+
 pub struct UpdateEmailUseCase {
     users: Arc<dyn UserRepositoryPort>,
 }
@@ -17,9 +19,10 @@ impl UpdateEmailUseCase {
         let email = email.trim();
         if email.is_empty() || !email.contains('@') {
             return Err(DomainError::Validation(
-                "email must be a valid address".to_string(),
+                "email is not a valid address".to_string(),
             ));
         }
+        ensure_email_available(&self.users, email, Some(user_id)).await?;
         self.users.update_email(user_id, email.to_string()).await
     }
 }
@@ -41,6 +44,31 @@ mod tests {
             .unwrap();
 
         assert_eq!(updated.email, "new@example.com");
+    }
+
+    #[tokio::test]
+    async fn refuses_the_email_of_another_account_whatever_its_case() {
+        let (seed, other) = (user("florian"), user("alice"));
+        let use_case =
+            UpdateEmailUseCase::new(Arc::new(FakeUsers::new(vec![seed.clone(), other.clone()])));
+
+        let result = use_case.execute(seed.id, other.email.to_uppercase()).await;
+
+        assert!(
+            matches!(&result, Err(DomainError::Conflict(m)) if m == "email already in use"),
+            "{result:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn accepts_ones_own_email_written_differently() {
+        let seed = user("florian");
+        let use_case = UpdateEmailUseCase::new(Arc::new(FakeUsers::new(vec![seed.clone()])));
+        let rewritten = seed.email.to_uppercase();
+
+        let updated = use_case.execute(seed.id, rewritten.clone()).await.unwrap();
+
+        assert_eq!(updated.email, rewritten);
     }
 
     #[tokio::test]

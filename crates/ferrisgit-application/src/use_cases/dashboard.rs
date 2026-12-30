@@ -32,7 +32,6 @@ pub struct DashboardUseCase {
 }
 
 impl DashboardUseCase {
-    #[allow(clippy::too_many_arguments)]
     pub fn new(
         repositories: Arc<dyn RepositoryStorePort>,
         repository_collaborators: Arc<dyn RepositoryCollaboratorStorePort>,

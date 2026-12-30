@@ -182,6 +182,19 @@ the variables that aren't sensitive to every branch, under *Settings → CI/CD v
 
 ### Fixed
 
+- A merge request opened by the pipeline editor gets its pipeline, like any other. Without one, a repository that requires
+  a successful pipeline could never merge it.
+- Creating an account, or changing one's e-mail, with an address another account already has answers 409 `email already in
+  use`, whatever its case, instead of a server error, and the *Account* page says so.
+- Merging a merge request whose source or target branch was deleted says which one is gone, instead of a server error.
+- Moving a card to *Done* on the board closes the issue like the button does: its author is notified and the
+  `issue_closed` webhook is sent.
+- On Kubernetes, the pipeline of a merge request finds its commit. It runs on a merge commit that no branch holds, so the
+  clone didn't bring it and every job failed before its script.
+- In the log of a Docker runner, a masked value that contains a shorter one is masked whole. Its end could stay readable.
+- The reason a test e-mail could not be sent is in English like every message of the server, instead of French.
+- The documentation is checked against the code, page by page: missing errors, fields and limits are added, and what the
+  latest features changed is corrected.
 - The description and the comments of a merge request are shown as the Markdown they are written in, like those of a
   ticket. A single line break stays one.
 - Some twenty labels stayed in French in the other languages: the links to a group's members, the state of a webhook or

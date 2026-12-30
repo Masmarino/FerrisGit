@@ -31,15 +31,15 @@
             } @else {
               <gbt-menu class="admin-user-detail__menu" [label]="'common.actions' | transloco" [chevron]="true" align="end">
                 @if (a.canResend) {
-                  <button gbtMenuItem icon="send" (click)="resend()">{{ 'admin.users.resendInvitation' | transloco }}</button>
+                  <button gbtMenuItem icon="send" (click)="accounts.resend(u)">{{ 'admin.users.resendInvitation' | transloco }}</button>
                 }
                 @if (a.canResetPassword) {
-                  <button gbtMenuItem icon="key" (click)="askPasswordReset()">{{ 'admin.users.resetPassword' | transloco }}</button>
+                  <button gbtMenuItem icon="key" (click)="accounts.ask('password', u)">{{ 'admin.users.resetPassword' | transloco }}</button>
                 }
                 @if (a.canResetMfa) {
-                  <button gbtMenuItem icon="shield-alert" (click)="askReset()">{{ 'admin.users.resetMfa' | transloco }}</button>
+                  <button gbtMenuItem icon="shield-alert" (click)="accounts.ask('mfa', u)">{{ 'admin.users.resetMfa' | transloco }}</button>
                 }
-                <button gbtMenuItem [icon]="a.admin.icon" (click)="toggleAdmin()">{{ a.admin.label }}</button>
+                <button gbtMenuItem [icon]="a.admin.icon" (click)="accounts.toggleAdmin(u)">{{ a.admin.label }}</button>
               </gbt-menu>
             }
             <gbt-button class="admin-user-detail__delete" variant="danger" iconName="trash-2" [text]="'admin.users.detail.delete' | transloco" [disabled]="!canDelete()" (clicked)="askDelete()" />
@@ -55,8 +55,8 @@
             </gbt-alert>
           }
 
-          @if (mailFailure(); as failure) {
-            <fg-link-mail-failed dismissible [kind]="failure.kind" [username]="failure.username" [emailError]="failure.emailError" [url]="failure.url" (dismissed)="dismissMailFailure()" />
+          @if (accounts.mailFailure(); as failure) {
+            <fg-link-mail-failed dismissible [kind]="failure.kind" [username]="failure.username" [emailError]="failure.emailError" [url]="failure.url" (dismissed)="accounts.dismissMailFailure()" />
           }
 
           <gbt-list-card
@@ -136,53 +136,7 @@
         </div>
       </gbt-page-layout>
 
-      @if (resetOpen()) {
-        <gbt-confirm-danger-modal
-          [isOpen]="true"
-          [heading]="'admin.users.resetMfa' | transloco"
-          [message]="resetMessage()"
-          [confirmLabel]="'common.reset' | transloco"
-          confirmIcon="refresh-cw"
-          [cancelLabel]="'common.cancel' | transloco"
-          [closeLabel]="'common.close' | transloco"
-          [busyLabel]="'common.resetting' | transloco"
-          [busy]="resetting()"
-          (confirmed)="confirmReset()"
-          (closed)="cancelReset()"
-        />
-      }
-
-      @if (passwordResetOpen()) {
-        <gbt-confirm-danger-modal
-          [isOpen]="true"
-          [heading]="'admin.users.resetPassword' | transloco"
-          [message]="passwordResetMessage()"
-          [confirmLabel]="'common.reset' | transloco"
-          confirmIcon="key"
-          [cancelLabel]="'common.cancel' | transloco"
-          [closeLabel]="'common.close' | transloco"
-          [busyLabel]="'common.resetting' | transloco"
-          [busy]="resettingPassword()"
-          (confirmed)="confirmPasswordReset()"
-          (closed)="cancelPasswordReset()"
-        />
-      }
-
-      @if (demoteOpen()) {
-        <gbt-confirm-danger-modal
-          [isOpen]="true"
-          [heading]="demoteHeading"
-          [message]="demoteMessage()"
-          [confirmLabel]="'admin.users.removeRights' | transloco"
-          confirmIcon="shield-off"
-          [cancelLabel]="'common.cancel' | transloco"
-          [closeLabel]="'common.close' | transloco"
-          [busyLabel]="'admin.users.removing' | transloco"
-          [busy]="demoting()"
-          (confirmed)="confirmDemote()"
-          (closed)="cancelDemote()"
-        />
-      }
+      <fg-account-action-dialog [actions]="accounts" />
 
       @if (deleteOpen()) {
         <gbt-confirm-danger-modal

@@ -80,7 +80,7 @@ Les routes d'un dépôt ou d'un groupe vérifient votre rôle : Lecteur·rice, C
 Quelques règles valent pour toute l'API :
 
 - Si vous n'avez pas le rôle nécessaire sur un dépôt ou un groupe, la route répond 404, comme si la ressource n'existait pas. Un dépôt privé ne révèle donc pas son existence.
-- Le code 403 ne concerne que les jetons d'API : la portée du jeton ne couvre pas la route, ou la route n'accepte qu'une session. Une session ne le reçoit jamais.
+- Le code 403 concerne surtout les jetons d'API : la portée du jeton ne couvre pas la route, ou la route n'accepte qu'une session. Une session ne le reçoit que pour lancer ou programmer une pipeline sur une branche protégée sans être Mainteneur·euse.
 - Un dépôt public donne le rôle Lecteur·rice à tout·e utilisateur·rice connecté·e sur les routes de lecture. La liste des collaborateur·rices fait exception : elle exige un rôle explicite.
 - Une route réservée aux administrateur·rices répond 401 avec `admin access required` à un·e utilisateur·rice qui ne l'est pas.
 
@@ -98,7 +98,7 @@ Le message est écrit en anglais, pour un humain. Appuyez-vous sur le code HTTP,
 |---|---|
 | 400 | Valeur refusée par une règle : nom invalide, rôle inconnu, état qui ne permet pas l'action. Le message dit laquelle. |
 | 401 | Jeton absent ou invalide, identifiants incorrects, ou droits d'administrateur·rice manquants. |
-| 403 | Un jeton d'API que sa portée ne laisse pas passer. Le message dit laquelle. |
+| 403 | Un jeton d'API que sa portée ne laisse pas passer (le message dit laquelle), ou une pipeline de branche protégée que seul·e un·e Mainteneur·euse peut lancer. |
 | 404 | La ressource n'existe pas, ou vous n'avez pas le droit de la voir. |
 | 409 | Conflit : nom déjà pris, dernier·ère Mainteneur·euse ou dernier·ère administrateur·rice, groupe non vide. |
 | 413 | Corps trop gros. |
@@ -121,6 +121,7 @@ Plusieurs routes comptent les requêtes par adresse IP, ou par compte, sur une f
 | `POST /api/auth/register` | 10 par 5 minutes | adresse IP |
 | `POST /api/auth/activate` et `POST /api/auth/reset-password` | 10 par 5 minutes, budget partagé | adresse IP |
 | `POST /api/auth/mfa/passkey/start` et `POST /api/auth/mfa/setup/passkey/start` | 30 par 5 minutes | adresse IP |
+| `POST /api/auth/device/start` | 30 par 5 minutes | adresse IP |
 | Vérifications et enrôlements du second facteur, changement de mot de passe, gestion des facteurs | 10 par 5 minutes | compte |
 | Toutes les routes `/api/public/*` | 120 par minute | adresse IP |
 
@@ -141,6 +142,7 @@ La plupart des listes renvoient tous les éléments, sans pagination. Les except
 | Recherche | 8 résultats par type |
 | Livraisons d'un webhook | 20 plus récentes |
 | Liste des utilisateur·rices (administration) | 1000 lignes |
+| Journal d'audit (administration) | paginé : `page` et `perPage` (50 par défaut, 100 au plus) |
 | Catalogue public | paginé : `page` et `perPage` |
 
 ## Chemins de dépôt

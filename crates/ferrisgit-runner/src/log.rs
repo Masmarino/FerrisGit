@@ -53,8 +53,11 @@ impl<'a> JobLog<'a> {
     }
 }
 
-/// Replaces every occurrence of the secrets in `line` with `***`.
+/// Replaces every occurrence of the secrets in `line` with `***`, the longest first: a secret inside another one would
+/// otherwise leave the rest of that one readable.
 fn redact_secrets(line: &str, secrets: &[&str]) -> String {
+    let mut secrets = secrets.to_vec();
+    secrets.sort_by_key(|secret| std::cmp::Reverse(secret.len()));
     let mut redacted = line.to_string();
     for secret in secrets {
         if !secret.is_empty() {
@@ -103,5 +106,13 @@ mod tests {
         let redacted = redact_secrets(line, &["fgr_supersecret", "super-secret-db-password"]);
 
         assert_eq!(redacted, "token=*** masked_var=***");
+    }
+    #[test]
+    fn a_secret_inside_a_longer_one_leaves_nothing_of_it_whatever_their_order() {
+        let line = "token=abcdef, short=abc, none";
+
+        for secrets in [["abc", "abcdef"], ["abcdef", "abc"]] {
+            assert_eq!(redact_secrets(line, &secrets), "token=***, short=***, none");
+        }
     }
 }

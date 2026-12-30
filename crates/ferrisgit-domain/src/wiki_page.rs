@@ -82,7 +82,7 @@ pub trait WikiWriterPort: Send + Sync {
     /// `base_sha` is the commit the caller last saw, `None` only for a wiki without commits. `git update-ref` is a
     /// compare-and-swap against it, so any concurrent change to the wiki, any page or a push, gives `Conflict`. Returns the
     /// new revision.
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments)]
     async fn save_page(
         &self,
         wiki_disk_path: &str,
@@ -95,7 +95,6 @@ pub trait WikiWriterPort: Send + Sync {
     ) -> Result<WikiRevision, DomainError>;
 
     /// Same compare-and-swap as `save_page`, with `base_sha` required. `NotFound` if the page isn't there at `base_sha`.
-    #[allow(clippy::too_many_arguments)]
     async fn delete_page(
         &self,
         wiki_disk_path: &str,

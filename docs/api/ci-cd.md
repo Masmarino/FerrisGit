@@ -2,7 +2,7 @@
 
 Cette page décrit les routes des pipelines et de leurs jobs, des variables CI d'un dépôt, des runners (côté administration) et l'API que `ferrisgit-runner` appelle sur le serveur. Pour la configuration d'une pipeline, voir [Référence de .ferrisgit-ci.yml](/docs/ci-cd/reference-yaml). Pour installer un runner, voir [Runners Docker](/docs/ci-cd/runners-docker).
 
-Les routes de pipeline, de variables et d'administration demandent un JWT (voir [Authentification](/docs/api/authentification)). Un rôle insuffisant sur un dépôt répond 404, jamais 403. Les routes `/api/runner/jobs/*` s'authentifient avec un jeton de runner (voir plus bas), et `POST /api/jobs/{job_id}/reports/{format}` avec le `CI_JOB_TOKEN` du job.
+Les routes de pipeline, de variables et d'administration demandent un JWT (voir [Authentification](/docs/api/authentification)). Un rôle insuffisant sur un dépôt répond 404 ; 403 est réservé aux pipelines d'une branche protégée, que seul·e un·e Mainteneur·euse peut lancer. Les routes `/api/runner/jobs/*` s'authentifient avec un jeton de runner (voir plus bas), et `POST /api/jobs/{job_id}/reports/{format}` avec le `CI_JOB_TOKEN` du job.
 
 Une pipeline démarre quand un `git push` réussit, après la fusion d'une demande de fusion, quand une release crée son tag, et à la main avec `POST /api/repositories/{repository_id}/pipelines`.
 
@@ -74,7 +74,7 @@ Les messages possibles sont ceux de [Erreurs de validation](/docs/ci-cd/referenc
 
 Renvoie une pipeline avec ses jobs et leurs journaux. Rôle minimal : Lecteur·rice sur le dépôt de la pipeline.
 
-Réponse 200 : les mêmes champs que dans la liste (`commitMessage` est résolu tant que le commit existe, `error` est renseigné pour un fichier de pipeline invalide), plus `variables`, les variables saisies au lancement (`{}` s'il n'y en a pas), et un tableau `jobs` (vide dans ce dernier cas) :
+Réponse 200 : les mêmes champs que dans la liste (`commitMessage` est résolu tant que le commit existe, `error` est renseigné pour un fichier de pipeline invalide), plus `variables`, les variables saisies au lancement (`{}` s'il n'y en a pas), et un tableau `jobs` (vide pour un fichier de pipeline invalide) :
 
 ```json
 {
@@ -178,7 +178,7 @@ Erreurs : 404 `repository`, 404 `branch or tag '…'`, 404 `default branch`.
 
 Lance un job `manual`. La pipeline repasse `running` si elle était terminée, et ses jobs qui attendaient celui-ci partent après lui. Rôle minimal : Contributeur·rice, ou Mainteneur·euse sur une branche protégée.
 
-Réponse 200 : le job, avec les champs de `jobs` ci-dessus ; `status` vaut `pending` et `startedBy` est la personne qui l'a lancé.
+Réponse 200 : le job, avec les champs de `jobs` ci-dessus ; `status` vaut `pending`, `startedBy` est la personne qui l'a lancé et `logs` est vide.
 
 Erreurs : 400 `only a manual job can be started by hand`, 403 `branch '…' is protected: only a Maintainer can start its jobs`, 404 `pipeline`, 404 `job`, 409 `the job isn't waiting to be started` (déjà lancé, ou pipeline annulée).
 
@@ -329,9 +329,9 @@ Erreurs : 400 `CI is turned off for this repository`, 400 `there is no pipeline 
 
 Ces deux routes sont celles de l'[éditeur visuel](/docs/ci-cd/editeur-visuel) : elles font passer un fichier `.ferrisgit-ci.yml` à une description JSON et inversement, avec l'analyseur du serveur. Elles ne touchent à aucun dépôt et n'enregistrent rien ; tout·e utilisateur·rice connecté·e peut les appeler. Le corps est limité à 256 Kio.
 
-Une description a la forme `{ "stages": ["build", "test"], "jobs": { "compile": { "stage": "build", "image": "rust:1", "script": ["cargo build"], "variables": {}, "needs": [], "tags": [], "cache": [] } } }`. Les champs vides d'un job peuvent être omis. `image` vaut `""` pour un job qui n'en a pas : avec des `tags`, il tourne sur la machine d'un runner. Un job limité par des [`rules`](/docs/ci-cd/reference-yaml#rules) a aussi un champ `"rules": { "branches": [], "tags": [], "mergeRequests": true, "changes": [] }`, où seules figurent les clés du fichier ; il est absent sans `rules`. Une clé inconnue dans `rules` est refusée en 422.
+Une description a la forme `{ "stages": ["build", "test"], "jobs": { "compile": { "stage": "build", "image": "rust:1", "script": ["cargo build"], "variables": {}, "needs": [], "tags": [], "cache": [] } } }`. Les champs vides d'un job peuvent être omis. `image` vaut `""` pour un job qui n'en a pas : avec des `tags`, il tourne sur la machine d'un runner. Un job limité par des [`rules`](/docs/ci-cd/reference-yaml#rules) a aussi un champ `"rules": { "branches": [], "tags": [], "mergeRequests": true, "schedules": true, "changes": [], "manual": true }`, où seules figurent les clés du fichier ; il est absent sans `rules`. Une clé inconnue dans `rules` est refusée en 422. Quand le fichier les a, la description porte aussi `name`, `on` et `inputs`, et un job `artifacts`, ou `workflow`, `with` et `secrets` s'il appelle un [workflow](/docs/ci-cd/workflows).
 
-Un problème est un objet `{ "code", "message", … }` avec, selon le cas, `job`, `stage`, `dependency`, `key` ou `jobs`. Ce sont les erreurs de [validation](/docs/ci-cd/reference-yaml#erreurs-de-validation), mais toutes sont rapportées d'un coup, pas seulement la première. Les codes sont `invalid_yaml`, `unknown_stage`, `unknown_dependency`, `needs_must_precede_own_stage`, `needs_cycle`, `invalid_cache_key` et `invalid_rules`. Un avertissement est un objet `{ "code", "job"?, "stage"? }` qui n'empêche pas le fichier d'être accepté : `empty_image`, `empty_script`, `duplicate_stage`.
+Un problème est un objet `{ "code", "message", … }` avec, selon le cas, `job`, `stage`, `dependency`, `key` ou `jobs`. Ce sont les erreurs de [validation](/docs/ci-cd/reference-yaml#erreurs-de-validation), mais toutes sont rapportées d'un coup, pas seulement la première. Les codes sont `invalid_yaml`, `unknown_stage`, `unknown_dependency`, `needs_must_precede_own_stage`, `needs_cycle`, `invalid_cache_key`, `invalid_artifacts`, `invalid_rules`, `invalid_call` et `invalid_workflow`. Un avertissement est un objet `{ "code", "job"?, "stage"? }` qui n'empêche pas le fichier d'être accepté : `empty_image`, `empty_script`, `duplicate_stage`.
 
 ### `POST /api/pipeline-definitions/parse`
 
@@ -655,7 +655,7 @@ Réponse 204 (corps vide) s'il n'y a rien à faire, y compris quand le plafond d
 }
 ```
 
-`image` est absent pour un job sans image. `variables` vient du fichier de pipeline. `ciVariables` contient les variables CI du dépôt en clair, puis les variables prédéfinies, dont le `CI_JOB_TOKEN` émis pour ce job. `maskedValues` liste les valeurs de celles qui sont masquées, ce jeton compris : le runner les remplace dans chaque ligne de journal. `repositoryOwner` est ce qui précède le nom dans l'adresse de clonage : le propriétaire, ou le chemin du groupe (`acme/equipe`) pour un dépôt de groupe. `artifacts`, présent seulement quand le job déclare des [artefacts](/docs/ci-cd/artefacts), donne ses `paths` et son `when` : le runner envoie l'archive avec la route ci-dessous avant de rapporter le résultat. `dockerImage`, présent seulement quand Docker dans les jobs est activé, est l'image du démon Docker que le runner lance à côté du job (voir [Runners Docker](/docs/ci-cd/runners-docker#docker-dans-les-jobs)).
+`image` est absent pour un job sans image. `variables` vient du fichier de pipeline. `ciVariables` contient en clair les variables CI du dépôt (les protégées seulement si le job y a droit), les variables saisies au lancement, puis les variables prédéfinies, dont le `CI_JOB_TOKEN` émis pour ce job. Un job apporté par l'appel d'un workflow ne reçoit que les variables nommées par les `secrets` de l'appel, et pas celles saisies au lancement. `maskedValues` liste les valeurs de celles qui sont masquées, ce jeton compris : le runner les remplace dans chaque ligne de journal. `repositoryOwner` est ce qui précède le nom dans l'adresse de clonage : le propriétaire, ou le chemin du groupe (`acme/equipe`) pour un dépôt de groupe. `artifacts`, présent seulement quand le job déclare des [artefacts](/docs/ci-cd/artefacts), donne ses `paths` et son `when` : le runner envoie l'archive avec la route ci-dessous avant de rapporter le résultat. `dockerImage`, présent seulement quand Docker dans les jobs est activé, est l'image du démon Docker que le runner lance à côté du job (voir [Runners Docker](/docs/ci-cd/runners-docker#docker-dans-les-jobs)).
 
 ### `GET /api/runner/jobs/{id}`
 

@@ -37,7 +37,7 @@ impl CreateReleaseUseCase {
     /// An existing tag on `target_commit_sha` is reused as is. One pointing elsewhere is rejected, since a release
     /// follows whatever commit its tag targets and we never move tags. A missing tag is created first, and runs a
     /// pipeline as a pushed tag does.
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments)]
     pub async fn execute(
         &self,
         repository_id: Uuid,

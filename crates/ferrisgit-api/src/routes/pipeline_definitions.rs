@@ -474,6 +474,13 @@ async fn propose(
         repo.id,
         vec![format!("refs/heads/{}", proposed.branch)],
     );
+    super::merge_requests::run_merge_request_pipeline(
+        &state,
+        &proposed.merge_request,
+        &repo,
+        user_id,
+    )
+    .await;
     Ok(Json(ProposalResponse {
         branch: proposed.branch,
         commit_sha: proposed.commit_sha,

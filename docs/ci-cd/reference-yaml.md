@@ -244,12 +244,13 @@ Le fichier est refusé si `rules` contient une clé inconnue, n'est pas une tabl
 
 ## Erreurs de validation
 
-FerrisGit valide le fichier au moment de créer la pipeline. Les contrôles s'arrêtent à la première erreur. Les jobs sont examinés dans l'ordre alphabétique de leur nom ; pour chaque job, dans l'ordre : son étape, puis chaque entrée de `needs`, puis chaque clé de `cache`, puis `artifacts`, puis `rules`.
+FerrisGit valide le fichier au moment de créer la pipeline. Les contrôles s'arrêtent à la première erreur. Les clés `name`, `on` et `inputs` viennent d'abord, puis les jobs, dans l'ordre alphabétique de leur nom ; pour chaque job, dans l'ordre : son appel à un workflow, son étape, puis chaque entrée de `needs`, puis chaque clé de `cache`, puis `artifacts`, puis `rules`.
 
 | Cause | Message |
 |---|---|
 | Fichier non encodé en UTF-8 | `pipeline file is not valid UTF-8: <détail>` |
 | YAML mal formé, clé obligatoire absente, mauvais type | `invalid YAML: <détail>` |
+| Appel à un [workflow](/docs/ci-cd/workflows#appeler-un-workflow-depuis-un-autre) mal écrit | `job '<job>' can't call its workflow: <raison>` |
 | Étape d'un job absente de `stages` | `job '<job>' references stage '<étape>' which is not declared in `stages`` |
 | Entrée de `needs` qui n'est pas un job | `job '<job>' has a `needs` entry '<dépendance>' which is not a declared job` |
 | Dépendance située dans une étape ultérieure | `job '<job>' needs '<dépendance>', but that job's stage does not come before '<job>''s own stage` |
@@ -265,7 +266,7 @@ Le `<détail>` de `invalid YAML` vient de l'analyseur YAML. Il indique le chemin
 - une clé obligatoire manque : `invalid YAML: jobs.compile: missing field `image`: only a job with `tags` can do without…`, ou `missing field `jobs`` quand c'est la racine ;
 - un `script` donné comme une simple chaîne au lieu d'une liste : `invalid type: string "…", expected a sequence` ;
 - une table à la place d'une chaîne, ou une liste à la place d'une table ;
-- une clé inconnue dans `rules` : `invalid YAML: jobs.compile.rules: unknown field `branch`, expected one of `branches`, `tags`, `merge_requests`, `changes``.
+- une clé inconnue dans `rules` : `invalid YAML: jobs.compile.rules: unknown field `branch`, expected one of `branches`, `tags`, `merge_requests`, `schedules`, `changes`, `manual``.
 
 Si un job dépend d'un job dont l'étape n'est pas déclarée, l'erreur « references stage » est attribuée au job dépendance, pas au job qui l'exige.
 
@@ -368,7 +369,7 @@ jobs:
 
 Dans cet exemple, `compile` et `lint` démarrent ensemble. `smoke` n'attend que `compile` ; `unit-tests`, qui n'a pas de `needs`, attend la fin de `compile` **et** de `lint`. `publish` attend la fin de tous les jobs de `build` et de `test`.
 
-Les jobs d'une même pipeline ne partagent rien : chacun repart d'un dépôt fraîchement cloné (Docker) ou d'un conteneur vide (Kubernetes). Il n'y a pas d'artefacts pour passer des fichiers d'un job à l'autre.
+Les jobs d'une même pipeline ne partagent rien : chacun repart d'un dépôt fraîchement cloné. Les [artefacts](/docs/ci-cd/artefacts) d'un job se téléchargent, mais ne sont pas donnés aux jobs suivants.
 
 ## Statuts
 
@@ -382,17 +383,17 @@ Une pipeline a l'un de ces statuts : **En attente**, **En cours**, **Réussie**,
 
 ## Comportement à l'échec
 
-- Un job échoue quand son script retourne un code non nul, quand l'image ne peut pas être lancée, ou (Docker) quand le clonage du dépôt échoue.
+- Un job échoue quand son script retourne un code non nul, quand l'image ne peut pas être lancée, ou quand le clonage du dépôt échoue.
 - Les jobs qui dépendent d'un job échoué ou annulé, par `needs` ou par la barrière d'étape, directement ou non, sont **Ignorés** : ils ne démarrent jamais. La pipeline ne reste donc pas en attente.
 - Les jobs qui ne dépendent pas du job échoué continuent jusqu'au bout : ceux de la même étape, et ceux qui déclarent des `needs` satisfaits.
-- Quand tous les jobs sont terminés, jobs à lancer à la main mis à part, la pipeline est **Échouée** si l'un d'eux a échoué (ou a été ignoré), sinon **Annulée** si l'un d'eux a été annulé, sinon **Réussie**. À l'échec, la personne qui a déclenché la pipeline est notifiée.
+- Quand tous les jobs sont terminés, jobs à lancer à la main mis à part, la pipeline est **Échouée** si l'un d'eux a échoué, sinon **Annulée** si l'un d'eux a été annulé, sinon **Échouée** si l'un d'eux a été ignoré, sinon **Réussie**. À l'échec, la personne qui a déclenché la pipeline est notifiée.
 - Il n'y a pas de nouvelle tentative automatique ni de délai maximal : voir [Limites](#limites).
 
 ## Limites
 
 - Aucun délai maximal d'exécution d'un job : un script qui ne rend jamais la main laisse le job **En cours** jusqu'à l'annulation de la pipeline.
 - Aucune limite de nombre de jobs, de lignes de script ou de variables n'est appliquée, ni de taille de journal.
-- Un même push crée au plus 20 pipelines : les branches et les tags au-delà, dans l'ordre où le push les envoie, n'en reçoivent pas.
+- Un même push ne lance de pipelines que pour 20 branches et tags : ceux au-delà, dans l'ordre où le push les envoie, n'en reçoivent pas.
 - Un job en attente d'un runner (étiquettes qu'aucun runner ne porte, aucun runner en ligne) reste en attente sans limite de temps.
-- Le nombre de jobs simultanés des runners Docker peut être plafonné, pour les runners de l'instance, par un·e administrateur·rice (réglage **Jobs simultanés (runners Docker)** dans **Admin > Réglages > Exécution**). Il ne s'applique pas au moteur Kubernetes.
+- Le nombre de jobs simultanés des runners Docker peut être plafonné, pour les runners de l'instance, par un·e administrateur·rice (réglage **Jobs simultanés** dans **Administration > Réglages > Exécution**). Il ne s'applique pas au moteur Kubernetes.
 - La taille d'un push est limitée par le réglage de l'instance (voir [Réglages de l'instance](/docs/administration/reglages)), pas par le fichier de pipeline.

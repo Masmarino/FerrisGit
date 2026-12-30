@@ -430,7 +430,7 @@ describe('PipelineDetail', () => {
     });
 
     it('starts one, then follows the pipeline it reopens', () => {
-      const { http, buttons, fixture, el, toasts } = load();
+      const { http, buttons, fixture, toasts } = load();
 
       buttons('Lancer')[0].click();
       const request = http.expectOne('/api/pipelines/pipeline-1/jobs/j2/play');

@@ -271,6 +271,16 @@ async fn update(
     Ok(Json(IssueResponse::build(&state, updated).await?))
 }
 
+fn close_issue(state: &AppState) -> CloseIssueUseCase {
+    CloseIssueUseCase::new(
+        state.issues.clone(),
+        state.repositories.clone(),
+        state.users.clone(),
+        state.notifications.clone(),
+        state.webhooks.clone(),
+    )
+}
+
 async fn update_status(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
@@ -286,8 +296,8 @@ async fn update_status(
     )
     .await?;
     let status = IssueStatus::parse(&req.status)?;
-    let use_case = MoveIssueStatusUseCase::new(state.issues.clone());
-    let moved = use_case.execute(issue.id, status).await?;
+    let use_case = MoveIssueStatusUseCase::new(state.issues.clone(), close_issue(&state));
+    let moved = use_case.execute(issue.id, status, user_id).await?;
     Ok(Json(IssueResponse::build(&state, moved).await?))
 }
 
@@ -332,14 +342,7 @@ async fn close(
         CollaboratorRole::Contributor,
     )
     .await?;
-    let use_case = CloseIssueUseCase::new(
-        state.issues.clone(),
-        state.repositories.clone(),
-        state.users.clone(),
-        state.notifications.clone(),
-        state.webhooks.clone(),
-    );
-    let closed = use_case.execute(issue.id, user_id).await?;
+    let closed = close_issue(&state).execute(issue.id, user_id).await?;
     Ok(Json(IssueResponse::build(&state, closed).await?))
 }
 

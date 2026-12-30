@@ -6,7 +6,7 @@ Une pipeline FerrisGit est décrite par un fichier `.ferrisgit-ci.yml` à la rac
 
 - Un dépôt sur lequel vous avez au moins le rôle Contributeur·rice (pour pousser).
 - La CI activée sur le dépôt. Elle l'est par défaut : l'option **CI activée pour ce dépôt** se trouve dans **Réglages > Pipeline** du dépôt.
-- Un moteur d'exécution prêt, choisi par un·e administrateur·rice dans **Admin > Réglages > Exécution** :
+- Un moteur d'exécution prêt, choisi par un·e administrateur·rice dans **Administration > Réglages > Exécution** :
   - **Docker / runners** : au moins un runner enregistré et en ligne, voir [Runners Docker](/docs/ci-cd/runners-docker) ;
   - **Kubernetes** : un cluster configuré, voir [Moteur Kubernetes](/docs/ci-cd/kubernetes) ;
   - **Kubernetes et runners** : [les deux à la fois](/docs/ci-cd/kubernetes#kubernetes-et-runners-à-la-fois).
@@ -45,7 +45,7 @@ Le push s'authentifie comme d'habitude avec un jeton Git, voir [Cloner et pousse
 
 FerrisGit crée une pipeline dans cinq cas :
 
-- **Après chaque push réussi** vers le dépôt : une pipeline pour chaque branche et chaque tag que le push crée ou déplace, sur le commit où ils pointent désormais et avec le fichier de pipeline de ce commit. Supprimer une branche ou un tag ne déclenche rien, et un même push crée au plus 20 pipelines.
+- **Après chaque push réussi** vers le dépôt : une pipeline pour chaque branche et chaque tag que le push crée ou déplace, sur le commit où ils pointent désormais et avec le fichier de pipeline de ce commit. Supprimer une branche ou un tag ne déclenche rien, et un même push ne lance de pipelines que pour 20 branches et tags.
 - **Pour une demande de fusion ouverte**, à sa création puis à chaque nouveau commit de sa branche source : voir [Pipelines des demandes de fusion](#pipelines-des-demandes-de-fusion).
 - **Après la fusion d'une demande de fusion**, sur le nouveau commit de la branche cible. Voir [Demandes de fusion](/docs/utilisation/merge-requests).
 - **Quand une release crée son tag**, depuis l'interface ou par l'API, brouillon compris : une pipeline pour ce tag, comme s'il avait été poussé. Une release sur un tag qui existe déjà ne déclenche rien. Voir [Releases et tags](/docs/utilisation/releases).
@@ -84,13 +84,13 @@ Le commit de fusion est gardé sous la référence cachée `refs/merge-requests/
 Ouvrez le dépôt, puis l'entrée **Pipelines** du menu.
 
 - La liste affiche chaque pipeline avec son numéro (`#` suivi des 8 premiers caractères de son identifiant), le message du commit, le SHA court, l'auteur·rice du déclenchement et la durée. Les onglets **Toutes**, **En cours**, **Réussies** et **Échouées** filtrent par statut ; le champ **Rechercher une pipeline** cherche par SHA ou message ; le bouton **Actualiser** recharge la liste.
-- Un clic sur une pipeline ouvre sa page. Le titre dit où elle en est, par exemple « 1 essai sur 12 a échoué ». Dessous, chaque job a sa barre : quand il a tourné et combien de temps. **Dépendances** montre à la place quel job attend lequel. Quand un job échoue, la page donne le passage utile de son journal, les essais en échec (si le job a joint un rapport JUnit) et le commit depuis lequel la branche échoue.
+- Un clic sur une pipeline ouvre sa page. Le titre dit où elle en est, par exemple « 1 test en échec sur 12 ». Dessous, chaque job a sa barre : quand il a tourné et combien de temps. **Dépendances** montre à la place quel job attend lequel. Quand un job échoue, la page donne le passage utile de son journal, les tests en échec (si le job a joint un rapport JUnit) et le commit depuis lequel la branche échoue.
 - Le statut d'une pipeline est l'un de : **En attente**, **En cours**, **Réussie**, **Échouée**, **Annulée**. Celui d'un job peut aussi être **Ignoré** : le job n'a pas démarré parce qu'un job dont il dépend a échoué.
 - Une pipeline dont le fichier est invalide s'affiche **Échouée**, avec le libellé « Fichier de pipeline invalide » dans la liste. Son détail montre le message d'erreur à la place des jobs.
 
 La page d'une pipeline se rafraîchit toute seule toutes les 3 secondes tant qu'elle n'est pas terminée.
 
-Une pipeline est **En attente** à sa création, passe à **En cours** dès qu'un de ses jobs démarre, puis se termine quand tous ses jobs sont terminés. Elle est **Échouée** si un job a échoué ou n'a pas pu démarrer, sinon **Annulée** si un job a été annulé, sinon **Réussie** (voir [Statuts](/docs/ci-cd/reference-yaml#statuts)).
+Une pipeline est **En attente** à sa création, passe à **En cours** dès qu'un de ses jobs démarre, puis se termine quand tous ses jobs sont terminés. Elle est **Échouée** si un job a échoué ou n'a pas pu démarrer, sinon **Annulée** si un job a été annulé, sinon **Échouée** si un job a été ignoré, sinon **Réussie** (voir [Statuts](/docs/ci-cd/reference-yaml#statuts)).
 
 ## Étapes et ordre des jobs
 
@@ -100,7 +100,7 @@ Les étapes (`stages`) s'exécutent l'une après l'autre : les jobs d'une étape
 
 ## Lire les journaux d'un job
 
-Cliquez sur un job dans le menu de gauche. La page affiche son nom, son statut, sa durée, les jobs dont il dépend (**Dépend de**) et ses journaux. Tant que rien n'est arrivé, la zone affiche « (aucune sortie pour le moment) ».
+Cliquez sur un job, dans la vue **Durée** ou **Dépendances** de la pipeline. La page affiche son nom, son statut, sa durée, les jobs dont il dépend (**Dépend de**) et ses journaux. Tant que rien n'est arrivé, la zone affiche « (aucune sortie pour le moment) ».
 
 - Avec les **runners Docker**, les lignes arrivent au fil de l'exécution. Le dépôt est d'abord cloné par le runner : les erreurs de clonage apparaissent dans ce même journal.
 - Avec **Kubernetes**, le journal complet n'est récupéré qu'à la fin du job, quand son Pod s'arrête.
@@ -170,7 +170,7 @@ Ici, `release` n'existe que dans les pipelines de tags `v*`, et y attend qu'on l
 
 ## Annuler, relancer
 
-- **Annuler** : sur une pipeline en attente, le bouton **Annuler la pipeline** apparaît en haut de la page. Il est réservé aux rôles Contributeur·rice et supérieurs (et au propriétaire). Les jobs en attente, en cours ou à lancer passent à **Annulé**. Une pipeline déjà terminée n'est pas modifiée : ses jobs à lancer le restent.
+- **Annuler** : sur une pipeline en attente ou en cours, le bouton **Annuler la pipeline** apparaît en haut de la page. Il est réservé aux rôles Contributeur·rice et supérieurs (et au propriétaire). Les jobs en attente, en cours ou à lancer passent à **Annulé**. Une pipeline déjà terminée n'est pas modifiée : ses jobs à lancer le restent.
 - **Tout relancer** : le bouton apparaît en haut d'une pipeline terminée. Il crée une nouvelle pipeline sur le même commit, avec les mêmes jobs ; la première garde son résultat et ses journaux.
 - **Relancer** suivi du nom du job : en haut de la page quand un seul job a échoué. Quand il y en a plusieurs, chacun a **Relancer ce job** sur sa page. La nouvelle pipeline ne relance que ce job et ceux qui l'attendaient. Les autres gardent leur résultat et leur journal.
 

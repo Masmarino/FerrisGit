@@ -16,7 +16,7 @@ Sur une instance **vide** (un seul compte, aucun dépôt, aucune pipeline) et **
 | Premier démarrage, migrations comprises, jusqu'à la première réponse `200` sur `/health` | 1,0 s |
 | Redémarrage du serveur, jusqu'à la première réponse `200` | 0,26 s |
 
-Conditions : version 0.1.2, image construite depuis les sources avec `docker build .`, PostgreSQL 18 (image `postgres:18-alpine3.24`, celle du fichier `docker-compose.yml`), Docker Desktop sur un Mac Apple silicon (arm64). Après 300 requêtes sur `/api/auth/config`, la mémoire du serveur passait de 3,3 à 3,4 Mio.
+Conditions : version 0.1.2, image construite depuis les sources avec `docker build .`, PostgreSQL 18 (image `postgres:18-alpine3.24`, celle du fichier `docker-compose.yml` de cette version), Docker Desktop sur un Mac Apple silicon (arm64). Après 300 requêtes sur `/api/auth/config`, la mémoire du serveur passait de 3,3 à 3,4 Mio.
 
 ## Le mesurer chez vous
 

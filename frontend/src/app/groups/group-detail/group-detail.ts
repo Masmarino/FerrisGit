@@ -32,7 +32,10 @@ const MEMBER_PREVIEW = 5;
 @Component({
   selector: 'fg-group-detail',
   standalone: true,
-  imports: [PersonHue, TranslocoCountPipe, TranslocoPipe, 
+  imports: [
+    PersonHue,
+    TranslocoCountPipe,
+    TranslocoPipe,
     FormsModule,
     RouterLink,
     Alert,

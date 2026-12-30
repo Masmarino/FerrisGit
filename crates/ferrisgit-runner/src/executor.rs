@@ -89,7 +89,7 @@ pub fn build_docker_daemon_args(daemon_image: &str, docker: &JobDocker) -> Vec<S
         "sh".to_string(),
         daemon_image.to_string(),
         "-c".to_string(),
-        // The same as the Kubernetes engine's (job_containers.rs, `docker_daemon_command`).
+        // The same as the Kubernetes engine's (`docker_daemon_command` in job_containers.rs); a test compares them.
         format!(
             "mkdir -p {DOCKER_DIR}/bin {DOCKER_DIR}/config/cli-plugins && cp /usr/local/bin/docker {DOCKER_DIR}/bin/docker && cp /usr/local/libexec/docker/cli-plugins/* {DOCKER_DIR}/config/cli-plugins/ && exec dockerd-entrypoint.sh dockerd --host=unix://{DOCKER_DIR}/docker.sock"
         ),
@@ -586,6 +586,35 @@ mod tests {
                 "cargo build && cargo test",
             ]
         );
+    }
+
+    #[test]
+    fn a_job_gets_the_same_daemon_and_script_as_on_kubernetes() {
+        use ferrisgit_domain::job_containers as kubernetes;
+        let script = vec!["cargo build".to_string(), "cargo test".to_string()];
+        let docker = JobDocker::for_job(Uuid::nil());
+        let run = |docker| {
+            build_docker_run_args("alpine", Path::new("/w"), &BTreeMap::new(), &script, docker)
+        };
+
+        assert_eq!(DOCKER_DIR, kubernetes::DOCKER_DIR);
+        assert_eq!(
+            build_docker_daemon_args("dind", &docker).last(),
+            Some(&kubernetes::docker_daemon_command())
+        );
+        assert_eq!(
+            run(None).last(),
+            Some(&kubernetes::job_shell_script(&script, false))
+        );
+        let with_docker = run(Some(&docker));
+        assert_eq!(
+            with_docker.last(),
+            Some(&kubernetes::job_shell_script(&script, true))
+        );
+        for (name, value) in kubernetes::docker_job_env() {
+            assert!(with_docker.contains(&format!("{name}={value}")));
+        }
+        assert!(with_docker.contains(&format!("/w:{}", kubernetes::WORKSPACE_DIR)));
     }
 
     #[test]

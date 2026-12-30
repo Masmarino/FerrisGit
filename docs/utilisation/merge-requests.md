@@ -32,18 +32,19 @@ Le titre et la description ne se modifient pas dans l'interface actuelle (seule 
 
 ## Lire et relire les changements
 
-La page d'une demande a deux onglets :
+La page d'une demande a trois onglets :
 
 - **Vue d'ensemble** : la description, la chronologie, le champ pour ajouter un commentaire, et un panneau latéral (**Approbations**, **Labels**, **Milestone**, **Auteur·rice**, **Participant·es**).
-- **Modifications** : le diff fichier par fichier, avec l'ancienne version à gauche et la nouvelle à droite. Un fichier ajouté ou supprimé n'affiche qu'une colonne. Les fichiers binaires sont signalés « Fichier binaire modifié. ». Seules les lignes changées, quelques lignes autour et les lignes commentées sont affichées : **Afficher tout le fichier** montre le reste. Un diff très long s'ouvre avec **Afficher le diff**.
+- **Modifications** : le diff fichier par fichier, sur une colonne (**Unifié**) ou avec l'ancienne version à gauche et la nouvelle à droite (**Côte à côte**). Les fichiers binaires sont signalés « Fichier binaire modifié. ». Seules les lignes changées, quelques lignes autour et les lignes commentées sont affichées : **Afficher tout le fichier** montre le reste. Un diff très long s'ouvre avec **Afficher le diff**.
+- **Commits** : les commits que la branche source apporte, et combien de commits de la branche cible lui manquent.
 
-Une barre au-dessus du diff rappelle l'état des revues et reprend les boutons **Approuver** et **Demander des changements**.
+Une barre en bas de la page rappelle ce qui manque avant la fusion et reprend les boutons **Approuver** et **Demander des changements**.
 
 ## Commentaires et fils de discussion
 
 ### Commentaire général
 
-Dans la vue d'ensemble, écrivez dans **Ajouter un commentaire** puis cliquez sur **Commenter**. Les commentaires s'affichent en texte brut (le Markdown n'est pas interprété).
+Dans la vue d'ensemble, écrivez dans **Ajouter un commentaire** puis cliquez sur **Commenter**. Les commentaires acceptent le Markdown.
 
 ### Commentaire en ligne
 
@@ -72,14 +73,14 @@ L'application échoue si la demande n'est plus ouverte, si la suggestion a déj�
 
 Tout Contributeur·rice peut cliquer sur **Approuver** ou **Demander des changements**. Il n'y a pas de relecteur·rice désigné : n'importe quel Contributeur·rice convient. Chacun n'a qu'une revue par demande, qu'il remplace en en envoyant une nouvelle. L'auteur·rice d'une demande ne peut pas l'approuver lui-même.
 
-Une revue est liée à la pointe de la branche source au moment où elle est donnée. Si de nouveaux commits sont poussés, elle est marquée **obsolète — nouveau commit poussé** et ne compte plus.
+Une revue est liée à la pointe de la branche source au moment où elle est donnée. Si de nouveaux commits sont poussés, elle est marquée « obsolète, nouveaux commits » et ne compte plus.
 
 Le nombre d'approbations exigées se règle par dépôt, dans **Réglages > Pipeline**, carte **Demandes de fusion**, champ **Approbations requises avant fusion** (0 par défaut, ce qui signifie aucune exigence). Réglé sur 1 ou plus, la fusion est bloquée tant que :
 
 - il n'y a pas assez d'approbations à jour (« N/M approbations requises. ») ;
 - ou qu'une demande de changements à jour existe (« Des changements ont été demandés. »).
 
-Avec 0, aucune revue ne bloque, y compris une demande de changements. Le bouton **Fusionner** est alors grisé dans la page de la demande, et le serveur refuse aussi la fusion.
+Le bouton **Fusionner** est alors grisé dans la page de la demande, et le serveur refuse aussi la fusion. Avec 0, aucune revue ne bloque, y compris une demande de changements.
 
 ## Fusionner
 

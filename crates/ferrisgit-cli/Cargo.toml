@@ -13,6 +13,21 @@ license.workspace = true
 # the server over HTTP, so nothing here depends on the other crates.
 publish = true
 
+# `cargo machete` reads this crate only, and tests/fgit_flow.rs includes the API tests' harness, which uses these.
+[package.metadata.cargo-machete]
+ignored = [
+  "async-trait",
+  "axum",
+  "base64",
+  "chrono",
+  "ferrisgit-api",
+  "ferrisgit-application",
+  "ferrisgit-domain",
+  "uuid",
+  "webauthn-authenticator-rs",
+  "webauthn-rs",
+]
+
 [[bin]]
 name = "fgit"
 path = "src/main.rs"

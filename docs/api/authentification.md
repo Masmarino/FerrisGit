@@ -50,12 +50,13 @@ curl -s "$BASE/api/repositories" -H "Authorization: Bearer $JWT"
 ## Durée de vie, déconnexion et révocation
 
 - Le JWT est valable 12 heures par défaut. L'administrateur·rice règle cette durée entre 1 et 720 heures (`jwtTtlHours`, voir [`PUT /api/admin/settings`](/docs/api/administration)). Le nouveau réglage s'applique aux jetons émis ensuite.
-- Il n'y a pas de route de déconnexion : se déconnecter, c'est oublier le JWT côté client.
+- Se déconnecter, c'est oublier le JWT côté client. `POST /api/auth/logout-all` révoque toutes les sessions du compte.
 - Chaque compte porte un compteur de révocation. Un JWT émis avant un changement de ce compteur répond `401 token has been revoked`. Le compteur change quand :
   - vous changez votre mot de passe (la route vous rend un nouveau JWT) ;
   - vous supprimez votre TOTP ou une passkey ;
   - un·e administrateur·rice réinitialise votre mot de passe ou votre double authentification ;
-  - le mot de passe est défini par un lien de réinitialisation.
+  - le mot de passe est défini par un lien de réinitialisation ;
+  - vous déconnectez le compte partout (`POST /api/auth/logout-all`).
 - Un compte supprimé répond `401 user no longer exists`.
 
 ## Jetons Git
@@ -74,7 +75,7 @@ Un jeton a toujours une date d'expiration, d'au plus un an, et une liste de port
 
 ### Portées
 
-Une portée s'écrit `domaine:niveau`. Le niveau est `read` ou `write`, et `write` comprend `read`. `GET` et `HEAD` demandent `read`, les autres méthodes `write`.
+Une portée s'écrit `domaine:niveau`. Le niveau est `read` ou `write`, et `write` comprend `read`. `GET` et `HEAD` demandent `read`, les autres méthodes `write`. Exception : les `POST /api/pipeline-definitions/…` ne modifient rien et demandent `read`.
 
 | Domaine | Ce qu'il couvre |
 |---|---|
@@ -87,7 +88,7 @@ Une portée s'écrit `domaine:niveau`. Le niveau est `read` ou `write`, et `writ
 
 Quelques cas particuliers :
 
-- Les webhooks demandent `repositories:write`, même en lecture : leur URL contient souvent un secret et leurs livraisons des contenus complets.
+- Les webhooks et les miroirs de push demandent `repositories:write`, même en lecture : l'URL d'un webhook contient souvent un secret et ses livraisons des contenus complets, et un miroir pousse avec des identifiants enregistrés.
 - Les runners d'un dépôt ou d'un groupe demandent `pipelines:read` pour être lus ; les gérer demande `write` sur `pipelines` et `repositories`, car un runner lit le code. Ceux d'un compte (`/api/me/…`) ne répondent qu'à une session.
 - `GET /api/search`, `GET /api/dashboard` et `/api/notifications` mêlent plusieurs domaines. Ils demandent le même niveau sur `repositories`, `issues` et `merge-requests`.
 - `POST /api/repositories/{repository_id}/pipeline-definition/proposal` crée une branche et une demande de fusion : elle demande `write` sur `pipelines`, `repositories` et `merge-requests`.
@@ -309,7 +310,7 @@ Réponse 200 :
 
 `publicKey` est l'objet d'options WebAuthn à passer à `navigator.credentials.get({ publicKey })`. Gardez `challengeId` pour l'étape suivante.
 
-Erreurs : 401 `invalid or expired token`, 429 `too many attempts, try again later`, 503 `passkeys are not available on this server`. Les passkeys sont indisponibles quand l'adresse publique (`PUBLIC_URL`) est une adresse IP, ou du HTTP simple sur un hôte autre que `localhost`. Le champ `passkeysAvailable` de `GET /api/auth/config` (décrite plus bas) le dit d'avance.
+Erreurs : 400 `no passkey is registered`, 401 `invalid or expired token`, 429 `too many attempts, try again later`, 503 `passkeys are not available on this server`. Les passkeys sont indisponibles quand l'adresse publique (`PUBLIC_URL`) est une adresse IP, ou du HTTP simple sur un hôte autre que `localhost`. Le champ `passkeysAvailable` de `GET /api/auth/config` (décrite plus bas) le dit d'avance.
 
 ### `POST /api/auth/mfa/passkey/finish`
 
@@ -425,7 +426,7 @@ Corps :
 
 Il n'y a pas de mot de passe dans la requête : il se choisit à l'activation. Un champ `password` éventuel est ignoré.
 
-Les noms suivants sont réservés : `login`, `register`, `activate`, `reset-password`, `home`, `repositories`, `groups`, `account`, `search`, `runners`, `admin`, `api`, `assets`, `static`, `settings`, `health`, `git`, `explore`, `help`, `about`, `me`, `new`, `notifications`, `users`, `wiki`.
+Les noms suivants sont réservés : `login`, `register`, `activate`, `invitation`, `reset-password`, `home`, `repositories`, `groups`, `account`, `search`, `runners`, `admin`, `api`, `assets`, `static`, `settings`, `health`, `git`, `explore`, `docs`, `help`, `about`, `me`, `new`, `notifications`, `users`, `wiki`.
 
 Réponse 204, sans corps ni session. L'e-mail « Confirmez votre inscription à FerrisGit » contient un lien `PUBLIC_URL/activate#token=…`, valable 24 heures et à usage unique. L'envoi est attendu : la réponse n'est un 204 que si le message est parti. Un compte qui n'est pas activé reçoit ensuite un rappel avec un nouveau lien chaque jour, et il est supprimé 7 jours après sa création (voir l'administration des utilisateur·rices).
 
@@ -481,7 +482,7 @@ Les e-mails sont envoyés dans cette langue. Tant qu'elle vaut `null`, l'en-têt
 
 Change l'adresse e-mail du compte connecté.
 
-Corps : `{ "email": "nouvelle@example.com" }`. Réponse 200 : le compte, comme `GET /api/auth/me`. Erreur : 400 `email must be a valid address` (vide, ou sans `@`).
+Corps : `{ "email": "nouvelle@example.com" }`. Réponse 200 : le compte, comme `GET /api/auth/me`. Erreurs : 400 `email is not a valid address` (vide, ou sans `@`), 409 `email already in use` (par un autre compte, sans tenir compte de la casse).
 
 ### `PUT /api/auth/me/language`
 
@@ -518,7 +519,7 @@ Pas de corps. Réponse 204.
 
 ## Gérer ses facteurs
 
-Ces routes demandent un JWT. Celles qui modifient un facteur redemandent le mot de passe actuel et comptent dans le budget de 10 tentatives par 5 minutes. Supprimer un facteur révoque tous vos JWT, y compris celui de la requête : reconnectez-vous ensuite.
+Ces routes demandent un JWT. Celles qui commencent l'ajout d'un facteur ou en suppriment un redemandent le mot de passe actuel et comptent dans le budget de 10 tentatives par 5 minutes. Supprimer un facteur révoque tous vos JWT, y compris celui de la requête : reconnectez-vous ensuite.
 
 ### `GET /api/me/mfa`
 
@@ -576,7 +577,7 @@ Démarre l'ajout d'une passkey à un compte connecté.
 
 Corps : `{ "currentPassword": "…" }`. Réponse 200 : `{ "challengeId": "…", "publicKey": { … } }`.
 
-Erreurs : 400 `current password is incorrect`, 400 `invalid request body`, 429, 503 `passkeys are not available on this server`.
+Erreurs : 400 `current password is incorrect`, 400 `too many passkeys`, 400 `invalid request body`, 429, 503 `passkeys are not available on this server`.
 
 ### `POST /api/me/mfa/passkeys/register/finish`
 

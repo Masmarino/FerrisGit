@@ -1,5 +1,4 @@
 import { Component, ElementRef, Injector, OnInit, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -11,9 +10,7 @@ import { Button } from '@masmarino/gabarit/button';
 import { ConfirmDangerModal } from '@masmarino/gabarit/confirm-danger-modal';
 import { CopyButton } from '@masmarino/gabarit/copy-button';
 import { EmptyState } from '@masmarino/gabarit/empty-state';
-import { GbtInput } from '@masmarino/gabarit/input';
 import { Menu, MenuItem } from '@masmarino/gabarit/menu';
-import { Modal } from '@masmarino/gabarit/modal';
 import { PageHeader } from '@masmarino/gabarit/page-header';
 import { PageLayout } from '@masmarino/gabarit/page-layout';
 import { SegmentedControl } from '@masmarino/gabarit/segmented-control';
@@ -24,7 +21,6 @@ import { Tooltip } from '@masmarino/gabarit/tooltip';
 import { CodeView } from '../../shared/code-view/code-view';
 import { RepositoryContextService } from '../../repositories/repository-context.service';
 import { injectRepositoryPermissions } from '../../repositories/repository-role';
-import { RepositorySettingsService } from '../../repositories/repository-settings.service';
 import { SettingsService } from '../../settings/settings.service';
 import { PageTitleService } from '../../shell/page-title.service';
 import { confirmLeaving } from '../../shared/pending-changes';
@@ -39,12 +35,13 @@ import { EditorPanel } from './editor-panel';
 import { LinkDrawing } from './link-drawing';
 import { linesOfJob } from './yaml-lines';
 import { PipelineJobForm } from './pipeline-job-form';
-import { PipelineSecrets, SecretUse } from './pipeline-secrets';
+import { PipelineProposal } from './pipeline-proposal';
+import { RepositorySecrets } from './pipeline-repository-secrets';
+import { PipelineSecrets } from './pipeline-secrets';
 import { PipelineStarters } from './pipeline-starters';
 import { PipelineLinks } from './pipeline-links';
 import { CardView, LaneView, boardLanes, boardLinks, stageId } from './pipeline-board';
 import { PipelineTilePicker } from './pipeline-tile-picker';
-import { missingSecrets, secretUsage, wantedSecretNames } from './pipeline-references';
 import { REDO_KEYS, UNDO_KEYS, undoShortcut } from './pipeline-history';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { t, tn } from '../../shared/i18n/translator';
@@ -52,9 +49,6 @@ import { TranslocoCountPipe } from '../../shared/i18n/transloco-count.pipe';
 
 /** What the panel beside the board shows. */
 type PanelView = 'file' | 'job' | 'tiles' | 'secrets';
-
-/** Why a save failed, as the dialog explains it. */
-type SaveFailure = 'changed' | 'refused' | 'failed';
 
 /**
  * Edits a pipeline in two views that stay in step: cards dragged between stages, or the YAML itself (see
@@ -65,7 +59,7 @@ type SaveFailure = 'changed' | 'refused' | 'failed';
 @Component({
   selector: 'fg-pipeline-editor',
   standalone: true,
-  imports: [TranslocoCountPipe, TranslocoPipe, FormsModule, NgTemplateOutlet, DragDropModule, CdkScrollable, PageLayout, PageHeader, Alert, Badge, Button, ConfirmDangerModal, CopyButton, EmptyState, GbtInput, Menu, MenuItem, Modal, SegmentedControl, Skeleton, Textarea, Tooltip, CodeView, EditorPanel, HelpTip, PipelineJobForm, PipelineLinks, PipelineSecrets, PipelineStarters, PipelineTilePicker],
+  imports: [TranslocoCountPipe, TranslocoPipe, FormsModule, NgTemplateOutlet, DragDropModule, CdkScrollable, PageLayout, PageHeader, Alert, Badge, Button, ConfirmDangerModal, CopyButton, EmptyState, Menu, MenuItem, SegmentedControl, Skeleton, Textarea, Tooltip, CodeView, EditorPanel, HelpTip, PipelineJobForm, PipelineLinks, PipelineProposal, PipelineSecrets, PipelineStarters, PipelineTilePicker],
   templateUrl: './pipeline-editor.html',
   styleUrl: './pipeline-editor.scss',
   host: { '(document:keydown)': 'onKeydown($event)' },
@@ -77,7 +71,6 @@ export class PipelineEditor implements OnInit {
   private pageTitle = inject(PageTitleService);
   private router = inject(Router);
   private definitions = inject(PipelineDefinitionsService);
-  private repositorySettings = inject(RepositorySettingsService);
   private appSettings = inject(SettingsService);
   private toast = inject(GbtToastService);
   private repoContext = inject(RepositoryContextService);
@@ -146,35 +139,14 @@ export class PipelineEditor implements OnInit {
   private proposed = false;
   /** Leaving with changes that were not proposed asks for confirmation first. */
   protected leaving = confirmLeaving(() => this.holdsWork());
-  /**
-   * The names of the repository's secrets, or `null` while unknown (not a maintainer, or not loaded yet). The server
-   * never sends their values.
-   */
-  protected secrets = signal<string[] | null>(null);
+  /** The repository's secrets, next to the jobs that read them. */
+  protected readonly secrets = new RepositorySecrets(this.doc, () => this.repositoryId());
   protected engine = computed(() => this.appSettings.publicSettings()?.executionEngine ?? null);
   protected dockerInJobs = computed(() => this.appSettings.publicSettings()?.dockerInJobs ?? false);
   protected pickerStage = signal<string | null>(null);
   protected secretsOpen = signal(false);
   protected secretSuggestion = signal<string | null>(null);
 
-  /** The secrets the jobs read that the repository does not have, with the jobs that read them. */
-  protected missingSecretUses = computed<SecretUse[]>(() => {
-    const secrets = this.secrets();
-    if (secrets === null) {
-      return [];
-    }
-    const uses = new Map<string, string[]>();
-    for (const job of this.state().jobs) {
-      for (const name of missingSecrets(job, wantedSecretNames(job), secrets)) {
-        uses.set(name, [...(uses.get(name) ?? []), job.name]);
-      }
-    }
-    return [...uses].map(([name, jobs]) => ({ name, jobs }));
-  });
-  protected existingSecretUses = computed<SecretUse[]>(() => {
-    const secrets = this.secrets() ?? [];
-    return [...secretUsage(this.state().jobs, secrets)].map(([name, jobs]) => ({ name, jobs }));
-  });
   protected showStarters = computed(() => this.state().jobs.length === 0 && this.doc.mode() === 'cards');
 
   /**
@@ -189,11 +161,7 @@ export class PipelineEditor implements OnInit {
 
   protected canSave = computed(() => this.canWrite() && this.doc.proposable());
 
-  protected saveOpen = signal(false);
-  protected saving = signal(false);
-  protected saveFailure = signal<{ kind: SaveFailure; detail: string } | null>(null);
-  protected saveTitle = signal('');
-  protected saveDescription = signal('');
+  private proposal = viewChild.required(PipelineProposal);
 
   protected laneIds = computed(() => this.state().stages.map((_, index) => stageId(index)));
 
@@ -222,7 +190,7 @@ export class PipelineEditor implements OnInit {
   constructor() {
     effect(() => {
       if (this.canManageSecrets() && this.doc.status() === 'ready') {
-        untracked(() => this.loadSecrets());
+        untracked(() => this.secrets.load());
       }
     });
     effect(() => {
@@ -263,7 +231,7 @@ export class PipelineEditor implements OnInit {
 
   protected onKeydown(event: KeyboardEvent): void {
     const step = undoShortcut(event);
-    if (step === null || this.doc.mode() !== 'cards' || this.doc.status() !== 'ready' || this.saveOpen() || this.resetOpen() || this.leaving.asking()) {
+    if (step === null || this.doc.mode() !== 'cards' || this.doc.status() !== 'ready' || this.proposal().isOpen() || this.resetOpen() || this.leaving.asking()) {
       return;
     }
     if (step === 'undo' ? this.undo() : this.redo()) {
@@ -422,46 +390,10 @@ export class PipelineEditor implements OnInit {
     this.announcement.set(t('pipelines.editor.announce.templateApplied', { name: template.title }));
   }
 
-  private loadSecrets(): void {
-    this.repositorySettings.listCiVariables(this.repositoryId()).subscribe({
-      next: (variables) => this.secrets.set(variables.map((variable) => variable.key)),
-      error: () => this.secrets.set(null),
-    });
-  }
-
-  protected refreshSecrets(): void {
-    this.loadSecrets();
-  }
-
   protected openSecrets(name: string | null = null): void {
     this.secretSuggestion.set(name);
     this.secretsOpen.set(true);
     this.focusPanel();
-  }
-
-  /**
-   * Moves a variable that holds a secret into the repository's encrypted secrets, and out of the file everyone can
-   * read.
-   */
-  protected convertToSecret(jobName: string, index: number): void {
-    const row = this.state().jobs.find((job) => job.name === jobName)?.variables[index];
-    if (!row || row.key.trim() === '' || row.value === '') {
-      return;
-    }
-    const key = row.key.trim();
-    this.repositorySettings.setCiVariable(this.repositoryId(), key, row.value, true).subscribe({
-      next: () => {
-        // Look the job up by name, not by position: its variables may have changed while the secret was being saved. It
-        // is a step of its own, so that it is never undone together with the keystrokes before it.
-        const job = this.state().jobs.find((candidate) => candidate.name === jobName);
-        if (job) {
-          this.change(updateJob(this.state(), jobName, { variables: job.variables.filter((variable) => variable.key.trim() !== key) }), t('pipelines.editor.edits.toSecret', { name: key }));
-        }
-        this.loadSecrets();
-        this.toast.show(t('pipelines.editor.nowSecret', { name: key }));
-      },
-      error: () => this.toast.show(t('pipelines.editor.secretFailed'), 'error'),
-    });
   }
 
   protected openJob(name: string): void {
@@ -545,40 +477,13 @@ export class PipelineEditor implements OnInit {
   }
 
   protected openSave(): void {
-    this.saveTitle.set(this.doc.source() === 'new' ? t('pipelines.editor.addPipeline') : t('pipelines.editor.editPipeline'));
-    this.saveDescription.set('');
-    this.saveFailure.set(null);
-    this.saveOpen.set(true);
+    this.proposal().open();
   }
 
-  protected closeSave(): void {
-    if (!this.saving()) {
-      this.saveOpen.set(false);
-    }
-  }
-
-  /** Pushes the file to a new branch with a merge request, then opens that merge request. */
-  protected save(): void {
-    const baseSha = this.doc.file()?.baseSha;
-    if (!baseSha || this.saving()) {
-      return;
-    }
-    this.saving.set(true);
-    this.saveFailure.set(null);
-    this.definitions.propose(this.repositoryId(), { yaml: this.doc.yaml(), baseSha, title: this.saveTitle().trim(), description: this.saveDescription().trim() }).subscribe({
-      next: (proposal) => {
-        this.proposed = true;
-        this.saving.set(false);
-        this.saveOpen.set(false);
-        this.router.navigate(['/repositories', ...this.path(), '-', 'merge-requests', proposal.mergeRequestId]);
-      },
-      error: (error: HttpErrorResponse) => {
-        this.saving.set(false);
-        const detail = typeof error.error?.error === 'string' ? error.error.error : '';
-        this.saveFailure.set({ kind: error.status === 409 ? 'changed' : error.status === 400 ? 'refused' : 'failed', detail });
-      },
-    });
-  }
+  protected readonly onProposed = (mergeRequestId: string): void => {
+    this.proposed = true;
+    this.router.navigate(['/repositories', ...this.path(), '-', 'merge-requests', mergeRequestId]);
+  };
 
   /** Discarding the changes cannot be undone, so it asks first, and is only offered when there is something to lose. */
   protected askReset(): void {
@@ -591,7 +496,7 @@ export class PipelineEditor implements OnInit {
   protected reset(): void {
     this.resetOpen.set(false);
     this.selected.set(null);
-    this.saveOpen.set(false);
+    this.proposal().close();
     this.load();
   }
 }

@@ -2,7 +2,7 @@
 
 Les réglages de l'instance se trouvent dans **Admin**, puis **Réglages** (adresse `/admin/settings`). Ils sont réservés aux super-administrateur·rices et s'appliquent à tous·tes les utilisateur·rices. La page est organisée en trois onglets : **Exécution**, **Sécurité** et **E-mail**. On peut ouvrir directement un onglet avec `/admin/settings?section=security` ou `?section=email`.
 
-Les réglages des onglets **Exécution** et **Sécurité** s'enregistrent un par un, dès que vous les modifiez : un interrupteur ou le moteur d'exécution tout de suite, un champ texte quand vous le quittez, le curseur de taille de push une fraction de seconde après que vous le lâchez. À côté de chaque réglage, un indicateur affiche **Enregistrement…**, puis **Enregistré**, ou **Non enregistré** en cas d'échec (la valeur précédente est alors rétablie et une notification **Échec de l'enregistrement. Réessayez.** apparaît). L'onglet **E-mail** a un bouton **Enregistrer**.
+Les réglages des onglets **Exécution** et **Sécurité** s'enregistrent un par un, dès que vous les modifiez : un interrupteur ou le moteur d'exécution tout de suite, un champ texte quand vous le quittez, le curseur de taille de push une fraction de seconde après que vous le lâchez. À côté de chaque réglage, un indicateur affiche **Enregistrement…**, puis **Enregistré**, ou **Non enregistré** en cas d'échec (la valeur précédente est alors rétablie et une notification **Impossible d'enregistrer les réglages. Réessayez.** apparaît). L'onglet **E-mail** a un bouton **Enregistrer**.
 
 Ces réglages sont stockés dans la base de données. Ils ne dépendent pas des variables d'environnement, décrites dans [Configuration](/docs/administration/configuration).
 
@@ -156,6 +156,6 @@ Les réglages sont relus à chaque envoi : pas de redémarrage nécessaire.
 
 La carte **Tester l'envoi** envoie un e-mail d'objet « E-mail de test FerrisGit », dans votre langue, au **Destinataire du test**, avec les réglages **enregistrés** : enregistrez avant de tester. Le bouton **Envoyer un e-mail de test** reste inactif tant que le formulaire contient des modifications non enregistrées, qu'aucun serveur n'est configuré ou que l'adresse n'est pas valide.
 
-Le résultat s'affiche sous le champ : « E-mail de test envoyé à … » ou « Échec de l'envoi : … » suivi du motif donné par le serveur (identifiants refusés, serveur injoignable…).
+Le résultat s'affiche sous le champ : « E-mail de test envoyé à … » ou « Impossible d'envoyer l'e-mail de test : … » suivi du motif donné par le serveur (identifiants refusés, serveur injoignable…).
 
 Les e-mails de sécurité (mot de passe changé, double authentification) partent en tâche de fond : un échec d'envoi est journalisé et n'empêche jamais l'action. Pour une invitation ou une réinitialisation de mot de passe, l'administrateur·rice apprend tout de suite si l'envoi a échoué.

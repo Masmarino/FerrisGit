@@ -1,6 +1,6 @@
 # Compte et sécurité
 
-Votre compte se gère depuis **Mon compte** : ouvrez le menu qui porte votre nom d'utilisateur·rice, en haut à droite. La page a cinq onglets : **Profil**, **Mot de passe**, **Sécurité**, **Jetons Git** et **Jetons d'API**.
+Votre compte se gère depuis **Mon compte** : ouvrez le menu de votre avatar, en haut à droite. La page a six onglets : **Profil**, **Mot de passe**, **Sécurité**, **Jetons Git**, **Jetons d'API** et **Runners**.
 
 ## Profil
 

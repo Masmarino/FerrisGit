@@ -33,7 +33,6 @@ pub struct AddMergeRequestCommentUseCase {
 }
 
 impl AddMergeRequestCommentUseCase {
-    #[allow(clippy::too_many_arguments)]
     pub fn new(
         merge_requests: Arc<dyn MergeRequestStorePort>,
         merge_request_comments: Arc<dyn MergeRequestCommentPort>,

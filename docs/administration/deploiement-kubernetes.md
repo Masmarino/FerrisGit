@@ -10,7 +10,7 @@ Les noms ci-dessous supposent une release Helm appelée `ferrisgit`, dans le nam
 |---|---|---|
 | `Deployment` | `ferrisgit` | Le serveur : une réplique, stratégie `Recreate`, conteneur `ferrisgit-server` sur le port 8080. |
 | `Service` | `ferrisgit` | Le port 8080 du serveur. |
-| `PersistentVolumeClaim` | `ferrisgit-storage` | Les dépôts Git, les wikis et les fichiers des releases, monté sur `/data` (20 Gio par défaut, `ReadWriteOnce`). |
+| `PersistentVolumeClaim` | `ferrisgit-storage` | Les dépôts Git, les wikis, les fichiers des releases et les artefacts des jobs, monté sur `/data` (20 Gio par défaut, `ReadWriteOnce`). |
 | `Deployment`, `Service` | `ferrisgit-postgres` | PostgreSQL 18, une réplique, stratégie `Recreate`, port 5432. Absents avec `postgres.enabled=false` (voir [Une base PostgreSQL externe](/docs/administration/deploiement-kubernetes#une-base-postgresql-externe)). |
 | `PersistentVolumeClaim` | `ferrisgit-postgres-data` | La base de données (10 Gio par défaut, `ReadWriteOnce`). Absent avec `postgres.enabled=false`. |
 | `Secret` | `ferrisgit-secrets` | Le mot de passe de la base, `JWT_SECRET`, `SETTINGS_ENCRYPTION_KEY`, le mot de passe du·de la premier·ère administrateur·rice et `DATABASE_URL`. |
@@ -89,7 +89,7 @@ Le chart écrit dans le Secret `ferrisgit-secrets` quatre valeurs, que vous pouv
 |---|---|---|
 | `secrets.postgresPassword` | `POSTGRES_PASSWORD` | Aucune ; la chaîne de connexion `DATABASE_URL` en est déduite avec l'encodage nécessaire. PostgreSQL ne lit ce mot de passe qu'en initialisant un volume vide : une fois stocké, il est conservé. |
 | `secrets.jwtSecret` | `JWT_SECRET` | 32 caractères au minimum. |
-| `secrets.settingsEncryptionKey` | `SETTINGS_ENCRYPTION_KEY` | Exactement 32 caractères. Elle chiffre les variables CI, les secrets de webhooks, le mot de passe SMTP et les secrets TOTP. **Elle ne peut pas être changée** : il n'y a pas de rotation, et un changement rend illisible tout ce qui est chiffré. |
+| `secrets.settingsEncryptionKey` | `SETTINGS_ENCRYPTION_KEY` | Exactement 32 caractères. Elle chiffre les variables CI, les secrets de webhooks, les mots de passe des miroirs de push, le mot de passe SMTP et les secrets TOTP. **Elle ne peut pas être changée** : il n'y a pas de rotation, et un changement rend illisible tout ce qui est chiffré. |
 | `secrets.bootstrapAdminPassword` | `BOOTSTRAP_ADMIN_PASSWORD` | 8 caractères au minimum. |
 
 À chaque mise à jour, le chart retrouve les valeurs déjà stockées avec la fonction Helm `lookup`. Une valeur explicite l'emporte sur la valeur stockée, sauf pour le mot de passe de la base. Le Secret porte `helm.sh/resource-policy: keep` : `helm uninstall` ne le supprime pas.

@@ -1,11 +1,12 @@
-// Checks the real docs in the repository's `docs/` (through the `frontend/docs` symlink) against their index, so a page
+// Checks the real docs in the repository's `docs/` against their index, so a page
 // missing from either fails `npm test` rather than a reader.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseDocsPage } from './docs-search.service';
 import { DocsIndex, locateDocsPage } from './docs.service';
 
-const ROOT = resolve(process.cwd(), 'docs');
+// Not `frontend/docs`: Windows checks that link out as a plain file.
+const ROOT = resolve(process.cwd(), '..', 'docs');
 // Working notes that may sit next to the docs.
 const NOT_SECTIONS = new Set(['superpowers']);
 

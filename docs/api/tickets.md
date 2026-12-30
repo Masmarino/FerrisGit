@@ -110,7 +110,7 @@ Erreurs : 400 `unknown issue kind: …`, 400 `milestoneId is required on an issu
 
 Déplace le ticket dans une colonne du kanban. Rôle minimal : Contributeur·rice.
 
-Corps : `{ "status": "in_progress" }`, avec `status` parmi `todo`, `in_progress`, `in_review`, `done`. Passer à `done` renseigne `closedAt` ; tout autre statut l'efface.
+Corps : `{ "status": "in_progress" }`, avec `status` parmi `todo`, `in_progress`, `in_review`, `done`. Passer à `done` ferme le ticket, comme `POST …/close` : `closedAt` est renseigné, l'auteur·rice est notifié·e et le webhook `issue_closed` part. Tout autre statut efface `closedAt`.
 
 Réponse 200 : le ticket. Erreurs : 400 `unknown issue status: …`, 404 `issue`.
 
@@ -180,7 +180,7 @@ Modifie le nom et la couleur d'une étiquette. Rôle minimal : Contributeur·ric
 
 ### `DELETE /api/labels/{id}`
 
-Supprime l'étiquette, qui disparaît des tickets et demandes de fusion qui la portaient. Même droit que `PATCH`. Réponse 204. Erreur : 404 `label` (étiquette inconnue, ou droit insuffisant).
+Supprime l'étiquette, qui disparaît des tickets et demandes de fusion qui la portaient. Même droit que `PATCH`. Réponse 204. Erreurs : 404 `label` (étiquette inconnue), 404 `repository` ou `group` (droit insuffisant).
 
 ## Jalons
 
@@ -223,8 +223,8 @@ Corps :
 | `dueDate` | date ou `null` | non | Échéance. Un `dueDate` absent ou `null` efface l'échéance. |
 | `state` | texte | oui | `open` ou `closed`. |
 
-Réponse 200 : le jalon. Erreurs : 400 `invalid milestone state: …`, 404 `milestone`.
+Réponse 200 : le jalon. Erreurs : 400 `invalid milestone state: …`, 404 `milestone` (jalon inconnu), 404 `repository` ou `group` (droit insuffisant).
 
 ### `DELETE /api/milestones/{id}`
 
-Supprime le jalon. Même droit que `PATCH`. Réponse 204. Erreur : 404 `milestone`.
+Supprime le jalon. Même droit que `PATCH`. Réponse 204. Erreurs : comme `PATCH`, en 404.

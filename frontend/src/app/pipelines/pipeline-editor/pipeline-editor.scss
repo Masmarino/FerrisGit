@@ -454,22 +454,6 @@
   display: block;
 }
 
-.pipeline-editor__save {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-
-  p {
-    margin: 0;
-  }
-}
-
-.pipeline-editor__save-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-}
-
 .pipeline-editor__history {
   display: flex;
   gap: 0.125rem;

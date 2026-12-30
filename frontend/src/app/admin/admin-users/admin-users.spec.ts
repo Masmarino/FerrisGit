@@ -398,7 +398,7 @@ describe('AdminUsers', () => {
 
       expect(usersStub.resend).toHaveBeenCalledWith('u4');
       expect(rowOf(context.el, 'dave').getAttribute('aria-busy')).toBe('true');
-      context.component.resend(PENDING);
+      context.component.accounts.resend(PENDING);
       expect(usersStub.resend).toHaveBeenCalledTimes(1);
     });
 
@@ -557,6 +557,24 @@ describe('AdminUsers', () => {
 
       expect(authStub.logout).toHaveBeenCalledTimes(1);
       expect(context.navigate).toHaveBeenCalledWith('/login');
+    });
+
+    it('recognises their own account even when it is known only after the question', async () => {
+      const context = await loaded();
+      meStub.id.set('');
+      await pick(context, 'alice', 'Réinitialiser la double authentification');
+
+      meStub.id.set('u1');
+      await context.settle();
+      expect(text(context.el.querySelector('gbt-confirm-danger-modal .gbt-confirm-danger-modal__message'))).toContain('votre propre compte');
+
+      button(context.el.querySelector('gbt-confirm-danger-modal')!, 'Réinitialiser')!.click();
+      await context.settle();
+      resetRequests[0].next();
+      resetRequests[0].complete();
+      await context.settle();
+
+      expect(authStub.logout).toHaveBeenCalledTimes(1);
     });
 
     it('does not sign the administrator out when their own reset fails', async () => {
@@ -819,6 +837,7 @@ describe('AdminUsers', () => {
 
         expect(toastStub.show).toHaveBeenCalledWith("Ce compte n'existe plus.", 'error');
         expect(usersStub.list).toHaveBeenCalledTimes(2);
+        expect(document.activeElement).toBe(menuTrigger(rowOf(context.el, 'frank')));
       });
 
       it('says so when it fails otherwise', async () => {

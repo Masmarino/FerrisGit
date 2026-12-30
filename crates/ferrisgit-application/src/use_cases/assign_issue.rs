@@ -30,7 +30,7 @@ pub struct AssignIssueUseCase {
 }
 
 impl AssignIssueUseCase {
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments)]
     pub fn new(
         issues: Arc<dyn IssueStorePort>,
         repositories: Arc<dyn RepositoryStorePort>,

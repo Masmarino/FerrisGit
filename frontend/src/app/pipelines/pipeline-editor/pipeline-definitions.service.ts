@@ -141,7 +141,7 @@ export type DetectedProject =
 
 /**
  * What the default branch is made of, as the server read it. The editor's proposals start from here. These types mirror
- * repository_profile.rs, and repository-profile.contract.spec.ts checks them against a sample that the server's own
+ * repository_profile, and repository-profile.contract.spec.ts checks them against a sample that the server's own
  * tests keep up to date.
  */
 export interface RepositoryProfile {

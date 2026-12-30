@@ -108,7 +108,8 @@ const DEFAULT_SECTION: SettingsSectionKey = 'general';
 @Component({
   selector: 'fg-repository-settings',
   standalone: true,
-  imports: [TranslocoPipe, 
+  imports: [
+    TranslocoPipe,
     PageHeader,
     PageLayout,
     NavTab,

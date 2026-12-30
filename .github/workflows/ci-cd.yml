@@ -83,10 +83,9 @@ jobs:
       - name: cargo build
         run: cargo build --workspace --all-targets --locked
 
-      # One test thread because the from_env tests in ferrisgit-api's config.rs change environment variables. The kind-tests
-      # suites need a real kind cluster and don't run here (see ferrisgit-infrastructure's Cargo.toml).
+      # The kind-tests suites need a real kind cluster and don't run here (see ferrisgit-infrastructure's Cargo.toml).
       - name: cargo test
-        run: cargo test --workspace --locked -- --test-threads=1
+        run: cargo test --workspace --locked
 
   test-frontend:
     name: Frontend build & test

@@ -48,8 +48,6 @@ export const demoteMessage = (username: string, self: boolean) =>
     ? t('admin.users.demoteSelf')
     : t('admin.users.demoteOther', { name: username });
 
-export const demoteHeading = (): string => t('admin.users.demote');
-
 export const promotedToast = (username: string) => t('admin.users.promoted', { name: username });
 export const demotedToast = (username: string) => t('admin.users.demoted', { name: username });
 export const selfDemotedToast = (): string => t('admin.users.selfDemoted');

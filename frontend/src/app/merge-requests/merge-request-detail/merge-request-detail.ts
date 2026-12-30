@@ -1,24 +1,22 @@
-import { afterRenderEffect, Component, computed, DestroyRef, effect, ElementRef, inject, input, linkedSignal, OnInit, signal, untracked, viewChild } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, input, linkedSignal, OnInit, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
-import { BranchComparison, Comment, FileDiff, MergeCondition, Mergeability, MergeMethod, MergeRequestSummary, MergeRequestsService, ReviewSummary, TimelineResponse } from '../merge-requests.service';
+import { BranchComparison, Comment, Mergeability, MergeMethod, MergeRequestSummary, MergeRequestsService, ReviewSummary, TimelineResponse } from '../merge-requests.service';
 import { RepositorySettingsService } from '../../repositories/repository-settings.service';
-import { statusPresentation } from '../../shared/layout/status-badge/status-badge';
 import { PageTitleService } from '../../shell/page-title.service';
 import { injectRepositoryPermissions } from '../../repositories/repository-role';
 import { RepositoryContextService } from '../../repositories/repository-context.service';
 import { pipelineLink } from '../../pipelines/pipeline-helpers';
-import { NearViewport } from '../../shared/near-viewport';
-import { FileDiffView } from '../file-diff-view/file-diff-view';
 import { MergeRequestTimeline } from '../merge-request-timeline/merge-request-timeline';
 import { MrApprovalsPanel } from '../mr-approvals-panel/mr-approvals-panel';
 import { Label, LabelsService } from '../../labels/labels.service';
 import { Milestone, MilestonesService } from '../../milestones/milestones.service';
-import { changedLines, DiffView, fingerprint, inReadingOrder, LineCount, loadDiffView, loadReadFiles, ReadFiles, saveDiffView, saveReadFiles, unifiedRowCount } from '../review-files';
-import { ReviewFile, ReviewFileList } from '../review-file-list/review-file-list';
+import { FileReview } from '../file-review';
+import { MergeRequestChanges } from '../merge-request-changes/merge-request-changes';
+import { conditionText, mergeSteps, missingChecks } from '../merge-steps';
 import { MergeRequestCommits } from '../merge-request-commits/merge-request-commits';
 import { phoneSteps } from '../phone-steps';
 import { PipelinesService } from '../../pipelines/pipelines.service';
@@ -26,14 +24,11 @@ import { injectIsPhone } from '../../shared/layout/is-phone';
 import { ReviewStep, ReviewSteps } from '../review-steps/review-steps';
 import { Avatar } from '@masmarino/gabarit/avatar';
 import { Alert } from '@masmarino/gabarit/alert';
-import { Badge, BadgeVariant } from '@masmarino/gabarit/badge';
+import { Badge } from '@masmarino/gabarit/badge';
 import { Button } from '@masmarino/gabarit/button';
-import { Card, CardHeader } from '@masmarino/gabarit/card';
+import { Card } from '@masmarino/gabarit/card';
 import { GbtDateTimePipe, GbtRelativeTimePipe } from '@masmarino/gabarit/format';
-import { Checkbox } from '@masmarino/gabarit/checkbox';
 import { Icon } from '@masmarino/gabarit/icon';
-import { KeyCap } from '@masmarino/gabarit/key-cap';
-import { SegmentedControl, SegmentedControlOption } from '@masmarino/gabarit/segmented-control';
 import { PageHeader } from '@masmarino/gabarit/page-header';
 import { PageLayout } from '@masmarino/gabarit/page-layout';
 import { Panel } from '@masmarino/gabarit/panel';
@@ -45,65 +40,10 @@ import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { UserChip } from '@masmarino/gabarit/user-chip';
 import { UserRef } from '../../shared/user-ref';
 import { StatusBadge } from '../../shared/layout/status-badge/status-badge';
-import { mergeRequestEnd } from '../merge-request-presentation';
-import { reviewStatus } from '../review-status';
+import { mergeRequestEnd, participants } from '../merge-request-presentation';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { t, tn } from '../../shared/i18n/translator';
 import { PersonHue } from '../../shared/person/person-hue';
-
-interface FileChangePresentation {
-  label: string;
-  variant: BadgeVariant;
-  icon: string;
-}
-
-const FILE_CHANGES: Record<FileDiff['change'], FileChangePresentation> = {
-  added: {
-    get label() {
-      return t('mergeRequests.changes.added');
-    },
-    variant: 'success',
-    icon: 'plus',
-  },
-  modified: {
-    get label() {
-      return t('mergeRequests.changes.modified');
-    },
-    variant: 'info',
-    icon: 'pencil',
-  },
-  deleted: {
-    get label() {
-      return t('mergeRequests.changes.deleted');
-    },
-    variant: 'error',
-    icon: 'x',
-  },
-  binary: {
-    get label() {
-      return t('mergeRequests.changes.binary');
-    },
-    variant: 'neutral',
-    icon: 'file',
-  },
-};
-
-interface DiffEntry {
-  file: FileDiff;
-  directory: string;
-  name: string;
-  change: FileChangePresentation;
-  comments: Comment[];
-  /** What the rows will take on screen, so that the page keeps its length while they aren't built. */
-  height: number;
-  /** Too long to be sent with the others: shown when asked for. */
-  tooLong: boolean;
-  lines: LineCount;
-  read: boolean;
-}
-
-const NO_COMMENTS: Comment[] = [];
-const ROW_HEIGHT = 20;
 
 const OVERVIEW_TAB = 0;
 const CHANGES_TAB = 1;
@@ -115,24 +55,20 @@ type View = (typeof VIEWS)[number];
 @Component({
   selector: 'fg-merge-request-detail',
   standalone: true,
-  imports: [PersonHue, TranslocoPipe, 
+  imports: [
+    PersonHue,
+    TranslocoPipe,
     FormsModule,
-    FileDiffView,
-    ReviewFileList,
     ReviewSteps,
+    MergeRequestChanges,
     MergeRequestCommits,
     Avatar,
-    Checkbox,
-    KeyCap,
-    SegmentedControl,
-    NearViewport,
     MergeRequestTimeline,
     MrApprovalsPanel,
     Alert,
     Badge,
     Button,
     Card,
-    CardHeader,
     Icon,
     Select,
     Skeleton,
@@ -167,6 +103,7 @@ export class MergeRequestDetail implements OnInit {
   private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   private timelineView = viewChild(MergeRequestTimeline);
+  private changesView = viewChild(MergeRequestChanges);
 
   protected phone = injectIsPhone();
   private params = toSignal(inject(ActivatedRoute).queryParamMap);
@@ -178,12 +115,9 @@ export class MergeRequestDetail implements OnInit {
   protected comparison = signal<BranchComparison | null>(null);
   private jobCount = signal<number | null>(null);
   protected loadFailed = signal(false);
-  /** `null` until loaded. */
-  protected diffs = signal<FileDiff[] | null>(null);
   protected diffFailed = signal(false);
-  /** The files being fetched on their own, by path. */
-  protected loadingFiles = signal<ReadonlySet<string>>(new Set());
   protected comments = signal<Comment[]>([]);
+  protected files = new FileReview(() => this.mergeRequestId(), this.comments);
   protected timeline = signal<TimelineResponse>({ author: null, items: [] });
   protected mergeConflict = signal(false);
   protected reviewSummary = signal<ReviewSummary | null>(null);
@@ -230,66 +164,11 @@ export class MergeRequestDetail implements OnInit {
   protected changesOpened = linkedSignal<number, boolean>({ source: this.activeTab, computation: (tab, previous) => previous?.value || tab === CHANGES_TAB });
   protected showAside = computed(() => this.activeTab() === OVERVIEW_TAB);
 
-  protected review = computed(() => reviewStatus(this.reviewSummary()));
-
-  /** Reading the comments again gives new objects: a file whose comments are the same keeps its array, and isn't drawn again. */
-  private commentsByFile = linkedSignal<Comment[], Map<string, Comment[]>>({
-    source: this.comments,
-    computation: (comments, previous) => {
-      const byFile = new Map<string, Comment[]>();
-      for (const comment of comments) {
-        if (comment.filePath !== null) {
-          byFile.set(comment.filePath, [...(byFile.get(comment.filePath) ?? []), comment]);
-        }
-      }
-      for (const [path, current] of byFile) {
-        const before = previous?.value.get(path);
-        if (before && JSON.stringify(before) === JSON.stringify(current)) {
-          byFile.set(path, before);
-        }
-      }
-      return byFile;
-    },
-  });
-
-  protected diffView = signal<DiffView>(loadDiffView());
-  protected readonly diffViewOptions: SegmentedControlOption<DiffView>[] = [
-    { value: 'unified', label: t('mergeRequests.reading.unified') },
-    { value: 'split', label: t('mergeRequests.reading.split') },
-  ];
-
-  /** What each file held when the page got it: asking for more of its lines doesn't make it another one to read. */
-  private fingerprints = signal<ReadonlyMap<string, string>>(new Map());
-  private readFiles = signal<ReadFiles>({});
-  private pickedFile = signal<string | null>(null);
-  /** The file on screen, or the first one still to read. */
-  protected currentFile = computed(() => this.pickedFile() ?? (this.diffEntries().find((entry) => !entry.read) ?? this.diffEntries()[0])?.file.path ?? null);
-  protected reviewFiles = computed<ReviewFile[]>(() =>
-    this.diffEntries().map((entry) => ({
-      path: entry.file.path,
-      directory: entry.directory,
-      name: entry.name,
-      ...entry.lines,
-      openDiscussions: entry.comments.filter((comment) => comment.replyToId === null && !comment.resolved).length,
-      read: entry.read,
-    })),
-  );
-
   private openDiscussions = computed(() => this.comments().filter((comment) => comment.replyToId === null && comment.lineNumber !== null && !comment.resolved).length);
-  private missingChecks = computed<ReviewStep[]>(() =>
-    (this.mergeability()?.conditions ?? []).flatMap((condition) =>
-      condition.kind === 'check' && !condition.met
-        ? [{ state: condition.status === 'failed' || condition.status === 'canceled' ? ('failed' as const) : ('waiting' as const), text: conditionText(condition) }]
-        : [],
-    ),
-  );
+  private missingChecks = computed(() => missingChecks(this.mergeability()));
 
   protected repositoryPath = computed(() => this.repositoryContext.current()?.path.join('/') ?? '');
-  protected changedLineCount = computed(() => {
-    const entries = this.diffEntries();
-    const sum = (of: keyof LineCount) => entries.reduce((total, entry) => total + entry.lines[of], 0);
-    return entries.length === 0 ? null : { additions: sum('added'), deletions: sum('removed') };
-  });
+  protected changedLineCount = computed(() => this.files.changedLineCount());
   protected phoneSteps = computed<ReviewStep[]>(() => {
     const mergeRequest = this.mergeRequest();
     return mergeRequest
@@ -306,7 +185,7 @@ export class MergeRequestDetail implements OnInit {
   });
   /** What a phone opens from the summary, with where the reader is in each. */
   protected ways = computed<{ view: View; name: string; detail: string }[]>(() => {
-    const files = this.diffEntries();
+    const files = this.files.entries();
     const read = files.filter((file) => file.read).length;
     const messages = this.comments().length;
     const open = this.openDiscussions();
@@ -323,50 +202,15 @@ export class MergeRequestDetail implements OnInit {
   });
 
   /** The way to the merge: its pipeline, the reviews, the discussions, then the merge itself. */
-  protected steps = computed<ReviewStep[]>(() => {
-    const steps: ReviewStep[] = [];
-    const pipeline = this.mergeRequest()?.pipeline;
-    if (pipeline) {
-      const failed = pipeline.status === 'failed' || pipeline.status === 'canceled';
-      steps.push({ state: pipeline.status === 'success' ? 'done' : failed ? 'failed' : 'waiting', text: t('mergeRequests.steps.pipeline', { status: statusPresentation('pipeline', pipeline.status).label }) });
-    }
-    // The approvals have their own step just below.
-    steps.push(...this.missingChecks());
-    const review = this.review();
-    if (review) {
-      steps.push({ state: review.tone === 'warning' ? 'failed' : review.blocked ? 'waiting' : review.tone === 'success' ? 'done' : 'todo', text: review.text, review: true });
-    }
-    const open = this.openDiscussions();
-    if (open > 0) {
-      steps.push({ state: 'waiting', text: tn('mergeRequests.openDiscussions', open) });
-    }
-    if (this.mergeability()?.mergeable && !this.reviewSummary()?.blocked) {
-      steps.push({ state: open > 0 ? 'todo' : 'waiting', text: t('mergeRequests.steps.ready') });
-    }
-    return steps;
-  });
-
-  protected diffEntries = computed<DiffEntry[]>(() => {
-    const comments = this.commentsByFile();
-    const read = this.readFiles();
-    const fingerprints = this.fingerprints();
-    const unified = this.diffView() === 'unified';
-    return inReadingOrder(this.diffs() ?? []).map((file) => ({
-      file,
-      directory: file.path.slice(0, file.path.lastIndexOf('/') + 1),
-      name: file.path.slice(file.path.lastIndexOf('/') + 1),
-      change: FILE_CHANGES[file.change] ?? { label: file.change, variant: 'neutral', icon: 'file' },
-      comments: comments.get(file.path) ?? NO_COMMENTS,
-      height: file.hunks.reduce((total, hunk) => total + (unified ? unifiedRowCount(hunk.rows) : hunk.rows.length) + 1, 0) * ROW_HEIGHT,
-      tooLong: file.change !== 'binary' && file.hunks.length === 0 && file.hiddenRows > 0,
-      lines: changedLines(file),
-      read: fingerprints.has(file.path) && read[file.path] === fingerprints.get(file.path),
-    }));
-  });
-  protected diffSummary = computed(() => {
-    const count = this.diffEntries().length;
-    return tn('mergeRequests.changedFiles', count);
-  });
+  protected steps = computed<ReviewStep[]>(() =>
+    mergeSteps({
+      pipeline: this.mergeRequest()?.pipeline ?? null,
+      missingChecks: this.missingChecks(),
+      review: this.reviewSummary(),
+      mergeability: this.mergeability(),
+      openDiscussions: this.openDiscussions(),
+    }),
+  );
 
   // Computed because `labels.map(...)` in the template made a new array on every pass, so NgModel kept
   // re-applying the value and change detection never settled.
@@ -381,34 +225,11 @@ export class MergeRequestDetail implements OnInit {
     return id ? (this.milestones().find((milestone) => milestone.id === id)?.title ?? null) : null;
   });
 
-  /** Everyone involved, once each: author, then commenters and reviewers in timeline order, then the remaining reviewers. Unresolvable users are skipped. */
-  protected participants = computed<UserRef[]>(() => {
-    const people: (UserRef | null)[] = [this.author()];
-    for (const item of this.timeline().items) {
-      if (item.type === 'comment') {
-        people.push(item.author);
-      } else if (item.type === 'thread') {
-        people.push(item.root.author, ...item.replies.map((reply) => reply.author));
-      } else if (item.type === 'event' && item.kind === 'review_submitted') {
-        people.push(item.actor);
-      }
-    }
-    for (const review of this.reviewSummary()?.reviews ?? []) {
-      people.push({ id: review.userId, username: review.username });
-    }
-    const byId = new Map<string, UserRef>();
-    for (const person of people) {
-      if (person && !byId.has(person.id)) {
-        byId.set(person.id, person);
-      }
-    }
-    return [...byId.values()];
-  });
+  protected participants = computed(() => participants(this.author(), this.timeline().items, this.reviewSummary()));
 
   protected readonly skeletonLines = ['92%', '78%', '64%'];
 
   constructor() {
-    this.watchFiles();
     this.countJobs();
     // Each view of a phone is a page of its own: it starts at its top.
     effect(() => {
@@ -445,78 +266,14 @@ export class MergeRequestDetail implements OnInit {
     });
   }
 
-  protected setDiffView(view: DiffView): void {
-    this.diffView.set(view);
-    saveDiffView(view);
-  }
-
-  protected setRead(path: string, read: boolean): void {
-    this.readFiles.update(({ [path]: _, ...others }) => (read ? { ...others, [path]: this.fingerprints().get(path)! } : others));
-    saveReadFiles(this.mergeRequestId(), this.readFiles());
-  }
-
-  protected goToFile(path: string): void {
-    this.pickedFile.set(path);
-    const file = [...this.host.querySelectorAll<HTMLElement>('.mr-diff__file')].find((article) => article.dataset['path'] === path);
-    file?.scrollIntoView?.({ block: 'start' });
-    file?.focus({ preventScroll: true });
-  }
-
-  /** J and K go from file to file, V marks the current one read. Only from within the tabs, never while typing. */
+  /** The keys of the review only work from within the tabs, with the diff open. */
   protected onReviewKey(event: KeyboardEvent): void {
-    const typing = (event.target as HTMLElement).closest('input:not([type="checkbox"]), textarea, select, [contenteditable], [role="combobox"], [role="listbox"]');
-    const current = this.currentFile();
-    if (this.activeTab() !== CHANGES_TAB || typing || event.ctrlKey || event.metaKey || event.altKey || current === null) {
-      return;
+    if (this.activeTab() === CHANGES_TAB) {
+      this.changesView()?.onKey(event);
     }
-    const entries = this.diffEntries();
-    const index = entries.findIndex((entry) => entry.file.path === current);
-    const next = entries[index + 1]?.file.path;
-    switch (event.key.toLowerCase()) {
-      case 'j':
-        if (next) this.goToFile(next);
-        break;
-      case 'k':
-        if (index > 0) this.goToFile(entries[index - 1].file.path);
-        break;
-      case 'v': {
-        const read = !entries[index].read;
-        this.setRead(current, read);
-        if (read && next) this.goToFile(next);
-        break;
-      }
-      default:
-        return;
-    }
-    event.preventDefault();
-  }
-
-  /** Follows the scroll: the current file is the one under the top of the page. */
-  private watchFiles(): void {
-    if (typeof IntersectionObserver === 'undefined') {
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const path = entries.filter((entry) => entry.isIntersecting).map((entry) => (entry.target as HTMLElement).dataset['path'])[0];
-        if (path) {
-          this.pickedFile.set(path);
-        }
-      },
-      { rootMargin: '-25% 0px -74% 0px' },
-    );
-    afterRenderEffect((onCleanup) => {
-      this.diffEntries();
-      if (this.changesOpened()) {
-        this.host.querySelectorAll('.mr-diff__file').forEach((file) => observer.observe(file));
-      }
-      onCleanup(() => observer.disconnect());
-    });
-    inject(DestroyRef).onDestroy(() => observer.disconnect());
   }
 
   ngOnInit(): void {
-    this.readFiles.set(loadReadFiles(this.mergeRequestId()));
     this.mergeRequests.detail(this.mergeRequestId()).subscribe({
       next: (mr) => {
         this.mergeRequest.set(mr);
@@ -528,10 +285,7 @@ export class MergeRequestDetail implements OnInit {
       },
     });
     this.mergeRequests.diff(this.mergeRequestId()).subscribe({
-      next: (diffs) => {
-        this.fingerprints.set(new Map(diffs.map((file) => [file.path, fingerprint(file)])));
-        this.diffs.set(diffs);
-      },
+      next: (diffs) => this.files.open(diffs),
       error: () => {
         this.diffFailed.set(true);
         this.toast.show(t('mergeRequests.loadFailedToast'), 'error');
@@ -548,27 +302,6 @@ export class MergeRequestDetail implements OnInit {
 
   private loadInto<T>(request: Observable<T>, target: { set(value: T): void }): void {
     request.subscribe({ next: (value) => target.set(value), error: () => this.toast.show(t('mergeRequests.loadFailedToast'), 'error') });
-  }
-
-  /** Shows a file that was too long to come with the others, or with `full` the unchanged lines of a file too. */
-  protected loadFile(path: string, full: boolean): void {
-    if (this.loadingFiles().has(path)) {
-      return;
-    }
-    this.loadingFiles.update((paths) => new Set(paths).add(path));
-    const done = () => this.loadingFiles.update((paths) => new Set([...paths].filter((loading) => loading !== path)));
-    this.mergeRequests.fileDiff(this.mergeRequestId(), path, full).subscribe({
-      next: ([file]) => {
-        done();
-        if (file) {
-          this.diffs.update((diffs) => diffs?.map((shown) => (shown.path === path ? file : shown)) ?? null);
-        }
-      },
-      error: () => {
-        done();
-        this.toast.show(t('mergeRequests.fileDiffFailed'), 'error');
-      },
-    });
   }
 
   protected onLabelsChange(labelIds: string[]): void {
@@ -722,19 +455,5 @@ export class MergeRequestDetail implements OnInit {
       },
       error: () => this.toast.show(t('mergeRequests.closeFailed'), 'error'),
     });
-  }
-}
-
-/** A condition of the merge in the reader's language. */
-export function conditionText(condition: MergeCondition): string {
-  switch (condition.kind) {
-    case 'approvals':
-      return t('mergeRequests.conditions.approvals', { given: condition.given, required: condition.required });
-    case 'noChangesRequested':
-      return condition.met ? t('mergeRequests.conditions.noChangesRequested') : t('mergeRequests.conditions.changesRequestedBy', { users: condition.requestedBy.join(', ') });
-    case 'check': {
-      const status = condition.status === null ? t('mergeRequests.conditions.notRun') : condition.status === 'skipped' ? t('mergeRequests.conditions.skipped') : statusPresentation('pipeline', condition.status).label;
-      return t('mergeRequests.conditions.check', { name: condition.name, status });
-    }
   }
 }

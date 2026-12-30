@@ -47,7 +47,10 @@ interface DiscussionCard {
 @Component({
   selector: 'fg-issue-detail',
   standalone: true,
-  imports: [PersonHue, TranslocoCountPipe, TranslocoPipe, 
+  imports: [
+    PersonHue,
+    TranslocoCountPipe,
+    TranslocoPipe,
     FormsModule,
     Alert,
     Avatar,

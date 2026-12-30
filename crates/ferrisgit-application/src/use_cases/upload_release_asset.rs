@@ -22,7 +22,6 @@ impl UploadReleaseAssetUseCase {
     }
 
     /// One generated id is used for both the file on disk and the row.
-    #[allow(clippy::too_many_arguments)]
     pub async fn execute(
         &self,
         repository_id: Uuid,

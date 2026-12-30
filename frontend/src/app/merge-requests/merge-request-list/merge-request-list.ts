@@ -67,7 +67,9 @@ interface MergeRequestRow {
 @Component({
   selector: 'fg-merge-request-list',
   standalone: true,
-  imports: [ListFilters, TranslocoPipe,
+  imports: [
+    ListFilters,
+    TranslocoPipe,
     StatusBadge,
     FormsModule,
     RouterLink,

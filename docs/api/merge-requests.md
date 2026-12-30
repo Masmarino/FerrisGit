@@ -130,7 +130,7 @@ Erreurs : 404 `label`, 400 `label … is not usable on this repository` (une ét
 
 ### `POST /api/merge-requests/{id}/close`
 
-Ferme la demande sans la fusionner. Rôle minimal : Contributeur·rice. Réponse 204. L'auteur·rice est notifié et le webhook `merge_request_closed` part. Erreur : 400 `merge request is not open`.
+Ferme la demande sans la fusionner. Rôle minimal : Contributeur·rice. Réponse 204. L'auteur·rice est notifié, sauf si c'est lui ou elle qui ferme, et le webhook `merge_request_closed` part. Erreur : 400 `merge request is not open`.
 
 ### `GET /api/merge-requests/{id}/mergeability`
 
@@ -175,7 +175,7 @@ Réponse 200, avec un champ `outcome` :
 
 En cas de succès, la réponse reprend tous les champs de la demande, avec `outcome: "merged"`. En cas de conflit, la demande reste ouverte et la réponse est simplement `{ "outcome": "conflicting" }` (code 200).
 
-Erreurs : 400 `unknown merge method: …`, 400 `the source branch contains merge commits and cannot be rebased: use a merge commit or a squash instead`, 400 `merge request is not open`, 400 `changes requested by <utilisateur>`, 400 `<n>/<requis> approvals`, 400 `check '<nom>' has not run on the latest commit of the source branch`, 400 `check '<nom>' has not finished`, 400 `check '<nom>' is failed` (ou `canceled`, `skipped`), 400 `source branch no longer exists`, 404 `merge request`.
+Erreurs : 400 `unknown merge method: …`, 400 `the source branch contains merge commits and cannot be rebased: use a merge commit or a squash instead`, 400 `merge request is not open`, 400 `changes requested by <utilisateur>`, 400 `<n>/<requis> approvals`, 400 `check '<nom>' has not run on the latest commit of the source branch`, 400 `check '<nom>' has not finished`, 400 `check '<nom>' is failed` (ou `canceled`, `skipped`), 400 `source branch no longer exists`, 400 `target branch no longer exists`, 404 `merge request`, 409 `target branch <cible> changed since this merge started, please retry: …` (un push est arrivé sur la branche cible pendant l'opération).
 
 ## Diff et fil d'activité
 
@@ -279,7 +279,7 @@ Applique la suggestion d'un commentaire : FerrisGit crée un commit sur la branc
 
 Réponse 200 : le commentaire, avec `appliedAt` et `appliedCommitSha` renseignés.
 
-Erreurs : 400 `merge request is not open`, 404 `comment`, 400 `only a thread's root comment can carry a suggestion`, 400 `this comment has no suggestion to apply`, 400 `this suggestion has already been applied`, 400 `this suggestion is outdated and can no longer be applied — reload and try again`, 400 `source branch no longer exists`, et 409 si un push est arrivé sur la branche source pendant l'opération.
+Erreurs : 400 `merge request is not open`, 404 `comment`, 400 `only a thread's root comment can carry a suggestion`, 400 `this comment has no suggestion to apply`, 400 `this suggestion has already been applied`, 400 `this suggestion is outdated and can no longer be applied — reload and try again`, 400 `source branch no longer exists`, 400 `branch '<source>' is protected: a suggestion cannot be committed to it`, et 409 si un push est arrivé sur la branche source pendant l'opération.
 
 ## Relectures
 
@@ -300,7 +300,7 @@ Réponse 200 :
 }
 ```
 
-Une relecture est `stale` quand la branche source a reçu un nouveau commit depuis. Seules les relectures à jour comptent. `blocked` est vrai quand le dépôt exige des approbations et que le nombre d'approbations à jour est insuffisant, ou qu'une relecture à jour demande des changements.
+Une relecture est `stale` quand la branche source a reçu un nouveau commit depuis. Seules les relectures à jour comptent. `requiredApprovals` est le plus grand des nombres exigés par le dépôt et par la protection de la branche cible. `blocked` est vrai quand des approbations sont exigées et que le nombre d'approbations à jour est insuffisant, ou qu'une relecture à jour demande des changements.
 
 ### `POST /api/merge-requests/{id}/reviews`
 

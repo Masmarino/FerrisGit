@@ -31,7 +31,7 @@ Plusieurs routes renvoient un dépôt sous cette forme :
 - `role` est votre rôle : `owner` pour le propriétaire d'un dépôt personnel, sinon `reader`, `contributor` ou `maintainer`. Il vaut `null` pour un·e visiteur·euse anonyme.
 - `visibility` vaut `private` ou `public`.
 - `path` est le chemin du dépôt, découpé en segments. Utilisez-le pour construire les liens : les dépôts de groupe n'ont pas de chemin `owner/name`.
-- `starCount`, `isStarred` et `sizeBytes` sont absents de la liste `GET /api/repositories` et des listes de groupe. `sizeBytes` vaut `null` si la taille n'a pas pu être calculée.
+- `starCount`, `isStarred` et `sizeBytes` sont absents de la liste `GET /api/repositories`, des listes de groupe et de la réponse à une création. `sizeBytes` est aussi absent si la taille n'a pas pu être calculée.
 
 ## Dépôts
 
@@ -53,7 +53,7 @@ Corps :
 
 Réponse 200 : le dépôt, avec `role: "owner"`.
 
-Erreurs : 400 nom invalide, 400 `unknown visibility: …`, 400 `groupPath must not be empty`, 404 `group` (groupe inconnu, ou rôle de Mainteneur·euse manquant), 409 `a repository named '…' already exists` (dans le même espace : chez vous, ou dans ce groupe).
+Erreurs : 400 nom invalide, 400 `unknown visibility: …`, 400 `groupPath must not be empty`, 404 `group` (groupe inconnu, ou rôle de Mainteneur·euse manquant), 409 `a repository named '…' already exists` (chez vous) ou `a repository named '…' already exists in this group`.
 
 ```bash
 curl -s -X POST "$BASE/api/repositories" -H "Authorization: Bearer $JWT" \
@@ -107,8 +107,6 @@ curl -s -X PATCH "$BASE/api/repositories/by-id/$REPO_ID" -H "Authorization: Bear
   -H 'Content-Type: application/json' \
   -d '{"description":"Mon blog, version publique","visibility":"public"}'
 ```
-
-Le nom et le propriétaire d'un dépôt ne se modifient pas : ils font partie de l'adresse de clonage, et aucune route ne les change.
 
 ### `DELETE /api/repositories/by-id/{id}`
 
@@ -230,7 +228,7 @@ Réponse 200 :
 { "languages": [ { "name": "Rust", "bytes": 120400, "percentage": 71.3 } ] }
 ```
 
-La liste est vide pour une référence inconnue, et aussi quand le dépôt compte plus de 2000 fichiers (aucune barre partielle n'est fournie).
+Seuls les 6 premiers langages sont détaillés ; les autres sont regroupés sous `Other`. La liste est vide pour une référence inconnue, et aussi quand le dépôt compte plus de 2000 fichiers (aucune barre partielle n'est fournie).
 
 ### `GET /api/repositories/{repository_id}/branches`
 
@@ -288,9 +286,9 @@ Corps :
 |---|---|---|---|
 | `pattern` | texte | oui | Un nom de branche, sans `refs/heads/`, où `*` remplace n'importe quelle suite de caractères, `/` compris. Les espaces autour sont retirés. |
 | `requiredApprovals` | entier | non | Approbations qu'une fusion vers ces branches exige, de 0 (par défaut) à 100. |
-| `requiredChecks` | liste de textes | non | Vérifications qui doivent avoir réussi sur le commit source de la demande : `pipeline` pour ses pipelines, `pipeline/<job>` pour l'un des jobs du fichier principal, `workflow/<clé>` et `workflow/<clé>/<job>` pour un [workflow](/docs/ci-cd/workflows#demandes-de-fusion). Les noms sont nettoyés de leurs espaces et des doublons ; 50 au plus. |
+| `requiredChecks` | liste de textes | non | Vérifications qui doivent avoir réussi sur le commit source de la demande : `pipeline` pour ses pipelines, `pipeline/<job>` pour l'un des jobs du fichier principal, `workflow/<clé>` et `workflow/<clé>/<job>` pour un [workflow](/docs/ci-cd/workflows#demandes-de-fusion). Les noms sont nettoyés de leurs espaces et des doublons ; 50 au plus, de 100 caractères au plus chacun. |
 
-Réponse 201 : la règle, comme dans la liste. Erreurs : 400 `invalid branch pattern: …` (vide, plus de 255 caractères, commence par `refs/`, `-` ou `/`, contient `..`, `//`, un espace ou l'un de `~ ^ : ? [ \`), 400 `required approvals must be between 0 and 100`, 400 `invalid check name: …`, 400 `a rule names at most 50 checks`, 404 `repository`, 409 si le motif est déjà protégé.
+Réponse 201 : la règle, comme dans la liste. Erreurs : 400 `invalid branch pattern: …` (vide, plus de 255 caractères, commence par `refs/`, `-` ou `/`, finit par `/` ou `.lock`, contient `..`, `//`, un espace ou l'un de `~ ^ : ? [ \`), 400 `required approvals must be between 0 and 100`, 400 `invalid check name: …`, 400 `a rule names at most 50 checks`, 404 `repository`, 409 si le motif est déjà protégé.
 
 ```bash
 curl -s -X POST "$BASE/api/repositories/$REPO_ID/protected-branches" \
@@ -430,13 +428,13 @@ Réponse 200 : `[ { "userId": "…", "username": "bob", "role": "reader", "creat
 
 Ajoute un membre. Rôle minimal : Mainteneur·euse.
 
-Corps : `{ "username": "bob", "role": "reader" }`, avec `role` parmi `reader`, `contributor`, `maintainer`. Réponse 200, corps vide. Erreurs : 400 `invalid role: …`, 400 `no such user`, 404 `group`.
+Corps : `{ "username": "bob", "role": "reader" }`, avec `role` parmi `reader`, `contributor`, `maintainer`. Réponse 200, corps vide. Erreurs : 400 `invalid role: …`, 400 `no such user`, 404 `group`, 409 `already a member of this group`.
 
 ### `PATCH /api/groups/{id}/members/{username}`
 
 Change le rôle d'un membre. Rôle minimal : Mainteneur·euse. Corps : `{ "role": "contributor" }`. Réponse 200, corps vide.
 
-Erreurs : 400 `invalid role: …`, 400 `no such user`, 400 `cannot remove the last maintainer of this group hierarchy` (rétrograder le·la dernier·ère Mainteneur·euse de la hiérarchie est refusé), 404 `group`.
+Erreurs : 400 `invalid role: …`, 400 `no such user`, 400 `cannot remove the last maintainer of this group hierarchy` (rétrograder le·la dernier·ère Mainteneur·euse de la hiérarchie est refusé), 404 `group`, 404 `group member` (la personne n'est pas membre de ce groupe).
 
 ### `DELETE /api/groups/{id}/members/{username}`
 

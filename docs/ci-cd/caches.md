@@ -53,7 +53,7 @@ Une PVC existante est réutilisée telle quelle. FerrisGit n'attend pas qu'elle 
 
 ### Régler la StorageClass
 
-Un·e administrateur·rice la renseigne dans **Admin > Réglages > Exécution**, carte **Kubernetes**, champ **StorageClass pour le cache (RWX requis)**. Le réglage s'enregistre quand vous validez la saisie.
+Un·e administrateur·rice la renseigne dans **Administration > Réglages > Exécution**, carte **Kubernetes**, champ **StorageClass pour le cache (RWX requis)**. Le réglage s'enregistre quand vous validez la saisie.
 
 - Si le champ est vide, tout job qui déclare `cache` échoue avant le lancement de son Pod. Les jobs sans `cache` ne sont pas concernés.
 - Quand le cluster a une `StorageClass` par défaut et que FerrisGit a le droit de la lire, l'interface la propose (« Détecté automatiquement depuis le cluster ») sans l'appliquer. Vérifiez qu'elle supporte `ReadWriteMany` avant de la saisir.

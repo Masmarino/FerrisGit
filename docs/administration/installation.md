@@ -8,7 +8,7 @@ Cette page installe FerrisGit sur un serveur avec Docker Compose : le serveur Fe
 - Un nom de domaine et un certificat TLS si l'instance doit être joignable par d'autres personnes. Sans HTTPS, les jetons Git et les sessions circulent en clair.
 - Un serveur SMTP, si vous voulez que FerrisGit envoie les invitations et les alertes de sécurité par e-mail. Il se configure plus tard, dans l'interface (voir [Réglages de l'instance](/docs/administration/reglages)).
 
-FerrisGit est un seul processus (`ferrisgit-api`) qui sert l'API, l'application web et le protocole Git sur HTTP, sur un seul port (8080). Il stocke ses données dans PostgreSQL 18 et sur un répertoire local (`STORAGE_ROOT`) qui contient les dépôts Git, les wikis et les fichiers joints aux releases.
+FerrisGit est un seul processus (`ferrisgit-api`) qui sert l'API, l'application web et le protocole Git sur HTTP, sur un seul port (8080). Il stocke ses données dans PostgreSQL 18 et sur un répertoire local (`STORAGE_ROOT`) qui contient les dépôts Git, les wikis, les fichiers joints aux releases et les artefacts des jobs.
 
 > **Note** : le fichier `docker-compose.yml` du dépôt se décrit lui-même comme la pile de développement et de test. Cette page indique les changements à y apporter pour un usage durable.
 
@@ -110,7 +110,7 @@ FerrisGit ne gère pas TLS lui-même. Placez-le derrière un reverse proxy qui t
 
 **1. Définir `PUBLIC_URL`.** C'est l'origine exacte que les navigateurs utilisent : schéma, hôte et port éventuel, sans chemin. Par exemple `https://git.example.com`. FerrisGit s'en sert pour :
 
-- construire les liens d'activation (`/activate#token=…`) et de réinitialisation de mot de passe (`/reset-password#token=…`) envoyés par e-mail ;
+- construire les liens d'invitation (`/invitation#token=…`), d'activation (`/activate#token=…`) et de réinitialisation de mot de passe (`/reset-password#token=…`) envoyés par e-mail ;
 - lier les clés d'accès (passkeys) à l'origine : une clé enregistrée pour `https://git.example.com` ne fonctionne pas sur une autre adresse.
 
 Les clés d'accès sont indisponibles (les routes répondent 503, la connexion par application d'authentification continue) quand `PUBLIC_URL` est en `http://` sur un hôte autre que `localhost`, ou quand l'hôte est une adresse IP. Changer `PUBLIC_URL` plus tard rend inutilisables les clés d'accès déjà enregistrées.

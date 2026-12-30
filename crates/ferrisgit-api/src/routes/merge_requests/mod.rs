@@ -216,7 +216,7 @@ struct CreateMergeRequestRequest {
 }
 
 // Built once per merge attempt and serialized right away, so boxing the large variant would only add an allocation.
-#[allow(clippy::large_enum_variant)]
+#[expect(clippy::large_enum_variant)]
 #[derive(Serialize, JsonSchema)]
 #[serde(tag = "outcome", rename_all = "camelCase")]
 enum MergeAttemptResponse {

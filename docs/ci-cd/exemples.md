@@ -94,7 +94,7 @@ Les scripts `lint`, `test` et `build` sont ceux de votre `package.json`. Les tes
 
 ## Construction d'une image Docker
 
-Un job n'a jamais accès au démon Docker de la machine du runner. Pour construire une image, un·e administrateur·rice active **Donner Docker à chaque job** dans **Admin > Réglages > Exécution** : chaque job reçoit alors un démon à lui (voir [Docker dans les jobs](/docs/ci-cd/runners-docker#docker-dans-les-jobs)).
+Un job n'a jamais accès au démon Docker de la machine du runner. Pour construire une image, un·e administrateur·rice active **Donner Docker à chaque job** dans **Administration > Réglages > Exécution** : chaque job reçoit alors un démon à lui (voir [Docker dans les jobs](/docs/ci-cd/runners-docker#docker-dans-les-jobs)).
 
 La connexion au registre vient de deux variables CI, `REGISTRY_USER` et `REGISTRY_PASSWORD`, à créer dans **Réglages > Variables CI/CD** (voir [Variables et secrets](/docs/ci-cd/variables-et-secrets)). Pour un registre ArtiFerris, suivez plutôt [Publier vers ArtiFerris](/docs/ci-cd/publier-vers-artiferris).
 

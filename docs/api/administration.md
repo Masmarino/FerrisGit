@@ -1,6 +1,6 @@
 # Administration
 
-Cette page décrit les routes réservées aux administrateur·rices : comptes utilisateur·rices, journal d'audit, réglages de l'instance, SMTP, statistiques et santé. Elles demandent toutes un JWT d'administrateur·rice (voir [Authentification](/docs/api/authentification)). Un·e utilisateur·rice qui n'est pas administrateur·rice reçoit `401` avec `{ "error": "admin access required" }`. Le statut d'administrateur·rice est relu en base à chaque requête : une rétrogradation prend effet immédiatement, sans révoquer les sessions.
+Cette page décrit les routes réservées aux administrateur·rices : comptes utilisateur·rices, journal d'audit, réglages de l'instance, SMTP, statistiques et santé. Elles demandent toutes un JWT d'administrateur·rice, ou un jeton d'API à portée `admin` créé par l'un·e d'eux·elles (voir [Authentification](/docs/api/authentification)). Un·e utilisateur·rice qui n'est pas administrateur·rice reçoit `401` avec `{ "error": "admin access required" }`. Le statut d'administrateur·rice est relu en base à chaque requête : une rétrogradation prend effet immédiatement, sans révoquer les sessions.
 
 Les routes d'administration des runners (`/api/admin/runners`) sont décrites avec les pipelines, dans [Pipelines et runners](/docs/api/ci-cd). Pour l'usage dans l'interface, voir [Utilisateur·rices et invitations](/docs/administration/utilisateurs) et [Réglages de l'instance](/docs/administration/reglages).
 
@@ -41,7 +41,7 @@ Corps (tous les champs sont obligatoires) :
 
 Réponse 200 : `{ "id", "username", "email", "isAdmin", "createdAt" }`.
 
-Erreurs : 400 `password must be at least 8 characters`, 400 `username must be non-empty and alphanumeric/-/_ only`, 409 `username already taken`, 409 `username collides with an existing root group`.
+Erreurs : 400 `password must be at least 8 characters`, 400 `username must be non-empty and alphanumeric/-/_ only`, 409 `username already taken`, 409 `username collides with an existing root group`, 409 `email already in use`.
 
 ### `POST /api/admin/users/invite`
 

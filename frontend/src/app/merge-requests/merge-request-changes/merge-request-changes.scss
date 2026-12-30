@@ -1,0 +1,248 @@
+@use '../../shared/layout/card';
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.mr-diff {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+// The files beside the diff while there is room for both, above it otherwise.
+.mr-review {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.mr-review__diffs {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.mr-review__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.mr-review__keys {
+  display: none;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0 auto;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+@media (min-width: 1100px) {
+  .mr-review {
+    grid-template-columns: 14rem minmax(0, 1fr);
+  }
+
+  .mr-review__files {
+    position: sticky;
+    top: 1rem;
+    align-self: start;
+    max-height: calc(100dvh - 12rem);
+    overflow-y: auto;
+  }
+
+  .mr-review__keys {
+    display: flex;
+  }
+}
+
+@media (max-width: 1099px) {
+  .mr-review__toolbar gbt-segmented-control {
+    margin-left: auto;
+  }
+}
+
+.mr-review__bar {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 0.75rem 0.75rem 0.75rem 1rem;
+  border: 1px solid var(--gbt-card-border);
+  border-radius: 12px;
+  background: var(--fg-surface);
+
+  // The steps wrap among themselves and leave the buttons at the end of the bar.
+  fg-review-steps {
+    flex: 1 1 20rem;
+  }
+
+  // On a phone it would hide the code: it waits at the end of the files.
+  @media (max-width: 768px) {
+    position: static;
+    flex-flow: column;
+    padding: 0;
+    border: 0;
+    background: none;
+
+    fg-review-steps {
+      display: none;
+    }
+  }
+}
+
+.mr-review__bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  @media (max-width: 768px) {
+    width: 100%;
+
+    gbt-button {
+      flex: 1 1 auto;
+    }
+
+    ::ng-deep .gbt-button {
+      width: 100%;
+    }
+  }
+}
+
+.mr-diff__summary {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.mr-diff__empty {
+  margin: 0;
+  padding: 2rem 1rem;
+  border: 1px dashed var(--gbt-card-border);
+  border-radius: var(--site-border-radius);
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+// One outlined gbt-card per file: it draws the edge and clips the diff rows to its corners.
+// Gabarit gap: gbt-card sets its own text styles; inherit the page's instead.
+gbt-card {
+  @include card.inherit-text;
+}
+
+.mr-diff__file {
+  min-width: 0;
+  scroll-margin-top: 1rem;
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    border-radius: 12px;
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  // The code reads on a plain surface, not on the page's grey.
+  ::ng-deep .gbt-card {
+    background: var(--fg-surface);
+  }
+}
+
+.mr-diff__read {
+  flex: none;
+}
+
+.mr-diff__file-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mr-diff__file-icon {
+  flex: none;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+// Directory muted, file name in the text colour. When space runs out the directory truncates first
+// (full path in the tooltip).
+.mr-diff__path {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--gbt-font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mr-diff__directory,
+.mr-diff__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mr-diff__directory {
+  flex: 0 100000 auto;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.mr-diff__name {
+  flex: 0 1 auto;
+  min-width: 4ch;
+}
+
+.mr-diff__change {
+  flex: none;
+  margin-left: auto;
+}
+
+.mr-diff__binary {
+  margin: 0;
+  padding: 1rem 1.25rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-style: italic;
+}
+
+.mr-diff__loading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 0;
+}
+
+.mr-diff__too-long {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 1rem 1.25rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+
+  p {
+    margin: 0;
+  }
+}
+
+.mr-diff__hidden {
+  padding: 0.25rem 0.75rem;
+  border-top: 1px solid var(--gbt-hairline);
+}

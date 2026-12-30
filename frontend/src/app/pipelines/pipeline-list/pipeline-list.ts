@@ -83,7 +83,8 @@ function durationText(pipeline: PipelineSummary, now: number): string | null {
 @Component({
   selector: 'fg-pipeline-list',
   standalone: true,
-  imports: [TranslocoPipe, 
+  imports: [
+    TranslocoPipe,
     FormsModule,
     RouterLink,
     GbtDateTimePipe,

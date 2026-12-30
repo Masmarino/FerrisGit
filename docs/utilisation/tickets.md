@@ -24,7 +24,7 @@ Dans l'interface, le titre, la description et le type ne se modifient pas après
 
 ## États
 
-Un ticket a quatre états : **À faire**, **En cours**, **En revue**, **Terminé**. Les trois premiers sont des tickets ouverts. **Terminé** équivaut à fermé, et inversement :
+Un ticket a quatre états : **À faire**, **En cours**, **En revue**, **Terminé**. Les trois premiers sont des tickets ouverts. **Terminé** équivaut à fermé, et inversement, sauf pour les notifications (voir plus bas) :
 
 - fermer un ticket le passe à **Terminé** et enregistre la date de fermeture ;
 - le rouvrir le remet à **À faire** ;
@@ -47,7 +47,7 @@ La liste a deux onglets, **Ouverts** et **Fermés**, avec leur nombre. Le pannea
 - **Labels** : garde les tickets qui portent au moins une des étiquettes choisies ;
 - **Milestone** : garde les tickets d'un jalon.
 
-**Réinitialiser** efface les filtres. Le tableau kanban reprend la recherche, les étiquettes et le jalon. La liste est paginée par 25. Pour chercher dans les titres et les descriptions de tous vos dépôts, utilisez la [recherche globale](/docs/utilisation/notifications-et-recherche).
+**Réinitialiser** efface les filtres. Le tableau kanban a les mêmes filtres de recherche, d'étiquettes et de jalon ; il ne reprend pas ceux de la liste. La liste est paginée par 25. Pour chercher dans les titres et les descriptions de tous vos dépôts, utilisez la [recherche globale](/docs/utilisation/notifications-et-recherche).
 
 ## Assignation
 
@@ -76,7 +76,7 @@ Un ticket ou une demande de fusion n'a qu'un jalon, choisi dans son panneau lat�
 FerrisGit ne gère pas les mentions (`@nom`) ni les liens automatiques entre tickets (`#12`) : ces textes restent du texte. Les personnes concernées sont prévenues autrement (voir [Notifications et recherche](/docs/utilisation/notifications-et-recherche)) :
 
 - l'auteur·rice et l'assigné d'un ticket quand quelqu'un le commente ;
-- l'auteur·rice quand quelqu'un d'autre ferme son ticket ;
+- l'auteur·rice quand quelqu'un d'autre ferme son ticket, avec le bouton ou en déplaçant sa carte vers **Terminé** ;
 - l'assigné quand on lui attribue un ticket.
 
 Les [webhooks](/docs/utilisation/webhooks) peuvent aussi signaler ces trois événements. Les routes sont décrites dans [l'API des tickets](/docs/api/tickets).

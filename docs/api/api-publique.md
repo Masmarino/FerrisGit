@@ -5,7 +5,7 @@ Les routes `/api/public/*` donnent un accès en lecture seule aux dépôts publi
 ## Règles communes
 
 - **Seuls les dépôts publics sont lisibles.** Les groupes ne sont jamais publics : seul un dépôt public se résout.
-- **Un refus ne dit pas pourquoi.** Un dépôt privé, un dépôt inconnu et un dépôt public dont l'administrateur·rice a désactivé les pages publiques répondent exactement la même chose : `404` avec `{ "error": "repository" }` (ou `{ "error": "path" }` pour la résolution de chemin). La réponse ne dépend pas non plus du temps de calcul, pour ne pas servir à deviner.
+- **Un refus ne dit pas pourquoi.** Un dépôt privé, un dépôt inconnu et un dépôt public dont l'administrateur·rice a désactivé les pages publiques répondent exactement la même chose : `404` avec `{ "error": "repository" }` (ou `{ "error": "path" }` pour la résolution de chemin). Quand les pages publiques sont désactivées, le catalogue répond `404` avec `{ "error": "not found" }`. La réponse ne dépend pas non plus du temps de calcul, pour ne pas servir à deviner.
 - **Les pages publiques peuvent être coupées.** Quand l'administrateur·rice les désactive (réglage `publicPagesEnabled`, voir [Réglages de l'instance](/docs/administration/reglages)), toutes ces routes répondent 404. `GET /api/auth/config` le dit d'avance.
 - **Limite par adresse IP : 120 requêtes par minute** pour l'ensemble des routes `/api/public/*`. Au-delà, la réponse est `429` avec `{ "error": "too many requests, try again later" }` et un en-tête `Retry-After` en secondes. Voir [Limitation de débit](/docs/api/introduction).
 - **Pas de cache.** Toutes les réponses portent `Cache-Control: no-cache`, y compris les 429.
@@ -60,7 +60,7 @@ curl -s "$BASE/api/public/repositories?q=blog&sort=name&perPage=10"
 
 Transforme le chemin d'un dépôt public (`alice/blog`, `acme/backend/api`) en identifiant.
 
-Réponse 200 : `{ "type": "personalRepository", "repositoryId": "3c1f…" }` ou `{ "type": "groupRepository", "repositoryId": "3c1f…", "chain": [ { "id": "…", "name": "acme" }, { "id": "…", "name": "backend" } ] }`. Même règle de résolution que [`GET /api/resolve/{*path}`](/docs/api/depots).
+Réponse 200 : `{ "type": "personalRepository", "repositoryId": "3c1f…", "path": ["alice", "blog"] }` ou `{ "type": "groupRepository", "repositoryId": "3c1f…", "chain": [ { "id": "…", "name": "acme" }, { "id": "…", "name": "backend" } ], "path": ["acme", "backend", "api"] }`. Même règle de résolution que [`GET /api/resolve/{*path}`](/docs/api/depots).
 
 Erreur : 404 `path` pour un chemin inconnu, privé, qui désigne un groupe, ou quand les pages publiques sont désactivées.
 
@@ -104,7 +104,7 @@ Les 20 derniers commits. Paramètre de requête : `ref` (`HEAD` par défaut). R�
 
 ### `GET /api/public/repositories/{id}/branches`
 
-Liste les branches. Réponse 200 : `[ { "name", "tipSha", "isDefault" } ]`. Notez que cette route et les trois suivantes n'ont pas de segment `by-id`.
+Liste les branches. Réponse 200 : `[ { "name", "tipSha", "isDefault" } ]`. Notez que cette route et les suivantes n'ont pas de segment `by-id`.
 
 ### `GET /api/public/repositories/{id}/tags`
 

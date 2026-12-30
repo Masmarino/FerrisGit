@@ -81,7 +81,7 @@ Ce sont les secrets : jetons d'API, mots de passe de registre, URL privées. Hor
 
 La liste **Variables** affiche chaque variable avec un badge **Masquée**. Sa valeur n'est plus jamais réaffichée, ni par l'interface ni par l'API : pour la changer, ajoutez une variable du même nom, qui remplace l'ancienne. Pour la retirer, cliquez sur l'icône de corbeille puis confirmez **Supprimer** ; les prochains jobs ne la recevront plus.
 
-Le nom n'est pas contrôlé par FerrisGit : choisissez un nom valide pour une variable d'environnement (lettres, chiffres et `_`, sans commencer par un chiffre).
+Le nom doit être celui d'une variable d'environnement : des lettres, des chiffres et `_`, sans commencer par un chiffre. FerrisGit refuse les autres.
 
 ### Variables protégées
 
@@ -118,7 +118,7 @@ Une pipeline [lancée à la main](/docs/ci-cd/premiers-pas#lancer-une-pipeline-�
 
 ### Chiffrement
 
-Les valeurs sont chiffrées en base (AES-GCM) avec la clé `SETTINGS_ENCRYPTION_KEY` du serveur. Elles ne sont déchiffrées qu'au moment de confier un job à un runner Docker.
+Les valeurs sont chiffrées en base (AES-GCM) avec la clé `SETTINGS_ENCRYPTION_KEY` du serveur. Elles ne sont déchiffrées qu'au moment de confier un job à un runner ou de créer son Pod.
 
 > **Attention** : si vous changez `SETTINGS_ENCRYPTION_KEY`, toutes les variables déjà enregistrées deviennent illisibles, et il n'existe pas de rechiffrement. Il faut les ressaisir à la main. Voir [Configuration](/docs/administration/configuration).
 
