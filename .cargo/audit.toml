@@ -1,10 +1,3 @@
 [advisories]
-# RUSTSEC-2023-0071 (Marvin Attack, RSA timing side channel): rsa only shows up in Cargo.lock, through sqlx-mysql, a
-# MySQL driver this workspace doesn't enable. `cargo tree -i rsa --target all -e all` finds no path to it from any
-# workspace crate, so it is never compiled or linked, and there's no patched rsa release anyway. Re-check if a dependency
-# starts using RSA, or once a fixed rsa ships.
-#
-# RUSTSEC-2026-0724 (zbus stops reading D-Bus after a header field it doesn't know): fixed in the locked zbus 5.19.1, as
-# its changelog says, but the advisory only lists 6.9.0 as patched so far. zbus comes in through keyring, which has no
-# stable release on zbus 6. Remove this once the advisory lists 5.19.1, and never lock an older 5.x meanwhile.
-ignore = ["RUSTSEC-2023-0071", "RUSTSEC-2026-0724"]
+# RustSec advisories accepted for now, each with the reason and when to remove it. None at the moment.
+ignore = []

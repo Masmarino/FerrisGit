@@ -188,11 +188,11 @@ Then, depending on what you use:
   of every line of the changed files. `full=true` gives the whole files, `path` a single one, `bounded=true` leaves out
   the rows of the longest, and `hiddenRows` counts what is left out. `fgit mr diff` shows the shorter diff too.
 
-- Rust 1.100.1 everywhere, and every crate updated, `kube` 5.3, `k8s-openapi` 0.29, `gix` 0.91,
+- Rust 1.101.0 everywhere, and every crate updated, `kube` 5.3, `k8s-openapi` 0.29, `gix` 0.91,
   `jsonwebtoken` 12 and `webauthn-rs` 0.6 among them. Passkeys registered before the upgrade keep working. OpenSSL is no
-  longer a dependency, and the Docker image is built without it.
-- Angular 22.3.4 (CLI, build and SSR 22.3.2), Storybook 11, `@analogjs/vite-plugin-angular` 3 and jsdom 31, and Node.js
-  26.15.1 for every build.
+  longer a dependency, and the Docker image is built without it. `fgit` reads tokens and secret values with `rpassword` 8.
+- Angular 22.3.4 (CDK 22.3.6; CLI, build and SSR 22.3.2), `@masmarino/gabarit` 1.0.11, Storybook 11.1,
+  `@analogjs/vite-plugin-angular` 3 and jsdom 31, and Node.js 26.15.1 for every build.
 - Images: Alpine 3.25 for the application, PostgreSQL 18.7 on Alpine 3.25 (Helm chart 0.5.2, CI, `docker-compose.yml`),
   the current `docker:29-dind` daemon and the `alpine/git` v2.56.1 clone image of jobs.
 - GitHub Actions: `actions/setup-node` 7.2.0, `azure/setup-helm` 5.1.0, `anchore/scan-action` 7.4.3,
@@ -282,7 +282,9 @@ Then, depending on what you use:
 - Masked values that overlap or touch are hidden together in the logs, and the token of a job is always hidden on Kubernetes.
 - A job's `image` that starts with `-` is refused: Docker would read it as an option.
 - `docker-compose.override.yml` publishes PostgreSQL on this machine only.
-- `zbus`, `zvariant` (`fgit`) and `minimatch` (website) are updated for published advisories.
+- `zbus`, `zvariant` (`fgit`) and `minimatch` (website) are updated for published advisories. `cargo audit` no longer
+  ignores any advisory.
+- The image of the website no longer has `curl`, which nothing used and which had open advisories.
 - `zbus` 5.19.1 in `fgit` (RUSTSEC-2026-0724: on Linux, a local program could cut `fgit` off from the keyring).
 - Since 0.1.9 every pushed branch runs its own pipeline file, so anyone who could push a branch could read every CI
   variable of the repository, by printing or sending it from a job. Protected variables no longer reach those jobs.

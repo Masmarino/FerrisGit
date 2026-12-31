@@ -323,12 +323,27 @@ Not findings, but done with them:
 - An encrypted secret is bound to the row it belongs to: copied elsewhere, it can't be read.
 - Git checks the format of the objects it receives, except for old mistakes that existing repositories have.
 
+## Known in the base image, not fixed upstream
+
+The scans of the CI fail on what has a fix. Without that filter, Grype also lists these in the system packages of the
+image, as of 2026-12-31. Alpine has no fixed package yet, not even in `edge`. The image takes the current packages each
+time it is built, so the fix comes with the first build after Alpine publishes it.
+
+| Advisory | Package | Severity | Why FerrisGit isn't exposed |
+|---|---|---|---|
+| CVE-2026-120664 | OpenSSL 3.5.10 | High | It takes a program that accepts certificates whose verification failed. The server doesn't use OpenSSL; `git` does, through curl, and refuses them |
+| CVE-2026-157324 | BusyBox 1.38.0 | High | It is in the `httpd` server of BusyBox, which nothing starts |
+| CVE-2026-157325 | BusyBox 1.38.0 | Medium | It leaks credentials written in the URL given to `wget`. The server never runs `wget`, and the artifacts container of a Kubernetes job sends its token in a header, to the FerrisGit server |
+
+`cargo audit` ignores nothing any more: the two advisories it used to skip (RUSTSEC-2023-0071, `rsa`, and
+RUSTSEC-2026-0724, `zbus`) are fixed in the locked versions.
+
 ## Found sound
 
 Password hashing, session signature and revocation, TOTP, backup codes and passkeys, reset and invitation links; the role check of every route, with no access to another repository's data and no way to raise one's role; protected variables on merge requests and unprotected branches; SQL, shell and path injection; XSS, CSRF and open redirects; address checks of webhooks and mirrors; secrets at rest; pinned GitHub Actions; a non-root image, and no cluster token in job Pods.
 
 ## Limits of this audit
 
-It is mostly a reading of the code, and each pass found what the one before had missed: another one likely would too. Nothing was tested on a real cluster, with a real Docker runner or against a running production instance, and the
-container image was scanned by the CI only. The advice for administrators is in
+It is mostly a reading of the code, and each pass found what the one before had missed: another one likely would too. Nothing was tested on a real cluster, with a real Docker runner or against a running production instance. The server's
+image was built, scanned without a filter and started once with the hardened settings of `docker-compose.yml`. The advice for administrators is in
 [docs/administration/securite.md](../docs/administration/securite.md).

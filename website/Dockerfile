@@ -16,8 +16,9 @@ RUN node docker/generate-csp.mjs dist/ferrisgit-website/browser /app/content-sec
 FROM nginx:alpine3.24@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8 AS runtime
 
 # The base image lags behind Alpine's security fixes, so the pipeline's Trivy and Grype scans fail on libraries that
-# are already fixed upstream. Take the current packages, and drop the welcome and error pages the image ships with.
-RUN apk upgrade --no-cache && rm -rf /usr/share/nginx/html/*
+# are already fixed upstream. Take the current packages, and drop the welcome and error pages the image ships with, and
+# curl: nothing here uses it, and Alpine leaves its advisories open for long.
+RUN apk upgrade --no-cache && apk del --no-cache curl && rm -rf /usr/share/nginx/html/*
 
 COPY docker/nginx.conf /etc/nginx/nginx.conf
 COPY docker/security-headers.conf /etc/nginx/security-headers.conf

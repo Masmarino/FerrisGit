@@ -1004,74 +1004,6 @@ pub struct ApiArgs {
     pub hostname: Option<String>,
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use clap::CommandFactory;
-
-    fn leaves(command: &clap::Command, path: String, found: &mut Vec<(String, clap::Command)>) {
-        let mut subcommands = command.get_subcommands().peekable();
-        if subcommands.peek().is_none() {
-            found.push((path, command.clone()));
-            return;
-        }
-        for sub in subcommands {
-            leaves(sub, format!("{path} {}", sub.get_name()), found);
-        }
-    }
-
-    fn all_leaves() -> Vec<(String, clap::Command)> {
-        let mut found = Vec::new();
-        leaves(&Cli::command(), "fgit".to_string(), &mut found);
-        found
-    }
-
-    #[test]
-    fn the_command_tree_is_valid() {
-        Cli::command().debug_assert();
-    }
-
-    /// An agent finds its way through `--help`, so this is part of the interface.
-    #[test]
-    fn every_command_has_a_description_and_examples() {
-        let leaves = all_leaves();
-        assert!(leaves.len() > 40, "only {} commands", leaves.len());
-        for (path, command) in leaves {
-            assert!(command.get_about().is_some(), "{path} has no description");
-            let after = command.get_after_help().map(ToString::to_string);
-            let after = after.unwrap_or_default();
-            assert!(after.contains("Examples:"), "{path} has no examples");
-            assert!(after.contains("fgit "), "{path}: examples must show fgit");
-        }
-    }
-
-    #[test]
-    fn every_argument_is_explained() {
-        for (path, command) in all_leaves() {
-            for arg in command.get_arguments() {
-                if matches!(arg.get_id().as_str(), "help" | "version") {
-                    continue;
-                }
-                assert!(arg.get_help().is_some(), "{path} --{}", arg.get_id());
-            }
-        }
-    }
-
-    #[test]
-    fn the_exit_codes_are_in_the_top_level_help() {
-        let help = Cli::command().render_long_help().to_string();
-        for code in [
-            "  2  usage",
-            "  3  authentication",
-            "  4  not found",
-            "  5  refused",
-            "  6  server",
-        ] {
-            assert!(help.contains(code), "{code}");
-        }
-    }
-}
-
 #[derive(Subcommand)]
 pub enum MirrorCommand {
     /// List the push mirrors of the repository, with the result of their last run. Takes a Maintainer
@@ -1198,4 +1130,72 @@ Examples:
         #[arg(long = "ref", short = 'r', value_name = "REF")]
         git_ref: Option<String>,
     },
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use clap::CommandFactory;
+
+    fn leaves(command: &clap::Command, path: String, found: &mut Vec<(String, clap::Command)>) {
+        let mut subcommands = command.get_subcommands().peekable();
+        if subcommands.peek().is_none() {
+            found.push((path, command.clone()));
+            return;
+        }
+        for sub in subcommands {
+            leaves(sub, format!("{path} {}", sub.get_name()), found);
+        }
+    }
+
+    fn all_leaves() -> Vec<(String, clap::Command)> {
+        let mut found = Vec::new();
+        leaves(&Cli::command(), "fgit".to_string(), &mut found);
+        found
+    }
+
+    #[test]
+    fn the_command_tree_is_valid() {
+        Cli::command().debug_assert();
+    }
+
+    /// An agent finds its way through `--help`, so this is part of the interface.
+    #[test]
+    fn every_command_has_a_description_and_examples() {
+        let leaves = all_leaves();
+        assert!(leaves.len() > 40, "only {} commands", leaves.len());
+        for (path, command) in leaves {
+            assert!(command.get_about().is_some(), "{path} has no description");
+            let after = command.get_after_help().map(ToString::to_string);
+            let after = after.unwrap_or_default();
+            assert!(after.contains("Examples:"), "{path} has no examples");
+            assert!(after.contains("fgit "), "{path}: examples must show fgit");
+        }
+    }
+
+    #[test]
+    fn every_argument_is_explained() {
+        for (path, command) in all_leaves() {
+            for arg in command.get_arguments() {
+                if matches!(arg.get_id().as_str(), "help" | "version") {
+                    continue;
+                }
+                assert!(arg.get_help().is_some(), "{path} --{}", arg.get_id());
+            }
+        }
+    }
+
+    #[test]
+    fn the_exit_codes_are_in_the_top_level_help() {
+        let help = Cli::command().render_long_help().to_string();
+        for code in [
+            "  2  usage",
+            "  3  authentication",
+            "  4  not found",
+            "  5  refused",
+            "  6  server",
+        ] {
+            assert!(help.contains(code), "{code}");
+        }
+    }
 }
