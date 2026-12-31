@@ -8,6 +8,8 @@ versions follow [SemVer](https://semver.org/). Each section is the text of the G
 
 ### Fixed
 
+- The installed application shows its crab at the same size whichever icon the system takes, 72 % of the width, like
+  ArtiFerris: a Mac could show it much smaller in its Dock. The maskable icon of the website follows.
 - After an upgrade the interface no longer shows keys such as `theme.label` instead of its new texts: the browser could
   keep the translations of the previous version. It now checks them, and every file that keeps its name, at each visit.
 
