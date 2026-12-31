@@ -6,6 +6,12 @@ versions follow [SemVer](https://semver.org/). Each section is the text of the G
 
 ## [Unreleased]
 
+### Changed
+
+- The *All* tab of the repositories page no longer lists a second time the repositories and subgroups that are inside a
+  group shown there: open the group to see them. Searching still finds them, and a repository whose group you aren't a
+  member of stays listed.
+
 ## [0.2.1] - 2026-12-31
 
 Nothing to do to upgrade from 0.2.0, and no migration. From an older version, read "Before you upgrade" in 0.2.0 first.

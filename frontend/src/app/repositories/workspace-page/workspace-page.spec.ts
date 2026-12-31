@@ -221,7 +221,7 @@ describe('WorkspacePage', () => {
       repoRequests.forEach((r) => r.flush([SHARED]));
       fixture.detectChanges();
 
-      expect(tabLabels(el)).toEqual(['Tous (3)', 'Mes dépôts (0)', 'Favoris', 'Groupes (2)']);
+      expect(tabLabels(el)).toEqual(['Tous (2)', 'Mes dépôts (0)', 'Favoris', 'Groupes (2)']);
     });
   });
 
@@ -248,9 +248,9 @@ describe('WorkspacePage', () => {
 
     it('shows the scope tabs in the list card, with the counts it already knows', () => {
       const { el } = loadedAll();
-      // "Tous" adds up 2 repositories and 2 groups, and "Mes dépôts" and "Groupes" count from the same
+      // "Tous" adds up 2 repositories and 1 group, the other one being inside it, and "Mes dépôts" and "Groupes" count from the same
       // responses. "Favoris" needs its own request, so no count until it's opened.
-      expect(tabLabels(el)).toEqual(['Tous (4)', 'Mes dépôts (1)', 'Favoris', 'Groupes (2)']);
+      expect(tabLabels(el)).toEqual(['Tous (3)', 'Mes dépôts (1)', 'Favoris', 'Groupes (2)']);
       expect(el.querySelector('.workspace-page__tabs [aria-checked="true"]')?.textContent).toContain('Tous');
     });
 
@@ -261,7 +261,7 @@ describe('WorkspacePage', () => {
       http.expectOne((r) => r.params.get('starred') === 'true').flush([SHARED]);
       fixture.detectChanges();
 
-      expect(tabLabels(el)).toEqual(['Tous (4)', 'Mes dépôts (1)', 'Favoris (1)', 'Groupes (2)']);
+      expect(tabLabels(el)).toEqual(['Tous (3)', 'Mes dépôts (1)', 'Favoris (1)', 'Groupes (2)']);
       expect(el.querySelector('.workspace-page__tabs [aria-checked="true"]')?.textContent).toContain('Favoris');
     });
 
@@ -279,6 +279,32 @@ describe('WorkspacePage', () => {
         .find((b) => text(b).startsWith('Tous'))!
         .click();
       expect(navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { tab: null } }));
+    });
+
+    it('lists under Tous what is in none of the groups shown, and a repository whose group is not', () => {
+      const { fixture, http } = setup();
+      fixture.detectChanges();
+      const inside = repositoryFixture({ id: 'r3', path: ['acme', 'backend', 'api'] });
+      const sameStart = repositoryFixture({ id: 'r4', path: ['acme-labs', 'site'] });
+      http.expectOne('/api/repositories').flush([OWNED, inside, sameStart]);
+      http.expectOne('/api/groups/member').flush(GROUPS);
+      fixture.detectChanges();
+
+      const el = fixture.nativeElement as HTMLElement;
+      const titles = Array.from(el.querySelectorAll('.workspace-grid__items .gbt-list-row__title > a'), (a) => text(a));
+      expect(titles.sort()).toEqual(['acme', 'acme-labs/site', 'alice/mine']);
+      expect(tabLabels(el)[0]).toBe('Tous (3)');
+    });
+
+    it('lists every group under Groupes, subgroups included', () => {
+      const { fixture, http, queryParamMap, el } = loadedAll();
+      queryParamMap.next(convertToParamMap({ tab: 'groups' }));
+      fixture.detectChanges();
+      http.expectOne('/api/groups/member').flush(GROUPS);
+      fixture.detectChanges();
+
+      const titles = Array.from(el.querySelectorAll('.workspace-grid__items .gbt-list-row__title > a'), (a) => text(a));
+      expect(titles.sort()).toEqual(['acme', 'acme/backend']);
     });
 
     it('lists the active tab only: "Mes dépôts" shows the owned repositories, no group', () => {

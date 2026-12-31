@@ -77,6 +77,16 @@ function relativePath(path: string, basePath: string): string {
   return basePath && path.startsWith(`${basePath}/`) ? path.slice(basePath.length + 1) : path;
 }
 
+/** Without what is inside one of these groups: opening the group shows it. */
+export function outsideGroups(groups: WorkspaceGroupItem[], repositories: Repository[]): { groups: WorkspaceGroupItem[]; repositories: Repository[] } {
+  const paths = new Set(groups.map((group) => group.path));
+  const isOutside = (path: string[]) => !path.some((_, depth) => depth > 0 && paths.has(path.slice(0, depth).join('/')));
+  return {
+    groups: groups.filter((group) => isOutside(group.path.split('/'))),
+    repositories: repositories.filter((repository) => isOutside(repository.path)),
+  };
+}
+
 function groupRow(group: WorkspaceGroupItem, basePath: string): WorkspaceRow {
   const canManage = group.role === 'maintainer';
   return {
@@ -149,6 +159,8 @@ export class WorkspaceGrid {
   scope = input<string>('');
   /** The group whose page this is; item titles are shown relative to it. */
   basePath = input<string>('');
+  /** Leaves out what is inside a listed group, until a search looks for it. */
+  outsideGroupsOnly = input(false);
 
   changed = output<void>();
   retry = output<void>();
@@ -165,7 +177,11 @@ export class WorkspaceGrid {
   readonly sortOptions = this.searchSort.sortOptions;
 
   protected isEmpty = computed(() => this.groups().length === 0 && this.repositories().length === 0);
-  private filteredGroups = this.searchSort.filtered(() => this.groups(), {
+  private listed = computed(() => {
+    const all = { groups: this.groups(), repositories: this.repositories() };
+    return this.outsideGroupsOnly() && !this.search().trim() ? outsideGroups(all.groups, all.repositories) : all;
+  });
+  private filteredGroups = this.searchSort.filtered(() => this.listed().groups, {
     // Match on the title as shown, so searching "acme" on the acme page doesn't match every row.
     text: (group) => relativePath(group.path, this.basePath()),
     // compare instead of sortBy: a member group has no createdAt, and descending just reverses the
@@ -181,7 +197,7 @@ export class WorkspaceGrid {
     },
     locale: activeLocale(),
   });
-  private filteredRepositories = this.searchSort.filtered(() => this.repositories(), {
+  private filteredRepositories = this.searchSort.filtered(() => this.listed().repositories, {
     text: (repository) => relativePath(repository.path.join('/'), this.basePath()),
     sortBy: { date: (repository) => repository.createdAt, name: (repository) => repository.path.join('/') },
     locale: activeLocale(),
