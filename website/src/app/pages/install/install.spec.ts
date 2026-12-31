@@ -30,4 +30,16 @@ describe('InstallPage', () => {
     expect(root.querySelectorAll('.install__steps li')).toHaveLength(3)
     expect(root.querySelector('.install__aside')?.textContent).toContain('JWT_SECRET')
   })
+
+  it('gives the three ways to install fgit, each with a button to copy it', async () => {
+    const root = await render()
+
+    const blocks = Array.from(root.querySelectorAll('#fgit app-code-block'))
+    expect(blocks.map((block) => block.querySelector('pre')?.textContent?.trim())).toEqual([
+      'brew install masmarino/tap/fgit',
+      'curl -fsSL https://raw.githubusercontent.com/Masmarino/FerrisGit/main/scripts/install-fgit.sh | sh',
+      'irm https://raw.githubusercontent.com/Masmarino/FerrisGit/main/scripts/install-fgit.ps1 | iex',
+    ])
+    expect(blocks.every((block) => block.querySelector('gbt-copy-button'))).toBe(true)
+  })
 })

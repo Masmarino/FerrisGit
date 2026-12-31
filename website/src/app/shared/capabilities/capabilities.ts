@@ -57,6 +57,14 @@ export class Capabilities {
 
   protected readonly searchGroups = ['repos', 'issues', 'mrs'] as const
 
+  // Where each job starts and how long it runs, in percent of the pipeline. A waiting job has no bar yet.
+  protected readonly ganttJobs = [
+    { name: 'compile', state: 'success', start: 0, length: 34, time: '1 min 12' },
+    { name: 'lint', state: 'success', start: 0, length: 20, time: '41 s' },
+    { name: 'unit-tests', state: 'running', start: 34, length: 46, time: '1 min 38' },
+    { name: 'publish', state: 'pending', start: 80, length: 0, time: '' },
+  ] as const
+
   protected apply(): void {
     this.applied.set(true)
   }

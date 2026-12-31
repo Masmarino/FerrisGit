@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core'
 import { RouterLink } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
-import { Button, CopyButton } from '@masmarino/gabarit'
+import { Badge, Button, CopyButton } from '@masmarino/gabarit'
 import { injectActiveLang } from '../../i18n/active-lang'
 import { usePageMeta } from '../../seo/page-meta'
 import { Capabilities } from '../../shared/capabilities/capabilities'
@@ -18,6 +18,7 @@ import { Terminal } from '../../shared/terminal/terminal'
 @Component({
   selector: 'app-home',
   imports: [
+    Badge,
     GitField,
     Reveal,
     RouterLink,
@@ -46,9 +47,22 @@ export class Home {
 
   // Texts are under home.why.<id>, home.limits.<id>, home.made.crates.<id> and home.roadmap.<id>.
   protected readonly why = ['small', 'mfa', 'admin', 'ci'] as const
-  protected readonly limits = ['ssh', 'branches', 'language', 'analysis'] as const
-  protected readonly crates = ['domain', 'application', 'infrastructure', 'api', 'runner'] as const
-  protected readonly versions = ['v02', 'v03', 'v04', 'v05', 'v06'] as const
+  protected readonly limits = ['ssh', 'analysis', 'forks', 'docs'] as const
+  protected readonly crates = [
+    'domain',
+    'application',
+    'infrastructure',
+    'api',
+    'runner',
+    'cli',
+  ] as const
+  protected readonly versions = [
+    { id: 'v02', status: 'shipped' },
+    { id: 'v03', status: 'planned' },
+    { id: 'v04', status: 'planned' },
+    { id: 'v05', status: 'planned' },
+    { id: 'v06', status: 'planned' },
+  ] as const
 
   constructor() {
     usePageMeta('home')

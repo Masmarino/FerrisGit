@@ -1,4 +1,4 @@
-<section class="hero on-dark" aria-labelledby="hero-title">
+<section class="hero" aria-labelledby="hero-title">
   <app-git-field />
   <div class="container hero__inner">
     <h1 id="hero-title">{{ 'home.hero.title' | transloco }}</h1>
@@ -49,7 +49,7 @@
       <p>{{ 'home.why.text' | transloco }}</p>
     </div>
     <div class="section__body">
-      <dl class="spec why" data-rule appReveal appRevealMode="mark">
+      <dl class="spec why">
         @for (item of why; track item; let i = $index) {
           <div class="spec__row why__row" [appReveal]="i">
             <dt>{{ 'home.why.' + item + '.situation' | transloco }}</dt>
@@ -91,7 +91,7 @@
     </div>
     <div class="section__body">
       <app-plan-figure page="home" />
-      <ol class="crates" data-rule appReveal appRevealMode="mark">
+      <ol class="crates">
         @for (crate of crates; track crate; let i = $index) {
           <li [appReveal]="i">
             <span class="crates__name mono">ferrisgit-{{ crate }}</span>
@@ -110,7 +110,7 @@
       <p>{{ 'home.limits.text' | transloco }}</p>
     </div>
     <div class="section__body">
-      <dl class="spec limits" data-rule appReveal appRevealMode="mark">
+      <dl class="spec limits">
         @for (item of limits; track item; let i = $index) {
           <div class="spec__row limits__item" [appReveal]="i">
             <dt>{{ 'home.limits.' + item + '.title' | transloco }}</dt>
@@ -121,14 +121,20 @@
 
       <h3 class="roadmap__title" id="roadmap-next">{{ 'home.roadmap.title' | transloco }}</h3>
       <p class="roadmap__text">{{ 'home.roadmap.text' | transloco }}</p>
-      <ol class="strip" data-rule appReveal appRevealMode="mark">
-        @for (version of versions; track version; let i = $index) {
+      <ol class="strip">
+        @for (version of versions; track version.id; let i = $index) {
           <li class="strip__item" [appReveal]="i">
             <span class="strip__tag mono">{{
-              'home.roadmap.' + version + '.tag' | transloco
+              'home.roadmap.' + version.id + '.tag' | transloco
             }}</span>
-            <span class="strip__title">{{ 'home.roadmap.' + version + '.title' | transloco }}</span>
-            <span class="status">{{ 'roadmap.planned' | transloco }}</span>
+            <span class="strip__title">{{
+              'home.roadmap.' + version.id + '.title' | transloco
+            }}</span>
+            <gbt-badge
+              class="status"
+              [variant]="version.status === 'shipped' ? 'success' : 'neutral'"
+              >{{ 'roadmap.' + version.status | transloco }}</gbt-badge
+            >
           </li>
         }
       </ol>

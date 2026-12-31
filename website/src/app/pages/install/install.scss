@@ -1,0 +1,16 @@
+:host {
+  display: block;
+}
+
+// The ways to install fgit, one under the other.
+.cli {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-4);
+}
+
+.cli__note {
+  max-width: 66ch;
+  margin: 0;
+  color: var(--text-2);
+}

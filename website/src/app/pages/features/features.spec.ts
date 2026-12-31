@@ -125,6 +125,7 @@ describe('Features tabs', () => {
       'docs',
       'wikis',
       'webhooks',
+      'cli',
       'accounts',
       'tech',
     ]) {

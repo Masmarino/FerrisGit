@@ -12,7 +12,7 @@
 <section class="section" id="how" aria-label="{{ 'home.ci.engines.title' | transloco }}">
   <div class="container">
     <div class="section__body">
-      <dl class="spec" data-rule appReveal appRevealMode="mark">
+      <dl class="spec">
         @for (fact of facts; track fact; let i = $index) {
           <div class="spec__row" [appReveal]="i">
             <dt>{{ 'home.ci.' + fact + '.title' | transloco }}</dt>
@@ -23,6 +23,11 @@
       <p class="section__more">
         <a class="text-link" [href]="docs.ciReference" hreflang="fr">{{
           'home.ci.docs' | transloco
+        }}</a>
+      </p>
+      <p class="section__more">
+        <a class="text-link" [href]="docs.artiferris" hreflang="fr">{{
+          'home.ci.artiferris' | transloco
         }}</a>
       </p>
     </div>

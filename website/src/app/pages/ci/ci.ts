@@ -19,7 +19,16 @@ export class Ci {
   protected readonly docs = DOCS
 
   // Texts are under home.ci.<id>.
-  protected readonly facts = ['engines', 'errors', 'vars'] as const
+  protected readonly facts = [
+    'triggers',
+    'workflows',
+    'engines',
+    'runners',
+    'editor',
+    'results',
+    'vars',
+    'errors',
+  ] as const
 
   constructor() {
     usePageMeta('ci')

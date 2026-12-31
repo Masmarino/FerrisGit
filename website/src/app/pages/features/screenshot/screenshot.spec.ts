@@ -22,8 +22,8 @@ describe('Screenshot', () => {
     expect(root.querySelector('source')?.getAttribute('srcset')).toBe(
       'images/screens/merge-request-detail-dark.webp',
     )
-    expect(image.getAttribute('width')).toBe('1220')
-    expect(image.getAttribute('height')).toBe('680')
+    expect(image.getAttribute('width')).toBe('1240')
+    expect(image.getAttribute('height')).toBe('692')
   })
 
   it('links to the whole screen, with a visible label and no script needed', async () => {

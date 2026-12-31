@@ -1,4 +1,4 @@
-<header class="not-found__bar on-dark">
+<header class="not-found__bar">
   <div class="container">
     <a class="not-found__brand" [routerLink]="['/', 'en']" aria-label="FerrisGit">
       <img src="images/logo-128.png" width="36" height="36" alt="" />
@@ -7,7 +7,7 @@
   </div>
 </header>
 <main id="main-content">
-  <div class="page-band on-dark">
+  <div class="page-band">
     <app-git-field variant="band" />
     <header class="page-head container">
       <p class="not-found__code">404</p>
@@ -20,9 +20,14 @@
       <ul class="not-found__langs">
         @for (lang of langs; track lang) {
           <li>
-            <a gbtButton variant="secondary" size="large" [routerLink]="['/', lang]" [lang]="lang">{{
-              names[lang]
-            }}</a>
+            <a
+              gbtButton
+              variant="secondary"
+              size="large"
+              [routerLink]="['/', lang]"
+              [lang]="lang"
+              >{{ names[lang] }}</a
+            >
           </li>
         }
       </ul>

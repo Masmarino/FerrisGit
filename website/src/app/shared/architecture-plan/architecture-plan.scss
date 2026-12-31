@@ -16,7 +16,7 @@ $draw-ease: cubic-bezier(0.45, 0, 0.2, 1);
   --pl-top: var(--surface-2);
   --pl-slab: var(--bg-2);
   --pl-core: color-mix(in srgb, var(--brand) 18%, var(--surface-2));
-  --pl-paper: var(--bg);
+  --pl-paper: var(--surface);
   --pl-hatch: 0.32;
 
   display: block;

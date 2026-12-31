@@ -6,27 +6,29 @@
 
 <div class="tabs">
   <div class="tabs__bar">
-    <div
-      class="container tabs__list"
-      [attr.role]="enhanced() ? 'tablist' : null"
-      [attr.aria-label]="'features.tabs.label' | transloco"
-    >
-      @for (tab of tabs; track tab.id; let index = $index) {
-        <button
-          type="button"
-          class="tabs__tab"
-          [class.is-active]="index === active()"
-          [id]="'tab-' + tab.id"
-          [attr.role]="enhanced() ? 'tab' : null"
-          [attr.aria-selected]="enhanced() ? index === active() : null"
-          [attr.aria-controls]="enhanced() ? 'panel-' + tab.id : null"
-          [attr.tabindex]="enhanced() && index !== active() ? -1 : null"
-          (click)="select(index)"
-          (keydown)="onKeydown($event, index)"
-        >
-          {{ 'features.tabs.items.' + tab.id | transloco }}
-        </button>
-      }
+    <div class="container">
+      <div
+        class="tabs__list"
+        [attr.role]="enhanced() ? 'tablist' : null"
+        [attr.aria-label]="'features.tabs.label' | transloco"
+      >
+        @for (tab of tabs; track tab.id; let index = $index) {
+          <button
+            type="button"
+            class="tabs__tab"
+            [class.is-active]="index === active()"
+            [id]="'tab-' + tab.id"
+            [attr.role]="enhanced() ? 'tab' : null"
+            [attr.aria-selected]="enhanced() ? index === active() : null"
+            [attr.aria-controls]="enhanced() ? 'panel-' + tab.id : null"
+            [attr.tabindex]="enhanced() && index !== active() ? -1 : null"
+            (click)="select(index)"
+            (keydown)="onKeydown($event, index)"
+          >
+            {{ 'features.tabs.items.' + tab.id | transloco }}
+          </button>
+        }
+      </div>
     </div>
   </div>
 
@@ -83,7 +85,7 @@
       <h2 id="more-title">{{ 'features.sheet.title' | transloco }}</h2>
     </div>
     <div class="section__body">
-      <div class="spec more" data-rule appReveal appRevealMode="mark">
+      <div class="spec">
         @for (section of more; track section.id; let i = $index) {
           <article class="spec__row more__item" [appReveal]="i">
             <h3 [id]="'feature-' + section.id">
@@ -123,7 +125,7 @@
       </p>
     </div>
     <div class="section__body">
-      <ul class="planned-list planned-list--ruled" data-rule appReveal appRevealMode="mark">
+      <ul class="planned-list list--ruled">
         @for (n of missingItems; track n) {
           <li [innerHTML]="'features.missing.items.i' + n | transloco | inlineCode"></li>
         }

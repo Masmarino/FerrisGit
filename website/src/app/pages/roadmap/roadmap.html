@@ -37,9 +37,12 @@
         <h2 [id]="'group-' + group.id">
           {{ 'roadmap.groups.' + group.id + '.title' | transloco }}
         </h2>
-        <span class="status" [class.status--idea]="group.status === 'considering'">{{
-          'roadmap.' + group.status | transloco
-        }}</span>
+        <gbt-badge
+          class="status"
+          [variant]="group.status === 'shipped' ? 'success' : 'neutral'"
+          [appearance]="group.status === 'considering' ? 'outline' : 'filled'"
+          >{{ 'roadmap.' + group.status | transloco }}</gbt-badge
+        >
       </header>
       <div class="section__body" appReveal>
         @if (group.hasIntro) {
@@ -48,7 +51,10 @@
             [innerHTML]="'roadmap.groups.' + group.id + '.intro' | transloco | inlineCode"
           ></p>
         }
-        <ul class="planned-list planned-list--ruled" data-rule appReveal appRevealMode="mark">
+        <ul
+          class="list--ruled"
+          [class]="group.status === 'shipped' ? 'check-list' : 'planned-list'"
+        >
           @for (n of group.numbers; track n) {
             <li
               [innerHTML]="'roadmap.groups.' + group.id + '.items.i' + n | transloco | inlineCode"

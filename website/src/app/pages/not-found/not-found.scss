@@ -6,11 +6,6 @@
   flex-direction: column;
 }
 
-.not-found__bar {
-  background: var(--bg);
-  border-bottom: 1px solid var(--line);
-}
-
 .not-found__bar .container {
   display: flex;
   align-items: center;
@@ -31,10 +26,10 @@
   }
 
   span {
-    font-size: 1.125rem;
-    font-weight: 650;
+    font-family: var(--display);
+    font-size: 1.25rem;
+    font-weight: 600;
     line-height: 1;
-    letter-spacing: -0.02em;
   }
 }
 

@@ -37,9 +37,9 @@ export const HERO_COMMAND = 'docker compose up -d --build'
  * way they were taken are in docs/administration/ressources.md.
  */
 export const PROOF_TERMINAL = `$ docker stats --no-stream measure-ferrisgit-server-1 measure-postgres-1
-CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O         PIDS
-04049f2efe20   measure-ferrisgit-server-1   0.00%     3.262MiB / 7.748GiB   0.04%     16.7kB / 65.4kB   0B / 0B           13
-76c668d0c77c   measure-postgres-1           1.77%     66.21MiB / 7.748GiB   0.83%     66.3kB / 15.1kB   29.2MB / 55.3MB   13`
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O         BLOCK I/O         PIDS
+3affdfb3a93f   measure-ferrisgit-server-1   0.00%     6.105MiB / 15.62GiB   0.04%     22kB / 18.6kB   0B / 0B           17
+75b685b52322   measure-postgres-1           0.02%     85.98MiB / 15.62GiB   0.54%     413kB / 347kB   63.2MB / 60.8MB   16`
 
 /** From docs/administration/installation.md. */
 export const COMPOSE_COMMANDS = `git clone https://github.com/Masmarino/FerrisGit.git
@@ -60,6 +60,15 @@ helm upgrade --install ferrisgit ./helm/ferrisgit \\
 kubectl -n ferrisgit rollout status deployment/ferrisgit
 `
 
+const SCRIPTS_URL = 'https://raw.githubusercontent.com/Masmarino/FerrisGit/main/scripts'
+
+/** The ways to install fgit, from docs/ligne-de-commande/presentation.md. The texts are under install.cli.<id>. */
+export const FGIT_COMMANDS = [
+  { id: 'brew', code: 'brew install masmarino/tap/fgit' },
+  { id: 'script', code: `curl -fsSL ${SCRIPTS_URL}/install-fgit.sh | sh` },
+  { id: 'windows', code: `irm ${SCRIPTS_URL}/install-fgit.ps1 | iex` },
+] as const
+
 /** From the Development section of the README: the backend with cargo, the web application with the Angular CLI. */
 export const SOURCE_COMMANDS = `git clone https://github.com/Masmarino/FerrisGit.git
 cd FerrisGit
@@ -68,17 +77,17 @@ cp .env.example .env          # then set real secrets
 `
 
 /**
- * The response of a local instance (version 0.1.2) to the command, copied as printed. The four security headers come from
+ * The response of a local instance (version 0.2.0) to the command, copied as printed. The four security headers come from
  * security_headers() in crates/ferrisgit-api/src/lib.rs, which sets them on every response; x-robots-tag comes from the
  * public pages setting.
  */
 export const SECURITY_HEADERS = `$ curl -s -D - -o /dev/null http://localhost:8080/health
 HTTP/1.1 200 OK
 content-type: text/plain; charset=utf-8
-content-security-policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
+content-security-policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 x-frame-options: DENY
 x-content-type-options: nosniff
 referrer-policy: no-referrer
 x-robots-tag: noindex, nofollow
 content-length: 2
-date: Sun, 04 Oct 2026 11:41:43 GMT`
+date: Thu, 31 Dec 2026 10:06:50 GMT`

@@ -577,9 +577,9 @@ The public site, <https://www.ferrisgit.pro>, lives in [`website/`](website). It
 nothing with `frontend/`), prerendered to static files and served by nginx. The application is at
 <https://app.ferrisgit.pro>; `ferrisgit.pro` redirects to `www`.
 
-- **Pages and languages.** Home, Features and Roadmap, in English (the default), French, Italian, Spanish and German:
-  fifteen prerendered pages under `/<lang>/`, `/<lang>/features/` and `/<lang>/roadmap/`. The root `/` is not a page: nginx
-  redirects it to the language of the visitor's `Accept-Language` header, or to `/en/`.
+- **Pages and languages.** Home, Features, CI/CD, Security, Install and Roadmap, in English (the default), French, Italian,
+  Spanish and German: thirty prerendered pages under `/<lang>/`, `/<lang>/features/` and so on. The root `/` is not a page:
+  nginx redirects it to the language of the visitor's `Accept-Language` header, or to `/en/`.
 - **Local development.** Node 26.15.1 or later:
 
   ```bash

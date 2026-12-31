@@ -7,16 +7,15 @@
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  background: var(--term-bg);
   border: 1px solid var(--line-strong);
-  border-radius: var(--r-control);
+  border-radius: var(--r-window);
 }
 
 .proof__terminal {
   margin: 0;
   padding: var(--s-4) var(--s-5);
   overflow-x: auto;
-  color: var(--term-ink);
+  color: var(--text);
   font: 400 0.75rem / 1.8 var(--mono);
   white-space: pre;
   background: none;
@@ -32,7 +31,7 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--brand);
+    outline: 2px solid var(--focus-ring);
     outline-offset: -4px;
   }
 }
@@ -70,7 +69,7 @@ figcaption {
 
 .proof__terminal::after {
   display: block;
-  color: var(--term-ink);
+  color: var(--text);
   content: '$ \2588' / '';
   animation: terminal-cursor 1.1s steps(1, end) 1.7s infinite both;
 }

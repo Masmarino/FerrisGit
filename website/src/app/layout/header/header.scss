@@ -13,14 +13,19 @@
   isolation: isolate;
 }
 
-// A solid bar with a rule under it: nothing shows through, nothing fades.
+// The bar has no ground of its own until the page scrolls under it.
 .header::before {
   position: absolute;
   inset: 0;
   z-index: -1;
   content: '';
+  border-bottom: 1px solid transparent;
+  transition: border-color var(--dur-1) var(--ease);
+}
+
+.header.is-scrolled::before {
   background: var(--bg);
-  border-bottom: 1px solid var(--line);
+  border-bottom-color: var(--line);
 }
 
 .header__inner {
@@ -88,8 +93,8 @@
   max-height: calc(100dvh - var(--header-h));
   padding: var(--s-2) var(--gutter) var(--s-5);
   overflow-y: auto;
-  background: var(--bg);
-  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  border-block: 1px solid var(--line);
   visibility: hidden;
   opacity: 0;
   transform: translate3d(0, -6px, 0);
@@ -193,43 +198,27 @@
     margin-inline-start: var(--s-4);
   }
 
-  // Plain links on the bar; the page you are on carries a rule under it, the height of the bar's own.
+  // The links of Gabarit's navigation: a veil under the pointer, a tint under the page you are on.
   .header__nav a {
-    position: relative;
-    min-height: var(--header-h);
+    min-height: var(--gbt-control-height-md);
     padding-inline: 0.75rem;
     color: var(--text-2);
     font-size: var(--t-14);
     border: 0;
-    border-radius: 0;
-    transition: color var(--dur-1) var(--ease);
-
-    // On hover the rule grows from the left, the height of the one under the current page.
-    &::after {
-      position: absolute;
-      inset-inline: 0.75rem;
-      bottom: 0;
-      height: 2px;
-      content: '';
-      background: var(--text-3);
-      transform: scaleX(0);
-      transform-origin: left;
-      transition: transform var(--dur-2) var(--ease-out);
-    }
+    border-radius: var(--gbt-radius-row);
+    transition:
+      color var(--site-transition-fast),
+      background-color var(--site-transition-fast);
 
     &:hover {
       color: var(--text);
       text-decoration: none;
-    }
-
-    &:hover::after {
-      transform: scaleX(1);
+      background: var(--bg-row-hover);
     }
 
     &.is-active {
       color: var(--text);
-      font-weight: 500;
-      box-shadow: inset 0 -2px 0 var(--text);
+      background: var(--gbt-glass-selected);
     }
   }
 
