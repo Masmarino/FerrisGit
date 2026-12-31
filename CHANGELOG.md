@@ -6,6 +6,11 @@ versions follow [SemVer](https://semver.org/). Each section is the text of the G
 
 ## [Unreleased]
 
+### Added
+
+- The tags of a runner can be changed, together with its name, from its row in every list of runners and through the API.
+  They count from the next job the runner asks for, with nothing to change on its machine.
+
 ### Changed
 
 - The *All* tab of the repositories page no longer lists a second time the repositories and subgroups that are inside a

@@ -3,7 +3,7 @@ use std::sync::Arc;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::job::JobStorePort;
 use ferrisgit_domain::runner::{
-    MAX_RUNNERS_PER_SCOPE, NewRunner, Runner, RunnerRepositoryPort, RunnerScope,
+    MAX_RUNNERS_PER_SCOPE, NewRunner, Runner, RunnerChanges, RunnerRepositoryPort, RunnerScope,
     RunnerScopeSettingsPort, check_runner_name, check_runner_tags,
 };
 use rand::Rng;
@@ -11,7 +11,7 @@ use uuid::Uuid;
 
 use crate::token_hash::hash_token;
 
-/// Registering, renaming and revoking runners. Who may do it in a scope is the caller's to check.
+/// Registering, changing and revoking runners. Who may do it in a scope is the caller's to check.
 pub struct RunnersUseCase {
     pub runners: Arc<dyn RunnerRepositoryPort>,
     pub scope_settings: Arc<dyn RunnerScopeSettingsPort>,
@@ -79,21 +79,34 @@ impl RunnersUseCase {
             .ok_or_else(|| DomainError::NotFound("runner".to_string()))
     }
 
-    pub async fn rename(&self, id: Uuid, name: &str) -> Result<Runner, DomainError> {
+    /// The new tags count from the next job the runner asks for: the one it runs goes on.
+    pub async fn update(&self, id: Uuid, changes: RunnerChanges) -> Result<Runner, DomainError> {
+        let changes = RunnerChanges {
+            name: changes
+                .name
+                .map(|name| check_runner_name(&name))
+                .transpose()?,
+            tags: changes.tags.map(check_runner_tags).transpose()?,
+        };
+        if changes.name.is_none() && changes.tags.is_none() {
+            return Err(DomainError::Validation(
+                "give the runner a new name or new tags".to_string(),
+            ));
+        }
         self.runners
-            .rename(id, &check_runner_name(name)?)
+            .update(id, &changes)
             .await?
             .ok_or_else(|| DomainError::NotFound("runner".to_string()))
     }
 
-    pub async fn rename_in(
+    pub async fn update_in(
         &self,
         scope: RunnerScope,
         id: Uuid,
-        name: &str,
+        changes: RunnerChanges,
     ) -> Result<Runner, DomainError> {
         self.runner_in(scope, id).await?;
-        self.rename(id, name).await
+        self.update(id, changes).await
     }
 
     /// Claimed jobs go back to pending first: the delete nulls `runner_id` but `claim_next` only picks pending jobs, so
@@ -131,6 +144,13 @@ mod tests {
             runners,
             scope_settings: Arc::new(FakeRunnerScopeSettings::default()),
             jobs,
+        }
+    }
+
+    fn named(name: &str) -> RunnerChanges {
+        RunnerChanges {
+            name: Some(name.to_string()),
+            tags: None,
         }
     }
 
@@ -214,15 +234,59 @@ mod tests {
         let mine = RunnerScope::User(Uuid::new_v4());
         let (runner, _) = use_case.register(mine, "one", vec![]).await.unwrap();
         for other in [RunnerScope::User(Uuid::new_v4()), RunnerScope::Instance] {
-            let renamed = use_case.rename_in(other, runner.id, "stolen").await;
+            let renamed = use_case.update_in(other, runner.id, named("stolen")).await;
             assert!(matches!(renamed, Err(DomainError::NotFound(_))));
             let revoked = use_case.revoke_in(other, runner.id).await;
             assert!(matches!(revoked, Err(DomainError::NotFound(_))));
         }
-        let renamed = use_case.rename_in(mine, runner.id, "two").await.unwrap();
+        let renamed = use_case
+            .update_in(mine, runner.id, named("two"))
+            .await
+            .unwrap();
         assert_eq!(renamed.name, "two");
         use_case.revoke_in(mine, runner.id).await.unwrap();
         assert!(use_case.runners.list().await.unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn the_name_and_the_tags_change_apart_or_together() {
+        let use_case = runners_only();
+        let (runner, _) = use_case
+            .register(RunnerScope::Instance, "one", vec!["linux".to_string()])
+            .await
+            .unwrap();
+        let tags = |tags: &[&str]| Some(tags.iter().map(|tag| tag.to_string()).collect());
+        for (name, new_tags, expected) in [
+            (Some("two"), None, ("two", vec!["linux"])),
+            (
+                None,
+                tags(&[" gpu ", "linux", "gpu"]),
+                ("two", vec!["gpu", "linux"]),
+            ),
+            (Some("three"), tags(&[]), ("three", vec![])),
+        ] {
+            let changes = RunnerChanges {
+                name: name.map(str::to_string),
+                tags: new_tags,
+            };
+            let changed = use_case.update(runner.id, changes).await.unwrap();
+            assert_eq!((changed.name.as_str(), changed.tags), {
+                let (name, tags) = expected;
+                (name, tags.into_iter().map(str::to_string).collect())
+            });
+        }
+        for refused in [
+            RunnerChanges::default(),
+            named(" "),
+            RunnerChanges {
+                name: Some("four".to_string()),
+                tags: tags(&[" "]),
+            },
+        ] {
+            let refused = use_case.update(runner.id, refused).await;
+            assert!(matches!(refused, Err(DomainError::Validation(_))));
+        }
+        assert_eq!(use_case.runners.list().await.unwrap()[0].name, "three");
     }
 
     fn job(runner_id: Option<Uuid>, status: JobStatus) -> Job {

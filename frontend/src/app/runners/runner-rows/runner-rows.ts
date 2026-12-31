@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { Alert } from '@masmarino/gabarit/alert';
 import { Badge, BadgeVariant } from '@masmarino/gabarit/badge';
 import { Button } from '@masmarino/gabarit/button';
 import { ConfirmDangerModal } from '@masmarino/gabarit/confirm-danger-modal';
@@ -10,6 +11,7 @@ import { GbtInput } from '@masmarino/gabarit/input';
 import { ListRow } from '@masmarino/gabarit/list-row';
 import { Modal } from '@masmarino/gabarit/modal';
 import { Tag } from '@masmarino/gabarit/tag';
+import { TagInput } from '@masmarino/gabarit/tag-input';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { relativeWithOn } from '../../shared/i18n/dated';
 import { activeLocale, t } from '../../shared/i18n/translator';
@@ -59,18 +61,18 @@ function scopeLabel(runner: RunnerSummary | InstanceRunner): string | null {
   return kind === 'instance' ? t('runners.scope.instance') : t(`runners.scope.${kind}`, { path: path ?? '—' });
 }
 
-/** Runners as rows, each renamed or revoked from its own. "En ligne" is derived when the list loads. */
+/** Runners as rows, each changed or revoked from its own. "En ligne" is derived when the list loads. */
 @Component({
   selector: 'fg-runner-rows',
   standalone: true,
-  imports: [TranslocoPipe, FormsModule, Badge, Button, ConfirmDangerModal, GbtInput, Icon, ListRow, Modal, Tag],
+  imports: [TranslocoPipe, FormsModule, Alert, Badge, Button, ConfirmDangerModal, GbtInput, Icon, ListRow, Modal, Tag, TagInput],
   templateUrl: './runner-rows.html',
   styleUrl: './runner-rows.scss',
 })
 export class RunnerRows {
   runners = input.required<(RunnerSummary | InstanceRunner)[]>();
   scope = input.required<RunnerScope>();
-  /** A runner was renamed or revoked: the list is to be read again. */
+  /** A runner was changed or revoked: the list is to be read again. */
   changed = output<void>();
 
   private service = inject(RunnersService);
@@ -91,19 +93,24 @@ export class RunnerRows {
     });
   });
 
-  protected renaming = signal<RunnerSummary | null>(null);
+  protected editing = signal<RunnerSummary | null>(null);
   protected newName = signal('');
+  protected newTags = signal<string[]>([]);
+  protected readonly removeTagLabel = (tag: string) => t('runners.removeTag', { tag });
   protected nameError = signal<string | null>(null);
+  protected editFailed = signal(false);
   protected pendingRevoke = signal<RunnerSummary | null>(null);
   protected busy = signal(false);
 
-  protected askRename(runner: RunnerSummary): void {
+  protected edit(runner: RunnerSummary): void {
     this.newName.set(runner.name);
+    this.newTags.set(runner.tags);
     this.nameError.set(null);
-    this.renaming.set(runner);
+    this.editFailed.set(false);
+    this.editing.set(runner);
   }
 
-  protected rename(runner: RunnerSummary): void {
+  protected save(runner: RunnerSummary): void {
     if (this.busy()) {
       return;
     }
@@ -112,17 +119,19 @@ export class RunnerRows {
       this.nameError.set(t('runners.nameRequired'));
       return;
     }
+    this.nameError.set(null);
+    this.editFailed.set(false);
     this.busy.set(true);
-    this.service.rename(this.scope(), runner.id, name).subscribe({
+    this.service.update(this.scope(), runner.id, name, this.newTags()).subscribe({
       next: () => {
         this.busy.set(false);
-        this.renaming.set(null);
-        this.toast.show(t('runners.renamed'));
+        this.editing.set(null);
+        this.toast.show(t('runners.updated'));
         this.changed.emit();
       },
       error: () => {
         this.busy.set(false);
-        this.nameError.set(t('runners.renameFailed'));
+        this.editFailed.set(true);
       },
     });
   }

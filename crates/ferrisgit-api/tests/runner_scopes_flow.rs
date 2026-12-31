@@ -1,5 +1,5 @@
 //! Runners of a repository, a group or a user (#68): they only get the jobs, the variables and the code of what they
-//! serve, they come before the instance's, and only those who manage the scope register, rename or revoke them.
+//! serve, they come before the instance's, and only those who manage the scope register, change or revoke them.
 
 mod common;
 
@@ -59,11 +59,15 @@ impl World {
 
     /// Starts a pipeline of one job in the repository at `path`, on a branch of its own.
     async fn push(&self, path: &str) {
+        self.push_pipeline(path, PIPELINE_FILE).await;
+    }
+
+    async fn push_pipeline(&self, path: &str, pipeline: &str) {
         let url = format!(
             "http://alice:{}@{}/{path}.git",
             self.alice_git, self.api.addr
         );
-        let files: [(&str, &[u8]); 1] = [(".ferrisgit-ci.yml", PIPELINE_FILE.as_bytes())];
+        let files: [(&str, &[u8]); 1] = [(".ferrisgit-ci.yml", pipeline.as_bytes())];
         let branch = format!("ci-{}", self.pushes.fetch_add(1, Ordering::Relaxed));
         assert!(push_files(&url, &branch, "ci", &files).await);
     }
@@ -326,7 +330,7 @@ async fn only_who_manages_a_scope_manages_its_runners(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
-async fn runners_are_listed_renamed_and_revoked_in_their_scope_and_by_an_administrator(
+async fn runners_are_listed_changed_and_revoked_in_their_scope_and_by_an_administrator(
     pool: PgPool,
 ) {
     let w = World::start(pool).await;
@@ -389,6 +393,26 @@ async fn runners_are_listed_renamed_and_revoked_in_their_scope_and_by_an_adminis
     .await;
     assert_error(nameless, 400, "a runner needs a name").await;
 
+    let retagged = w
+        .api
+        .patch(
+            &w.alice,
+            &format!("{of_repo}/{id}"),
+            json!({ "tags": ["gpu", " linux "] }),
+        )
+        .await;
+    assert_eq!(retagged["name"], "studio");
+    assert_eq!(retagged["tags"], json!(["gpu", "linux"]));
+    let unchanged = patch(
+        client,
+        addr,
+        &w.alice,
+        &format!("{of_repo}/{id}"),
+        &json!({}),
+    )
+    .await;
+    assert_error(unchanged, 400, "give the runner a new name or new tags").await;
+
     // Revoked in the middle of a job, it loses its token and the job goes back to waiting.
     w.push("alice/one").await;
     assert!(w.claim(&token).await.is_some());
@@ -402,13 +426,33 @@ async fn runners_are_listed_renamed_and_revoked_in_their_scope_and_by_an_adminis
     let by_admin = format!("/admin/runners/{mine}");
     let renamed = w
         .api
-        .patch(&w.admin, &by_admin, json!({ "name": "shared" }))
+        .patch(&w.admin, &by_admin, json!({ "name": "shared", "tags": [] }))
         .await;
     assert_eq!(renamed["scope"]["path"], "alice");
     assert_eq!(
         delete(client, addr, &w.admin, &by_admin).await.status(),
         204
     );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn new_tags_count_from_the_next_job_a_runner_asks_for(pool: PgPool) {
+    let w = World::start(pool).await;
+    let route = format!("/repositories/{}/runners", w.one);
+    let (id, token) = w.runner(&w.alice, &route).await;
+    let tagged = PIPELINE_FILE.replace("image: alpine", "image: alpine, tags: [gpu]");
+    w.push_pipeline("alice/one", &tagged).await;
+    assert!(w.claim(&token).await.is_none(), "it lacks the job's tag");
+
+    let runner = format!("{route}/{id}");
+    w.api
+        .patch(&w.alice, &runner, json!({ "tags": ["gpu"] }))
+        .await;
+    assert_eq!(w.claimed_repository(&token).await.as_deref(), Some("one"));
+
+    w.push_pipeline("alice/one", &tagged).await;
+    w.api.patch(&w.alice, &runner, json!({ "tags": [] })).await;
+    assert!(w.claim(&token).await.is_none(), "the tag is gone");
 }
 
 #[sqlx::test(migrations = "../../migrations")]
