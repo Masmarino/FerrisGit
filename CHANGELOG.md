@@ -6,6 +6,11 @@ versions follow [SemVer](https://semver.org/). Each section is the text of the G
 
 ## [Unreleased]
 
+### Fixed
+
+- After an upgrade the interface no longer shows keys such as `theme.label` instead of its new texts: the browser could
+  keep the translations of the previous version. It now checks them, and every file that keeps its name, at each visit.
+
 ## [0.2.0] - 2026-12-31
 
 **Before you upgrade.** Every CI variable a repository already has becomes protected: only the jobs of its protected

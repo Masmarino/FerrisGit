@@ -9,6 +9,8 @@ export class TranslocoHttpLoader implements TranslocoLoader {
   private readonly http = inject(HttpClient);
 
   getTranslation(lang: string): Observable<Translation> {
-    return this.http.get<Translation>(`/i18n/${lang}.json`);
+    // Asks the server each time, which answers 304 when nothing changed: a file kept from an older version would leave the
+    // interface showing the keys of its new texts.
+    return this.http.get<Translation>(`/i18n/${lang}.json`, { cache: 'no-cache' });
   }
 }

@@ -39,6 +39,41 @@ async fn the_html_shell_is_never_cached_but_a_hashed_asset_is_left_alone(pool: P
     );
 }
 
+/// After an upgrade the new interface would show the keys of the texts that an old translation file lacks.
+#[sqlx::test]
+async fn a_file_that_can_change_under_its_name_is_always_revalidated(pool: PgPool) {
+    let app = common::spawn_app(pool).await;
+    let addr = app.addr;
+    let client = reqwest::Client::new();
+    for folder in ["i18n", "fonts"] {
+        std::fs::create_dir(app.static_dir.join(folder)).unwrap();
+    }
+    for (file, revalidated) in [
+        ("i18n/fr.json", true),
+        ("theme.js", true),
+        ("manifest.webmanifest", true),
+        ("icon-512.png", true),
+        ("chunk-0yInMHDH.js", false),
+        ("styles-I3TYDZUU.css", false),
+        ("fonts/ibm-plex-sans-400.woff2", false),
+    ] {
+        std::fs::write(app.static_dir.join(file), "content").unwrap();
+        let url = format!("http://{addr}/{file}");
+        let res = client.get(&url).send().await.unwrap();
+        assert_eq!(res.status().as_u16(), 200, "{file}");
+        let cache_control = res.headers().get("cache-control");
+        assert_eq!(
+            cache_control.map(|value| value.to_str().unwrap()),
+            revalidated.then_some("no-cache"),
+            "{file}"
+        );
+        // What makes revalidating cheap: an unchanged file isn't sent again.
+        let etag = res.headers().get("etag").unwrap();
+        let again = client.get(&url).header("if-none-match", etag);
+        assert_eq!(again.send().await.unwrap().status().as_u16(), 304, "{file}");
+    }
+}
+
 /// Pages are routes of the frontend, so the server answers 200: crawlers and uptime checks take a 404 at its word.
 #[sqlx::test]
 async fn a_page_answers_200_but_a_missing_file_stays_a_404(pool: PgPool) {
