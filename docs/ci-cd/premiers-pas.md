@@ -103,7 +103,7 @@ Les étapes (`stages`) s'exécutent l'une après l'autre : les jobs d'une étape
 Cliquez sur un job, dans la vue **Durée** ou **Dépendances** de la pipeline. La page affiche son nom, son statut, sa durée, les jobs dont il dépend (**Dépend de**) et ses journaux. Tant que rien n'est arrivé, la zone affiche « (aucune sortie pour le moment) ».
 
 - Avec les **runners Docker**, les lignes arrivent au fil de l'exécution. Le dépôt est d'abord cloné par le runner : les erreurs de clonage apparaissent dans ce même journal.
-- Avec **Kubernetes**, le journal complet n'est récupéré qu'à la fin du job, quand son Pod s'arrête.
+- Avec **Kubernetes**, les lignes du job arrivent aussi au fil de l'exécution. Les erreurs de clonage, elles, n'apparaissent qu'à la fin du job.
 
 Un job qui ne démarre pas reste **En attente** : voir [Dépannage](/docs/ci-cd/depannage).
 

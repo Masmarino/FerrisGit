@@ -44,8 +44,8 @@ describe('RunnersService', () => {
     for (const [scope, base] of scopes) {
       service.listIn(scope).subscribe();
       http.expectOne({ url: `${base}/runners`, method: 'GET' });
-      service.rename(scope, 'x', 'two').subscribe();
-      expect(http.expectOne({ url: `${base}/runners/x`, method: 'PATCH' }).request.body).toEqual({ name: 'two' });
+      service.update(scope, 'x', 'two', ['gpu']).subscribe();
+      expect(http.expectOne({ url: `${base}/runners/x`, method: 'PATCH' }).request.body).toEqual({ name: 'two', tags: ['gpu'] });
       service.revoke(scope, 'x').subscribe();
       http.expectOne({ url: `${base}/runners/x`, method: 'DELETE' });
       service.newRegistrationToken(scope).subscribe();

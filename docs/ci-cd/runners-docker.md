@@ -138,7 +138,7 @@ Les journaux du runner sortent sur la sortie standard (format `tracing` : démar
 
 ### Étiquettes
 
-Les étiquettes (tags) qui comptent sont celles données **à l'enregistrement** du runner, dans l'interface ou dans le champ `tags` de l'API : le serveur les retrouve à partir du jeton. `FERRISGIT_RUNNER_TAGS` est envoyée au serveur mais le serveur ne s'en sert pas. Pour changer les étiquettes d'un runner, enregistrez-en un nouveau avec les bonnes étiquettes et révoquez l'ancien.
+Les étiquettes (tags) qui comptent sont celles que le serveur garde pour le runner, données à l'enregistrement dans l'interface ou dans le champ `tags` de l'API. `FERRISGIT_RUNNER_TAGS` est envoyée au serveur mais le serveur ne s'en sert pas. Pour changer les étiquettes d'un runner, utilisez l'icône crayon de sa ligne, ou [l'API](/docs/api/ci-cd) : il n'y a rien à refaire sur la machine. Les nouvelles étiquettes comptent dès la prochaine demande de job ; le job en cours continue.
 
 Un job qui déclare `tags:` n'est donné qu'à un runner qui porte toutes ces étiquettes ; un job sans `tags` peut aller sur n'importe quel runner qui sert son dépôt. Un runner sans étiquette ne prend donc que des jobs sans `tags`. Quand l'instance utilise [Kubernetes et des runners](/docs/ci-cd/kubernetes#kubernetes-et-runners-à-la-fois), les jobs sans `tags` vont au cluster : donnez au moins une étiquette à chaque runner. Voir [la référence](/docs/ci-cd/reference-yaml#tags).
 
@@ -177,7 +177,7 @@ Le fichier `/etc/ferrisgit-runner.env` contient les lignes `FERRISGIT_SERVER_URL
 
 ## Supervision
 
-La page **Runners** (menu principal, pour les administrateur·rices) liste les runners de toutes les portées, avec la leur (« Instance », « Dépôt alice/blog »…), leurs étiquettes (ou « Aucun tag ») et un résumé du type « 2 runners · 1 en ligne ». Un·e administrateur·rice peut y renommer ou révoquer n'importe lequel. Un dépôt, un groupe et un compte ont la même liste, limitée à leurs propres runners. Chaque ligne indique un état :
+La page **Runners** (menu principal, pour les administrateur·rices) liste les runners de toutes les portées, avec la leur (« Instance », « Dépôt alice/blog »…), leurs étiquettes (ou « Aucun tag ») et un résumé du type « 2 runners · 1 en ligne ». Un·e administrateur·rice peut y changer le nom et les étiquettes de n'importe lequel, ou le révoquer. Un dépôt, un groupe et un compte ont la même liste, limitée à leurs propres runners. Chaque ligne indique un état :
 
 | État | Signification |
 |---|---|

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE runners SET name = $2 WHERE id = $1 RETURNING *",
+  "query": "UPDATE runners SET name = COALESCE($2, name), tags = COALESCE($3, tags) WHERE id = $1 RETURNING *",
   "describe": {
     "columns": [
       {
@@ -117,7 +117,8 @@
     "parameters": {
       "Left": [
         "Uuid",
-        "Text"
+        "Text",
+        "TextArray"
       ]
     },
     "nullable": [
@@ -133,5 +134,5 @@
       true
     ]
   },
-  "hash": "1425f10031306293505421c4aba52288e6f11e3c25950d19224b939070dd372a"
+  "hash": "b72c8cf553d6100529d51a60701a61347cc38f7c2a47b212cbf03446d0659e0e"
 }

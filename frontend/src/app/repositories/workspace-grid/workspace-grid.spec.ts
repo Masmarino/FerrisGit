@@ -298,13 +298,14 @@ describe('WorkspaceGrid', () => {
       standalone: true,
       imports: [WorkspaceGrid, WorkspaceGridFilters],
       template: `
-        <fg-workspace-grid #grid [groups]="groups()" [repositories]="repositories()" searchLabel="Rechercher un dépôt ou un groupe" emptyHeading="Rien ici" />
+        <fg-workspace-grid #grid [groups]="groups()" [repositories]="repositories()" [outsideGroupsOnly]="outsideGroupsOnly()" searchLabel="Rechercher un dépôt ou un groupe" emptyHeading="Rien ici" />
         <fg-workspace-grid-filters [grid]="grid" />
       `,
     })
     class Host {
       groups = signal<WorkspaceGroupItem[]>([group]);
       repositories = signal<Repository[]>([repo]);
+      outsideGroupsOnly = signal(false);
     }
 
     function hosted() {
@@ -339,6 +340,22 @@ describe('WorkspaceGrid', () => {
       const { fixture, el } = hosted();
       type(fixture, el, 'alice/');
       expect(rowTitles(el)).toEqual(['alice/widget']);
+    });
+
+    it('leaves out what is inside a listed group when asked to, until a search looks for it', () => {
+      const { fixture, el } = hosted();
+      fixture.componentInstance.repositories.set([repo, repositoryFixture({ id: 'r2', path: ['acme', 'gadget'] })]);
+      fixture.detectChanges();
+      expect(rowTitles(el)).toContain('acme/gadget');
+
+      fixture.componentInstance.outsideGroupsOnly.set(true);
+      fixture.detectChanges();
+      expect(rowTitles(el)).toEqual(['acme', 'alice/widget']);
+      type(fixture, el, '  ');
+      expect(rowTitles(el)).toEqual(['acme', 'alice/widget']);
+
+      type(fixture, el, 'gadget');
+      expect(rowTitles(el)).toEqual(['acme/gadget']);
     });
 
     it('shows a plain no-results message (not the illustrated empty state) when a search matches nothing', () => {

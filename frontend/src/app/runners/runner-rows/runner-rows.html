@@ -37,9 +37,9 @@
           size="medium"
           [iconOnly]="true"
           iconName="pencil"
-          [title]="'runners.rename' | transloco"
-          [ariaLabel]="'runners.renameNamed' | transloco: { name: row.runner.name }"
-          (clicked)="askRename(row.runner)"
+          [title]="'common.edit' | transloco"
+          [ariaLabel]="'runners.editNamed' | transloco: { name: row.runner.name }"
+          (clicked)="edit(row.runner)"
         />
         <gbt-button
           row-trailing
@@ -56,16 +56,23 @@
   }
 </ul>
 
-@if (renaming(); as runner) {
+@if (editing(); as runner) {
   <!-- The form wraps the whole dialog because the submit button is in the footer slot, outside the body. -->
-  <form (submit)="$event.preventDefault(); rename(runner)">
-    <gbt-modal [isOpen]="true" [heading]="'runners.renameTitle' | transloco: { name: runner.name }" [closeLabel]="'common.close' | transloco" [busy]="busy()" [busyLabel]="'common.saving' | transloco" (closed)="renaming.set(null)">
-      <div class="runner-rows__rename">
+  <form (submit)="$event.preventDefault(); save(runner)">
+    <gbt-modal [isOpen]="true" [heading]="'runners.editTitle' | transloco: { name: runner.name }" [closeLabel]="'common.close' | transloco" [busy]="busy()" [busyLabel]="'common.saving' | transloco" (closed)="editing.set(null)">
+      <div class="runner-rows__edit">
         <gbt-input name="name" [label]="'runners.name' | transloco" required [errorMessage]="nameError()" [ngModel]="newName()" (ngModelChange)="newName.set($event)" />
+        <div class="runner-rows__field">
+          <gbt-tag-input name="tags" [label]="'runners.tags' | transloco" [placeholder]="'runners.tagsPlaceholder' | transloco" [removeLabel]="removeTagLabel" [ngModel]="newTags()" (ngModelChange)="newTags.set($event)" />
+          <p class="runner-rows__hint">{{ 'runners.tagsHint' | transloco }}</p>
+        </div>
+        @if (editFailed()) {
+          <gbt-alert variant="error">{{ 'runners.updateFailed' | transloco }}</gbt-alert>
+        }
       </div>
       <div modal-footer>
-        <gbt-button variant="secondary" [text]="'common.cancel' | transloco" [disabled]="busy()" (clicked)="renaming.set(null)" />
-        <gbt-button type="submit" iconName="check" [text]="'runners.rename' | transloco" [loading]="busy()" [loadingLabel]="'common.saving' | transloco" />
+        <gbt-button variant="secondary" [text]="'common.cancel' | transloco" [disabled]="busy()" (clicked)="editing.set(null)" />
+        <gbt-button type="submit" iconName="check" [text]="'common.save' | transloco" [loading]="busy()" [loadingLabel]="'common.saving' | transloco" />
       </div>
     </gbt-modal>
   </form>

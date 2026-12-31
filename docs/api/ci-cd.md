@@ -509,7 +509,14 @@ Liste les runners de toutes les portées. Réponse 200 : `[ { "id", "name", "tag
 
 ### `PATCH /api/admin/runners/{id}`
 
-Renomme un runner, quelle que soit sa portée. Corps : `{ "name": "vps-1" }`, 100 caractères au plus. Réponse 200 : le runner, comme dans la liste. 404 si l'identifiant n'existe pas.
+Change le nom ou les étiquettes d'un runner, quelle que soit sa portée. Corps, avec un champ au moins :
+
+| Champ | Type | Description |
+|---|---|---|
+| `name` | texte | Le nouveau nom, 100 caractères au plus. |
+| `tags` | tableau de textes | Les nouvelles étiquettes, qui remplacent toutes les anciennes : 50 au plus, de 100 caractères au plus. `[]` les retire toutes. |
+
+Elles comptent dès la prochaine demande de job du runner ; le job qu'il exécute continue. Réponse 200 : le runner, comme dans la liste. 400 `give the runner a new name or new tags` sans aucun champ, 404 si l'identifiant n'existe pas.
 
 ### `DELETE /api/admin/runners/{id}`
 
@@ -531,7 +538,7 @@ Enregistre un runner. Même corps que `POST /api/admin/runners`. Réponse 201 av
 
 ### `PATCH /api/repositories/{repository_id}/runners/{id}`
 
-Renomme le runner. Corps : `{ "name": "vps-1" }`, 100 caractères au plus. Réponse 200 : le runner, comme dans la liste.
+Change le nom ou les étiquettes du runner. Même corps et même réponse que `PATCH /api/admin/runners/{id}`.
 
 ### `DELETE /api/repositories/{repository_id}/runners/{id}`
 
@@ -555,7 +562,7 @@ Enregistre un runner du groupe, comme pour un dépôt.
 
 ### `PATCH /api/groups/{id}/runners/{runner_id}`
 
-Renomme un runner du groupe.
+Change le nom ou les étiquettes d'un runner du groupe, comme pour un dépôt.
 
 ### `DELETE /api/groups/{id}/runners/{runner_id}`
 
@@ -579,7 +586,7 @@ Enregistre un runner de l'utilisateur·rice, comme pour un dépôt, avec `curren
 
 ### `PATCH /api/me/runners/{id}`
 
-Renomme un runner de l'utilisateur·rice.
+Change le nom ou les étiquettes d'un runner de l'utilisateur·rice, comme pour un dépôt.
 
 ### `DELETE /api/me/runners/{id}`
 

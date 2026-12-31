@@ -326,7 +326,7 @@ pub const JOB_TOKEN_PREFIX: &str = "fgr_";
 const JOB_TOKEN_HEX_CHARS: usize = 64;
 
 /// `text` with every job token in it replaced with `***`. A job's own token is masked like a masked variable where the
-/// runner masks its log; on Kubernetes the log is read once the job is over, and this hides it there.
+/// runner masks its log; on Kubernetes the server reads the log, and this hides it there.
 pub fn mask_job_tokens(text: &str) -> String {
     let mut masked = String::with_capacity(text.len());
     let mut rest = text;

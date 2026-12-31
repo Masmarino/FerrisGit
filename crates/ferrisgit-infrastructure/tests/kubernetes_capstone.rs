@@ -2,9 +2,7 @@ mod common;
 
 use ferrisgit_application::job_execution_resolver::JobExecutionResolver;
 use ferrisgit_application::use_cases::create_pipeline::{CreatePipelineUseCase, PipelineTrigger};
-use ferrisgit_application::use_cases::report_job_result::{
-    AppendJobLogsUseCase, ReportJobResultUseCase,
-};
+use ferrisgit_application::use_cases::report_job_result::ReportJobResultUseCase;
 use ferrisgit_domain::job::{JobStatus, JobStorePort};
 use ferrisgit_domain::job_execution::JobExecutionPort;
 use ferrisgit_domain::pipeline::{PipelineStatus, PipelineStorePort};
@@ -164,12 +162,10 @@ async fn a_two_stage_pipeline_with_a_shared_cache_runs_to_success_entirely_on_ku
         events.clone(),
         job_execution.clone(),
     ));
-    let append_logs = Arc::new(AppendJobLogsUseCase::new(jobs.clone()));
     let watcher = Arc::new(PodWatcher::new(
         client.clone(),
         ns.name.clone(),
         report,
-        append_logs,
         jobs.clone(),
         pipelines.clone(),
         Arc::new(PostgresRepositoryStore::new(pool.clone())),

@@ -3,8 +3,8 @@ use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::runner::{
-    NewRunner, Runner, RunnerAudience, RunnerExecutor, RunnerRepositoryPort, RunnerScope,
-    RunnerScopeSettingsPort,
+    NewRunner, Runner, RunnerAudience, RunnerChanges, RunnerExecutor, RunnerRepositoryPort,
+    RunnerScope, RunnerScopeSettingsPort,
 };
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -175,12 +175,17 @@ impl RunnerRepositoryPort for PostgresRunnerRepository {
         .map_err(infra)
     }
 
-    async fn rename(&self, id: Uuid, name: &str) -> Result<Option<Runner>, DomainError> {
+    async fn update(
+        &self,
+        id: Uuid,
+        changes: &RunnerChanges,
+    ) -> Result<Option<Runner>, DomainError> {
         sqlx::query_as!(
             Row,
-            "UPDATE runners SET name = $2 WHERE id = $1 RETURNING *",
+            "UPDATE runners SET name = COALESCE($2, name), tags = COALESCE($3, tags) WHERE id = $1 RETURNING *",
             id,
-            name
+            changes.name.as_deref(),
+            changes.tags.as_deref()
         )
         .fetch_optional(&self.pool)
         .await

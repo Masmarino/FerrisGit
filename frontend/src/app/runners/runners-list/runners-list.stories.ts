@@ -26,7 +26,7 @@ const RUNNERS: InstanceRunner[] = [
   },
 ];
 
-function fakeRunnersService(list: InstanceRunner[], options: { refuse?: boolean } = {}): Pick<RunnersService, 'list' | 'register' | 'rename' | 'revoke'> {
+function fakeRunnersService(list: InstanceRunner[], options: { refuse?: boolean } = {}): Pick<RunnersService, 'list' | 'register' | 'update' | 'revoke'> {
   let current = [...list];
   return {
     list: () => of(current),
@@ -37,7 +37,7 @@ function fakeRunnersService(list: InstanceRunner[], options: { refuse?: boolean 
       current = [{ id: `new-${current.length}`, name, tags, lastHeartbeatAt: null, createdAt: new Date().toISOString(), scope: { kind: 'instance', path: null } }, ...current];
       return of({ id: 'new-runner', name, tags, token: 'frg_rn_7f3c9a1e5b2d4c8f9a0b1c2d3e4f5a6b7c8d9e0f' });
     },
-    rename: () => of(current[0]),
+    update: () => of(current[0]),
     revoke: () => of(undefined),
   };
 }

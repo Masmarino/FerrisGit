@@ -12,6 +12,7 @@
     [loading]="activeLoading()"
     [failed]="activeFailed()"
     [scope]="activeTab()"
+    [outsideGroupsOnly]="activeTab() === 'all'"
     [searchLabel]="texts().searchLabel"
     [emptyHeading]="texts().emptyHeading"
     [emptyMessage]="texts().emptyMessage"

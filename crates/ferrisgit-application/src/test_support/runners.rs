@@ -5,8 +5,8 @@ use async_trait::async_trait;
 use chrono::Utc;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::runner::{
-    NewRunner, Runner, RunnerAudience, RunnerExecutor, RunnerRepositoryPort, RunnerScope,
-    RunnerScopeSettingsPort,
+    NewRunner, Runner, RunnerAudience, RunnerChanges, RunnerExecutor, RunnerRepositoryPort,
+    RunnerScope, RunnerScopeSettingsPort,
 };
 use uuid::Uuid;
 
@@ -90,11 +90,22 @@ impl RunnerRepositoryPort for FakeRunners {
         Ok(runners)
     }
 
-    async fn rename(&self, id: Uuid, name: &str) -> Result<Option<Runner>, DomainError> {
+    async fn update(
+        &self,
+        id: Uuid,
+        changes: &RunnerChanges,
+    ) -> Result<Option<Runner>, DomainError> {
         update_in(
             &self.runners,
             |r| r.id == id,
-            |runner| runner.name = name.to_string(),
+            |runner| {
+                if let Some(name) = &changes.name {
+                    runner.name.clone_from(name);
+                }
+                if let Some(tags) = &changes.tags {
+                    runner.tags.clone_from(tags);
+                }
+            },
         );
         self.find_by_id(id).await
     }
