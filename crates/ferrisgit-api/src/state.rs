@@ -22,9 +22,7 @@ use ferrisgit_application::use_cases::protected_branches::ProtectedBranches;
 use ferrisgit_application::use_cases::purge_expired_job_logs::PurgeExpiredJobLogsUseCase;
 use ferrisgit_application::use_cases::push_mirrors::{MirrorLocks, PushMirrorsUseCase};
 use ferrisgit_application::use_cases::record_metrics_snapshot::RecordMetricsSnapshotUseCase;
-use ferrisgit_application::use_cases::report_job_result::{
-    AppendJobLogsUseCase, ReportJobResultUseCase,
-};
+use ferrisgit_application::use_cases::report_job_result::ReportJobResultUseCase;
 use ferrisgit_application::use_cases::repository_profile::{
     PROFILE_CACHE_CAPACITY, RepositoryProfileCache,
 };
@@ -577,12 +575,10 @@ impl AppState {
                 pipeline_events.clone(),
                 job_execution.clone(),
             ));
-            let append_logs = Arc::new(AppendJobLogsUseCase::new(jobs.clone()));
             let watcher = Arc::new(PodWatcher::new(
                 client,
                 namespace,
                 report,
-                append_logs,
                 jobs.clone(),
                 pipelines.clone(),
                 repositories.clone(),

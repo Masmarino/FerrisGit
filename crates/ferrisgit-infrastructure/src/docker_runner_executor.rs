@@ -72,6 +72,17 @@ mod tests {
         async fn append_logs(&self, _id: Uuid, _chunk: &str) -> Result<(), DomainError> {
             unimplemented!()
         }
+        async fn append_logs_at(
+            &self,
+            _id: Uuid,
+            _position: usize,
+            _chunk: &str,
+        ) -> Result<(), DomainError> {
+            unimplemented!()
+        }
+        async fn replace_logs(&self, _id: Uuid, _logs: &str) -> Result<(), DomainError> {
+            unimplemented!()
+        }
         async fn update_status(&self, id: Uuid, status: JobStatus) -> Result<bool, DomainError> {
             let mut jobs = self.0.lock().unwrap();
             let Some(job) = jobs.iter_mut().find(|j| j.id == id) else {

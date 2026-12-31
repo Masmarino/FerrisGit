@@ -1,10 +1,9 @@
+use crate::kubernetes::live_log::{LogFollower, job_is_running};
 use crate::kubernetes::pod_spec::{
     ARTIFACTS_CONTAINER, CLONE_CONTAINER, JOB_CONTAINER, JOB_ID_LABEL,
 };
 use ferrisgit_application::use_cases::job_environment::{JobEnvironmentSource, mask_values};
-use ferrisgit_application::use_cases::report_job_result::{
-    AppendJobLogsUseCase, ReportJobResultUseCase,
-};
+use ferrisgit_application::use_cases::report_job_result::ReportJobResultUseCase;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::job::{JobStatus, JobStorePort, MAX_LOG_BYTES};
 use ferrisgit_domain::job_reports::mask_job_tokens;
@@ -17,14 +16,15 @@ use futures::{AsyncReadExt, StreamExt};
 use k8s_openapi::api::core::v1::Pod;
 use kube::api::{Api, DeleteParams, LogParams};
 use kube::runtime::{WatchStreamExt, watcher};
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+use tokio::task::JoinHandle;
 use uuid::Uuid;
 
 pub struct PodWatcher {
     client: kube::Client,
     namespace: String,
     report: Arc<ReportJobResultUseCase>,
-    append_logs: Arc<AppendJobLogsUseCase>,
     jobs: Arc<dyn JobStorePort>,
     pipelines: Arc<dyn PipelineStorePort>,
     repositories: Arc<dyn RepositoryStorePort>,
@@ -32,6 +32,8 @@ pub struct PodWatcher {
     notifications: Arc<dyn NotificationStorePort>,
     webhooks: Arc<dyn WebhookDispatcherPort>,
     environments: Arc<dyn JobEnvironmentSource>,
+    /// The jobs whose log is followed while they run.
+    followed: Mutex<HashMap<Uuid, JoinHandle<()>>>,
 }
 
 impl PodWatcher {
@@ -40,7 +42,6 @@ impl PodWatcher {
         client: kube::Client,
         namespace: String,
         report: Arc<ReportJobResultUseCase>,
-        append_logs: Arc<AppendJobLogsUseCase>,
         jobs: Arc<dyn JobStorePort>,
         pipelines: Arc<dyn PipelineStorePort>,
         repositories: Arc<dyn RepositoryStorePort>,
@@ -53,7 +54,6 @@ impl PodWatcher {
             client,
             namespace,
             report,
-            append_logs,
             jobs,
             pipelines,
             repositories,
@@ -61,6 +61,7 @@ impl PodWatcher {
             notifications,
             webhooks,
             environments,
+            followed: Mutex::default(),
         }
     }
 
@@ -84,9 +85,6 @@ impl PodWatcher {
     }
 
     async fn handle_pod(&self, pods: &Api<Pod>, pod: Pod) -> Result<(), DomainError> {
-        let Some(phase) = terminal_phase(&pod) else {
-            return Ok(());
-        };
         let Some(job_id) = pod
             .metadata
             .labels
@@ -97,10 +95,21 @@ impl PodWatcher {
             return Ok(());
         };
         let name = pod.metadata.name.clone().unwrap_or_default();
+        let Some(phase) = terminal_phase(&pod) else {
+            if job_is_running(&pod) {
+                self.follow_log(pods, name, job_id);
+            }
+            return Ok(());
+        };
+        let followed = self.followed.lock().unwrap().remove(&job_id);
+        if let Some(followed) = followed {
+            followed.abort();
+            let _ = followed.await;
+        }
         let job = self.jobs.find_without_logs(job_id).await.ok().flatten();
         let pipeline_id = job.as_ref().map(|j| j.pipeline_id);
 
-        let mut logs = self.logs_of(pods, &name, job_id).await;
+        let (mut logs, complete) = self.logs_of(pods, &name, job_id).await;
         // Kubernetes does not mask anything: the values of the masked CI variables, and the job's token, are hidden here,
         // before storing. The token first: a masked value found inside it would keep it from being recognised.
         let masked = match &job {
@@ -121,7 +130,12 @@ impl PodWatcher {
             })
             .await
             .map_err(crate::error::infra)?;
-            self.append_logs.execute(job_id, &logs).await?;
+            // Instead of the lines that were followed. When some of it couldn't be read, they may have more.
+            if complete {
+                self.jobs.replace_logs(job_id, &logs).await?;
+            } else {
+                self.jobs.append_logs_at(job_id, 0, &logs).await?;
+            }
         }
 
         let status = if phase == "Succeeded" {
@@ -149,42 +163,71 @@ impl PodWatcher {
         Ok(())
     }
 
-    /// The clone's logs (empty unless it failed), then the job's. A container that never ran has none to give.
-    async fn logs_of(&self, pods: &Api<Pod>, name: &str, job_id: Uuid) -> Vec<Vec<u8>> {
-        let mut logs = Vec::new();
-        for container in [CLONE_CONTAINER, JOB_CONTAINER, ARTIFACTS_CONTAINER] {
-            let params = LogParams {
-                container: Some(container.to_string()),
-                limit_bytes: Some(MAX_LOG_BYTES as i64),
-                ..Default::default()
+    fn follow_log(&self, pods: &Api<Pod>, pod: String, job_id: Uuid) {
+        let mut followed = self.followed.lock().unwrap();
+        // Those of canceled jobs too, whose Pod was deleted before it was over.
+        followed.retain(|_, task| !task.is_finished());
+        followed.entry(job_id).or_insert_with(|| {
+            let follower = LogFollower {
+                pods: pods.clone(),
+                jobs: self.jobs.clone(),
+                environments: self.environments.clone(),
             };
-            // As bytes: the limit can cut a character in two.
-            match read_log(pods, name, &params).await {
-                Ok(log) => logs.push(log),
-                Err(kube::Error::Api(err)) if err.code == 400 => {}
+            tokio::spawn(async move { follower.follow(&pod, job_id).await })
+        });
+    }
+
+    /// The clone's logs (empty unless it failed), then the job's, and whether they could all be read.
+    async fn logs_of(&self, pods: &Api<Pod>, name: &str, job_id: Uuid) -> (Vec<Vec<u8>>, bool) {
+        let mut logs = Vec::new();
+        let mut complete = true;
+        for container in [CLONE_CONTAINER, JOB_CONTAINER, ARTIFACTS_CONTAINER] {
+            match container_log(pods, name, container).await {
+                Ok(log) => logs.extend(log),
                 Err(err) => {
+                    complete = false;
                     tracing::warn!(error = %err, job_id = %job_id, pod = %name, container, "failed to fetch logs from a terminal Pod; the job's logs may be incomplete")
                 }
             }
         }
-        logs
+        (logs, complete)
     }
 }
 
-async fn read_log(pods: &Api<Pod>, name: &str, params: &LogParams) -> Result<Vec<u8>, kube::Error> {
+/// What a container printed so far, as bytes: the limit can cut a character in two. `None` for one that never ran.
+pub(super) async fn container_log(
+    pods: &Api<Pod>,
+    pod: &str,
+    container: &str,
+) -> Result<Option<Vec<u8>>, kube::Error> {
+    let params = LogParams {
+        container: Some(container.to_string()),
+        limit_bytes: Some(MAX_LOG_BYTES as i64),
+        ..Default::default()
+    };
+    let stream = match pods.log_stream(pod, &params).await {
+        Err(kube::Error::Api(err)) if err.code == 400 => return Ok(None),
+        stream => stream?,
+    };
     let mut log = Vec::new();
-    let mut stream = std::pin::pin!(pods.log_stream(name, params).await?);
+    let mut stream = std::pin::pin!(stream);
     stream
         .read_to_end(&mut log)
         .await
         .map_err(kube::Error::ReadEvents)?;
-    Ok(log)
+    Ok(Some(log))
+}
+
+/// `log` as text, without the job's token, the masked values, nor the NUL that PostgreSQL refuses.
+pub(super) fn hide_secrets(log: &[u8], masked: &[String]) -> String {
+    let text = String::from_utf8_lossy(log).replace('\0', "");
+    mask_values(&mask_job_tokens(&text), masked)
 }
 
 /// What a container printed, without the job's token nor the masked values. When it was too long to be read whole, its end
 /// goes too: a value cut in two isn't recognised.
-fn masked_log(log: &[u8], masked: &[String]) -> String {
-    let mut text = mask_values(&mask_job_tokens(&String::from_utf8_lossy(log)), masked);
+pub(super) fn masked_log(log: &[u8], masked: &[String]) -> String {
+    let mut text = hide_secrets(log, masked);
     if log.len() >= MAX_LOG_BYTES {
         let longest = masked.iter().map(String::len).max().unwrap_or(0).max(256);
         let kept = text.len().saturating_sub(longest);
@@ -234,7 +277,6 @@ mod tests {
     use ferrisgit_domain::pipeline::{Pipeline, PipelineStatus};
     use ferrisgit_domain::settings::ExecutionEngine;
     use ferrisgit_domain::webhook_event::WebhookEvent;
-    use std::collections::BTreeMap;
     use std::time::Duration;
     use tokio::time::{sleep, timeout};
 
@@ -258,26 +300,8 @@ mod tests {
 
     fn job(script: Vec<String>) -> Job {
         Job {
-            secrets: None,
-            id: Uuid::new_v4(),
-            pipeline_id: Uuid::new_v4(),
-            stage: "build".to_string(),
-            name: "compile".to_string(),
-            image: Some("busybox:1.36".to_string()),
             script,
-            variables: BTreeMap::new(),
-            needs: vec![],
-            tags: vec![],
-            status: JobStatus::Running,
-            runner_id: None,
-            logs: String::new(),
-            created_at: Utc::now(),
-            cache: vec![],
-            artifacts: None,
-            started_at: None,
-            finished_at: None,
-            manual: false,
-            started_by: None,
+            ..running_job()
         }
     }
 
@@ -586,12 +610,10 @@ mod tests {
             events,
             job_execution_resolver(),
         ));
-        let append_logs = Arc::new(AppendJobLogsUseCase::new(jobs.clone()));
         let watcher = PodWatcher::new(
             client.clone(),
             ns.name.clone(),
             report,
-            append_logs,
             jobs.clone(),
             pipelines.clone(),
             Arc::new(FakeRepositories(repository(Uuid::new_v4()))),
@@ -636,12 +658,10 @@ mod tests {
             Arc::new(FakeEvents::default()),
             job_execution_resolver(),
         ));
-        let append_logs = Arc::new(AppendJobLogsUseCase::new(jobs.clone()));
         let watcher = PodWatcher::new(
             client.clone(),
             ns.name.clone(),
             report,
-            append_logs,
             jobs.clone(),
             pipelines.clone(),
             Arc::new(FakeRepositories(repository(Uuid::new_v4()))),
@@ -677,12 +697,10 @@ mod tests {
             Arc::new(FakeEvents::default()),
             job_execution_resolver(),
         ));
-        let append_logs = Arc::new(AppendJobLogsUseCase::new(jobs.clone()));
         let watcher = PodWatcher::new(
             client.clone(),
             ns.name.clone(),
             report,
-            append_logs,
             jobs.clone(),
             pipelines.clone(),
             Arc::new(FakeRepositories(repository(Uuid::new_v4()))),
@@ -719,7 +737,7 @@ mod tests {
     async fn run_drives_a_real_pod_to_a_reported_terminal_status_through_the_actual_watch_stream() {
         let client = test_client().await;
         let ns = TestNamespace::create(&client).await;
-        let the_job = job(vec!["true".to_string()]);
+        let the_job = job(vec!["echo first; sleep 8; echo last".to_string()]);
         let jobs = Arc::new(FakeJobs::default());
         jobs.0.lock().unwrap().push(the_job.clone());
         let pipelines = Arc::new(FakePipelines(pipeline_for(&the_job)));
@@ -729,12 +747,10 @@ mod tests {
             Arc::new(FakeEvents::default()),
             job_execution_resolver(),
         ));
-        let append_logs = Arc::new(AppendJobLogsUseCase::new(jobs.clone()));
         let watcher = Arc::new(PodWatcher::new(
             client.clone(),
             ns.name.clone(),
             report,
-            append_logs,
             jobs.clone(),
             pipelines.clone(),
             Arc::new(FakeRepositories(repository(Uuid::new_v4()))),
@@ -756,10 +772,15 @@ mod tests {
             .await
             .unwrap();
 
+        let mut while_running = String::new();
         let reported = timeout(Duration::from_secs(60), async {
             loop {
-                if jobs.0.lock().unwrap()[0].status == JobStatus::Success {
-                    return;
+                {
+                    let job = &jobs.0.lock().unwrap()[0];
+                    if job.status == JobStatus::Success {
+                        return;
+                    }
+                    while_running.clone_from(&job.logs);
                 }
                 sleep(Duration::from_millis(500)).await;
             }
@@ -768,5 +789,7 @@ mod tests {
 
         watcher_handle.abort();
         reported.expect("the watch loop should have reported the job Success within the timeout");
+        assert_eq!(while_running, "first\n", "shown before the job's end");
+        assert_eq!(jobs.0.lock().unwrap()[0].logs, "first\nlast\n");
     }
 }
