@@ -6,6 +6,11 @@ versions follow [SemVer](https://semver.org/). Each section is the text of the G
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-31
+
+Nothing to do to upgrade from 0.2.1, and no migration. From a version older than 0.2.0, read "Before you upgrade" in
+0.2.0 first.
+
 ### Added
 
 - The tags of a runner can be changed, together with its name, from its row in every list of runners and through the API.
@@ -742,6 +747,7 @@ image is not affected): add it, then rerun the job.
 To publish `fgit` on crates.io, run `cargo publish -p ferrisgit-cli` from that commit. The CI doesn't do it, since it would
 need a registry token.
 
+[0.2.2]: https://github.com/Masmarino/FerrisGit/releases/tag/v0.2.2
 [0.2.1]: https://github.com/Masmarino/FerrisGit/releases/tag/v0.2.1
 [0.2.0]: https://github.com/Masmarino/FerrisGit/releases/tag/v0.2.0
 [0.1.9]: https://github.com/Masmarino/FerrisGit/releases/tag/v0.1.9
