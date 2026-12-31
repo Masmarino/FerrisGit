@@ -6,6 +6,11 @@ versions follow [SemVer](https://semver.org/). Each section is the text of the G
 
 ## [Unreleased]
 
+### Fixed
+
+- The installed application shows its crab at the same size whichever icon the system takes, 72 % of the width, like
+  ArtiFerris: a Mac could show it much smaller in its Dock. The maskable icon of the website follows.
+
 ## [0.2.0] - 2026-12-31
 
 **Before you upgrade.** Every CI variable a repository already has becomes protected: only the jobs of its protected
