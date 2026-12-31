@@ -6,6 +6,8 @@ versions follow [SemVer](https://semver.org/). Each section is the text of the G
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-31
+
 **Before you upgrade.** Every CI variable a repository already has becomes protected: only the jobs of its protected
 branches, and of tags made by a Maintainer, still receive it. In a repository that protects no branch, no branch job gets
 its variables any more. For each repository whose pipelines use CI variables, protect the branch that needs them, or open
@@ -197,7 +199,7 @@ Then, depending on what you use:
   longer a dependency, and the Docker image is built without it. `fgit` reads tokens and secret values with `rpassword` 8.
 - Angular 22.3.4 (CDK 22.3.6; CLI, build and SSR 22.3.2), `@masmarino/gabarit` 1.0.11, Storybook 11.1,
   `@analogjs/vite-plugin-angular` 3 and jsdom 31, and Node.js 26.15.1 for every build.
-- Images: Alpine 3.25 for the application, PostgreSQL 18.7 on Alpine 3.25 (Helm chart 0.5.2, CI, `docker-compose.yml`),
+- Images: Alpine 3.25 for the application, PostgreSQL 18.7 on Alpine 3.25 (Helm chart 0.6.0, CI, `docker-compose.yml`),
   the current `docker:29-dind` daemon and the `alpine/git` v2.56.1 clone image of jobs.
 - GitHub Actions: `actions/setup-node` 7.2.0, `azure/setup-helm` 5.1.0, `anchore/scan-action` 7.4.3,
   `docker/login-action` 4.8.0, `github/codeql-action/upload-sarif` 4.39.7 and the current `dtolnay/rust-toolchain`.
@@ -299,6 +301,21 @@ Then, depending on what you use:
 - `dompurify` 3.5.2 in the web app, which sanitises rendered Markdown (CVE-2026-144292, GHSA-qm7q-q8h9-jg8q).
 - Build and development tools, none of them shipped: `vite` 8.3.8 (critical, GHSA-p4f5-76q4-ffq7: remote code execution
   through a development server exposed to the network), `cross-spawn` 7.1.2, `css-what` 8.1.0 and `minimatch` 11.0.20.
+
+### Migrations
+
+Sixteen migrations apply at startup, with no command to run. An older version no longer starts on the database afterwards:
+going back means restoring a backup. Only `0013` changes what an instance does already, see "Before you upgrade" above.
+
+- `0013_protected_ci_variables`: the protection of CI variables, and the branch or tag of a pipeline.
+- `0014_pipeline_reruns`, `0015_manual_pipelines`, `0016_pipeline_schedules`, `0017_workflows`: how pipelines start.
+- `0018_push_mirrors`: mirrors to another Git server.
+- `0019_job_artifacts`, `0020_job_reports`: what a job keeps.
+- `0021_scoped_runners`, `0022_kubernetes_and_runners`, `0023_host_runners`: where jobs run.
+- `0024_user_theme`, `0026_user_last_language`: the theme and the language of an account.
+- `0025_audit_log_index`, `0027_job_queue_indexes`: indexes.
+- `0028_trust_logs_and_quotas`: the pipelines that may receive protected variables, the logs of jobs and the quotas. It
+  measures the log of every job that is kept, so it takes longer on an instance with many.
 
 ## [0.1.9] - 2026-11-05
 
@@ -697,6 +714,7 @@ image is not affected): add it, then rerun the job.
 To publish `fgit` on crates.io, run `cargo publish -p ferrisgit-cli` from that commit. The CI doesn't do it, since it would
 need a registry token.
 
+[0.2.0]: https://github.com/Masmarino/FerrisGit/releases/tag/v0.2.0
 [0.1.9]: https://github.com/Masmarino/FerrisGit/releases/tag/v0.1.9
 [0.1.8]: https://github.com/Masmarino/FerrisGit/releases/tag/v0.1.8
 [0.1.7]: https://github.com/Masmarino/FerrisGit/releases/tag/v0.1.7
