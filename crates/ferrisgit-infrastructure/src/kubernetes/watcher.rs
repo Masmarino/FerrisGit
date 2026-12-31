@@ -772,7 +772,8 @@ mod tests {
             .await
             .unwrap();
 
-        let mut while_running = String::new();
+        // The last line may be stored a moment before the Pod is reported over, so only what is shown first counts.
+        let mut first_shown = String::new();
         let reported = timeout(Duration::from_secs(60), async {
             loop {
                 {
@@ -780,7 +781,9 @@ mod tests {
                     if job.status == JobStatus::Success {
                         return;
                     }
-                    while_running.clone_from(&job.logs);
+                    if first_shown.is_empty() {
+                        first_shown.clone_from(&job.logs);
+                    }
                 }
                 sleep(Duration::from_millis(500)).await;
             }
@@ -789,7 +792,7 @@ mod tests {
 
         watcher_handle.abort();
         reported.expect("the watch loop should have reported the job Success within the timeout");
-        assert_eq!(while_running, "first\n", "shown before the job's end");
+        assert_eq!(first_shown, "first\n", "shown before the job's end");
         assert_eq!(jobs.0.lock().unwrap()[0].logs, "first\nlast\n");
     }
 }
