@@ -10,6 +10,8 @@ versions follow [SemVer](https://semver.org/). Each section is the text of the G
 
 - A runner that stops or loses its connection right after it reports a failed job no longer makes the server drop the
   rest: the pipeline gets its outcome, and the notification and the webhook of its failure are sent.
+- The installed application shows its crab at the same size whichever icon the system takes, 72 % of the width, like
+  ArtiFerris: a Mac could show it much smaller in its Dock. The maskable icon of the website follows.
 
 ## [0.2.0] - 2026-12-31
 
