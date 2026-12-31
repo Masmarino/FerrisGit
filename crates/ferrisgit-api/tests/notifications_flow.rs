@@ -1,9 +1,11 @@
 mod common;
 
-use common::git::git;
+use common::git::{git, push_files};
 use common::poll_until;
 
-use common::http::{create_user, get_json, login, post, post_empty, post_json};
+use common::http::{
+    Api, create_user, get_json, login, mint_api_token, post, post_empty, post_json,
+};
 
 use serde_json::json;
 use sqlx::PgPool;
@@ -488,4 +490,72 @@ async fn notifications_are_created_for_merge_request_activity_and_pipeline_failu
         still_present_approval_notification["read"], true,
         "the earlier mark-read must be unaffected by the later pipeline-failure notification"
     );
+}
+
+/// The runner may leave as soon as it has sent its result: it stops, or its connection drops. What follows a failure
+/// must not go with it.
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_failure_is_notified_even_if_the_runner_leaves_before_the_answer(pool: PgPool) {
+    let api = Api::start(pool.clone()).await;
+    let admin = api.login("admin", "adminpassword123").await;
+    let body = json!({ "name": "app", "visibility": "private" });
+    api.post(&admin, "/repositories", body).await;
+    let body = json!({ "name": "runner", "tags": [] });
+    let runner = api.post(&admin, "/admin/runners", body).await;
+    let runner = runner["token"].as_str().unwrap();
+
+    let token = mint_api_token(&api.client, api.addr, &admin, "push").await;
+    let url = format!("http://admin:{token}@{}/admin/app.git", api.addr);
+    let file =
+        "stages: [build]\njobs:\n  test: { stage: build, image: alpine, script: [\"false\"] }\n";
+    let files: [(&str, &[u8]); 1] = [(".ferrisgit-ci.yml", file.as_bytes())];
+    assert!(push_files(&url, "main", "ci", &files).await);
+    let job = api.post(runner, "/runner/jobs/claim", json!({})).await;
+    let result = format!("/runner/jobs/{}/result", job["id"].as_str().unwrap());
+
+    // Holds the server between the two: the pipeline has failed, and whom to notify is still to be read.
+    let mut lock = pool.begin().await.unwrap();
+    sqlx::query("LOCK TABLE users IN ACCESS EXCLUSIVE MODE")
+        .execute(&mut *lock)
+        .await
+        .unwrap();
+    let (client, addr, runner) = (reqwest::Client::new(), api.addr, runner.to_string());
+    let report = tokio::spawn(async move {
+        post(
+            &client,
+            addr,
+            &runner,
+            &result,
+            &json!({ "status": "failed" }),
+        )
+        .await
+    });
+    poll_until(
+        || async {
+            let status: String = sqlx::query_scalar("SELECT status FROM pipelines")
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+            (status == "failed").then_some(json!(status))
+        },
+        Duration::from_secs(10),
+        "the pipeline to fail",
+    )
+    .await;
+    assert!(!report.is_finished(), "the server had already answered");
+    report.abort();
+    // Time for the server to see that the connection is closed.
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    lock.rollback().await.unwrap();
+
+    poll_until(
+        || async {
+            let list = api.get(&admin, "/notifications").await;
+            let mut kinds = list.as_array().unwrap().iter().map(|n| &n["kind"]);
+            kinds.any(|kind| kind == "pipeline_failed").then_some(list)
+        },
+        Duration::from_secs(10),
+        "the pipeline_failed notification to be created",
+    )
+    .await;
 }
