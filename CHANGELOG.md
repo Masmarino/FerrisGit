@@ -6,6 +6,11 @@ versions follow [SemVer](https://semver.org/). Each section is the text of the G
 
 ## [Unreleased]
 
+### Fixed
+
+- The icon of the installed application and website shows a larger crab where the system takes the maskable one, such as in
+  the Dock of a Mac.
+
 ## [0.2.0] - 2026-12-31
 
 **Before you upgrade.** Every CI variable a repository already has becomes protected: only the jobs of its protected
