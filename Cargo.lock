@@ -1488,7 +1488,7 @@ checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
 name = "ferrisgit-api"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "async-trait",
  "axum",
@@ -1520,7 +1520,7 @@ dependencies = [
 
 [[package]]
 name = "ferrisgit-application"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "async-trait",
  "bytes",
@@ -1543,7 +1543,7 @@ dependencies = [
 
 [[package]]
 name = "ferrisgit-cli"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "async-trait",
  "axum",
@@ -1577,7 +1577,7 @@ dependencies = [
 
 [[package]]
 name = "ferrisgit-domain"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "async-trait",
  "bytes",
@@ -1596,7 +1596,7 @@ dependencies = [
 
 [[package]]
 name = "ferrisgit-infrastructure"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "aes-gcm",
  "argon2",
@@ -1632,7 +1632,7 @@ dependencies = [
 
 [[package]]
 name = "ferrisgit-runner"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "axum",
  "ferrisgit-domain",

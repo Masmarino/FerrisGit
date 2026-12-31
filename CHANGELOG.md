@@ -6,14 +6,18 @@ versions follow [SemVer](https://semver.org/). Each section is the text of the G
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-31
+
+Nothing to do to upgrade from 0.2.0, and no migration. From an older version, read "Before you upgrade" in 0.2.0 first.
+
 ### Fixed
 
+- After an upgrade the interface no longer shows keys such as `theme.label` instead of its new texts: the browser could
+  keep the translations of the previous version. It now checks them, and every file that keeps its name, at each visit.
 - A runner that stops or loses its connection right after it reports a failed job no longer makes the server drop the
   rest: the pipeline gets its outcome, and the notification and the webhook of its failure are sent.
 - The installed application shows its crab at the same size whichever icon the system takes, 72 % of the width, like
   ArtiFerris: a Mac could show it much smaller in its Dock. The maskable icon of the website follows.
-- After an upgrade the interface no longer shows keys such as `theme.label` instead of its new texts: the browser could
-  keep the translations of the previous version. It now checks them, and every file that keeps its name, at each visit.
 
 ## [0.2.0] - 2026-12-31
 
@@ -723,6 +727,7 @@ image is not affected): add it, then rerun the job.
 To publish `fgit` on crates.io, run `cargo publish -p ferrisgit-cli` from that commit. The CI doesn't do it, since it would
 need a registry token.
 
+[0.2.1]: https://github.com/Masmarino/FerrisGit/releases/tag/v0.2.1
 [0.2.0]: https://github.com/Masmarino/FerrisGit/releases/tag/v0.2.0
 [0.1.9]: https://github.com/Masmarino/FerrisGit/releases/tag/v0.1.9
 [0.1.8]: https://github.com/Masmarino/FerrisGit/releases/tag/v0.1.8
