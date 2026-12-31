@@ -85,14 +85,11 @@ pub fn build_router(state: AppState, static_dir: &Path) -> Router {
                 if routes::git_http::is_git_request_path(req.uri().path()) {
                     routes::git_http::git_smart_http(state, req).await
                 } else {
-                    // The docs files have no content hash either.
-                    let is_docs_asset = req.uri().path().starts_with("/docs/");
+                    let keeps_its_name = keeps_its_name_when_it_changes(req.uri().path());
                     let names_a_file = names_a_static_file(&static_dir, req.uri().path());
                     let RequestLanguage(language) = RequestLanguage::of(req.headers());
                     match spa_fallback.oneshot(req).await {
                         Ok(mut res) => {
-                            // The shell has no content hash in its name. Without Cache-Control, heuristic caching can keep
-                            // serving an old shell that points at bundles from a previous deploy.
                             let is_html = res
                                 .headers()
                                 .get(axum::http::header::CONTENT_TYPE)
@@ -100,7 +97,9 @@ pub fn build_router(state: AppState, static_dir: &Path) -> Router {
                             if is_html && names_a_file {
                                 *res.status_mut() = StatusCode::NOT_FOUND;
                             }
-                            if is_html || is_docs_asset {
+                            // Without Cache-Control, a browser may keep the file of a previous version for days: a shell
+                            // that points at bundles that are gone, or translations without the new texts.
+                            if is_html || keeps_its_name {
                                 res.headers_mut().insert(
                                     axum::http::header::CACHE_CONTROL,
                                     HeaderValue::from_static("no-cache"),
@@ -136,6 +135,16 @@ pub fn build_router(state: AppState, static_dir: &Path) -> Router {
 /// Without it an unknown API path would fall through to the pages and answer 200 with the shell.
 async fn unknown_api_route() -> error::ApiError {
     DomainError::NotFound("no such API route".to_string()).into()
+}
+
+/// Whether the content behind a path can change from one version to the next. Not that of the bundles, which carry a hash
+/// of it (`main-ZGK4OI5A.js`), nor in practice that of the fonts, which would delay the text at every visit.
+fn keeps_its_name_when_it_changes(path: &str) -> bool {
+    let path = path.trim_start_matches('/');
+    let is_bundle = !path.contains('/')
+        && path.contains('-')
+        && (path.ends_with(".js") || path.ends_with(".css"));
+    !is_bundle && !path.starts_with("fonts/")
 }
 
 /// Whether a path asks for a frontend file rather than a page: a name with an extension, at the root or in one of the
