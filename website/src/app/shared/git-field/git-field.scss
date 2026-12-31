@@ -4,6 +4,8 @@
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
+  // It melts into the ground of the page instead of stopping on a line.
+  mask-image: linear-gradient(180deg, #000 60%, transparent);
 }
 
 // The text sits on the left: the lines fade in from there, so they never compete with it. The colour washes are soft
@@ -43,7 +45,7 @@
   aspect-ratio: 1;
   border-radius: 50%;
   filter: blur(80px);
-  opacity: 0.35;
+  opacity: 0.14;
   will-change: transform;
 }
 

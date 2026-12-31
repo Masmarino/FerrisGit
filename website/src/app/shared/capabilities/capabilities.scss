@@ -59,7 +59,7 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--brand);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 4px;
     border-radius: var(--r-tile);
   }
@@ -111,7 +111,7 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--brand);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
 }
@@ -159,7 +159,7 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--brand);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 1px;
     border-radius: var(--r-pill);
   }
@@ -263,22 +263,22 @@
 }
 
 .chip--ok {
-  color: var(--patina);
+  color: var(--color-success-bg-text);
   background: var(--patina-soft);
 }
 
 .chip--bug {
-  color: var(--del);
+  color: var(--color-error-bg-text);
   background: var(--del-soft);
 }
 
 .chip--warn {
-  color: var(--warn);
-  background: color-mix(in srgb, var(--warn) 14%, transparent);
+  color: var(--color-warning-bg-text);
+  background: var(--color-warning-bg);
 }
 
 .chip--indigo {
-  color: var(--indigo);
+  color: var(--color-info-bg-text);
   background: var(--indigo-soft);
 }
 
@@ -288,10 +288,10 @@
   width: 1.625rem;
   height: 1.625rem;
   place-items: center;
-  color: #fff;
+  color: var(--slate-0);
   font-size: 0.6875rem;
   font-weight: 600;
-  background: #44476a;
+  background: var(--slate-600);
   border-radius: 50%;
 }
 
@@ -437,7 +437,7 @@
 }
 
 .applied {
-  color: var(--patina);
+  color: var(--color-success-bg-text);
   background: var(--patina-soft);
   animation: pop var(--dur-3) var(--ease-out) both;
 
@@ -487,14 +487,14 @@
   position: relative;
   height: 0.75rem;
   background: var(--line);
-  border-radius: 2px;
+  border-radius: var(--r-chip);
 }
 
 .gantt__bar {
   position: absolute;
   inset-block: 0;
   background: var(--patina);
-  border-radius: 2px;
+  border-radius: var(--r-chip);
 
   [data-state='running'] & {
     background: var(--indigo);

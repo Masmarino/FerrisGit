@@ -122,7 +122,7 @@ describe('Home', () => {
       status.textContent?.trim(),
     )
     expect(statuses).toEqual(['Shipped', 'Planned', 'Planned', 'Planned', 'Planned'])
-    expect(root.querySelectorAll('.strip__item .status--shipped')).toHaveLength(1)
+    expect(root.querySelectorAll('.strip__item [data-variant="success"]')).toHaveLength(1)
     expect(root.querySelector('a[href="/en/roadmap/"]')).not.toBeNull()
   })
 })

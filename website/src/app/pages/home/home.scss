@@ -6,10 +6,11 @@
 }
 
 // Hero: the claim on the left, what it means and how to start on the right, and under both the measurement that backs
-// it, wide enough to print every column. A dark band, like the bar above it and the footer.
+// it, wide enough to print every column.
 .hero {
+  @include m.under-header(clamp(2.5rem, 2rem + 4vw, 5rem));
   position: relative;
-  padding-block: clamp(2.5rem, 2rem + 4vw, 5rem);
+  padding-bottom: clamp(2.5rem, 2rem + 4vw, 5rem);
   overflow: hidden;
   isolation: isolate;
 }
@@ -83,7 +84,7 @@
   max-width: 100%;
   min-height: var(--tap);
   padding: 0 0.25rem 0 0.875rem;
-  background: var(--surface-2);
+  background: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: var(--r-control);
 }
@@ -112,7 +113,7 @@
 }
 
 .hero__plan-link {
-  color: var(--indigo);
+  color: var(--brand-text);
 }
 
 // What is missing, said plainly and before the roadmap.
@@ -132,7 +133,7 @@
 
 // The five crates, one row each under the architecture plan.
 .crates {
-  @include m.drawn-rule;
+  @include m.list-card;
   display: grid;
   padding: 0;
   margin: var(--s-6) 0 0;
@@ -141,8 +142,7 @@
   li {
     display: grid;
     gap: 0.25rem var(--s-6);
-    padding-block: var(--s-4);
-    border-bottom: 1px solid var(--line);
+    padding: var(--s-4) var(--s-5);
   }
 }
 
@@ -165,9 +165,9 @@
   }
 }
 
-// The planned versions as the rows of a table: the number, what it brings, its status.
+// The planned versions as the rows of a card: the number, what it brings, its status.
 .strip {
-  @include m.drawn-rule;
+  @include m.list-card;
   display: grid;
   padding: 0;
   margin: 0 0 var(--s-5);
@@ -177,8 +177,8 @@
 .strip__item {
   display: grid;
   gap: 0.25rem var(--s-5);
-  padding-block: var(--s-3);
-  border-bottom: 1px solid var(--line);
+  justify-items: start;
+  padding: var(--s-3) var(--s-5);
 }
 
 .strip__tag {
@@ -212,4 +212,3 @@
     }
   }
 }
-

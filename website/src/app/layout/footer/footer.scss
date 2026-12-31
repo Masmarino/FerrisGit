@@ -8,7 +8,9 @@
 
 .footer {
   // Clear of the home indicator once the site is installed on a phone.
-  padding-block: var(--s-8) calc(var(--s-6) + env(safe-area-inset-bottom));
+  padding-block: var(--s-7) calc(var(--s-6) + env(safe-area-inset-bottom));
+  margin-top: var(--section);
+  border-top: 1px solid var(--line);
 }
 
 .footer__inner {

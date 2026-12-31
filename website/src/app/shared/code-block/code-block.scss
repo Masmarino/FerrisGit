@@ -1,4 +1,4 @@
-// Code sits on the deepest surface of the theme, with a title bar. Syntax is ink, text-2 and the brand's amber.
+// Code sits on a surface of its own, with a title bar. Syntax is ink, text-2 and the brand's amber.
 :host {
   display: block;
   min-width: 0;
@@ -7,7 +7,7 @@
 .code {
   margin: 0;
   overflow: hidden;
-  background: var(--bg);
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-window);
 }
@@ -33,7 +33,7 @@
   overflow-x: auto;
 
   &:focus-visible {
-    outline: 2px solid var(--brand);
+    outline: 2px solid var(--focus-ring);
     outline-offset: -4px;
   }
 }

@@ -37,11 +37,11 @@
         <h2 [id]="'group-' + group.id">
           {{ 'roadmap.groups.' + group.id + '.title' | transloco }}
         </h2>
-        <span
+        <gbt-badge
           class="status"
-          [class.status--shipped]="group.status === 'shipped'"
-          [class.status--idea]="group.status === 'considering'"
-          >{{ 'roadmap.' + group.status | transloco }}</span
+          [variant]="group.status === 'shipped' ? 'success' : 'neutral'"
+          [appearance]="group.status === 'considering' ? 'outline' : 'filled'"
+          >{{ 'roadmap.' + group.status | transloco }}</gbt-badge
         >
       </header>
       <div class="section__body" appReveal>
@@ -54,9 +54,6 @@
         <ul
           class="list--ruled"
           [class]="group.status === 'shipped' ? 'check-list' : 'planned-list'"
-          data-rule
-          appReveal
-          appRevealMode="mark"
         >
           @for (n of group.numbers; track n) {
             <li

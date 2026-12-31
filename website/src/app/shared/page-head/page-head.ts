@@ -8,7 +8,7 @@ import { injectActiveLang } from '../../i18n/active-lang'
   selector: 'app-page-head',
   imports: [RouterLink, GitField],
   template: `
-    <div class="page-band on-dark">
+    <div class="page-band">
       <app-git-field variant="band" />
       <header class="page-head container">
         <p class="crumb">

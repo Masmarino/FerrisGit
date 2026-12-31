@@ -84,7 +84,7 @@ function draw(): { lines: Line[]; commits: Commit[]; pulses: Pulse[] } {
 const DRAWING = draw()
 
 /**
- * The coloured background of the dark bands: a commit graph that drifts slowly sideways, its commits blinking in turn
+ * The coloured background at the top of a page: a commit graph that drifts slowly sideways, its commits blinking in turn
  * and pushes running along some lanes, over two soft fields of colour. Decoration only: hidden from assistive
  * technology, under the content, and still when reduced motion is asked for (the global rule stops every animation).
  */

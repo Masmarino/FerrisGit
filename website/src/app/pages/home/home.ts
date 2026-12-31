@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core'
 import { RouterLink } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
-import { Button, CopyButton } from '@masmarino/gabarit'
+import { Badge, Button, CopyButton } from '@masmarino/gabarit'
 import { injectActiveLang } from '../../i18n/active-lang'
 import { usePageMeta } from '../../seo/page-meta'
 import { Capabilities } from '../../shared/capabilities/capabilities'
@@ -18,6 +18,7 @@ import { Terminal } from '../../shared/terminal/terminal'
 @Component({
   selector: 'app-home',
   imports: [
+    Badge,
     GitField,
     Reveal,
     RouterLink,

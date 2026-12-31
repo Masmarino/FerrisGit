@@ -24,7 +24,7 @@
 <section class="section" id="security" aria-label="{{ 'home.security.title' | transloco }}">
   <div class="container">
     <div class="section__body">
-      <dl class="spec sec" data-rule appReveal appRevealMode="mark">
+      <dl class="spec sec">
         @for (fact of facts; track fact; let i = $index) {
           <div class="spec__row sec__row" [appReveal]="i">
             <dt>{{ 'home.security.' + fact + '.title' | transloco }}</dt>

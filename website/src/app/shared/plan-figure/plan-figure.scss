@@ -12,7 +12,7 @@
 // The sheet: faint grid paper in a hairline frame, the drawing laid on it with air around.
 .fig__sheet {
   padding: clamp(1rem, 0.5rem + 2vw, 2.5rem) clamp(1rem, 0.5rem + 3vw, 3.5rem);
-  background-color: var(--bg);
+  background-color: var(--surface);
   background-image:
     linear-gradient(var(--grid-ink) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid-ink) 1px, transparent 1px);
@@ -134,7 +134,7 @@
   place-items: center;
   color: var(--text);
   font: 600 0.75rem / 1 var(--sans);
-  background: var(--bg);
+  background: var(--surface);
   border: 2px solid var(--brand);
   border-radius: 50%;
   transition:

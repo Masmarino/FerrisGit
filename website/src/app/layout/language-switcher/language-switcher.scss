@@ -5,15 +5,16 @@
   display: block;
 }
 
-// A small control that reads as a select: the code of the language in mono, a chevron, a hairline around it.
+// A small control that reads as a select: the code of the language in mono, a chevron, a thin edge.
 .lang__summary {
   display: inline-flex;
   gap: 0.5rem;
   align-items: center;
-  height: 2.25rem;
+  height: var(--gbt-control-height-md);
   padding: 0 0.625rem 0 0.75rem;
   color: var(--text);
   list-style: none;
+  background: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: var(--r-control);
   cursor: pointer;
@@ -26,7 +27,6 @@
   &:hover,
   .lang[open] & {
     background: var(--surface-2);
-    border-color: var(--text-3);
   }
 }
 
@@ -45,30 +45,27 @@
   transform: rotate(180deg);
 }
 
-// The list is a ruled panel: each language on its own row, the code in mono before its name. It unrolls from the top
-// when it opens and its rows follow one after the other; a row answers the pointer with a fill and a rule that grows.
+// The list is a menu of Gabarit: a raised panel, a rounded row for each language, the code in mono before its name.
 .lang__list {
   min-width: 11rem;
-  margin: 0.25rem 0 0;
-  padding: 0;
+  padding: 0.375rem;
+  margin: 0.375rem 0 0;
   list-style: none;
   background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-control);
-
-  li + li {
-    border-top: 1px solid var(--line);
-  }
+  border: 1px solid var(--line);
+  border-radius: var(--gbt-radius-glass);
 
   a {
     display: flex;
     gap: 0.75rem;
     align-items: center;
     min-height: var(--tap);
-    padding: 0 0.875rem;
+    padding: 0 0.75rem;
     color: var(--text);
     font-size: var(--t-15);
     text-decoration: none;
+    border-radius: var(--gbt-radius-row);
+    transition: background-color var(--site-transition-fast);
 
     // The code is decoration for the eye: the name says the same, so it has no spoken text.
     &::before {
@@ -80,42 +77,13 @@
     }
 
     &:hover {
-      background: var(--surface-2);
-    }
-
-    &:hover::before {
-      color: var(--text);
+      background: var(--bg-hover);
     }
 
     &[aria-current='true'] {
       font-weight: 600;
-
-      &::before {
-        color: var(--text);
-      }
+      background: var(--gbt-glass-selected);
     }
-  }
-
-  a {
-    position: relative;
-    transition: background-color var(--dur-1) var(--ease);
-  }
-
-  // The rule on the leading edge: always there for the current language, grows from the middle on the others.
-  a::after {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: 0;
-    width: 2px;
-    content: '';
-    background: var(--text);
-    transform: scaleY(0);
-    transition: transform var(--dur-2) var(--ease-out);
-  }
-
-  a:hover::after,
-  a[aria-current='true']::after {
-    transform: scaleY(1);
   }
 }
 
@@ -163,5 +131,6 @@
     inset-inline-end: 0;
     top: 100%;
     z-index: 10;
+    box-shadow: var(--site-shadow-lg);
   }
 }

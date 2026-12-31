@@ -1,166 +1,46 @@
+// The design is Gabarit's, as in the application: its tokens, its ground, its shapes. The fonts are IBM Plex under
+// Gabarit's file names, subset to what the five languages need (scripts/subset-fonts.py).
+@use '@masmarino/gabarit/fonts' with (
+  $path: '/fonts/'
+);
 @use '@masmarino/gabarit/tokens';
 @use 'mixins' as m;
 
-// Fonts are self-hosted and subset to what the five languages need (scripts/subset-fonts.py). IBM Plex is the one family:
-// Sans for the text and the interface, Sans Condensed for headings, Mono for code, paths, hashes and figures.
+@include tokens.document-base;
 
-@font-face {
-  font-family: 'IBM Plex Sans';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url('/fonts/ibm-plex-sans-400.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'IBM Plex Sans';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url('/fonts/ibm-plex-sans-500.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'IBM Plex Sans';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url('/fonts/ibm-plex-sans-600.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'IBM Plex Sans Condensed';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url('/fonts/ibm-plex-sans-condensed-600.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url('/fonts/ibm-plex-mono-400.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url('/fonts/ibm-plex-mono-500.woff2') format('woff2');
-}
-
-// Theme: white paper and near-black ink for light, a cool graphite for dark. Neutrals carry the page; the crab's rust is
-// kept for the few marks that are the brand's own (the flow of a push, a status, a focus ring). The product's blue marks
-// a running job inside the demos and patina green marks success. Gabarit follows prefers-color-scheme by itself. The
-// mapping below puts its components on our tokens and honours an explicit light choice on a dark system, which
-// Gabarit doesn't.
-
-@mixin theme-dark {
-  --bg: #11161c;
-  --bg-2: #151b22;
-  --surface: #181f27;
-  --surface-2: #1f2730;
-  --surface-3: #28323d;
-  --line: rgba(205, 215, 230, 0.12);
-  --line-strong: rgba(205, 215, 230, 0.26);
-  --text: #e7ebf1;
-  --text-2: #aab3c0;
-  --text-3: #8a94a3;
-  --ink-action: #e7ebf1;
-  --on-ink: #0c1015;
-  --brand: #f0622a;
-  --brand-2: #f5b13d;
-  --brand-text: #ff9469;
-  --brand-soft: rgba(240, 98, 42, 0.14);
-  --on-brand: #1a0f07;
-  --indigo: #8b9bff;
-  --indigo-soft: rgba(139, 155, 255, 0.16);
-  --patina: #3fbf95;
-  --patina-soft: rgba(63, 191, 149, 0.16);
-  --del: #f2857d;
-  --del-soft: rgba(242, 133, 125, 0.16);
-  --warn: #f5b13d;
-  --window-shadow: 0 0 0 1px var(--line-strong);
-  --grid-ink: rgba(205, 215, 230, 0.05);
-  --term-bg: #070a0e;
-  --term-ink: #e7ebf1;
-}
-
-@mixin theme-light {
-  --bg: #eff2f5;
-  --bg-2: #e6eaef;
-  --surface: #ffffff;
-  --surface-2: #e9edf1;
-  --surface-3: #dce2e9;
-  --line: #d3d9e1;
-  --line-strong: #a9b3c0;
-  --text: #10151c;
-  --text-2: #434c58;
-  --text-3: #596372;
-  --ink-action: #10151c;
-  --on-ink: #ffffff;
-  --brand: #c2410c;
-  --brand-2: #f0a52c;
-  --brand-text: #a8360a;
-  --brand-soft: rgba(194, 65, 12, 0.08);
-  --on-brand: #ffffff;
-  --indigo: #2f49c9;
-  --indigo-soft: rgba(47, 73, 201, 0.09);
-  --patina: #15805d;
-  --patina-soft: rgba(21, 128, 93, 0.12);
-  --del: #c23a32;
-  --del-soft: rgba(194, 58, 50, 0.1);
-  --warn: #9a5b04;
-  --window-shadow: 0 0 0 1px var(--line-strong);
-  --grid-ink: rgba(16, 21, 28, 0.045);
-  --term-bg: #10151c;
-  --term-ink: #e7ebf1;
-}
-
-// Gabarit's token names, set from ours, so its components (button, icon, copy button, job status) match.
-@mixin gabarit-map {
-  --bg-principal: var(--surface);
-  --bg-panel: var(--surface-2);
-  --bg-hover: color-mix(in srgb, var(--text) 7%, transparent);
-  --border-color: var(--line-strong);
-  --gbt-hairline: var(--line);
-  --gbt-card-border: var(--line);
-  --text-primary: var(--text);
-  --text-secondary: var(--text-2);
-  --text-discret: var(--text-3);
-  --primary: var(--ink-action);
-  --primary-hover: var(--ink-action);
-  --text-on-primary: var(--on-ink);
-  --color-success-text: var(--patina);
-  --color-success-vivid-base: var(--patina);
-  --color-error-text: var(--del);
-  --color-info-bg: var(--surface-2);
-  --color-info-bg-text: var(--text);
-  --site-border-radius: 4px;
-  --site-border-radius-sm: 3px;
-  --site-border-radius-lg: 6px;
-  --site-shadow-sm: none;
-  --site-shadow-md: 0 0 0 1px var(--line-strong);
-  --site-shadow-lg: var(--window-shadow);
-}
-
-// Gabarit's light values, then ours over them. Its dark block applies under prefers-color-scheme whatever data-theme
-// says, so a "light" choice on a dark system needs them back.
-@mixin gabarit-light {
-  @include tokens.light-tokens;
-  @include gabarit-map;
+// Short names for Gabarit's tokens. Only the surfaces are ours, with the values of the application: what is read stands
+// on a surface of its own, a step above the ground of the page.
+@mixin site-tokens {
+  --bg: var(--bg-principal);
+  --bg-2: var(--bg-panel);
+  --surface: light-dark(#fff, #222225);
+  --surface-2: light-dark(#f3f3f6, #2a2a2e);
+  --surface-3: var(--bg-track);
+  --line: light-dark(#e2e3e6, #323237);
+  --line-strong: light-dark(#cfd2d8, #46464d);
+  --text: var(--text-primary);
+  --text-2: var(--text-secondary);
+  --text-3: var(--text-discret);
+  --ink-action: var(--primary);
+  --on-ink: var(--text-on-primary);
+  --brand: var(--accent);
+  --brand-2: var(--color-warning-vivid-base);
+  --brand-text: var(--accent-text);
+  --on-brand: var(--text-on-color);
+  --indigo: var(--color-info-vivid-base);
+  --indigo-soft: var(--color-info-bg);
+  --patina: var(--color-success-vivid-base);
+  --patina-soft: var(--color-success-bg);
+  --del: var(--color-error-vivid-base);
+  --del-soft: var(--color-error-bg);
+  --warn: var(--color-warning-vivid-base);
+  --grid-ink: color-mix(in srgb, var(--text-primary) 4%, transparent);
 }
 
 :root {
-  color-scheme: light;
-  --sans: 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif;
-  --display: 'IBM Plex Sans Condensed', 'IBM Plex Sans', 'Arial Narrow', Arial, sans-serif;
-  --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  --font-family: var(--sans);
-  --gbt-font-mono: var(--mono);
+  --sans: var(--font-family);
+  --display: var(--font-display);
+  --mono: var(--gbt-font-mono);
 
   // Type scale, in rem on a 16px root.
   --t-13: 0.8125rem;
@@ -184,14 +64,14 @@
   --s-7: 3rem;
   --s-8: 4rem;
   --s-9: 6rem;
-  --section: clamp(3rem, 2rem + 3.5vw, 5rem);
+  --section: clamp(2.5rem, 1.75rem + 2.5vw, 4rem);
 
-  // Radii by role.
-  --r-control: 3px;
-  --r-chip: 2px;
+  // Radii by role, on Gabarit's scale.
+  --r-control: var(--site-border-radius);
+  --r-chip: var(--site-border-radius-xs);
   --r-pill: 999px;
-  --r-tile: 4px;
-  --r-window: 4px;
+  --r-tile: var(--gbt-radius-glass);
+  --r-window: var(--gbt-radius-glass);
 
   --header-h: 3.5rem;
   --container: 74rem;
@@ -208,38 +88,30 @@
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
   --stagger: 70ms;
 
-  @include theme-light;
-  @include gabarit-map;
+  @include site-tokens;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-    @include theme-dark;
-  }
+// Past the specificity of `[data-theme]`, where Gabarit sets its own.
+:root:root:root {
+  --gbt-card-border: var(--line);
 }
 
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  @include theme-dark;
-}
-
+// Gabarit follows the system and has `data-theme='dark'`; this is the light theme chosen on a dark system.
 :root[data-theme='light'] {
   color-scheme: light;
-  @include gabarit-light;
-  @include theme-light;
+  @include tokens.light-tokens;
 }
 
-// The bands that frame a page (the bar, the title block, the footer) are dark in both themes: graphite, a little deeper
-// than the dark theme's own ground. The tokens are set again inside, so everything in them follows, Gabarit's included.
+// A terminal is dark in both themes. The tokens are set again inside, so everything in it follows.
 .on-dark {
-  @include theme-dark;
-  @include gabarit-map;
-  --bg: #0b0f14;
-  --bg-2: #0f141a;
-  --term-bg: #05070a;
+  color-scheme: dark;
+  @include tokens.dark-tokens;
+  @include site-tokens;
+  --surface: var(--graphite-950);
+  --line: var(--graphite-800);
+  --line-strong: var(--graphite-700);
   color: var(--text);
-  background: var(--bg);
+  background: var(--surface);
 }
 
 *,
@@ -258,14 +130,9 @@ body {
   min-height: 100dvh;
   flex-direction: column;
   margin: 0;
-  color: var(--text);
-  font-family: var(--sans);
   font-size: var(--t-16);
   line-height: 1.6;
-  background: var(--bg);
-  font-feature-settings: 'kern', 'liga';
   text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
   overflow-wrap: break-word;
 }
 
@@ -332,9 +199,8 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--indigo);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
-  border-radius: 2px;
 }
 
 code,
@@ -349,7 +215,7 @@ code {
   color: var(--text);
   background: var(--surface-2);
   border: 1px solid var(--line);
-  border-radius: 2px;
+  border-radius: var(--r-chip);
 }
 
 // A block of code has its own frame: the inline chip (padding, tint, border) stays out of it.
@@ -436,28 +302,10 @@ pre code {
   margin-inline: auto;
 }
 
+// A section: its title and a line on it sit in a left rail, the content takes the rest on surfaces of its own. Under
+// 56rem the rail stacks on top.
 .section {
   padding-block: var(--section);
-}
-
-.section--band {
-  background: var(--bg-2);
-  border-block: 1px solid var(--line);
-}
-
-// A section is a row of a document: its title and a line on it sit in a left rail, the content takes the rest. Under
-// 56rem the rail stacks on top. A hairline above each section marks where the previous one ends.
-.section {
-  padding-block: var(--section);
-  border-top: 1px solid var(--line);
-}
-
-.section--first {
-  border-top: 0;
-}
-
-.section--band {
-  background: var(--bg-2);
 }
 
 .section > .container:has(> .section__head) {
@@ -496,61 +344,16 @@ pre code {
   }
 }
 
-// A definition list as the rows of a table: the term on the left, what it says on the right, a hairline between rows.
+// A definition list as the rows of a card: the term on the left, what it says on the right, a hairline between rows.
 .spec {
-  @include m.drawn-rule;
+  @include m.list-card;
   margin: 0;
 }
 
-html.js [data-rule]:not(.is-revealed)::before {
-  transform: scaleX(0);
-}
-
 .spec__row {
-  --row-bleed: min(var(--s-4), var(--gutter));
-
-  position: relative;
   display: grid;
   gap: var(--s-2) var(--s-7);
-  padding-block: var(--s-5);
-  isolation: isolate;
-  border-bottom: 1px solid var(--line);
-
-  // Under the pointer a row shows which line is being read, in a list that is otherwise all hairlines: a tint fades in
-  // and a rule grows on its edge, both a little outside the text, so nothing in the row moves.
-  &::before,
-  &::after {
-    position: absolute;
-    inset-block: 0;
-    content: '';
-    pointer-events: none;
-  }
-
-  &::before {
-    inset-inline-start: calc(-1 * var(--row-bleed));
-    z-index: 1;
-    width: 2px;
-    background: var(--text);
-    transform: scaleY(0);
-    transform-origin: top;
-    transition: transform var(--dur-2) var(--ease-out);
-  }
-
-  &::after {
-    inset-inline: calc(-1 * var(--row-bleed));
-    z-index: -1;
-    background: color-mix(in srgb, var(--surface) 65%, transparent);
-    opacity: 0;
-    transition: opacity var(--dur-2) var(--ease);
-  }
-
-  &:hover::before {
-    transform: scaleY(1);
-  }
-
-  &:hover::after {
-    opacity: 1;
-  }
+  padding: var(--s-5);
 
   dt {
     color: var(--text);
@@ -599,16 +402,16 @@ html.js [data-rule]:not(.is-revealed)::before {
   align-items: center;
 }
 
-// Text links carry a quiet underline that takes the brand colour on hover.
+// Gabarit's text link, at the size of the text and underlined.
 .text-link {
   display: inline-flex;
   gap: 0.35rem;
   align-items: center;
   min-height: var(--tap);
-  color: var(--indigo);
+  color: var(--brand-text);
   font-weight: 500;
   text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--indigo) 40%, transparent);
+  text-decoration-color: color-mix(in srgb, var(--brand-text) 40%, transparent);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.25em;
 
@@ -657,65 +460,32 @@ html.js [data-rule]:not(.is-revealed)::before {
 
 .planned-list li::before {
   border: 1.5px solid var(--text-3);
-  border-radius: 1px;
+  border-radius: var(--r-chip);
 }
 
-// The same list as the rows of a table, for long ones.
+// The same list as the rows of a card, for long ones.
 .list--ruled {
-  @include m.drawn-rule;
+  @include m.list-card;
   max-width: none;
   gap: 0;
 
   li {
-    padding-block: var(--s-3);
-    padding-inline-start: 1.75rem;
-    border-bottom: 1px solid var(--line);
+    padding: var(--s-3) var(--s-5) var(--s-3) 3rem;
   }
 
   li::before {
-    top: 1.1em;
-    inset-inline-start: 0.25rem;
+    top: 1.15em;
+    inset-inline-start: var(--s-5);
   }
 }
 
-// A status in plain words: a dot and the word. Orange for something planned, patina for
-// what has shipped, hollow for an idea.
-.status {
-  display: inline-flex;
-  gap: 0.45rem;
-  align-items: center;
-  color: var(--text-2);
-  font-size: var(--t-13);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.status::before {
-  width: 0.5rem;
-  height: 0.5rem;
-  content: '';
-  background: var(--brand);
-  border-radius: 1px;
-}
-
-.status--shipped::before {
-  background: var(--patina);
-}
-
-.status--idea::before {
-  background: none;
-  border: 1.5px solid var(--text-3);
-}
-
-// Closing block of a page: a white panel on the tinted ground, with an ink rule on its leading edge.
+// Closing block of a page: a card.
 .cta {
+  @include m.card;
   display: grid;
   gap: var(--s-6) var(--s-8);
   align-items: center;
-  padding: var(--s-7) var(--s-6);
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-inline-start: 4px solid var(--ink-action);
+  padding: var(--s-7);
 
   h2 {
     max-width: 24ch;
@@ -745,14 +515,15 @@ html.js [data-rule]:not(.is-revealed)::before {
   }
 }
 
-// The dark band behind the title of an inner page, over its animated background.
+// The title of an inner page, over its animated background.
 .page-band {
+  @include m.under-header;
   position: relative;
   overflow: hidden;
   isolation: isolate;
 }
 
-// Title block of the inner pages: the site's path in mono, the title, a lead, and a rule under it.
+// Title block of the inner pages: the site's path in mono, the title, a lead.
 .page-head {
   position: relative;
   z-index: 1;
@@ -799,53 +570,10 @@ html.js [data-rule]:not(.is-revealed)::before {
   }
 }
 
-// Gabarit's buttons, restyled: primary is the ink of the page, filled; secondary is a hairline on the surface. Square-ish
-// corners, no shadow, no movement: hover darkens or lightens the fill.
-
-a[gbtButton].gbt-button,
-button[gbtButton].gbt-button {
-  position: relative;
-  min-height: var(--tap);
-  padding-inline: 1.125rem;
-  color: var(--text);
-  font-family: var(--sans);
-  font-size: var(--t-15);
-  font-weight: 500;
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-control);
-  transition:
-    background-color var(--dur-1) var(--ease),
-    border-color var(--dur-1) var(--ease),
-    transform var(--dur-1) var(--ease);
-
-  &:hover {
-    color: var(--text);
-    text-decoration: none;
-    background: var(--surface-2);
-    border-color: var(--text-3);
-  }
-
-  &:active {
-    transform: translate3d(0, 1px, 0);
-  }
-
-  &.gbt-button--primary {
-    color: var(--on-ink);
-    background: var(--ink-action);
-    border-color: var(--ink-action);
-
-    &:hover {
-      color: var(--on-ink);
-      background: color-mix(in srgb, var(--ink-action) 82%, var(--bg));
-      border-color: transparent;
-    }
-  }
-
-  &.gbt-button--ghost {
-    background: transparent;
-    border-color: transparent;
-  }
+// As in the application: the secondary button is white with a thin edge rather than a grey glass.
+:root [gbtButton].gbt-button--secondary {
+  background-color: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
 a[href],
@@ -855,17 +583,14 @@ summary,
   cursor: pointer;
 }
 
-// Tiles: ruled panels, nothing that reacts to the pointer.
+// Tiles: cards.
 
 .tile {
   position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  overflow: hidden;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-tile);
+  @include m.card;
   transition: border-color var(--dur-2) var(--ease);
 
   &:hover {
@@ -899,9 +624,6 @@ html.js [data-reveal].is-revealed {
     transform: translate3d(-8px, 0, 0);
   }
 }
-
-// Motion: only transform and opacity animate (plus stroke-dashoffset in SVG), nothing is hidden unless `html.js` is
-// set, and prefers-reduced-motion drops every animation.
 
 // Motion: only transform and opacity animate (plus stroke-dashoffset in SVG), and prefers-reduced-motion drops every animation.
 
