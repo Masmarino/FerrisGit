@@ -89,7 +89,7 @@ account menu or the account's profile.
 
 ## Architecture
 
-FerrisGit follows a hexagonal (ports and adapters) layout, split across five Cargo crates:
+FerrisGit follows a hexagonal (ports and adapters) layout, split across seven Cargo crates:
 
 | Crate | Role |
 |---|---|
@@ -99,6 +99,7 @@ FerrisGit follows a hexagonal (ports and adapters) layout, split across five Car
 | `ferrisgit-api` | The HTTP server (`axum`): REST API under `/api`, the Git smart-HTTP endpoints, and the static Angular bundle. Produces the `ferrisgit-api` binary. |
 | `ferrisgit-runner` | The stand-alone job runner, in Docker or directly on its machine. |
 | `ferrisgit-cli` | `fgit`, the command-line client: a typed client of the REST API, published on crates.io under that name. Depends on none of the crates above. |
+| `ferrisgit-scan` | The analysis engine, for a pipeline job to run: analysers read a checkout and write their findings as SARIF. Depends on none of the crates above. |
 
 | Layer | Technology |
 |---|---|
@@ -790,6 +791,16 @@ ApiRouter::new().route("/labels/{id}", patch(update, "Update a label").delete(de
 - Two types with the same name need `#[schemars(rename = "…")]` on one of them.
 - Give the route its scope in `token_scopes.rs` and its heading in `docs/api/`: the tests fail until both are there.
 
+### Adding an analyser
+
+`ferrisgit-scan` isn't published yet; from the sources, `cargo run -p ferrisgit-scan -- <folder>` lists what it finds.
+An analyser implements `Analyser` (`crates/ferrisgit-scan/src/engine.rs`) and joins `analysers::all`.
+
+- Its name and the ids of its rules never change once released: findings are recognised by them from one scan to the next.
+- The `subject` of a finding is what it is about, such as the code in question. It holds no line number, so that an edit
+  elsewhere in the file doesn't make a new finding.
+- When it can't finish, it returns an error: the scan then says that its findings may not be all there.
+
 ### Conventions
 
 - Code, identifiers, comments and commit messages are in English. The interface and the e-mails exist in five languages,
@@ -809,6 +820,8 @@ crates/
   ferrisgit-infrastructure/  PostgreSQL, Git, SMTP, Kubernetes, crypto adapters
   ferrisgit-api/             HTTP server and API (binary: ferrisgit-api)
   ferrisgit-runner/          Job runner (binary: ferrisgit-runner)
+  ferrisgit-cli/             command-line client (binary: fgit)
+  ferrisgit-scan/            analysis engine (binary: ferrisgit-scan)
 frontend/                    Angular application
 migrations/                  SQL schema (applied at startup)
 docs/                        documentation pages (Markdown) and their index

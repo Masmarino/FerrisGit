@@ -6,6 +6,12 @@ versions follow [SemVer](https://semver.org/). Each section is the text of the G
 
 ## [Unreleased]
 
+### Added
+
+- `ferrisgit-scan`, the analysis engine the next features build on. It reads a folder, lists its findings and can write
+  them as SARIF, with a fingerprint that survives edits elsewhere in the file. Its first analyser finds merge conflicts
+  committed before they were resolved. It has to be built from the sources for now.
+
 ## [0.2.1] - 2026-12-31
 
 Nothing to do to upgrade from 0.2.0, and no migration. From an older version, read "Before you upgrade" in 0.2.0 first.
