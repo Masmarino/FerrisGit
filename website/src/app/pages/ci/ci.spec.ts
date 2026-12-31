@@ -28,16 +28,28 @@ describe('Ci', () => {
     expect(root.querySelector('.crumb a')?.getAttribute('href')).toBe('/en/')
   })
 
-  it('runs the pipeline demo, then says how jobs run, what an error looks like and what variables are', async () => {
+  it('runs the pipeline demo, then says what starts a pipeline, where jobs run and what they leave', async () => {
     const root = await render()
 
     expect(root.querySelector('app-pipeline-sim')).not.toBeNull()
     const terms = Array.from(root.querySelectorAll('.spec__row dt')).map((dt) =>
       dt.textContent?.trim(),
     )
-    expect(terms).toEqual(['Two ways to run a job', 'Explicit errors', 'Variables and caches'])
+    expect(terms).toEqual([
+      'What starts a pipeline',
+      'Several workflows per repository',
+      'Three places to run a job',
+      'Runners for whom you choose',
+      'A visual editor',
+      'Artifacts and reports',
+      'Variables and caches',
+      'Explicit errors',
+    ])
     expect(
       root.querySelector('a[href="https://app.ferrisgit.pro/docs/ci-cd/reference-yaml"]'),
+    ).not.toBeNull()
+    expect(
+      root.querySelector('a[href="https://app.ferrisgit.pro/docs/ci-cd/publier-vers-artiferris"]'),
     ).not.toBeNull()
   })
 

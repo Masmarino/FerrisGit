@@ -123,7 +123,7 @@
       </p>
     </div>
     <div class="section__body">
-      <ul class="planned-list planned-list--ruled" data-rule appReveal appRevealMode="mark">
+      <ul class="planned-list list--ruled" data-rule appReveal appRevealMode="mark">
         @for (n of missingItems; track n) {
           <li [innerHTML]="'features.missing.items.i' + n | transloco | inlineCode"></li>
         }

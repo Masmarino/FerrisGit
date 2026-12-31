@@ -188,6 +188,9 @@ Then, depending on what you use:
   of every line of the changed files. `full=true` gives the whole files, `path` a single one, `bounded=true` leaves out
   the rows of the longest, and `hiddenRows` counts what is left out. `fgit mr diff` shows the shorter diff too.
 
+- The website describes 0.2.0 in its five languages: `fgit` and how to install it, workflows, schedules, runners, reports
+  and the visual editor, with new screenshots, a roadmap whose first version is ticked, and the memory of an empty instance
+  measured again (about 90 MiB, on another machine than the 70 MiB of 0.1.2).
 - Rust 1.101.0 everywhere, and every crate updated, `kube` 5.3, `k8s-openapi` 0.29, `gix` 0.91,
   `jsonwebtoken` 12 and `webauthn-rs` 0.6 among them. Passkeys registered before the upgrade keep working. OpenSSL is no
   longer a dependency, and the Docker image is built without it. `fgit` reads tokens and secret values with `rpassword` 8.

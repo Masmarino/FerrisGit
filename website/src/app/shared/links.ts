@@ -13,5 +13,7 @@ export const DOCS = {
   security: `${DOCS_URL}/administration/securite`,
   resources: `${DOCS_URL}/administration/ressources`,
   ciReference: `${DOCS_URL}/ci-cd/reference-yaml`,
+  artiferris: `${DOCS_URL}/ci-cd/publier-vers-artiferris`,
+  cli: `${DOCS_URL}/ligne-de-commande/presentation`,
   api: `${DOCS_URL}/api/introduction`,
 } as const

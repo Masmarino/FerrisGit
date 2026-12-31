@@ -256,7 +256,7 @@
         </div>
       </article>
 
-      <!-- Pipeline: the stage stepper of the pipeline page. -->
+      <!-- Pipeline: the jobs over time, as on the page of a pipeline. -->
       <article
         class="tile tile--pipeline"
         [appReveal]="5"
@@ -268,32 +268,22 @@
         [appPlanPoint]="6"
       >
         <div class="frag frag--pipeline" aria-hidden="true">
-          <ol class="stepper">
-            <li class="stepper__stage is-done">
-              <span class="stepper__dot"><gbt-job-status status="success" /></span>
-              <span class="stepper__name">build</span>
-            </li>
-            <li class="stepper__stage is-current">
-              <span class="stepper__dot">2</span>
-              <span class="stepper__name">test</span>
-            </li>
-            <li class="stepper__stage">
-              <span class="stepper__dot">3</span>
-              <span class="stepper__name">publish</span>
-            </li>
-          </ol>
-          <div class="jobs">
-            <span class="job" data-state="success"
-              ><gbt-job-status status="success" /> compile</span
-            >
-            <span class="job" data-state="success"><gbt-job-status status="success" /> lint</span>
-            <span class="job" data-state="running"
-              ><gbt-job-status status="running" /> unit-tests</span
-            >
-            <span class="job" data-state="pending"
-              ><gbt-job-status status="pending" /> publish</span
-            >
-          </div>
+          <ul class="gantt">
+            @for (job of ganttJobs; track job.name) {
+              <li class="gantt__row" [attr.data-state]="job.state">
+                <gbt-job-status [status]="job.state" />
+                <span class="gantt__name">{{ job.name }}</span>
+                <span class="gantt__track">
+                  <span
+                    class="gantt__bar"
+                    [style.inset-inline-start.%]="job.start"
+                    [style.width.%]="job.length"
+                  ></span>
+                </span>
+                <span class="gantt__time">{{ job.time }}</span>
+              </li>
+            }
+          </ul>
         </div>
         <div class="tile__text">
           <h3>

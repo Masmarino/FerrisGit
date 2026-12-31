@@ -92,13 +92,13 @@ for (const [id, path] of Object.entries(site.pages)) {
       if (count(html, /role="tab(?:list|panel)?"/g) > 0) {
         fail(`${file}: ARIA tab roles must be added by the scripts, not prerendered`)
       }
-      if (count(html, /id="feature-/g) !== 10) fail(`${file}: feature anchors missing`)
+      if (count(html, /id="feature-/g) !== 11) fail(`${file}: feature anchors missing`)
       if (count(html, /<app-window/g) !== 6) fail(`${file}: six screenshot windows expected`)
       if (count(html, /class="shot"/g) !== 6)
         fail(`${file}: the six screenshots should link to the whole screen`)
       if (!/<img[^>]*screens\/repository-detail-light\.webp/.test(html))
         fail(`${file}: the screenshots are not the tight crops`)
-      if (count(html, /class="spec__row more__item"/g) !== 4) fail(`${file}: expected 4 more rows`)
+      if (count(html, /class="spec__row more__item"/g) !== 5) fail(`${file}: expected 5 more rows`)
       if (html.includes('<app-architecture-plan'))
         fail(`${file}: the plan belongs to the home page only`)
     }
@@ -128,23 +128,24 @@ for (const [id, path] of Object.entries(site.pages)) {
       if (count(html, /<app-pipeline-sim/g) !== 1) fail(`${file}: pipeline demo missing`)
       if (!/class="sim__job"[^>]*data-state="success"/.test(html))
         fail(`${file}: the pipeline demo should be prerendered finished`)
-      if (count(html, /class="spec__row"/g) !== 3) fail(`${file}: three CI facts expected`)
+      if (count(html, /class="spec__row"/g) !== 8) fail(`${file}: eight CI facts expected`)
     }
     if (id === 'install') {
       if (count(html, /<app-install[ >]/g) !== 1) fail(`${file}: install tabs missing`)
       if (count(html, /class="install__panel[ "]/g) !== 3)
         fail(`${file}: three install panels expected`)
-      if (count(html, /<gbt-copy-button/g) < 3) fail(`${file}: copy buttons missing`)
+      if (count(html, /<gbt-copy-button/g) < 6) fail(`${file}: copy buttons missing`)
+      if (!html.includes('id="fgit"')) fail(`${file}: the section on fgit is missing`)
     }
-    if (id === 'security' && count(html, /class="spec__row sec__row"/g) !== 7) {
-      fail(`${file}: seven security facts expected`)
+    if (id === 'security' && count(html, /class="spec__row sec__row"/g) !== 8) {
+      fail(`${file}: eight security facts expected`)
     }
     if (id === 'roadmap' && count(html, /<section[^>]*class="section group/g) !== 8) {
       fail(`${file}: expected 8 roadmap groups`)
     }
     // Example hosts and the local address of printed command output are text, not resources.
     if (
-      /https?:\/\/(?!www\.ferrisgit\.pro|app\.ferrisgit\.pro|github\.com\/Masmarino|schema\.org|www\.w3\.org|www\.sitemaps\.org|git\.example\.com|localhost:\d+\/)[^"'\s<)]+/.test(
+      /https?:\/\/(?!www\.ferrisgit\.pro|app\.ferrisgit\.pro|github\.com\/Masmarino|raw\.githubusercontent\.com\/Masmarino|schema\.org|www\.w3\.org|www\.sitemaps\.org|git\.example\.com|localhost:\d+\/)[^"'\s<)]+/.test(
         html.replace(/<svg[\s\S]*?<\/svg>/g, ''),
       )
     ) {

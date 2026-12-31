@@ -122,13 +122,17 @@
       <h3 class="roadmap__title" id="roadmap-next">{{ 'home.roadmap.title' | transloco }}</h3>
       <p class="roadmap__text">{{ 'home.roadmap.text' | transloco }}</p>
       <ol class="strip" data-rule appReveal appRevealMode="mark">
-        @for (version of versions; track version; let i = $index) {
+        @for (version of versions; track version.id; let i = $index) {
           <li class="strip__item" [appReveal]="i">
             <span class="strip__tag mono">{{
-              'home.roadmap.' + version + '.tag' | transloco
+              'home.roadmap.' + version.id + '.tag' | transloco
             }}</span>
-            <span class="strip__title">{{ 'home.roadmap.' + version + '.title' | transloco }}</span>
-            <span class="status">{{ 'roadmap.planned' | transloco }}</span>
+            <span class="strip__title">{{
+              'home.roadmap.' + version.id + '.title' | transloco
+            }}</span>
+            <span class="status" [class.status--shipped]="version.status === 'shipped'">{{
+              'roadmap.' + version.status | transloco
+            }}</span>
           </li>
         }
       </ol>

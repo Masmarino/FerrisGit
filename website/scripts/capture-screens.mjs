@@ -19,9 +19,9 @@
 //
 // A story renders one component, but the application shows pages inside a frame (the signed-in shell or the public
 // layout). So each shot opens two stories, the page and a frame, and moves the page into the frame where the router
-// outlet would be, component styles included. Three things are patched afterwards: the breadcrumb and the active menu
-// entry (stories run without a router), the names in the demo data so no real person appears (TEXT_REPLACEMENTS), and
-// a fixture card with an absurdly long name on the public catalog (HIDE).
+// outlet would be, component styles included. Three things are patched afterwards: the active menu entry (stories run
+// without a router), the names in the demo data so no real person appears and the version (TEXT_REPLACEMENTS), and a
+// fixture card with an absurdly long name on the public catalog (HIDE).
 // The dark variant sets data-theme="dark" like the theme switch and emulates prefers-color-scheme: dark, which the
 // logo and the code highlighting follow.
 
@@ -45,47 +45,43 @@ const SHELL = 'shell-appshell--group-repository-selected'
 const PUBLIC = 'public-publiclayout--anonymous'
 
 // name -> the frame story, the story of the page, the element of the frame that receives it (`slot`), what the router
-// would set (`crumb`, the breadcrumb title, absent: keep the frame's; `active`, the menu entry marked as current), and
-// the window and clip of the detail shot. `full` lets the page use the whole width of the public layout.
+// would set (`active`, the menu entry marked as current), and the window and clip of the detail shot. `full` lets the page use the whole width of the public layout.
 const SHOTS = {
   // This page already includes its layout, so it needs no frame.
   repository: {
     frame: null,
     page: 'public-publicrepositorypage--overview',
-    detail: { width: 1000, height: 640, clip: { x: 14, y: 238, width: 650, height: 365 } },
+    detail: { width: 1000, height: 760, clip: { x: 14, y: 304, width: 650, height: 394 } },
   },
   'merge-request': {
-    detail: { width: 1200, height: 830, clip: { x: 252, y: 466, width: 610, height: 340 } },
+    detail: { width: 1200, height: 830, clip: { x: 238, y: 438, width: 620, height: 346 } },
     frame: SHELL,
     slot: 'main.gbt-app-shell__content',
     page: 'mergerequests-mergerequestdetail--populated',
     active: 'Demandes de fusion',
-    crumb: 'Ajoute la connexion via SSO',
   },
   pipeline: {
-    detail: { width: 1340, height: 900, clip: { x: 520, y: 178, width: 780, height: 275 } },
+    detail: { width: 1100, height: 700, clip: { x: 236, y: 60, width: 852, height: 440 } },
     frame: SHELL,
     slot: 'main.gbt-app-shell__content',
     page: 'pipelines-pipelinedetail--running',
     active: 'Pipelines',
-    crumb: 'Pipeline #3f2a9c1e',
   },
   issues: {
-    detail: { width: 1380, height: 900, clip: { x: 245, y: 228, width: 556, height: 388 } },
+    detail: { width: 1380, height: 900, clip: { x: 244, y: 196, width: 558, height: 349 } },
     frame: SHELL,
     slot: 'main.gbt-app-shell__content',
     page: 'issues-issuekanban--populated',
     active: 'Tickets',
-    crumb: 'Tickets',
   },
   explore: {
-    detail: { width: 640, height: 520, clip: { x: 0, y: 56, width: 640, height: 447 } },
+    detail: { width: 640, height: 600, clip: { x: 0, y: 80, width: 640, height: 496 } },
     frame: PUBLIC,
     slot: 'main.public-layout__content',
     page: 'public-explorepage--popular',
   },
   docs: {
-    detail: { width: 880, height: 600, clip: { x: 0, y: 56, width: 880, height: 544 } },
+    detail: { width: 880, height: 600, clip: { x: 0, y: 76, width: 880, height: 500 } },
     frame: PUBLIC,
     slot: 'main.public-layout__content',
     page: 'docs-docspage--reference',
@@ -105,6 +101,7 @@ const TEXT_REPLACEMENTS = [
   ['gabarit', 'ui-kit'],
   ['ferrisgit-web', 'ferrisgit'],
   ['5 dépôts', '4 dépôts'],
+  ['v0.1.3', 'v0.2.0'],
 ]
 const INITIALS_REPLACEMENTS = { FS: 'CD', FL: 'CA', MD: 'ML' }
 
@@ -148,7 +145,8 @@ function loadDependencies() {
     const result = spawnSync(
       'npm',
       ['install', '--no-audit', '--no-fund', 'puppeteer-core', 'sharp'],
-      { cwd: dir, stdio: 'inherit' },
+      // npm is a .cmd file on Windows, which only a shell can run.
+      { cwd: dir, stdio: 'inherit', shell: process.platform === 'win32' },
     )
     if (result.status !== 0) throw new Error('npm install failed')
     return { puppeteer: require('puppeteer-core'), sharp: require('sharp') }
@@ -162,6 +160,7 @@ function findChrome() {
     '/usr/bin/google-chrome',
     '/usr/bin/google-chrome-stable',
     '/usr/bin/chromium',
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
   ]
   const found = candidates.find((path) => path && existsSync(path))
   if (!found) throw new Error('Chrome not found: set CHROME_PATH')
@@ -215,6 +214,9 @@ function compose(extracted, shot, texts) {
       document.head.append(style)
     }
     slot.innerHTML = extracted.html
+    // The stories paint the content area themselves (inShellContentArea); here the frame already does.
+    const area = slot.querySelector(':scope > div[style*="--bg-panel"]')
+    if (area) Object.assign(area.style, { background: 'none', padding: '0', minHeight: '0' })
     if (shot.full) slot.classList.add('public-layout__content--full')
   }
 
@@ -225,8 +227,6 @@ function compose(extracted, shot, texts) {
       if (link.textContent.trim() === shot.active) link.setAttribute('aria-current', 'page')
     }
   }
-  const current = document.querySelector('.gbt-breadcrumb__current')
-  if (current && shot.crumb) current.textContent = shot.crumb
 
   // The shell keeps its light logo in dark mode, unreadable on the dark sidebar; the public layout swaps it itself.
   const logo = document.querySelector('img.app-shell__logo')

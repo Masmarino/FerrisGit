@@ -15,11 +15,11 @@ describe('Security', () => {
     return fixture.nativeElement as HTMLElement
   }
 
-  it('has one h1 and names the seven facts with the mechanism behind each', async () => {
+  it('has one h1 and names the eight facts with the mechanism behind each', async () => {
     const root = await render()
 
     expect(root.querySelectorAll('h1')).toHaveLength(1)
-    expect(root.querySelectorAll('.sec__row')).toHaveLength(7)
+    expect(root.querySelectorAll('.sec__row')).toHaveLength(8)
     expect(root.textContent).toContain('Argon2')
     expect(root.textContent).toContain('AES-256-GCM')
     expect(root.textContent).toContain('SETTINGS_ENCRYPTION_KEY')

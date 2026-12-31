@@ -6,23 +6,23 @@
     },
     "features": {
       "title": "Prodotto | FerrisGit",
-      "description": "Cosa fa FerrisGit oggi: repository e gruppi, merge request, issue, wiki, release, CI/CD, autenticazione a più fattori obbligatoria, webhook e pagine pubbliche. E cosa non c'è ancora."
+      "description": "Cosa fa FerrisGit oggi: branch protetti, merge request, issue, CI/CD con workflow e pianificazioni, un client a riga di comando e autenticazione a più fattori obbligatoria. E cosa non c'è ancora."
     },
     "ci": {
       "title": "CI/CD integrata | FerrisGit",
-      "description": "Una pipeline a ogni push: job descritti in .ferrisgit-ci.yml, eseguiti da runner Docker o Pod Kubernetes, con errori del parser espliciti, variabili cifrate e cache."
+      "description": "Pipeline a ogni push, sulle merge request o pianificate, eseguite in container Docker, in Pod Kubernetes o direttamente sulle proprie macchine, con artefatti, report e variabili cifrate."
     },
     "install": {
       "title": "Installazione | FerrisGit",
-      "description": "Installare FerrisGit con Docker Compose, con il chart Helm su Kubernetes o dai sorgenti: comandi, requisiti e cosa succede al primo avvio."
+      "description": "Installare FerrisGit con Docker Compose, con il chart Helm su Kubernetes o dai sorgenti, e fgit, il suo client a riga di comando, su macOS, Linux e Windows."
     },
     "security": {
       "title": "Sicurezza | FerrisGit",
-      "description": "Autenticazione a più fattori obbligatoria, password con hash Argon2, segreti cifrati con AES-256-GCM, token per Git, registro di audit e dati che restano sul proprio server."
+      "description": "Autenticazione a più fattori obbligatoria, password con hash Argon2, segreti cifrati con AES-256-GCM, token con ambiti, un registro di audit da filtrare ed esportare e dati che restano sul proprio server."
     },
     "roadmap": {
       "title": "Roadmap | FerrisGit",
-      "description": "Dove sta andando FerrisGit, versione per versione dalla 0.2 alla 0.6: branch protetti, cinque lingue, un motore di analisi, quality gate, qualità del codice e analisi di sicurezza. Nulla di tutto questo esiste ancora."
+      "description": "Cosa ha portato la versione 0.2 di FerrisGit e cosa viene dopo, versione per versione fino alla 0.6: un motore di analisi, quality gate, qualità del codice e analisi di sicurezza."
     },
     "imageAlt": "FerrisGit: una piattaforma Git in un solo binario Rust, accanto a un disegno della sua architettura"
   },
@@ -61,7 +61,8 @@
       "ci": "Riferimento di .ferrisgit-ci.yml",
       "api": "API REST",
       "security": "Sicurezza",
-      "milestones": "Milestone"
+      "milestones": "Milestone",
+      "cli": "fgit, la riga di comando"
     },
     "license": "Licenza",
     "rights": "Tutti i diritti riservati.",
@@ -149,7 +150,7 @@
   "screens": {
     "repository": "FerrisGit: l'elenco dei file di un repository, con l'ultimo commit",
     "merge-request": "FerrisGit: un thread di revisione su una riga di una merge request, con il campo di risposta e il pulsante Risolvi",
-    "pipeline": "FerrisGit: una pipeline in corso, gli stage in sequenza e i job come nodi collegati",
+    "pipeline": "FerrisGit: una pipeline in corso, i suoi job nel tempo, uno ancora in esecuzione e uno in attesa",
     "issues": "FerrisGit: due colonne della bacheca kanban, con le schede delle issue",
     "explore": "FerrisGit: il catalogo dei repository pubblici, leggibile senza account",
     "docs": "FerrisGit: una pagina della documentazione integrata, con l'albero di navigazione",
@@ -199,7 +200,7 @@
     },
     "pipeline": {
       "title": "Una pipeline a ogni push",
-      "text": "Dopo ogni push, FerrisGit legge il file sul branch predefinito e crea una pipeline. Gli stage sono barriere, needs sono dipendenze; i job girano in container Docker tramite un runner leggero, o come Pod Kubernetes."
+      "text": "Dopo ogni push, FerrisGit legge il file di pipeline del commit inviato e crea una pipeline. La sua pagina mostra i job nel tempo: cosa è girato insieme, cosa ha aspettato e quale job l'ha fatta durare."
     },
     "kanban": {
       "title": "Ticket, in lista o su una board",
@@ -212,7 +213,7 @@
     },
     "roles": {
       "title": "Tre ruoli, per repository o per gruppo",
-      "text": "Un ruolo assegnato su un gruppo vale per tutto ciò che contiene. Vince il ruolo più alto.",
+      "text": "Un ruolo assegnato su un gruppo vale per tutto ciò che contiene. Vince il ruolo più alto. Nessuno fa push su un branch protetto, qualunque sia il suo ruolo: avanza tramite una merge request.",
       "action": "Azione",
       "reader": "Lettore",
       "contributor": "Collaboratore",
@@ -228,7 +229,7 @@
     },
     "webhook": {
       "title": "Webhook firmati",
-      "text": "Dodici eventi su merge request, ticket, pipeline e collaboratori. Ogni invio porta una firma HMAC-SHA256 del corpo grezzo; il segreto è cifrato a riposo."
+      "text": "Tredici eventi su merge request, ticket, pipeline, mirror e collaboratori. Ogni invio porta una firma HMAC-SHA256 del corpo grezzo; il segreto è cifrato a riposo."
     },
     "catalog": {
       "title": "Pagine pubbliche, senza account",
@@ -275,7 +276,7 @@
     },
     "notes": {
       "compose": "Compose costruisce l'immagine dai sorgenti. Per usare l'immagine pubblicata, sostituisci `build: .` con `image: masmarino/ferrisgit:0.1.9` in `docker-compose.yml`.",
-      "helm": "Se lasciati vuoti, il chart genera la password del database, `JWT_SECRET`, `SETTINGS_ENCRYPTION_KEY` e la password del primo amministratore nel Secret `ferrisgit-secrets`. La release deve chiamarsi `ferrisgit`.",
+      "helm": "Se lasciati vuoti, il chart genera la password del database, `JWT_SECRET`, `SETTINGS_ENCRYPTION_KEY` e la password del primo amministratore nel Secret `ferrisgit-secrets`. La release deve chiamarsi `ferrisgit`. Per eseguire i job delle pipeline nel cluster, aggiungere `--set kubernetesExecutor.enabled=true`.",
       "source": "Servono `rustup`, Node.js 26.15.1, Docker con Compose e `git` nel PATH. Lo script avvia PostgreSQL, applica le migrazioni e lancia il backend sulla porta 8080 e il server di sviluppo Angular sulla porta 4201."
     },
     "docLink": {
@@ -297,19 +298,28 @@
       "docker": "Docker con il plugin Compose, oppure un cluster Kubernetes con Traefik, un CNI che applichi le NetworkPolicy e una StorageClass predefinita.",
       "postgres": "PostgreSQL 18: lo stack Compose e il chart portano il proprio.",
       "https": "Un dominio e TLS davanti, tramite un reverse proxy: FerrisGit non termina HTTPS da solo, e le passkey funzionano solo su un'origine sicura."
+    },
+    "cli": {
+      "title": "La riga di comando",
+      "text": "`fgit` gestisce repository, issue, merge request e pipeline da un terminale, da uno script o da un job di CI. Per installarlo non servono diritti di amministratore.",
+      "brew": "macOS e Linux, con Homebrew",
+      "script": "macOS e Linux, senza Homebrew",
+      "windows": "Windows, in PowerShell",
+      "signIn": "Poi `fgit auth login --hostname git.example.com` apre il browser, dove si conferma l'accesso con il secondo fattore.",
+      "link": "La guida di fgit (in francese)"
     }
   },
   "home": {
     "hero": {
       "title": "Una forgia Git leggera, che funziona sull'infrastruttura già disponibile.",
-      "subtitle": "Repository, merge request, ticket, wiki, release e CI: un binario Rust e un PostgreSQL, nient'altro da installare. A riposo, il server e il suo database usano insieme circa 70 MiB di memoria.",
+      "subtitle": "Repository, merge request, ticket, wiki, release e CI: un binario Rust e un PostgreSQL, nient'altro da installare. A riposo, il server e il suo database usano insieme circa 90 MiB di memoria.",
       "copy": "Copia il comando",
       "copied": "Copiato",
       "copyFailed": "Copia non riuscita",
       "assurance": "Nessun account presso terzi, nessuna telemetria trasmessa.",
       "planLink": "Vedere l'architettura.",
       "proof": {
-        "caption": "Un'istanza vuota a riposo: lo stack del file docker-compose.yml, versione 0.1.2, misurato con Docker su un Mac Apple silicon (arm64).",
+        "caption": "Un'istanza vuota a riposo: lo stack del file docker-compose.yml, versione 0.2.0, misurato con Docker Desktop su un PC Windows (x86_64).",
         "link": "Metodo di misurazione",
         "label": "Output del terminale: memoria usata da FerrisGit e PostgreSQL"
       }
@@ -319,7 +329,7 @@
       "text": "Quattro situazioni tipiche e la risposta di FerrisGit a ciascuna.",
       "small": {
         "situation": "Ospita il codice di un team o di un'associazione e non desidera dedicare una macchina alla forgia.",
-        "answer": "A riposo il server usa pochi MiB di memoria e PostgreSQL una sessantina. Il server risponde meno di un secondo dopo l'avvio. Convive con i servizi già presenti sulla macchina. Sono due gli elementi da salvare: il database PostgreSQL e una cartella."
+        "answer": "A riposo il server usa pochi MiB di memoria e PostgreSQL meno di un centinaio. Il server risponde meno di un secondo dopo l'avvio. Convive con i servizi già presenti sulla macchina. Sono due gli elementi da salvare: il database PostgreSQL e una cartella."
       },
       "mfa": {
         "situation": "Desidera che l'autenticazione a due fattori non dipenda dalla diligenza di ciascuno.",
@@ -331,30 +341,51 @@
       },
       "ci": {
         "situation": "La Sua CI deve girare dove sono già disponibili i mezzi per eseguirla.",
-        "answer": "Un job gira in un Pod Kubernetes che il server crea da solo, oppure in un container Docker tramite un runner leggero. La pipeline si descrive in `.ferrisgit-ci.yml`, nella radice del repository."
+        "answer": "Un job gira in un Pod Kubernetes che il server crea da solo, in un container Docker tramite un runner leggero, oppure direttamente su una macchina macOS, Windows o Linux. Una stessa pipeline può usarli tutti e tre. Si descrive in `.ferrisgit-ci.yml`, nella radice del repository."
       }
     },
     "caps": {
       "title": "Panoramica del prodotto",
-      "text": "Estratti dell'interfaccia reale, non mockup. L'interfaccia per ora è in francese; cinque lingue sono previste per la 0.2.",
+      "text": "Estratti dell'interfaccia reale, non mockup. È disponibile in italiano, inglese, francese, spagnolo e tedesco, con tema chiaro o scuro.",
       "more": "L'elenco completo delle funzionalità"
     },
     "ci": {
       "title": "Dal push alla pipeline",
-      "text": "I job si descrivono in `.ferrisgit-ci.yml`, alla radice del repository. Dopo ogni push riuscito, FerrisGit legge il file sul branch predefinito e crea una pipeline. L'interruttore permette di osservare il comportamento dello scheduler quando un job fallisce.",
+      "text": "I job si descrivono in `.ferrisgit-ci.yml`, alla radice del repository. Dopo ogni push, FerrisGit legge il file del commit inviato e crea una pipeline. L'interruttore permette di osservare il comportamento dello scheduler quando un job fallisce.",
+      "triggers": {
+        "title": "Cosa avvia una pipeline",
+        "text": "Un push, un tag, una merge request, una pianificazione con il suo fuso orario, oppure qualcuno, dall'interfaccia, dall'API o da `fgit`. `rules` decide quali job vengono eseguiti. Un job può attendere l'avvio manuale, e una pipeline terminata può essere rieseguita."
+      },
+      "workflows": {
+        "title": "Più workflow per repository",
+        "text": "Ogni file in `.ferrisgit/workflows/` ha le proprie pipeline e dice cosa le avvia. Un workflow avviato a mano può chiedere degli input, e un job può richiamare un altro workflow."
+      },
       "engines": {
-        "title": "Due modi di eseguire un job",
-        "text": "Runner Docker: un binario leggero `ferrisgit-runner` interroga il server ed esegue ogni job in un container. Oppure Kubernetes: il server crea un Pod per job nel proprio cluster."
+        "title": "Tre posti dove eseguire un job",
+        "text": "In un container, con `ferrisgit-runner`, un binario leggero che interroga il server. In un Pod che il server crea nel proprio cluster Kubernetes. Oppure direttamente su una macchina macOS, Windows o Linux, per Xcode o un pacchetto Windows: in quel caso nulla isola il job dalla macchina. Decidono i `tags` del job, all'interno di una stessa pipeline."
+      },
+      "runners": {
+        "title": "Runner per chi si vuole",
+        "text": "Un runner serve l'intera istanza, un gruppo, un repository o i repository di una persona. Riceve solo i loro job e le loro variabili, e clona solo il loro codice. Un repository può rifiutare i runner dell'istanza."
+      },
+      "editor": {
+        "title": "Un editor visuale",
+        "text": "Si dispongono i job su una lavagna e si collegano: lo YAML si scrive accanto. Per un repository senza pipeline, l'editor ne propone una in base a ciò che trova nel codice. Una modifica passa sempre da una merge request."
+      },
+      "results": {
+        "title": "Artefatti e report",
+        "text": "Un job conserva file da scaricare, per 30 giorni come impostazione predefinita, e allega alla pipeline report JUnit, LCOV, Cobertura, SARIF o CycloneDX. Quando un job fallisce, la pagina mostra i test falliti e le righe del log che dicono perché."
+      },
+      "vars": {
+        "title": "Variabili e cache",
+        "text": "Variabili per repository, cifrate a riposo con AES-256-GCM e protette come impostazione predefinita: le pipeline dei branch non protetti non le ricevono. Commit, branch e merge request arrivano come variabili predefinite. Cache per job con Kubernetes. Su richiesta, un demone Docker proprio per ogni job, per costruire e pubblicare immagini."
       },
       "errors": {
         "title": "Errori espliciti",
         "text": "Un file presente ma non valido crea una pipeline fallita che porta il messaggio del parser, mostrato nell'interfaccia."
       },
-      "vars": {
-        "title": "Variabili e cache",
-        "text": "Variabili CI per repository, cifrate a riposo con AES-256-GCM. Cache per job con Kubernetes. Su richiesta, un demone Docker proprio per ogni job, per costruire e pubblicare immagini."
-      },
-      "docs": "Il riferimento di .ferrisgit-ci.yml (in francese)"
+      "docs": "Il riferimento di .ferrisgit-ci.yml (in francese)",
+      "artiferris": "Pubblicare pacchetti e immagini su ArtiFerris (in francese)"
     },
     "install": {
       "title": "Installazione",
@@ -362,13 +393,14 @@
     },
     "made": {
       "title": "Architettura",
-      "text": "Un processo, cinque crate, un'architettura esagonale: il dominio non sa nulla del database, gli adattatori non sanno nulla dei casi d'uso.",
+      "text": "Un solo processo server, sei crate, un'architettura esagonale: il dominio non sa nulla del database, gli adattatori non sanno nulla dei casi d'uso.",
       "crates": {
         "domain": "Entità, value object e le porte da cui dipende il resto. Nessun I/O.",
         "application": "I casi d'uso. Dipende solo dal dominio, testato con finti in memoria.",
         "infrastructure": "Adattatori: PostgreSQL (sqlx), Git (gix e il binario git), SMTP, Kubernetes, Argon2, AES-GCM, JWT.",
         "api": "Il server axum: API REST sotto /api, Git smart HTTP, il bundle Angular. Questo è il binario.",
-        "runner": "Il runner Docker autonomo."
+        "runner": "Il runner autonomo, in Docker o direttamente sulla macchina.",
+        "cli": "fgit, il client a riga di comando. Parla solo con l'API REST."
       },
       "link": "Il codice sorgente su GitHub"
     },
@@ -385,15 +417,15 @@
       },
       "secrets": {
         "title": "Segreti cifrati con AES-256-GCM",
-        "text": "Variabili CI, segreti dei webhook, password SMTP e segreti TOTP, sotto `SETTINGS_ENCRYPTION_KEY`."
+        "text": "Variabili CI, segreti dei webhook, password dei mirror, password SMTP e segreti TOTP, sotto `SETTINGS_ENCRYPTION_KEY`. Un valore copiato altrove nel database non si decifra più."
       },
       "tokens": {
-        "title": "Token per Git, mai password",
-        "text": "Git su HTTPS si autentica con un token di accesso personale, conservato con hash: il server non può rileggerlo."
+        "title": "Token per Git e per l'API, mai password",
+        "text": "Un token Git apre solo Git. Un token API scade sempre e apre solo gli ambiti che gli sono stati dati, mai l'account né le sue credenziali. Entrambi sono conservati con hash: il server non può rileggerli."
       },
       "audit": {
         "title": "Un registro di audit",
-        "text": "Accessi falliti, accessi Git rifiutati, reset di password, promozioni e reset dell'MFA da parte di un amministratore vengono registrati come eventi."
+        "text": "Accessi, accessi Git rifiutati, modifiche del secondo fattore, nuovi token e azioni di amministrazione vengono registrati. Una pagina dell'amministrazione permette di cercarli, filtrarli ed esportarli in CSV."
       },
       "cookies": {
         "title": "Niente cookie, header rigorosi",
@@ -408,12 +440,16 @@
         "title": "Cosa restituisce il server",
         "text": "Le intestazioni di sicurezza, così come un'istanza le invia.",
         "label": "Intestazioni di una risposta di FerrisGit",
-        "caption": "Un'istanza locale, versione 0.1.2, interrogata su /health. Il server aggiunge la policy dei contenuti, X-Frame-Options, X-Content-Type-Options e Referrer-Policy a ogni risposta: pagine, API e Git."
+        "caption": "Un'istanza locale, versione 0.2.0, interrogata su /health. Il server aggiunge la policy dei contenuti, X-Frame-Options, X-Content-Type-Options e Referrer-Policy a ogni risposta: pagine, API e Git."
+      },
+      "jobs": {
+        "title": "Job di CI entro limiti precisi",
+        "text": "Le variabili protette restano fuori dalle pipeline dei branch non protetti. Con il chart Helm, i job su Kubernetes non raggiungono la rete privata, salvo autorizzazione. Come impostazione predefinita, un job si ferma dopo 6 ore."
       }
     },
     "roadmap": {
       "title": "Prospettive",
-      "text": "Cinque versioni, nessuna rilasciata. Una voce viene spuntata solo quando è rilasciata.",
+      "text": "Cinque versioni, la prima è rilasciata. Una voce viene spuntata solo quando è rilasciata.",
       "v02": {
         "tag": "0.2",
         "title": "Branch protetti, controlli, cinque lingue"
@@ -448,24 +484,24 @@
         "title": "Niente SSH",
         "text": "Git passa da HTTP(S), con un token. Non c'è accesso SSH."
       },
-      "branches": {
-        "title": "Niente branch protetti",
-        "text": "Un Contributor può fare push su qualsiasi branch. È previsto per la 0.2."
-      },
-      "language": {
-        "title": "Interfaccia solo in francese",
-        "text": "Le cinque lingue sono previste per la 0.2. La documentazione è in francese."
-      },
       "analysis": {
         "title": "Nessuna analisi del codice",
-        "text": "Le scansioni di segreti, dipendenze e qualità sono nella roadmap. Non sono nel prodotto."
+        "text": "Le scansioni di segreti, dipendenze e qualità sono nella roadmap. FerrisGit conserva già i report SARIF e di copertura di altri strumenti, senza ancora ricavarne segnalazioni."
+      },
+      "forks": {
+        "title": "Niente fork",
+        "text": "Una merge request va da un branch a un altro dello stesso repository. Per contribuire serve un ruolo al suo interno."
+      },
+      "docs": {
+        "title": "Documentazione solo in francese",
+        "text": "L'interfaccia, le e-mail e questo sito sono in cinque lingue. La documentazione non è ancora tradotta."
       }
     }
   },
   "features": {
     "title": "Cosa fa FerrisGit oggi",
     "intro": "Tutto ciò che compare in questa pagina esiste oggi. Ciò che è previsto è nella roadmap.",
-    "note": "Per ora l'interfaccia dell'applicazione e la sua documentazione sono in francese.",
+    "note": "L'interfaccia è in cinque lingue. La documentazione è in francese.",
     "sections": {
       "repos": {
         "title": "Repository e gruppi",
@@ -473,9 +509,11 @@
         "bullets": {
           "b1": "Repository di un utente, o annidati in gruppi e sottogruppi",
           "b2": "Pubblici o privati; descrizione e visibilità si possono modificare in seguito",
-          "b3": "Ruoli Lettore, Contributore e Maintainer, per repository o per gruppo",
+          "b3": "Ruoli Lettore, Collaboratore e Manutentore, per repository o per gruppo",
           "b4": "Git su HTTP(S): clone, fetch e push con il proprio nome utente e un token di accesso personale",
-          "b5": "Stelle dei repository e statistiche sui linguaggi"
+          "b5": "Branch protetti: nessuno vi fa push, e una modifica richiede le approvazioni e i controlli stabiliti",
+          "b6": "Mirror: i branch e i tag scelti, pubblicati su un altro server Git a ogni push o solo alle release",
+          "b7": "Rinomina e trasferimento, con il vecchio indirizzo ancora valido; stelle e statistiche sui linguaggi"
         }
       },
       "mrs": {
@@ -485,8 +523,10 @@
           "b1": "Commenti in linea a thread",
           "b2": "Suggerimenti di codice applicabili dall'interfaccia",
           "b3": "Approvazioni e richieste di modifica",
-          "b4": "Rilevamento dei conflitti",
-          "b5": "Una cronologia di tutto ciò che è successo"
+          "b4": "Rilevamento dei conflitti, e ciò che resta da fare prima del merge sempre in vista",
+          "b5": "Una cronologia di tutto ciò che è successo",
+          "b6": "Pipeline sulla merge request, che si possono richiedere prima del merge",
+          "b7": "Merge commit, squash o rebase, con un metodo predefinito per repository"
         }
       },
       "issues": {
@@ -504,7 +544,7 @@
         "bullets": {
           "b1": "I visitatori sfogliano i repository pubblici in sola lettura: catalogo, README, file, commit e release",
           "b2": "I file delle release si scaricano senza accedere",
-          "b3": "Gli utenti connessi hanno la ricerca, le notifiche nell'applicazione e una dashboard personale"
+          "b3": "Chi ha effettuato l'accesso ha la ricerca, le notifiche e una pagina iniziale che comincia da ciò che lo attende"
         }
       },
       "wikis": {
@@ -517,21 +557,25 @@
       },
       "ci": {
         "title": "CI/CD",
-        "text": "Un motore integrato, configurato da un file nel repository.",
+        "text": "Un motore integrato, configurato da file nel repository.",
         "bullets": {
-          "b1": "Pipeline descritte in `.ferrisgit-ci.yml` alla radice del repository",
-          "b2": "Runner Docker (un binario leggero `ferrisgit-runner` che interroga il server) o Kubernetes, dove ogni job gira come un Pod",
-          "b3": "Variabili per repository, cifrate a riposo",
-          "b4": "Cache per job (solo Kubernetes)"
+          "b1": "Pipeline descritte in `.ferrisgit-ci.yml`, a mano o con un editor visuale",
+          "b2": "Avviate da un push, un tag, una merge request, una pianificazione o a mano, e rieseguite se serve",
+          "b3": "Più workflow per repository, con input, che possono richiamarsi tra loro",
+          "b4": "Job in container Docker, in Pod Kubernetes o direttamente su una macchina macOS, Windows o Linux",
+          "b5": "Runner per l'istanza, un gruppo, un repository o una persona",
+          "b6": "Artefatti da scaricare, e report di test, di copertura e SARIF allegati alla pipeline",
+          "b7": "Variabili cifrate a riposo, negate ai branch non protetti come impostazione predefinita",
+          "b8": "Cache per job (solo Kubernetes)"
         }
       },
       "webhooks": {
         "title": "Webhook",
         "text": "Notificare altri strumenti quando si verifica un evento.",
         "bullets": {
-          "b1": "Richieste firmate (HMAC-SHA256) per gli eventi di merge request, collaboratori, pipeline e issue",
+          "b1": "Richieste firmate (HMAC-SHA256) per gli eventi di merge request, collaboratori, pipeline, mirror e issue",
           "b2": "Segreti cifrati a riposo",
-          "b3": "Ancora nessun nuovo tentativo e nessun registro delle consegne: entrambi sono nella roadmap"
+          "b3": "La cronologia delle ultime 20 consegne; ancora nessun nuovo tentativo"
         }
       },
       "docs": {
@@ -539,7 +583,7 @@
         "text": "Integrata nell'applicazione, all'indirizzo `/docs`.",
         "bullets": {
           "b1": "Aperta a tutti, con o senza accesso",
-          "b2": "Una guida utente, il riferimento CI/CD, amministrazione e self-hosting, e il riferimento dell'API REST",
+          "b2": "Una guida utente, il riferimento CI/CD, la riga di comando, amministrazione e self-hosting, e il riferimento dell'API REST",
           "b3": "In francese, con ricerca"
         }
       },
@@ -549,7 +593,10 @@
         "bullets": {
           "b1": "Obbligatoria per ogni account: app di autenticazione (TOTP), passkey (WebAuthn) e codici di backup monouso",
           "b2": "Registrazione libera dietro un interruttore dell'amministratore, oppure account creati su invito via e-mail",
-          "b3": "Amministrazione: utenti e inviti, impostazioni dell'istanza, metriche d'uso e una pagina di stato"
+          "b3": "Amministrazione: account e inviti, impostazioni dell'istanza, quote dei repository, metriche d'uso e una pagina di stato",
+          "b4": "Un registro di audit da consultare, filtrare ed esportare in CSV",
+          "b5": "Interfaccia ed e-mail in italiano, inglese, francese, spagnolo e tedesco; tema chiaro, scuro o di sistema, salvato nell'account",
+          "b6": "Pagine pensate per il telefono: vi si revisiona, si fa il merge e si segue una pipeline"
         }
       },
       "tech": {
@@ -559,21 +606,31 @@
           "b1": "Un solo binario Rust (axum) serve l'API REST, il protocollo Git e l'applicazione web Angular",
           "b2": "PostgreSQL 18 per i dati; il contenuto dei repository sul disco del server",
           "b3": "Docker Compose o un chart Helm per Kubernetes; immagine `masmarino/ferrisgit`",
-          "b4": "Un'architettura esagonale, suddivisa in cinque crate Cargo"
+          "b4": "Un'architettura esagonale, suddivisa in sei crate Cargo"
+        }
+      },
+      "cli": {
+        "title": "Riga di comando e API",
+        "text": "Lavorare da un terminale, da uno script o da un job di CI.",
+        "bullets": {
+          "b1": "`fgit`, per macOS, Linux e Windows: repository, issue, merge request, pipeline, release e variabili CI",
+          "b2": "Output JSON e codici di uscita documentati, per gli script e gli agenti di IA",
+          "b3": "Token API limitati agli ambiti scelti, e che scadono sempre",
+          "b4": "Un'API REST che ogni istanza descrive nel formato OpenAPI 3.1, all'indirizzo `/api/openapi.json`"
         }
       }
     },
     "missing": {
       "title": "Non ancora disponibile",
-      "intro": "Tutto questo è nella roadmap. Nulla di questo esiste oggi.",
+      "intro": "Nulla di questo esiste oggi. La maggior parte è nella roadmap.",
       "items": {
         "i1": "Git su SSH e deploy key: Git è servito solo su HTTP(S)",
-        "i2": "Branch protetti: un Contributore può fare push su qualsiasi branch del repository",
-        "i3": "Analisi della qualità del codice e analisi di sicurezza, anche sulle merge request",
-        "i4": "Fork e merge request tra repository, merge con squash e rebase",
-        "i5": "Single sign-on (OIDC, LDAP)",
-        "i6": "Un'interfaccia in inglese, italiano, spagnolo e tedesco e un'impostazione del tema: oggi è in francese e segue il tema del sistema",
-        "i7": "Un collegamento con ArtiFerris"
+        "i2": "Analisi della qualità del codice e analisi di sicurezza, anche sulle merge request",
+        "i3": "Fork e merge request tra repository",
+        "i4": "Merge request in bozza, riapertura di una merge request e `CODEOWNERS`",
+        "i5": "Single sign-on (OIDC, LDAP) e reimpostazione della password in autonomia",
+        "i6": "Ricerca full-text nel codice, e importazione da GitHub e GitLab",
+        "i7": "Documentazione in lingue diverse dal francese"
       },
       "roadmap": "Vedere la roadmap"
     },
@@ -589,16 +646,18 @@
       }
     },
     "sheet": {
-      "title": "Wiki, webhook, account e distribuzione"
+      "title": "Riga di comando, account, webhook, wiki e distribuzione"
     },
     "made": "La stessa istanza della pagina iniziale. I numeri aprono le schede e le sezioni corrispondenti."
   },
   "roadmap": {
-    "title": "Roadmap: niente di questo esiste ancora",
-    "intro": "Le versioni dalla 0.2 alla 0.6, poi un elenco senza ordine e idee senza versione. I dettagli cambieranno man mano che ogni punto verrà progettato.",
+    "title": "Roadmap: cosa è rilasciato e cosa viene dopo",
+    "intro": "La versione 0.2 è rilasciata. Seguono le versioni dalla 0.3 alla 0.6, poi un elenco senza ordine e idee senza versione. I dettagli cambieranno man mano che ogni punto verrà progettato.",
     "milestones": "Milestone su GitHub",
     "readme": "Roadmap nel README",
+    "shipped": "Rilasciata",
     "planned": "Previsto",
+    "considering": "In valutazione",
     "groups": {
       "v02": {
         "title": "Una base CI per i controlli, cinque lingue e un'impostazione del tema",
@@ -609,10 +668,11 @@
           "i3": "Variabili CI predefinite (commit, branch, merge request, pipeline) e `rules` per decidere quando un job viene eseguito.",
           "i4": "Artefatti di pipeline e un'API per caricare i report, che è ciò che useranno le analisi delle versioni successive.",
           "i5": "Rieseguire una pipeline dall'interfaccia, e pipeline pianificate.",
-          "i6": "Token di accesso personali utilizzabili sull'API REST, con ambiti, e una descrizione OpenAPI generata dal codice.",
-          "i7": "Un primo collegamento con ArtiFerris: pubblicare su un'istanza ArtiFerris un artefatto costruito da una pipeline.",
-          "i8": "L'interfaccia in inglese, francese, italiano, spagnolo e tedesco. La lingua segue il browser alla prima visita, si può cambiare in qualsiasi momento ed è salvata nell'account. Le e-mail inviate da FerrisGit usano la lingua del destinatario e le pagine pubbliche seguono l'`Accept-Language` del lettore. La documentazione viene tradotta in un secondo momento.",
-          "i9": "Modalità scura come impostazione: sistema, chiaro o scuro, salvata nell'account e applicata senza sfarfallio. Oggi l'interfaccia segue la preferenza del sistema e non ha un interruttore. Anche il logo della shell con l'accesso effettuato segue il tema."
+          "i6": "Token API con ambiti, e una descrizione OpenAPI ricavata dal codice, all'indirizzo `/api/openapi.json`.",
+          "i7": "Un primo collegamento con ArtiFerris: una ricetta documentata per pubblicare un pacchetto npm o un'immagine di container da una pipeline.",
+          "i8": "L'interfaccia in inglese, francese, italiano, spagnolo e tedesco. La lingua segue il browser alla prima visita, si può cambiare in qualsiasi momento ed è salvata nell'account. Le e-mail usano la lingua del destinatario.",
+          "i9": "Modalità scura come impostazione: sistema, chiaro o scuro, salvata nell'account e applicata senza sfarfallio.",
+          "i10": "E oltre al piano: più workflow per repository, job avviati a mano, mirror, runner per gruppo o repository, job direttamente su macOS e Windows, e una pagina del registro di audit."
         }
       },
       "v03": {
@@ -660,13 +720,13 @@
         "title": "La piattaforma, senza un ordine fisso",
         "items": {
           "i1": "Git su SSH e deploy key.",
-          "i2": "Fork e merge request tra repository; rinominare e trasferire un repository con redirect.",
-          "i3": "Merge con squash e rebase, riapertura di una merge request, merge request in bozza e `CODEOWNERS`.",
+          "i2": "Fork e merge request tra repository.",
+          "i3": "Riapertura di una merge request, merge request in bozza e `CODEOWNERS`.",
           "i4": "Menzioni (`@nome`), riferimenti alle issue (`#12`) e chiusura di una issue da un commit o da una merge request.",
           "i5": "Ricerca full-text nel codice, e importazione da GitHub e GitLab.",
           "i6": "Reimpostazione della password in autonomia, notifiche e-mail con impostazioni per utente, e single sign-on (OIDC, LDAP).",
-          "i7": "Una pagina del registro di audit nell'amministrazione, metriche Prometheus e strumenti di backup e ripristino.",
-          "i8": "Webhook con nuovi tentativi, un registro delle consegne e più eventi (push, release)."
+          "i7": "Metriche Prometheus, e strumenti di backup e ripristino.",
+          "i8": "Webhook con nuovi tentativi e più eventi (push, release)."
         }
       },
       "consideration": {
@@ -674,18 +734,15 @@
         "intro": "Idee senza una versione: il loro contenuto è ancora da definire.",
         "items": {
           "i1": "Agenti IA su un repository. Possibilità: un assistente di revisione sulle merge request, riepiloghi di merge request e commit, la spiegazione del perché una pipeline è fallita, smistamento ed etichettatura delle issue. Ciò che verrà rilasciato deve adattarsi a una piattaforma self-hosted: un endpoint del modello scelto dall'amministratore (anche locale), attivazione per singolo repository, credenziali con ambito limitato e ogni azione registrata.",
-          "i2": "Un grafo dei commit nella vista del repository: branch, merge e tag disegnati insieme, accanto all'albero dei file e all'elenco dei commit che già esistono.",
-          "i3": "Foto del profilo, archiviate in uno storage a oggetti compatibile con S3. Le iniziali restano come ripiego, e lo stesso storage potrebbe in seguito ospitare i file delle release e gli artefatti delle pipeline.",
-          "i4": "Un costruttore di pipeline senza codice: assemblare una pipeline trascinando fasi e job nell'interfaccia, senza scrivere YAML. `.ferrisgit-ci.yml` resterebbe la fonte di verità: il costruttore lo legge e lo scrive, così una pipeline disegnata nell'interfaccia si può modificare anche a mano, e viceversa, e una modifica viene committata come le altre (un branch e una merge request). Userebbe il parser del server, così l'errore compare dove è stato commesso. Possibilità: le dipendenze (`needs`) tracciate come collegamenti tra job, una libreria di job pronti all'uso, e le variabili e le cache di un job."
+          "i2": "Foto del profilo, archiviate in uno storage a oggetti compatibile con S3. Le iniziali restano come ripiego, e lo stesso storage potrebbe in seguito ospitare i file delle release e gli artefatti delle pipeline."
         }
       }
     },
     "artiferris": {
       "title": "Il collegamento con ArtiFerris",
-      "text": "ArtiFerris conserva già pacchetti npm e immagini Docker/OCI e ne analizza le vulnerabilità. FerrisGit e ArtiFerris sono due metà complementari della stessa catena di consegna. Il collegamento cresce in tre passi: pubblicare da una pipeline (0.2), risalire da un artefatto al suo commit (0.6) e riportare i risultati delle scansioni nei controlli delle merge request (0.6). L'identità condivisa resta una questione aperta.",
+      "text": "ArtiFerris conserva pacchetti npm e immagini Docker/OCI e ne analizza le vulnerabilità. FerrisGit e ArtiFerris sono due metà complementari della stessa catena di consegna. Una pipeline può già pubblicarvi (0.2). Risalire da un artefatto al suo commit e riportare i risultati delle scansioni nei controlli delle merge request verranno dopo (0.6). L'identità condivisa resta una questione aperta.",
       "link": "ArtiFerris su GitHub"
-    },
-    "considering": "In valutazione"
+    }
   },
   "notFound": {
     "title": "Pagina non trovata",

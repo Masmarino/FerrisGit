@@ -50,6 +50,7 @@ describe('Capabilities', () => {
       [false, false, true],
     ])
     expect(root.querySelectorAll('.search__results li')).toHaveLength(3)
+    expect(root.querySelectorAll('.gantt__row')).toHaveLength(4)
     expect(root.querySelectorAll('.factor')).toHaveLength(3)
   })
 

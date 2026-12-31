@@ -27,6 +27,7 @@ export class Security {
     'secrets',
     'tokens',
     'audit',
+    'jobs',
     'cookies',
     'data',
   ] as const

@@ -8,12 +8,12 @@ export type ScreenName = 'repository' | 'merge-request' | 'pipeline' | 'issues' 
 // page: <name>-detail-light.webp and -dark.webp. The whole 1600x1000 screen is <name>-light.webp and -dark.webp and
 // opens from a link. Sizes of the crops: scripts/capture-screens.mjs.
 const DETAIL_SIZES: Record<ScreenName, { width: number; height: number }> = {
-  repository: { width: 1300, height: 730 },
-  'merge-request': { width: 1220, height: 680 },
-  pipeline: { width: 1560, height: 550 },
-  issues: { width: 1112, height: 776 },
-  explore: { width: 1280, height: 894 },
-  docs: { width: 1760, height: 1088 },
+  repository: { width: 1300, height: 788 },
+  'merge-request': { width: 1240, height: 692 },
+  pipeline: { width: 1704, height: 880 },
+  issues: { width: 1116, height: 698 },
+  explore: { width: 1280, height: 992 },
+  docs: { width: 1760, height: 1000 },
 }
 
 @Component({

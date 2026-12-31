@@ -65,9 +65,9 @@ describe('Home', () => {
     )
     expect(missing).toEqual([
       'No SSH',
-      'No protected branches',
-      'The interface is in French only',
       'No code analysis',
+      'No forks',
+      'Documentation in French only',
     ])
     const limits = root.querySelector('#roadmap .limits')!
     const strip = root.querySelector('#roadmap .strip')!
@@ -101,7 +101,7 @@ describe('Home', () => {
     expect(plan.active()).toBeNull()
   })
 
-  it('names the five crates', async () => {
+  it('names the six crates', async () => {
     const root = await render()
     const crates = Array.from(root.querySelectorAll('.crates__name')).map((n) => n.textContent)
     expect(crates).toEqual([
@@ -110,15 +110,19 @@ describe('Home', () => {
       'ferrisgit-infrastructure',
       'ferrisgit-api',
       'ferrisgit-runner',
+      'ferrisgit-cli',
     ])
   })
 
-  it('shows the roadmap as planned, never as shipped', async () => {
+  it('shows the first version of the roadmap as shipped and the others as planned', async () => {
     const root = await render()
     const items = root.querySelectorAll('.strip__item')
     expect(items).toHaveLength(5)
-    expect(root.querySelectorAll('.strip__item .status')).toHaveLength(5)
-    expect(root.querySelector('.strip__item .status')?.textContent?.trim()).toBe('Planned')
+    const statuses = Array.from(root.querySelectorAll('.strip__item .status')).map((status) =>
+      status.textContent?.trim(),
+    )
+    expect(statuses).toEqual(['Shipped', 'Planned', 'Planned', 'Planned', 'Planned'])
+    expect(root.querySelectorAll('.strip__item .status--shipped')).toHaveLength(1)
     expect(root.querySelector('a[href="/en/roadmap/"]')).not.toBeNull()
   })
 })

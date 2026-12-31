@@ -661,7 +661,7 @@ html.js [data-rule]:not(.is-revealed)::before {
 }
 
 // The same list as the rows of a table, for long ones.
-.planned-list--ruled {
+.list--ruled {
   @include m.drawn-rule;
   max-width: none;
   gap: 0;
@@ -678,7 +678,8 @@ html.js [data-rule]:not(.is-revealed)::before {
   }
 }
 
-// A status in plain words: a dot and the word. Filled for something planned, hollow for an idea; never for what ships.
+// A status in plain words: a dot and the word. Orange for something planned, patina for
+// what has shipped, hollow for an idea.
 .status {
   display: inline-flex;
   gap: 0.45rem;
@@ -695,6 +696,10 @@ html.js [data-rule]:not(.is-revealed)::before {
   content: '';
   background: var(--brand);
   border-radius: 1px;
+}
+
+.status--shipped::before {
+  background: var(--patina);
 }
 
 .status--idea::before {

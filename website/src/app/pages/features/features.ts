@@ -59,17 +59,17 @@ export class Features {
   // Domains with a screenshot are tabs; without JavaScript the bar is hidden and the panels follow one another.
   // Texts are under features.sections.<id> and features.tabs.items.<id>.
   protected readonly tabs: FeatureSection[] = [
-    { id: 'repos', bullets: 5, screen: 'repository', url: 'git.example.com/acme/api' },
+    { id: 'repos', bullets: 7, screen: 'repository', url: 'git.example.com/acme/api' },
     {
       id: 'mrs',
-      bullets: 5,
+      bullets: 7,
       screen: 'merge-request',
       url: 'git.example.com/acme/api/merge-requests/42',
     },
     { id: 'issues', bullets: 3, screen: 'issues', url: 'git.example.com/acme/api/issues/board' },
     {
       id: 'ci',
-      bullets: 4,
+      bullets: 8,
       screen: 'pipeline',
       url: 'git.example.com/acme/api/pipelines/3f2a9c1e',
     },
@@ -79,7 +79,8 @@ export class Features {
 
   // Tiles below the tabs, of different sizes: what matters most gets the most room.
   protected readonly more: FeatureSection[] = [
-    { id: 'accounts', bullets: 3 },
+    { id: 'cli', bullets: 4 },
+    { id: 'accounts', bullets: 6 },
     { id: 'webhooks', bullets: 3 },
     { id: 'wikis', bullets: 2 },
     { id: 'tech', bullets: 4 },
