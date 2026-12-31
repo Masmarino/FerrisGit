@@ -11,7 +11,7 @@ pub const DOCKER_DAEMON_IMAGE: &str =
 
 /// What a Kubernetes job clones its repository with, before the job's own image starts.
 pub const CLONE_IMAGE: &str =
-    "alpine/git:v2.56.1@sha256:9715cfe170c5ace9f686bf65e325bca30296b8ad7ba20a910e4db2df17a224d5";
+    "alpine/git:v2.56.1@sha256:6b1d697616ee661cada7b2eb3e46202087ccb6aa14cdee2b316b3cf0f2930d06";
 
 /// Shared by the job and its Docker daemon: the daemon's socket, the `docker` client in `bin`, and in `config` the
 /// client's configuration with its buildx and compose plugins.

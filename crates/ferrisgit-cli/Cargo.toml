@@ -42,7 +42,7 @@ jaq-std = "3.0"
 keyring = "4.2"
 open = "5.4"
 reqwest = { workspace = true, features = ["multipart", "stream"] }
-rpassword = "7.5"
+rpassword = "8"
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

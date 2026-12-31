@@ -736,8 +736,8 @@ at the top of [`CHANGELOG.md`](CHANGELOG.md), merge to `main` and push the tag `
 fails only the release job; add it and rerun the job.
 
 Dependencies are kept current by Dependabot (`.github/dependabot.yml`): Cargo, npm, Docker and GitHub Actions, weekly.
-The GitHub Actions and base images are pinned by digest. The one accepted RustSec advisory and the reasoning behind it
-are in `.cargo/audit.toml`.
+The GitHub Actions and base images are pinned by digest. A RustSec advisory accepted for a while goes in
+`.cargo/audit.toml` with its reasons. There is none at the moment.
 
 ### Database migrations and the SQLx query cache
 

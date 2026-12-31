@@ -13,14 +13,14 @@ stages: [check, test, build]
 jobs:
   rust-format:
     stage: check
-    image: rust:1.100.1@sha256:d8efef4176c256ac3b3a94cb964ce570e37906df5a818b4e8a0993a886b5932f
+    image: rust:1.101.0@sha256:5acc77a1b13f4770295cabb9bec92ad15fea1f773af2e468a26af954b2fb31be
     script:
       - rustup component add rustfmt
       - cargo fmt --all --check
 
   rust-clippy:
     stage: check
-    image: rust:1.100.1@sha256:d8efef4176c256ac3b3a94cb964ce570e37906df5a818b4e8a0993a886b5932f
+    image: rust:1.101.0@sha256:5acc77a1b13f4770295cabb9bec92ad15fea1f773af2e468a26af954b2fb31be
     variables:
       SQLX_OFFLINE: "true"
     script:
@@ -29,7 +29,7 @@ jobs:
 
   rust-audit:
     stage: check
-    image: rust:1.100.1@sha256:d8efef4176c256ac3b3a94cb964ce570e37906df5a818b4e8a0993a886b5932f
+    image: rust:1.101.0@sha256:5acc77a1b13f4770295cabb9bec92ad15fea1f773af2e468a26af954b2fb31be
     script:
       - cargo install cargo-audit --version 0.22.2 --locked
       - cargo audit
@@ -59,7 +59,7 @@ jobs:
   # container. sqlx::test creates a database per test, so the role needs CREATEDB, which the postgres superuser has.
   rust-test:
     stage: test
-    image: rust:1.100.1@sha256:d8efef4176c256ac3b3a94cb964ce570e37906df5a818b4e8a0993a886b5932f
+    image: rust:1.101.0@sha256:5acc77a1b13f4770295cabb9bec92ad15fea1f773af2e468a26af954b2fb31be
     needs: [rust-format, rust-clippy]
     variables:
       SQLX_OFFLINE: "true"
