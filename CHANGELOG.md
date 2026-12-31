@@ -6,6 +6,11 @@ versions follow [SemVer](https://semver.org/). Each section is the text of the G
 
 ## [Unreleased]
 
+### Fixed
+
+- A runner that stops or loses its connection right after it reports a failed job no longer makes the server drop the
+  rest: the pipeline gets its outcome, and the notification and the webhook of its failure are sent.
+
 ## [0.2.0] - 2026-12-31
 
 **Before you upgrade.** Every CI variable a repository already has becomes protected: only the jobs of its protected

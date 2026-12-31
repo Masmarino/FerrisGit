@@ -226,13 +226,27 @@ async fn report_result(
     Json(req): Json<ReportResultRequest>,
 ) -> Result<NoContent, ApiError> {
     let job = ensure_job_is_claimed_by(&state, runner_id, job_id).await?;
+    // In a task of its own, that goes on when the runner leaves: a job that is over takes no second report, so a pipeline
+    // left unfinished or a failure left unsaid would stay so.
+    tokio::spawn(settle_job(state, job, req.status.into()))
+        .await
+        .map_err(|err| {
+            ApiError(DomainError::Infrastructure(format!(
+                "a job's result was not recorded: {err}"
+            )))
+        })??;
+    Ok(NoContent)
+}
+
+/// Records how a job ended, and tells who should know when that fails its pipeline.
+async fn settle_job(state: AppState, job: Job, status: JobStatus) -> Result<(), ApiError> {
     let use_case = ReportJobResultUseCase::new(
         state.jobs.clone(),
         state.pipelines.clone(),
         state.pipeline_events.clone(),
         state.job_execution.clone(),
     );
-    let notify = use_case.execute(job_id, req.status.into()).await?;
+    let notify = use_case.execute(job.id, status).await?;
     ferrisgit_application::use_cases::report_job_result::notify_pipeline_failure(
         notify,
         job.pipeline_id,
@@ -243,7 +257,7 @@ async fn report_result(
         &state.webhooks,
     )
     .await;
-    Ok(NoContent)
+    Ok(())
 }
 
 #[derive(Serialize, Clone, JsonSchema)]
