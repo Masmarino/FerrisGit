@@ -1,6 +1,6 @@
 # Rapports
 
-Un rapport est un fichier qu'un job joint à sa pipeline dans un format que FerrisGit sait lire : des résultats d'analyse, une couverture de code, une liste de dépendances, des résultats de tests. FerrisGit vérifie chaque rapport à son arrivée et le garde avec la pipeline. Les versions suivantes s'en serviront pour afficher les problèmes trouvés et la couverture ; aujourd'hui, on les liste et on les télécharge depuis la page de la pipeline, avec `fgit` ou par l'API.
+Un rapport est un fichier qu'un job joint à sa pipeline dans un format que FerrisGit sait lire : des résultats d'analyse, une couverture de code, une liste de dépendances, des résultats de tests. FerrisGit vérifie chaque rapport à son arrivée et le garde avec la pipeline. On les liste et on les télécharge depuis la page de la pipeline, avec `fgit` ou par l'API. Des rapports SARIF de `ferrisgit-scan`, FerrisGit tire aussi les [anomalies](#anomalies) du code. Les versions suivantes se serviront du reste pour afficher la couverture.
 
 Un rapport n'est pas un [artefact](/docs/ci-cd/artefacts) : un artefact garde n'importe quels fichiers dans une archive qui expire, un rapport est un seul fichier d'un format connu, gardé aussi longtemps que la pipeline.
 
@@ -49,6 +49,34 @@ wget -q -O - --header "Authorization: Bearer $CI_JOB_TOKEN" \
 - **Moment :** le job doit être en cours. Un rapport ne peut plus être joint une fois le job terminé, même par une relance : le job relancé est un nouveau job, avec son propre jeton.
 
 Un rapport refusé l'est avec la raison : `this is not a valid JUnit report: its root element is <coverage>, not <testsuites> or <testsuite>`, par exemple. Avec `curl --fail-with-body`, la raison s'affiche dans le journal et le job échoue.
+
+## Anomalies
+
+`ferrisgit-scan`, le moteur d'analyse de FerrisGit, écrit ce qu'il trouve en SARIF et donne à chaque anomalie une empreinte, qui la reconnaît d'un commit à l'autre même quand le reste du fichier change. Quand un job joint ce rapport, FerrisGit enregistre l'analyse avec son commit et suit les anomalies. Les rapports SARIF d'autres outils restent de simples rapports : leurs résultats ne sont pas encore lus.
+
+`ferrisgit-scan` n'est pas encore publié, et les anomalies se lisent pour l'instant [par l'API](/docs/api/ci-cd#anomalies) seulement.
+
+| La pipeline porte sur | Comparée à | Effet |
+|---|---|---|
+| Une branche | La référence de cette branche, c'est-à-dire les anomalies de sa dernière analyse | La référence avance : une anomalie disparue est fermée, une anomalie qui revient est rouverte |
+| Une demande de fusion | La référence de la branche cible, telle qu'elle était au départ de la pipeline | Seules les anomalies que la demande apporte sont listées ; la référence ne change pas |
+| Un tag | Rien | Le nombre d'anomalies est gardé, sans plus |
+
+- **Première analyse :** sans référence, rien n'est dit nouveau. Une demande de fusion liste alors tout ce que l'analyse trouve : analysez d'abord la branche cible.
+- **Analyse incomplète :** une analyse qui a échoué en route, ou dont des résultats sont illisibles, ajoute des anomalies mais n'en ferme aucune. Elle garde la raison.
+- **Ancien commit :** relancer la pipeline d'un ancien commit ne fait pas reculer la référence.
+- **Plusieurs parties d'un dépôt :** deux jobs qui analysent deux dossiers donnent chacun un nom à leur rapport, comme `?name=serveur` et `?name=interface`. Sous le même nom, l'un fermerait les anomalies de l'autre.
+
+Ce qui est gardé est borné :
+
+| Donnée | Limite |
+|---|---|
+| Anomalies lues d'une analyse | 5 000 par analyseur ; au-delà, l'analyse est incomplète |
+| Anomalies d'une branche, fermées comprises | 10 000 par analyseur et par nom de rapport |
+| Anomalies fermées | 180 jours ; passé ce délai, une anomalie qui revient est nouvelle |
+| Anomalies d'une demande de fusion | Celles de sa dernière analyse, jusqu'à 90 jours après sa fusion ou sa fermeture |
+| Référence que rien n'analyse plus | 90 jours de retard sur la dernière analyse du dépôt |
+| Nombre d'anomalies de chaque analyse | 365 jours |
 
 ## Le jeton du job
 

@@ -13,6 +13,7 @@ bytes.workspace = true
 chrono.workspace = true
 chrono-tz = "0.10"
 croner = "5.1"
+percent-encoding.workspace = true
 quick-xml = "0.43"
 schemars.workspace = true
 serde.workspace = true

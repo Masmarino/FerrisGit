@@ -247,6 +247,102 @@ Télécharge un rapport. Rôle minimal : Lecteur·rice. Réponse 200 avec `Conte
 
 Erreurs : 404 `pipeline`, 404 `report` (inconnu, ou d'une autre pipeline).
 
+## Anomalies
+
+Ce que `ferrisgit-scan` trouve dans le code, lu des rapports SARIF que les jobs joignent. Voir [Anomalies](/docs/ci-cd/rapports#anomalies). Rôle minimal : Lecteur·rice.
+
+### `GET /api/pipelines/{id}/scans`
+
+Les analyses de la pipeline : une par analyseur et par rapport.
+
+Réponse 200 :
+
+```json
+[
+  {
+    "id": "7d0c…",
+    "jobId": "a1b2c3d4-…",
+    "source": "ferrisgit-scan/conflict-markers",
+    "reportName": "sarif",
+    "commitSha": "9f2c…",
+    "problem": null,
+    "total": 12,
+    "newCount": 1,
+    "closedCount": 2,
+    "createdAt": "2026-03-01T10:02:00Z"
+  }
+]
+```
+
+- `problem` dit pourquoi il peut manquer des anomalies, et vaut `null` si l'analyse est complète.
+- `newCount` vaut `null` quand il n'y avait rien à quoi comparer, et `closedCount` aussi quand l'analyse est incomplète.
+
+Erreur : 404 `pipeline`.
+
+### `GET /api/merge-requests/{id}/findings`
+
+Ce que la demande de fusion apporte : la dernière analyse de chaque analyseur, sous la forme ci-dessus, avec `findings`. Si `newCount` est `null`, `findings` contient tout ce que l'analyse a trouvé. `commitSha` est le commit analysé, celui de la fusion des deux branches.
+
+```json
+"findings": [
+  {
+    "fingerprint": "5e1b…",
+    "rule": {
+      "id": "conflict-marker",
+      "title": "Unresolved merge conflict",
+      "help": "…",
+      "url": null
+    },
+    "severity": "high",
+    "message": "…",
+    "path": "src/main.rs",
+    "firstLine": 3,
+    "lastLine": 5
+  }
+]
+```
+
+- `severity` vaut `info`, `low`, `medium`, `high` ou `critical`.
+- `firstLine` et `lastLine` valent `null` quand l'anomalie porte sur le fichier entier.
+- `rule.help` est du Markdown écrit par le rapport : à afficher comme tel, jamais comme du HTML.
+
+Erreur : 404 `merge request`.
+
+### `GET /api/repositories/{repository_id}/findings`
+
+Les anomalies d'une branche, les plus graves d'abord.
+
+| Paramètre | Effet |
+|---|---|
+| `branch` | La branche ; par défaut, celle du dépôt |
+| `status` | `open` (par défaut) ou `closed` |
+| `severity` | Une seule gravité |
+| `source` | Un seul analyseur |
+| `page` | La page, à partir de 1. Une page a 500 entrées, la dernière en a moins |
+
+Réponse 200 :
+
+```json
+{
+  "branch": "main",
+  "baselines": [
+    {
+      "source": "ferrisgit-scan/conflict-markers",
+      "reportName": "sarif",
+      "commitSha": "9f2c…",
+      "problem": null,
+      "scannedAt": "2026-03-01T10:02:00Z",
+      "openCount": 12
+    }
+  ],
+  "findings": []
+}
+```
+
+`baselines` dit où en est chaque analyseur, sans tenir compte des filtres. Chaque anomalie a les champs de la route précédente, plus `id`, `source`, `reportName`, `firstSeenAt`, `openedAt`, `openedCommit`, `closedAt` et `closedCommit`. `openedAt` est plus tard que `firstSeenAt` pour une anomalie qui a été fermée puis est revenue. `branch` vaut `null` dans un dépôt vide.
+
+Erreurs : 404 `repository`, 400 `unknown status '<status>': use open or closed`, 400 `unknown severity '<severity>': use info, low, medium, high or critical`.
+
 ## Planifications
 
 Une planification lance une pipeline sur une branche aux heures d'une expression cron. Toutes ces routes demandent le rôle Mainteneur·euse. Voir [Planifier une pipeline](/docs/ci-cd/premiers-pas#planifier-une-pipeline).

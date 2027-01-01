@@ -4,8 +4,8 @@ use std::path::PathBuf;
 use tokio::sync::watch;
 
 use ferrisgit_api::{
-    artifact_sweep, build_router, config::Config, log_retention_sweep, pending_account_sweep,
-    pipeline_scheduler, state::AppState,
+    artifact_sweep, build_router, config::Config, finding_sweep, log_retention_sweep,
+    pending_account_sweep, pipeline_scheduler, state::AppState,
 };
 use ferrisgit_application::use_cases::bootstrap_admin::BootstrapAdminUseCase;
 use ferrisgit_infrastructure::postgres::secret_context::renew_secrets;
@@ -96,6 +96,11 @@ async fn main() {
         pending_account_sweep::SWEEP_EVERY,
         shutdown_rx.clone(),
     );
+    let finding_sweep = finding_sweep::spawn(
+        state.clone(),
+        finding_sweep::SWEEP_EVERY,
+        shutdown_rx.clone(),
+    );
     let artifact_sweep = artifact_sweep::spawn(
         state.clone(),
         artifact_sweep::SWEEP_EVERY,
@@ -176,4 +181,5 @@ async fn main() {
     pending_account_sweep.await.ok();
     pipeline_scheduler.await.ok();
     artifact_sweep.await.ok();
+    finding_sweep.await.ok();
 }

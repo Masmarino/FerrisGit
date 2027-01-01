@@ -3,6 +3,7 @@ pub mod api_token_repository;
 pub mod audit_log_store;
 pub mod backup_code_store;
 pub mod event_publisher;
+pub mod finding_store;
 pub mod group_store;
 pub mod health_check;
 pub mod issue_store;

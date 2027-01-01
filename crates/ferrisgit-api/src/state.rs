@@ -22,6 +22,7 @@ use ferrisgit_application::use_cases::pipeline_schedules::PipelineSchedulesUseCa
 use ferrisgit_application::use_cases::protected_branches::ProtectedBranches;
 use ferrisgit_application::use_cases::purge_expired_job_logs::PurgeExpiredJobLogsUseCase;
 use ferrisgit_application::use_cases::push_mirrors::{MirrorLocks, PushMirrorsUseCase};
+use ferrisgit_application::use_cases::record_findings::RecordFindingsUseCase;
 use ferrisgit_application::use_cases::record_metrics_snapshot::RecordMetricsSnapshotUseCase;
 use ferrisgit_application::use_cases::report_job_result::ReportJobResultUseCase;
 use ferrisgit_application::use_cases::repository_profile::{
@@ -38,6 +39,7 @@ use ferrisgit_domain::branch_file_writer::BranchFileWriterPort;
 use ferrisgit_domain::diff::DiffReaderPort;
 use ferrisgit_domain::email::SmtpSettingsPort;
 use ferrisgit_domain::error::DomainError;
+use ferrisgit_domain::finding::FindingStorePort;
 use ferrisgit_domain::group::GroupStorePort;
 use ferrisgit_domain::group_membership::GroupMembershipPort;
 use ferrisgit_domain::health::{HealthCheckPort, StorageHealthCheckPort};
@@ -115,6 +117,7 @@ use ferrisgit_infrastructure::postgres::api_token_repository::PostgresApiTokenRe
 use ferrisgit_infrastructure::postgres::audit_log_store::PostgresAuditLogStore;
 use ferrisgit_infrastructure::postgres::backup_code_store::PostgresBackupCodeStore;
 use ferrisgit_infrastructure::postgres::event_publisher::PostgresEventPublisher;
+use ferrisgit_infrastructure::postgres::finding_store::PostgresFindingStore;
 use ferrisgit_infrastructure::postgres::group_store::PostgresGroupStore;
 use ferrisgit_infrastructure::postgres::health_check::PostgresHealthCheck;
 use ferrisgit_infrastructure::postgres::issue_store::PostgresIssueStore;
@@ -244,6 +247,7 @@ pub struct AppState {
     pub release_asset_storage: Arc<dyn ReleaseAssetStoragePort>,
     pub job_artifacts: Arc<dyn JobArtifactStorePort>,
     pub job_artifact_storage: Arc<dyn JobArtifactStoragePort>,
+    pub findings: Arc<dyn FindingStorePort>,
     pub job_reports: Arc<dyn JobReportStorePort>,
     pub job_report_storage: Arc<dyn JobReportStoragePort>,
     pub job_tokens: Arc<dyn JobTokenPort>,
@@ -338,6 +342,11 @@ impl AppState {
             reports: self.job_reports.clone(),
             storage: self.job_report_storage.clone(),
             tokens: self.job_tokens.clone(),
+            record_findings: RecordFindingsUseCase {
+                pipelines: self.pipelines.clone(),
+                merge_requests: self.merge_requests.clone(),
+                findings: self.findings.clone(),
+            },
         }
     }
 
@@ -710,6 +719,7 @@ impl AppState {
             release_asset_storage,
             job_artifacts: Arc::new(PostgresJobArtifactStore::new(pool.clone())),
             job_artifact_storage: Arc::new(LocalJobArtifactStorage::new(storage_root.clone())),
+            findings: Arc::new(PostgresFindingStore::new(pool.clone())),
             job_reports: Arc::new(PostgresJobReportStore::new(pool.clone())),
             job_report_storage: Arc::new(LocalJobReportStorage::new(storage_root.clone())),
             job_tokens,

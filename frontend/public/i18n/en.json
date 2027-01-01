@@ -248,7 +248,7 @@
       "mergeRequests": "Merge requests",
       "mergeRequestsHint": "Merge requests, reviews, comments and diffs.",
       "pipelines": "Pipelines",
-      "pipelinesHint": "Pipelines, job logs, CI variables and secrets.",
+      "pipelinesHint": "Pipelines, job logs, CI variables and secrets, findings.",
       "releases": "Releases",
       "releasesHint": "Releases, their files and tags.",
       "admin": "Administration",

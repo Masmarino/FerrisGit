@@ -82,7 +82,7 @@ Une portée s'écrit `domaine:niveau`. Le niveau est `read` ou `write`, et `writ
 | `repositories` | Dépôts, branches, contenu, collaborateur·rices, branches protégées, réglages, wikis, groupes, `GET /api/resolve/{*path}`. Ouvre aussi Git en HTTP. |
 | `issues` | Tickets, leurs commentaires, étiquettes et jalons. |
 | `merge-requests` | Demandes de fusion, relectures, commentaires, diff, fusion. |
-| `pipelines` | Pipelines, journaux des jobs, définition de pipeline, variables et secrets de CI. |
+| `pipelines` | Pipelines, journaux des jobs, définition de pipeline, variables et secrets de CI, anomalies. |
 | `releases` | Releases, leurs fichiers, tags. |
 | `admin` | Les routes `/api/admin/…`. Seul·e un·e administrateur·rice peut créer un jeton avec cette portée. |
 

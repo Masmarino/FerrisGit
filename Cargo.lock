@@ -1584,6 +1584,7 @@ dependencies = [
  "chrono",
  "chrono-tz",
  "croner",
+ "percent-encoding",
  "quick-xml",
  "schemars 1.2.3",
  "serde",
