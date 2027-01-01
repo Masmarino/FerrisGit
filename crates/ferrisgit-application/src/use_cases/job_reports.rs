@@ -11,6 +11,7 @@ use ferrisgit_domain::pipeline::PipelineStorePort;
 use uuid::Uuid;
 
 use crate::token_hash::hash_token;
+use crate::use_cases::record_findings::RecordFindingsUseCase;
 
 /// The reports jobs attach to their pipeline: checked when they arrive, then kept with the pipeline.
 pub struct JobReportsUseCase {
@@ -19,6 +20,7 @@ pub struct JobReportsUseCase {
     pub reports: Arc<dyn JobReportStorePort>,
     pub storage: Arc<dyn JobReportStoragePort>,
     pub tokens: Arc<dyn JobTokenPort>,
+    pub record_findings: RecordFindingsUseCase,
 }
 
 impl JobReportsUseCase {
@@ -101,6 +103,12 @@ impl JobReportsUseCase {
         {
             tracing::warn!(report_id = %saved.report.id, "failed to delete a replaced report: {e}");
         }
+        // The report is kept whatever comes of this: the job gets the error, and can send it again.
+        if format == ReportFormat::Sarif {
+            self.record_findings
+                .execute(&pipeline, job_id, name, content, now)
+                .await?;
+        }
         Ok(saved.report)
     }
 
@@ -121,7 +129,9 @@ impl JobReportsUseCase {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::{FakeJobReports, FakeJobTokens, FakeJobs, FakePipelines};
+    use crate::test_support::{
+        FakeFindings, FakeJobReports, FakeJobTokens, FakeJobs, FakeMergeRequests, FakePipelines,
+    };
     use crate::use_cases::fixtures;
     use ferrisgit_domain::job::Job;
     use ferrisgit_domain::job_reports::{JobTokenPort, MAX_REPORTS_PER_JOB, ReportEncoding};
@@ -172,16 +182,22 @@ mod tests {
     ) -> (JobReportsUseCase, Arc<FakeStorage>, Arc<FakeJobTokens>) {
         let storage = Arc::new(FakeStorage::default());
         let tokens = Arc::new(FakeJobTokens::default());
+        let pipelines = Arc::new(FakePipelines::new(vec![fixtures::pipeline(
+            pipeline_id,
+            PipelineStatus::Running,
+        )]));
         (
             JobReportsUseCase {
                 jobs: Arc::new(FakeJobs::new(jobs)),
-                pipelines: Arc::new(FakePipelines::new(vec![fixtures::pipeline(
-                    pipeline_id,
-                    PipelineStatus::Running,
-                )])),
+                pipelines: pipelines.clone(),
                 reports: Arc::new(FakeJobReports::default()),
                 storage: storage.clone(),
                 tokens: tokens.clone(),
+                record_findings: RecordFindingsUseCase {
+                    pipelines,
+                    merge_requests: Arc::new(FakeMergeRequests::empty()),
+                    findings: Arc::new(FakeFindings::default()),
+                },
             },
             storage,
             tokens,

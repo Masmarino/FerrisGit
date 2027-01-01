@@ -21,6 +21,7 @@ pub mod auth;
 pub(crate) mod closing_references;
 pub mod collaborators;
 pub mod dashboard;
+pub mod findings;
 pub mod git_http;
 pub mod groups;
 pub mod issue_types;
@@ -106,6 +107,7 @@ fn own_routes() -> ApiRouter {
         .merge(pipeline_definitions::router())
         .merge(pipelines::router())
         .merge(job_reports::router())
+        .merge(findings::router())
         .merge(pipeline_schedules::router())
         .merge(push_mirrors::router())
         .merge(protected_branches::router())

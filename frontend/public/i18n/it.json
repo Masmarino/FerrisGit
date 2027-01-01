@@ -248,7 +248,7 @@
       "mergeRequests": "Richieste di merge",
       "mergeRequestsHint": "Richieste di merge, revisioni, commenti e diff.",
       "pipelines": "Pipeline",
-      "pipelinesHint": "Pipeline, log dei job, variabili e segreti di CI.",
+      "pipelinesHint": "Pipeline, log dei job, variabili e segreti di CI, anomalie.",
       "releases": "Release",
       "releasesHint": "Release, i loro file e i tag.",
       "admin": "Amministrazione",

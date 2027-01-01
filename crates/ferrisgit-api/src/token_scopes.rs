@@ -119,7 +119,8 @@ fn repository_area(method: &Method, area: &str, level: ScopeLevel) -> TokenAcces
         | "pipeline-definition"
         | "pipeline-schedules"
         | "ci-variables"
-        | "ci-secrets" => scoped(ScopeArea::Pipelines, level),
+        | "ci-secrets"
+        | "findings" => scoped(ScopeArea::Pipelines, level),
         "releases" | "tags" => scoped(ScopeArea::Releases, level),
         "runners" | "runner-registration-token" | "runner-settings" => runners_access(method, area),
         // A webhook's URL often carries a secret, and its deliveries hold whole payloads.
@@ -344,6 +345,10 @@ mod tests {
                 "pipelines:read",
             ),
             ("/api/pipelines/{id}", "pipelines:read"),
+            (
+                "/api/repositories/{repository_id}/findings",
+                "pipelines:read",
+            ),
             (
                 "/api/repositories/{repository_id}/releases/{tag_name}",
                 "releases:read",

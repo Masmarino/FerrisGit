@@ -121,6 +121,34 @@ mod tests {
     }
 
     #[test]
+    fn the_server_reads_back_what_is_written() {
+        let whole = analysis(Some(Lines { first: 3, last: 5 }), None);
+        let fingerprint = whole.findings[0].fingerprint.clone();
+        let mut failed = analysis(None, Some("the disk is gone"));
+        failed.analyser = "another-analyser";
+        let content = log(&[whole, failed]).to_string();
+
+        let read = ferrisgit_domain::sarif::analyses(content.as_bytes()).unwrap();
+        let sources: Vec<_> = read.iter().map(|a| a.source.as_str()).collect();
+        assert_eq!(
+            sources,
+            [
+                "ferrisgit-scan/an-analyser",
+                "ferrisgit-scan/another-analyser"
+            ]
+        );
+        assert_eq!(read[0].problem, None);
+        assert_eq!(read[1].problem.as_deref(), Some("the disk is gone"));
+        let finding = &read[0].findings[0];
+        assert_eq!(finding.fingerprint, fingerprint);
+        assert_eq!(finding.path, "src/été 100%.rs");
+        assert_eq!(finding.lines.map(|l| (l.first, l.last)), Some((3, 5)));
+        assert_eq!(finding.severity.as_str(), "medium");
+        assert_eq!(finding.rule.id, "a-rule");
+        assert_eq!(read[1].findings[0].lines, None);
+    }
+
+    #[test]
     fn a_finding_is_written_with_its_rule_its_place_and_its_fingerprint() {
         let analysis = analysis(Some(Lines { first: 3, last: 5 }), None);
         let fingerprint = analysis.findings[0].fingerprint.clone();

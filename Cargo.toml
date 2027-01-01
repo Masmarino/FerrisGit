@@ -39,6 +39,7 @@ webauthn-authenticator-rs = { version = "0.6.3", features = ["softpasskey"] }
 tempfile = "3"
 sha2 = "0.11"
 hex = "0.4"
+percent-encoding = "2.3"
 
 # Line tables are enough for RUST_BACKTRACE=1 to show file:line. Full debug info only helps in a debugger and is what
 # bloats target/ (every integration test links its own binary). Test builds inherit this from dev.

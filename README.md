@@ -873,8 +873,8 @@ binary a pipeline job runs, so the analysis scales with the runners and the serv
 plugins behind one interface that produce *findings* in a model close to SARIF, so reports from other tools can still be
 imported next to the native ones.
 
-- [ ] The engine and the findings store: a scan per commit, findings identified by a stable fingerprint, and a baseline
-  per branch to tell the *new* findings of a merge request from the old ones.
+- [x] The engine and the findings store: a scan per commit, findings identified by a stable fingerprint, and a baseline
+  per branch to tell the *new* findings of a merge request from the old ones. Read through the API for now.
 - [ ] Native secret detection, in the diff of a merge request and in the whole history.
 - [ ] Native dependency audit: lockfiles (`Cargo.lock`, `package-lock.json`, and others later) matched against public
   advisory databases such as OSV.

@@ -4,6 +4,7 @@ pub mod authz;
 pub mod client_ip;
 pub mod config;
 pub mod error;
+pub mod finding_sweep;
 pub mod first_setup_lock;
 pub mod git_auth;
 pub mod log_retention_sweep;

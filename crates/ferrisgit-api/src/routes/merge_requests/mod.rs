@@ -67,7 +67,7 @@ pub(crate) async fn run_merge_request_pipeline(
     }
 }
 
-pub(super) async fn find_accessible_merge_request(
+pub(crate) async fn find_accessible_merge_request(
     state: &AppState,
     user_id: Uuid,
     merge_request_id: Uuid,

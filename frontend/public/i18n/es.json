@@ -248,7 +248,7 @@
       "mergeRequests": "Solicitudes de fusión",
       "mergeRequestsHint": "Solicitudes de fusión, revisiones, comentarios y diff.",
       "pipelines": "Pipelines",
-      "pipelinesHint": "Pipelines, registros de los jobs, variables y secretos de CI.",
+      "pipelinesHint": "Pipelines, registros de los jobs, variables y secretos de CI, hallazgos.",
       "releases": "Versiones",
       "releasesHint": "Versiones, sus archivos y las etiquetas de Git.",
       "admin": "Administración",

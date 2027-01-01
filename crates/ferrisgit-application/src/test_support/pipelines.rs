@@ -710,3 +710,60 @@ impl ferrisgit_domain::job_reports::JobTokenPort for FakeJobTokens {
             .map(|(job, _)| *job))
     }
 }
+
+/// Keeps the commits whose findings were recorded, with how many analyses each had.
+#[derive(Default)]
+pub struct FakeFindings {
+    pub recorded: Mutex<Vec<(ferrisgit_domain::finding::ScannedCommit, usize)>>,
+}
+
+#[async_trait]
+impl ferrisgit_domain::finding::FindingStorePort for FakeFindings {
+    async fn record(
+        &self,
+        commit: &ferrisgit_domain::finding::ScannedCommit,
+        analyses: &[ferrisgit_domain::finding::Analysis],
+        _now: DateTime<Utc>,
+    ) -> Result<(), DomainError> {
+        let recorded = (commit.clone(), analyses.len());
+        self.recorded.lock().unwrap().push(recorded);
+        Ok(())
+    }
+    async fn list_for_pipeline(
+        &self,
+        _pipeline_id: Uuid,
+    ) -> Result<Vec<ferrisgit_domain::finding::Scan>, DomainError> {
+        unimplemented!()
+    }
+    async fn list_for_merge_request(
+        &self,
+        _merge_request_id: Uuid,
+    ) -> Result<
+        Vec<(
+            ferrisgit_domain::finding::Scan,
+            Vec<ferrisgit_domain::finding::Finding>,
+        )>,
+        DomainError,
+    > {
+        unimplemented!()
+    }
+    async fn baselines(
+        &self,
+        _repository_id: Uuid,
+        _branch: &str,
+    ) -> Result<Vec<ferrisgit_domain::finding::Baseline>, DomainError> {
+        unimplemented!()
+    }
+    async fn list_for_branch(
+        &self,
+        _repository_id: Uuid,
+        _branch: &str,
+        _filter: &ferrisgit_domain::finding::FindingFilter,
+        _page: ferrisgit_domain::text_limits::Page,
+    ) -> Result<Vec<ferrisgit_domain::finding::BranchFinding>, DomainError> {
+        unimplemented!()
+    }
+    async fn sweep(&self, _now: DateTime<Utc>) -> Result<u64, DomainError> {
+        unimplemented!()
+    }
+}
