@@ -27,7 +27,7 @@
         @for (item of visibleItems(); track item.id) {
           <li class="mr-timeline__item" [class.mr-timeline__item--card]="item.type === 'comment' || item.type === 'thread'" [class.mr-timeline__item--note]="item.type === 'event' || item.type === 'pipeline'">
             @if (item.type === 'comment') {
-              <fg-mr-comment-card [author]="item.author" [createdAt]="item.createdAt" [body]="item.body" />
+              <fg-mr-comment-card [commentId]="item.id" [author]="item.author" [createdAt]="item.createdAt" [body]="item.body" />
             } @else if (item.type === 'thread') {
               <fg-mr-thread-card
                 [thread]="item"

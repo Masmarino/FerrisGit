@@ -14,6 +14,7 @@
     </div>
     <div class="mr-comment__body">
       <fg-markdown-view [content]="body()" [headingOffset]="2" lineBreaks />
+      <fg-reactions [commentId]="commentId()" />
     </div>
   </gbt-card>
 </article>

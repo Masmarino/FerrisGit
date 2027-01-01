@@ -1457,6 +1457,20 @@
       "url": "Lien"
     }
   },
+  "reactions": {
+    "title": "Réactions",
+    "add": "Ajouter une réaction",
+    "by": "{{ reaction }} : {{ names }}",
+    "failed": "Impossible d'enregistrer cette réaction.",
+    "thumbsUp": "Pouce en l'air",
+    "thumbsDown": "Pouce en bas",
+    "laugh": "Rire",
+    "hooray": "Bravo",
+    "confused": "Perplexe",
+    "heart": "Cœur",
+    "rocket": "Fusée",
+    "eyes": "Regard"
+  },
   "settings": {
     "sections": {
       "execution": "Exécution",

@@ -66,6 +66,7 @@
                   } @else {
                     <p class="issue-comment__empty">{{ 'common.noDescription' | transloco }}</p>
                   }
+                  <fg-reactions [commentId]="card.description ? null : card.id" />
                 </div>
               </gbt-card>
             </article>

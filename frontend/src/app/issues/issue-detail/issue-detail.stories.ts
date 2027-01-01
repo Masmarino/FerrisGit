@@ -27,6 +27,7 @@ import {
   fakeToast,
 } from '../issue-story-fixtures';
 import { BUILT_IN_TYPES, INCIDENT, typeRef } from '../issue-type-fixtures';
+import { fakeReactionsApi } from '../../shared/reactions/reactions-story-helpers';
 import { IssueTypesService } from '../issue-types/issue-types.service';
 
 const CAMILLE: UserRef = { id: 'u4', username: 'camille' };
@@ -180,13 +181,19 @@ async function expectPageLayout({ canvasElement }: { canvasElement: HTMLElement 
   await waitFor(() => assertPageLayout(canvasElement), { timeout: 3000 });
 }
 
+const REACTIONS = [
+  { commentId: null, name: 'thumbs_up', emoji: '👍', users: [BASTIEN, FLORIAN] },
+  { commentId: null, name: 'eyes', emoji: '👀', users: [CAMILLE] },
+  { commentId: COMMENTS[1].id, name: 'heart', emoji: '❤️', users: [BASTIEN] },
+];
+
 const meta: Meta<IssueDetail> = {
   title: 'Issues/IssueDetail',
   component: IssueDetail,
   tags: ['autodocs'],
   parameters: { layout: 'fullscreen' },
   args: { repositoryId: 'repo-1', number: 42 },
-  decorators: [applicationConfig({ providers: [provideRouter([], withDisabledInitialNavigation()), provideFerrisgitIcons()] }), inShellContentArea],
+  decorators: [applicationConfig({ providers: [fakeReactionsApi(REACTIONS), provideRouter([], withDisabledInitialNavigation()), provideFerrisgitIcons()] }), inShellContentArea],
 };
 
 export default meta;

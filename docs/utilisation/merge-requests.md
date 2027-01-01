@@ -44,7 +44,7 @@ Une barre en bas de la page rappelle ce qui manque avant la fusion et reprend le
 
 ### Commentaire général
 
-Dans la vue d'ensemble, écrivez dans **Ajouter un commentaire** puis cliquez sur **Commenter**. Les commentaires acceptent le Markdown.
+Dans la vue d'ensemble, écrivez dans **Ajouter un commentaire** puis cliquez sur **Commenter**. Les commentaires acceptent le Markdown, et des [réactions](/docs/utilisation/tickets) comme 👍, de même que la description.
 
 ### Commentaire en ligne
 

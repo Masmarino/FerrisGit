@@ -32,7 +32,7 @@ use crate::routes::labels::{LabelResponse, SetLabelsRequest, parse_label_ids};
 use crate::routes::user_ref::{UserRef, load_user_refs};
 use crate::state::AppState;
 
-async fn find_accessible_issue(
+pub(super) async fn find_accessible_issue(
     state: &AppState,
     user_id: Uuid,
     repository_id: Uuid,

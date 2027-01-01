@@ -1457,6 +1457,20 @@
       "url": "Enlace"
     }
   },
+  "reactions": {
+    "title": "Reacciones",
+    "add": "Añadir una reacción",
+    "by": "{{ reaction }}: {{ names }}",
+    "failed": "No se ha podido guardar esta reacción.",
+    "thumbsUp": "Pulgar arriba",
+    "thumbsDown": "Pulgar abajo",
+    "laugh": "Risa",
+    "hooray": "Hurra",
+    "confused": "Confusión",
+    "heart": "Corazón",
+    "rocket": "Cohete",
+    "eyes": "Ojos"
+  },
   "settings": {
     "sections": {
       "execution": "Ejecución",

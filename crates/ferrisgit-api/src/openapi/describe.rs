@@ -204,6 +204,7 @@ macro_rules! path_parts {
 }
 path_parts!((A, B), A, B);
 path_parts!((A, B, C), A, B, C);
+path_parts!((A, B, C, D), A, B, C, D);
 
 macro_rules! single_path_parts {
     ($($value:ty),+) => {

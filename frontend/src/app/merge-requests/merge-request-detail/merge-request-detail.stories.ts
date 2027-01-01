@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { moduleMetadata } from '@storybook/angular-vite';
+import { applicationConfig, moduleMetadata } from '@storybook/angular-vite';
 import { expect, waitFor } from 'storybook/test';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 import { MergeRequestDetail } from './merge-request-detail';
@@ -10,10 +10,16 @@ import { RepositoryContextService } from '../../repositories/repository-context.
 import { withRouterAndIcons } from '../../repositories/repository-story-fixtures';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { daysAgo, hoursAgo, inShellContentArea, minutesAgo } from '../../shared/layout/page-story-helpers';
+import { fakeReactionsApi } from '../../shared/reactions/reactions-story-helpers';
 import { fakeToast } from '../../shared/layout/settings-story-helpers';
 import { ALICE, BOB, commentFixture as comment, fakeRepositoryContext, label, mergeRequestFixture, milestone } from '../merge-request-fixtures';
 
 const sampleLabels: Label[] = [label('l1', 'Backend', '#2563eb'), label('l2', 'sécurité', '#dc2626'), label('l3', 'interface', '#6366f1'), label('l4', 'documentation', '#0ea5e9')];
+const reactions = [
+  { commentId: null, name: 'rocket', emoji: '🚀', users: [BOB] },
+  { commentId: 'c1', name: 'heart', emoji: '❤️', users: [ALICE] },
+  { commentId: 'c2', name: 'eyes', emoji: '👀', users: [ALICE, BOB] },
+];
 const sampleMilestones: Milestone[] = [milestone({ id: 'm1', title: 'v1.0' }), milestone({ id: 'm2', title: 'v1.1 — authentification unifiée', createdAt: '2026-02-01T00:00:00Z' })];
 
 const sampleDiff: FileDiff[] = [
@@ -305,7 +311,7 @@ const meta: Meta<MergeRequestDetail> = {
     repositoryId: 'repo-1',
     mergeRequestId: 'mr-1',
   },
-  decorators: [withRouterAndIcons, inShellContentArea],
+  decorators: [applicationConfig({ providers: [fakeReactionsApi(reactions)] }), withRouterAndIcons, inShellContentArea],
 };
 
 export default meta;

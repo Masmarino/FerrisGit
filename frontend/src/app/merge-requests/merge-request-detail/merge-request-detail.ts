@@ -44,6 +44,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { t, tn } from '../../shared/i18n/translator';
 import { PersonHue } from '../../shared/person/person-hue';
 import { LabelTag } from '../../labels/label-tag/label-tag';
+import { ReactionsStore } from '../../shared/reactions/reactions.store';
 
 const OVERVIEW_TAB = 0;
 const CHANGES_TAB = 1;
@@ -84,6 +85,7 @@ type View = (typeof VIEWS)[number];
     UserChip,
     RouterLink,
   ],
+  providers: [ReactionsStore],
   templateUrl: './merge-request-detail.html',
   styleUrl: './merge-request-detail.scss',
 })
@@ -92,6 +94,7 @@ export class MergeRequestDetail implements OnInit {
   mergeRequestId = input.required<string>();
 
   private mergeRequests = inject(MergeRequestsService);
+  private reactions = inject(ReactionsStore);
   private pageTitle = inject(PageTitleService);
   private permissions = injectRepositoryPermissions();
   private labelsService = inject(LabelsService);
@@ -274,6 +277,7 @@ export class MergeRequestDetail implements OnInit {
   }
 
   ngOnInit(): void {
+    this.reactions.load(`/api/merge-requests/${this.mergeRequestId()}`);
     this.mergeRequests.detail(this.mergeRequestId()).subscribe({
       next: (mr) => {
         this.mergeRequest.set(mr);

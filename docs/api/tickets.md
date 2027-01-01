@@ -206,6 +206,43 @@ Ajoute un commentaire. Rôle minimal : Contributeur·rice (un·e Lecteur·rice p
 
 Corps : `{ "body": "Je regarde." }`. Réponse 200 : le commentaire, même forme que ci-dessus. Erreur : 404 `issue`.
 
+## Réactions
+
+### `GET /api/repositories/{repository_id}/issues/{number}/reactions`
+
+Les réactions du ticket et de ses commentaires. Rôle minimal : Lecteur·rice.
+
+Réponse 200 : un tableau, une entrée par texte et par réaction.
+
+```json
+[
+  {
+    "commentId": null,
+    "name": "thumbs_up",
+    "emoji": "👍",
+    "users": [ { "id": "…", "username": "alice" } ]
+  }
+]
+```
+
+`commentId` vaut `null` pour la description. `users` va de la première à la dernière personne à avoir réagi.
+
+### `PUT /api/repositories/{repository_id}/issues/{number}/reactions/{name}`
+
+Ajoute votre réaction à la description. Rôle minimal : Lecteur·rice. Sans effet si elle y est déjà. `name` vaut `thumbs_up`, `thumbs_down`, `laugh`, `hooray`, `confused`, `heart`, `rocket` ou `eyes`. Réponse 200 : le tableau de `GET …/reactions`. Erreurs : 400 `unknown reaction: …`, 404 `issue`.
+
+### `DELETE /api/repositories/{repository_id}/issues/{number}/reactions/{name}`
+
+Retire votre réaction. Mêmes règles et même réponse.
+
+### `PUT /api/repositories/{repository_id}/issues/{number}/comments/{comment_id}/reactions/{name}`
+
+Ajoute votre réaction à un commentaire. Mêmes règles, avec en plus 404 `comment`.
+
+### `DELETE /api/repositories/{repository_id}/issues/{number}/comments/{comment_id}/reactions/{name}`
+
+Retire votre réaction à un commentaire.
+
 ## Types de tickets
 
 Un dépôt a les types fournis par FerrisGit, ceux de ses groupes, du plus haut au plus proche, puis les siens. Un type défini avec la clé d'un type hérité le remplace à cet endroit et en dessous. L'ordre, les types désactivés et le type par défaut forment un réglage à part : celui de l'endroit le plus proche s'applique en entier.

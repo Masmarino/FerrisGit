@@ -65,6 +65,7 @@ use ferrisgit_domain::pipeline_file_reader::PipelineFileReaderPort;
 use ferrisgit_domain::pipeline_schedule::PipelineScheduleStorePort;
 use ferrisgit_domain::public_pages::{PublicCatalogPort, PublicPagesSettingsPort};
 use ferrisgit_domain::push_mirror::{PushMirrorPusherPort, PushMirrorStorePort};
+use ferrisgit_domain::reaction::ReactionStorePort;
 use ferrisgit_domain::registration::RegistrationSettingsPort;
 use ferrisgit_domain::release::ReleaseStorePort;
 use ferrisgit_domain::release_asset_storage::ReleaseAssetStoragePort;
@@ -140,6 +141,7 @@ use ferrisgit_infrastructure::postgres::protected_branch_store::PostgresProtecte
 use ferrisgit_infrastructure::postgres::public_catalog_store::PostgresPublicCatalogStore;
 use ferrisgit_infrastructure::postgres::public_pages_settings_store::PostgresPublicPagesSettingsStore;
 use ferrisgit_infrastructure::postgres::push_mirror_store::PostgresPushMirrorStore;
+use ferrisgit_infrastructure::postgres::reaction_store::PostgresReactionStore;
 use ferrisgit_infrastructure::postgres::registration_settings_store::PostgresRegistrationSettingsStore;
 use ferrisgit_infrastructure::postgres::release_store::PostgresReleaseStore;
 use ferrisgit_infrastructure::postgres::repository_collaborator_store::PostgresRepositoryCollaboratorStore;
@@ -220,6 +222,7 @@ pub struct AppState {
     pub milestones: Arc<dyn MilestoneStorePort>,
     pub labels: Arc<dyn LabelStorePort>,
     pub issue_types: Arc<dyn IssueTypeStorePort>,
+    pub reactions: Arc<dyn ReactionStorePort>,
     pub branch_reader: Arc<dyn BranchReaderPort>,
     /// The protected branch rules of each repository, and the check pushes and branch writes go through.
     pub protected_branches: Arc<ProtectedBranches>,
@@ -439,6 +442,8 @@ impl AppState {
         let issue_comments: Arc<dyn IssueCommentPort> = issue_store;
         let milestones: Arc<dyn MilestoneStorePort> =
             Arc::new(PostgresMilestoneStore::new(pool.clone()));
+        let reactions: Arc<dyn ReactionStorePort> =
+            Arc::new(PostgresReactionStore::new(pool.clone()));
         let issue_types: Arc<dyn IssueTypeStorePort> =
             Arc::new(PostgresIssueTypeStore::new(pool.clone()));
         let labels: Arc<dyn LabelStorePort> = Arc::new(PostgresLabelStore::new(pool.clone()));
@@ -674,6 +679,7 @@ impl AppState {
             milestones,
             labels,
             issue_types,
+            reactions,
             branch_reader: merge_request_reader.clone(),
             protected_branches,
             diff_reader: merge_request_reader.clone(),

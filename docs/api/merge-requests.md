@@ -281,6 +281,43 @@ Réponse 200 : le commentaire, avec `appliedAt` et `appliedCommitSha` renseigné
 
 Erreurs : 400 `merge request is not open`, 404 `comment`, 400 `only a thread's root comment can carry a suggestion`, 400 `this comment has no suggestion to apply`, 400 `this suggestion has already been applied`, 400 `this suggestion is outdated and can no longer be applied — reload and try again`, 400 `source branch no longer exists`, 400 `branch '<source>' is protected: a suggestion cannot be committed to it`, et 409 si un push est arrivé sur la branche source pendant l'opération.
 
+## Réactions
+
+### `GET /api/merge-requests/{id}/reactions`
+
+Les réactions de la demande et de ses commentaires. Rôle minimal : Lecteur·rice.
+
+Réponse 200 : un tableau, une entrée par texte et par réaction.
+
+```json
+[
+  {
+    "commentId": null,
+    "name": "thumbs_up",
+    "emoji": "👍",
+    "users": [ { "id": "…", "username": "alice" } ]
+  }
+]
+```
+
+`commentId` vaut `null` pour la description. `users` va de la première à la dernière personne à avoir réagi.
+
+### `PUT /api/merge-requests/{id}/reactions/{name}`
+
+Ajoute votre réaction à la description. Rôle minimal : Lecteur·rice. Sans effet si elle y est déjà. `name` vaut `thumbs_up`, `thumbs_down`, `laugh`, `hooray`, `confused`, `heart`, `rocket` ou `eyes`. Réponse 200 : le tableau de `GET …/reactions`. Erreurs : 400 `unknown reaction: …`, 404 `merge request`.
+
+### `DELETE /api/merge-requests/{id}/reactions/{name}`
+
+Retire votre réaction. Mêmes règles et même réponse.
+
+### `PUT /api/merge-requests/{id}/comments/{comment_id}/reactions/{name}`
+
+Ajoute votre réaction à un commentaire. Mêmes règles, avec en plus 404 `comment`.
+
+### `DELETE /api/merge-requests/{id}/comments/{comment_id}/reactions/{name}`
+
+Retire votre réaction à un commentaire.
+
 ## Relectures
 
 ### `GET /api/merge-requests/{id}/reviews`

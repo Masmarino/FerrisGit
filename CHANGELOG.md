@@ -20,9 +20,12 @@ versions follow [SemVer](https://semver.org/). Each section is the text of the G
   the issue and how much of it is closed, and the lists filter by type.
 - `fgit issue types` lists the types of a repository, `fgit issue parent` puts an issue under another one, and
   `issue create` and `issue edit` take `--parent` and `--field`.
-- Scoped labels: with a name such as `Priority/High`, an issue or a merge request carries at most one label per scope, and
-  adding another replaces it. The scope is shown apart from the value. Labels that already have a `/` in their name become
-  scoped, unless there is a space beside it; an issue that carries two of a scope keeps them until another is added.
+- Scoped labels: with a name such as `Priority/High`, an issue or a merge request carries at most one label per scope,
+  and adding another replaces it. The scope is shown apart from the value. Labels that already have a `/` in their name
+  become scoped, unless there is a space beside it; an issue that carries two of a scope keeps them until another is
+  added.
+- Reactions: an emoji among eight can be left on an issue, a merge request and each of their comments, by whoever can
+  read them. Nobody is notified.
 
 ### Changed
 

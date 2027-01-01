@@ -128,6 +128,10 @@ L'interface ne permet pas de fermer ni de modifier un jalon : l'état « fermé 
 
 Un ticket ou une demande de fusion n'a qu'un jalon, choisi dans son panneau latéral.
 
+## Réactions
+
+Sous la description et sous chaque commentaire, le bouton au visage ajoute une réaction : 👍 👎 😄 🎉 😕 ❤️ 🚀 👀. Cliquer sur une réaction déjà posée y ajoute la vôtre, ou la retire. Le survol montre qui a réagi. Toute personne qui peut lire le ticket peut réagir, et personne n'est notifié. Les [demandes de fusion](/docs/utilisation/merge-requests) ont les mêmes réactions.
+
 ## Mentions et liens
 
 FerrisGit ne gère pas les mentions (`@nom`) ni les liens automatiques entre tickets (`#12`) : ces textes restent du texte. Les personnes concernées sont prévenues autrement (voir [Notifications et recherche](/docs/utilisation/notifications-et-recherche)) :

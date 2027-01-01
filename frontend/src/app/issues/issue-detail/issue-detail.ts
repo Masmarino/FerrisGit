@@ -36,6 +36,8 @@ import { TranslocoCountPipe } from '../../shared/i18n/transloco-count.pipe';
 import { activeLocale, t } from '../../shared/i18n/translator';
 import { PersonHue } from '../../shared/person/person-hue';
 import { LabelTag } from '../../labels/label-tag/label-tag';
+import { Reactions } from '../../shared/reactions/reactions';
+import { ReactionsStore } from '../../shared/reactions/reactions.store';
 
 interface DiscussionCard {
   id: string;
@@ -52,6 +54,7 @@ interface DiscussionCard {
   standalone: true,
   imports: [
     PersonHue,
+    Reactions,
     TranslocoCountPipe,
     TranslocoPipe,
     FormsModule,
@@ -80,6 +83,7 @@ interface DiscussionCard {
     StatusBadge,
     UserChip,
   ],
+  providers: [ReactionsStore],
   templateUrl: './issue-detail.html',
   styleUrl: './issue-detail.scss',
 })
@@ -89,6 +93,7 @@ export class IssueDetail implements OnInit {
 
   private shellTitle = inject(PageTitleService);
   private issuesService = inject(IssuesService);
+  private reactions = inject(ReactionsStore);
   private repositoryContext = inject(RepositoryContextService);
   private typesService = inject(IssueTypesService);
   private labelsService = inject(LabelsService);
@@ -237,6 +242,7 @@ export class IssueDetail implements OnInit {
   }
 
   private load(): void {
+    this.reactions.load(`/api/repositories/${this.repositoryId()}/issues/${this.number()}`);
     this.issuesService.detail(this.repositoryId(), this.number()).subscribe({
       next: (issue) => this.issue.set(issue),
       error: () => {

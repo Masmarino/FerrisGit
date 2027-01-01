@@ -37,6 +37,7 @@ pub mod pipelines;
 pub mod protected_branches;
 pub mod public;
 pub mod push_mirrors;
+pub mod reactions;
 pub mod releases;
 pub mod repositories;
 pub mod resolve;
@@ -113,6 +114,7 @@ fn own_routes() -> ApiRouter {
         .merge(metrics::router())
         .merge(issues::router())
         .merge(issue_types::router())
+        .merge(reactions::router())
         .merge(labels::router())
         .merge(milestones::router())
         .merge(notifications::router())

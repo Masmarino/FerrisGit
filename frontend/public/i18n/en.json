@@ -1457,6 +1457,20 @@
       "url": "Link"
     }
   },
+  "reactions": {
+    "title": "Reactions",
+    "add": "Add a reaction",
+    "by": "{{ reaction }}: {{ names }}",
+    "failed": "This reaction could not be saved.",
+    "thumbsUp": "Thumbs up",
+    "thumbsDown": "Thumbs down",
+    "laugh": "Laugh",
+    "hooray": "Hooray",
+    "confused": "Confused",
+    "heart": "Heart",
+    "rocket": "Rocket",
+    "eyes": "Eyes"
+  },
   "settings": {
     "sections": {
       "execution": "Execution",

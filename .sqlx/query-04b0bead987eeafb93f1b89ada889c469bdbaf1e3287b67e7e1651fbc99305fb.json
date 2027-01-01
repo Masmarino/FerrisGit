@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM reactions WHERE (issue_id = $1 OR merge_request_id = $2) AND COALESCE(issue_comment_id, merge_request_comment_id) IS NOT DISTINCT FROM $3 AND user_id = $4 AND name = $5",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "04b0bead987eeafb93f1b89ada889c469bdbaf1e3287b67e7e1651fbc99305fb"
+}
