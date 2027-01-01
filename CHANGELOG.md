@@ -18,6 +18,10 @@ versions follow [SemVer](https://semver.org/). Each section is the text of the G
   Markdown, and a description that holds something the editor would lose, such as raw HTML, is edited as Markdown.
   On a phone the form takes the whole screen, with the buttons right above the keyboard.
 
+### Security
+
+- `zbus` 5.19.3, which `fgit` uses on Linux to keep its token in the keyring, fixes a deadlock (RUSTSEC-2026-0752).
+
 ## [0.2.2] - 2026-12-31
 
 Nothing to do to upgrade from 0.2.1, and no migration. From a version older than 0.2.0, read "Before you upgrade" in
