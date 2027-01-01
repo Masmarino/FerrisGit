@@ -12,6 +12,26 @@ versions follow [SemVer](https://semver.org/). Each section is the text of the G
   them as SARIF, with a fingerprint that survives edits elsewhere in the file. Its first analyser finds merge conflicts
   committed before they were resolved. It has to be built from the sources for now.
 
+## [0.2.2] - 2026-12-31
+
+Nothing to do to upgrade from 0.2.1, and no migration. From a version older than 0.2.0, read "Before you upgrade" in
+0.2.0 first.
+
+### Added
+
+- The tags of a runner can be changed, together with its name, from its row in every list of runners and through the API.
+  They count from the next job the runner asks for, with nothing to change on its machine.
+
+### Changed
+
+- The *All* tab of the repositories page no longer lists a second time the repositories and subgroups that are inside a
+  group shown there: open the group to see them. Searching still finds them, and a repository whose group you aren't a
+  member of stays listed.
+
+### Fixed
+
+- On Kubernetes, the log of a job shows up while it runs instead of all at once at its end.
+
 ## [0.2.1] - 2026-12-31
 
 Nothing to do to upgrade from 0.2.0, and no migration. From an older version, read "Before you upgrade" in 0.2.0 first.
@@ -733,6 +753,7 @@ image is not affected): add it, then rerun the job.
 To publish `fgit` on crates.io, run `cargo publish -p ferrisgit-cli` from that commit. The CI doesn't do it, since it would
 need a registry token.
 
+[0.2.2]: https://github.com/Masmarino/FerrisGit/releases/tag/v0.2.2
 [0.2.1]: https://github.com/Masmarino/FerrisGit/releases/tag/v0.2.1
 [0.2.0]: https://github.com/Masmarino/FerrisGit/releases/tag/v0.2.0
 [0.1.9]: https://github.com/Masmarino/FerrisGit/releases/tag/v0.1.9

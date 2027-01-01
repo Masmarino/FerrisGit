@@ -77,6 +77,32 @@ impl PipelineStorePort for FakePipelines {
 
 #[derive(Default)]
 pub struct FakeJobs(pub Mutex<Vec<Job>>);
+
+pub fn running_job() -> Job {
+    Job {
+        secrets: None,
+        id: Uuid::new_v4(),
+        pipeline_id: Uuid::new_v4(),
+        stage: "build".to_string(),
+        name: "compile".to_string(),
+        image: Some("busybox:1.36".to_string()),
+        script: vec![],
+        variables: std::collections::BTreeMap::new(),
+        needs: vec![],
+        tags: vec![],
+        status: JobStatus::Running,
+        runner_id: None,
+        logs: String::new(),
+        created_at: chrono::Utc::now(),
+        cache: vec![],
+        artifacts: None,
+        started_at: None,
+        finished_at: None,
+        manual: false,
+        started_by: None,
+    }
+}
+
 #[async_trait]
 impl JobStorePort for FakeJobs {
     async fn list_waiting_manual(
@@ -116,6 +142,26 @@ impl JobStorePort for FakeJobs {
     async fn append_logs(&self, id: Uuid, chunk: &str) -> Result<(), DomainError> {
         if let Some(job) = self.0.lock().unwrap().iter_mut().find(|j| j.id == id) {
             job.logs.push_str(chunk);
+        }
+        Ok(())
+    }
+    async fn append_logs_at(
+        &self,
+        id: Uuid,
+        position: usize,
+        chunk: &str,
+    ) -> Result<(), DomainError> {
+        if let Some(job) = self.0.lock().unwrap().iter_mut().find(|j| j.id == id)
+            && let Some(skip) = job.logs.len().checked_sub(position)
+            && let Some(new) = chunk.get(skip..)
+        {
+            job.logs.push_str(new);
+        }
+        Ok(())
+    }
+    async fn replace_logs(&self, id: Uuid, logs: &str) -> Result<(), DomainError> {
+        if let Some(job) = self.0.lock().unwrap().iter_mut().find(|j| j.id == id) {
+            job.logs = logs.to_string();
         }
         Ok(())
     }

@@ -9,7 +9,7 @@ use ferrisgit_application::use_cases::job_environment::repository_path;
 use ferrisgit_domain::audit::SecurityEvent;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::repository_collaborator::CollaboratorRole;
-use ferrisgit_domain::runner::{Runner, RunnerExecutor, RunnerScope};
+use ferrisgit_domain::runner::{Runner, RunnerChanges, RunnerExecutor, RunnerScope};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -76,8 +76,19 @@ impl From<(Runner, String)> for RegisterRunnerResponse {
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-struct RenameRunnerRequest {
-    name: String,
+struct UpdateRunnerRequest {
+    name: Option<String>,
+    /// Replaces them all. An empty list leaves the runner without any.
+    tags: Option<Vec<String>>,
+}
+
+impl From<UpdateRunnerRequest> for RunnerChanges {
+    fn from(req: UpdateRunnerRequest) -> Self {
+        Self {
+            name: req.name,
+            tags: req.tags,
+        }
+    }
 }
 
 #[derive(Serialize, JsonSchema)]
@@ -204,15 +215,15 @@ async fn list(
     Ok(Json(summaries))
 }
 
-async fn rename(
+async fn update(
     AdminUser(_admin_id): AdminUser,
     State(state): State<AppState>,
     Path(runner_id): Path<Uuid>,
-    Json(req): Json<RenameRunnerRequest>,
+    Json(req): Json<UpdateRunnerRequest>,
 ) -> Result<Json<InstanceRunnerSummary>, ApiError> {
     let runner = state
         .runners_use_case()
-        .rename(runner_id, &req.name)
+        .update(runner_id, req.into())
         .await?;
     Ok(Json(instance_summary(&state, runner).await?))
 }
@@ -366,16 +377,16 @@ macro_rules! scoped_handlers {
                 Ok(Created(registered.into()))
             }
 
-            pub(super) async fn rename(
+            pub(super) async fn update(
                 AuthUser(user_id): AuthUser,
                 State(state): State<AppState>,
                 Path((id, runner_id)): Path<(Uuid, Uuid)>,
-                Json(req): Json<RenameRunnerRequest>,
+                Json(req): Json<UpdateRunnerRequest>,
             ) -> Result<Json<RunnerSummary>, ApiError> {
                 let scope = $scope(&state, user_id, id).await?;
                 let runner = state
                     .runners_use_case()
-                    .rename_in(scope, runner_id, &req.name)
+                    .update_in(scope, runner_id, req.into())
                     .await?;
                 Ok(Json(runner.into()))
             }
@@ -443,15 +454,15 @@ async fn my_register(
     Ok(Created(registered.into()))
 }
 
-async fn my_rename(
+async fn my_update(
     AuthUser(user_id): AuthUser,
     State(state): State<AppState>,
     Path(runner_id): Path<Uuid>,
-    Json(req): Json<RenameRunnerRequest>,
+    Json(req): Json<UpdateRunnerRequest>,
 ) -> Result<Json<RunnerSummary>, ApiError> {
     let runner = state
         .runners_use_case()
-        .rename_in(RunnerScope::User(user_id), runner_id, &req.name)
+        .update_in(RunnerScope::User(user_id), runner_id, req.into())
         .await?;
     Ok(Json(runner.into()))
 }
@@ -521,7 +532,8 @@ pub fn router() -> ApiRouter {
         )
         .route(
             "/admin/runners/{id}",
-            patch(rename, "Rename any runner").delete(revoke, "Revoke any runner"),
+            patch(update, "Change the name or the tags of any runner")
+                .delete(revoke, "Revoke any runner"),
         )
         .route(
             "/runner/register",
@@ -534,8 +546,11 @@ pub fn router() -> ApiRouter {
         )
         .route(
             "/repositories/{repository_id}/runners/{id}",
-            patch(of_repository::rename, "Rename a runner of a repository")
-                .delete(of_repository::revoke, "Revoke a runner of a repository"),
+            patch(
+                of_repository::update,
+                "Change the name or the tags of a runner of a repository",
+            )
+            .delete(of_repository::revoke, "Revoke a runner of a repository"),
         )
         .route(
             "/repositories/{repository_id}/runner-registration-token",
@@ -562,8 +577,11 @@ pub fn router() -> ApiRouter {
         )
         .route(
             "/groups/{id}/runners/{runner_id}",
-            patch(of_group::rename, "Rename a runner of a group")
-                .delete(of_group::revoke, "Revoke a runner of a group"),
+            patch(
+                of_group::update,
+                "Change the name or the tags of a runner of a group",
+            )
+            .delete(of_group::revoke, "Revoke a runner of a group"),
         )
         .route(
             "/groups/{id}/runner-registration-token",
@@ -582,8 +600,11 @@ pub fn router() -> ApiRouter {
         )
         .route(
             "/me/runners/{id}",
-            patch(my_rename, "Rename a runner of yours")
-                .delete(my_revoke, "Revoke a runner of yours"),
+            patch(
+                my_update,
+                "Change the name or the tags of a runner of yours",
+            )
+            .delete(my_revoke, "Revoke a runner of yours"),
         )
         .route(
             "/me/runner-registration-token",

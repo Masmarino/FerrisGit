@@ -48,7 +48,20 @@
   margin-left: 0.375rem;
 }
 
-.runner-rows__rename {
+.runner-rows__edit {
   @include list-page.create-form;
   width: min(28rem, 100%);
+}
+
+.runner-rows__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.runner-rows__hint {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.4;
 }

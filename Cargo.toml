@@ -12,7 +12,7 @@ members = [
 
 [workspace.package]
 edition = "2024"
-version = "0.2.1"
+version = "0.2.2"
 rust-version = "1.98"
 repository = "https://github.com/Masmarino/FerrisGit"
 license = "Apache-2.0"

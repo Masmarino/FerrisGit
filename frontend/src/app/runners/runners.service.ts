@@ -64,8 +64,8 @@ export class RunnersService {
     return this.http.post<RegisteredRunner>(`${baseUrl(scope)}/runners`, { name, tags });
   }
 
-  rename(scope: RunnerScope, id: string, name: string) {
-    return this.http.patch<RunnerSummary>(`${baseUrl(scope)}/runners/${id}`, { name });
+  update(scope: RunnerScope, id: string, name: string, tags: string[]) {
+    return this.http.patch<RunnerSummary>(`${baseUrl(scope)}/runners/${id}`, { name, tags });
   }
 
   revoke(scope: RunnerScope, id: string) {

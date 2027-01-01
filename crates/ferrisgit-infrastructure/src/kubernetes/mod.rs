@@ -2,6 +2,7 @@ pub mod cache;
 pub mod discovery;
 #[cfg(test)]
 pub(crate) mod job_execution_test_doubles;
+mod live_log;
 pub mod pod_executor;
 pub mod pod_spec;
 #[cfg(test)]

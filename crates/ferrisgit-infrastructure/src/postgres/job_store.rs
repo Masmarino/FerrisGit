@@ -8,7 +8,7 @@ use ferrisgit_domain::job::{
 use ferrisgit_domain::job_artifacts::{ArtifactsWhen, JobArtifactsSpec};
 use ferrisgit_domain::runner::{RunnerAudience, RunnerExecutor, RunnerScope};
 use ferrisgit_domain::settings::ExecutionEngine;
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use uuid::Uuid;
 
@@ -287,6 +287,60 @@ impl TryFrom<Row> for Job {
     }
 }
 
+/// The size of a job's log, which nobody else writes to until the transaction ends. `None` for a missing job.
+async fn lock_log(connection: &mut PgConnection, id: Uuid) -> Result<Option<usize>, DomainError> {
+    let written: Option<i32> =
+        sqlx::query_scalar("SELECT log_bytes FROM jobs WHERE id = $1 FOR NO KEY UPDATE")
+            .bind(id)
+            .fetch_optional(connection)
+            .await
+            .map_err(infra)?;
+    Ok(written.and_then(|bytes| usize::try_from(bytes).ok()))
+}
+
+async fn add_to_log(
+    connection: &mut PgConnection,
+    id: Uuid,
+    written: usize,
+    mut chunk: String,
+) -> Result<(), DomainError> {
+    let left = MAX_LOG_BYTES.saturating_sub(written);
+    if left == 0 {
+        return Ok(());
+    }
+    let mut size = written + chunk.len();
+    if chunk.len() > left {
+        chunk.truncate(chunk.floor_char_boundary(left));
+        chunk.push_str(LOG_END_LEFT_OUT);
+        size = MAX_LOG_BYTES;
+    }
+    let added = sqlx::query(
+        "UPDATE job_log_pieces SET content = content || $2 \
+         WHERE id = (SELECT MAX(id) FROM job_log_pieces WHERE job_id = $1) AND octet_length(content) < $3",
+    )
+    .bind(id)
+    .bind(&chunk)
+    .bind(LOG_PIECE_BYTES)
+    .execute(&mut *connection)
+    .await
+    .map_err(infra)?;
+    if added.rows_affected() == 0 {
+        sqlx::query("INSERT INTO job_log_pieces (job_id, content) VALUES ($1, $2)")
+            .bind(id)
+            .bind(&chunk)
+            .execute(&mut *connection)
+            .await
+            .map_err(infra)?;
+    }
+    sqlx::query("UPDATE jobs SET log_bytes = $2 WHERE id = $1")
+        .bind(id)
+        .bind(size as i32)
+        .execute(&mut *connection)
+        .await
+        .map_err(infra)?;
+    Ok(())
+}
+
 #[async_trait]
 impl JobStorePort for PostgresJobStore {
     async fn create(&self, new_job: NewJob) -> Result<Job, DomainError> {
@@ -477,54 +531,49 @@ impl JobStorePort for PostgresJobStore {
 
     async fn append_logs(&self, id: Uuid, chunk: &str) -> Result<(), DomainError> {
         // PostgreSQL has no NUL in its texts, and refuses the whole piece for one.
-        let mut chunk = chunk.replace('\0', "");
+        let chunk = chunk.replace('\0', "");
         if chunk.is_empty() {
             return Ok(());
         }
         let mut tx = self.pool.begin().await.map_err(infra)?;
-        let written: Option<i32> =
-            sqlx::query_scalar("SELECT log_bytes FROM jobs WHERE id = $1 FOR NO KEY UPDATE")
-                .bind(id)
-                .fetch_optional(&mut *tx)
-                .await
-                .map_err(infra)?;
-        let Some(written) = written.and_then(|bytes| usize::try_from(bytes).ok()) else {
-            return Ok(());
-        };
-        let left = MAX_LOG_BYTES.saturating_sub(written);
-        if left == 0 {
-            return Ok(());
+        if let Some(written) = lock_log(&mut tx, id).await? {
+            add_to_log(&mut tx, id, written, chunk).await?;
         }
-        let mut size = written + chunk.len();
-        if chunk.len() > left {
-            chunk.truncate(chunk.floor_char_boundary(left));
-            chunk.push_str(LOG_END_LEFT_OUT);
-            size = MAX_LOG_BYTES;
+        tx.commit().await.map_err(infra)
+    }
+
+    async fn append_logs_at(
+        &self,
+        id: Uuid,
+        position: usize,
+        chunk: &str,
+    ) -> Result<(), DomainError> {
+        let mut tx = self.pool.begin().await.map_err(infra)?;
+        if let Some(written) = lock_log(&mut tx, id).await?
+            && let Some(known) = written.checked_sub(position)
+            && let Some(new) = chunk.get(known..)
+            && !new.is_empty()
+        {
+            add_to_log(&mut tx, id, written, new.to_string()).await?;
         }
-        let added = sqlx::query(
-            "UPDATE job_log_pieces SET content = content || $2 \
-             WHERE id = (SELECT MAX(id) FROM job_log_pieces WHERE job_id = $1) AND octet_length(content) < $3",
-        )
-        .bind(id)
-        .bind(&chunk)
-        .bind(LOG_PIECE_BYTES)
-        .execute(&mut *tx)
-        .await
-        .map_err(infra)?;
-        if added.rows_affected() == 0 {
-            sqlx::query("INSERT INTO job_log_pieces (job_id, content) VALUES ($1, $2)")
+        tx.commit().await.map_err(infra)
+    }
+
+    async fn replace_logs(&self, id: Uuid, logs: &str) -> Result<(), DomainError> {
+        let mut tx = self.pool.begin().await.map_err(infra)?;
+        if lock_log(&mut tx, id).await?.is_some() {
+            sqlx::query("DELETE FROM job_log_pieces WHERE job_id = $1")
                 .bind(id)
-                .bind(&chunk)
                 .execute(&mut *tx)
                 .await
                 .map_err(infra)?;
+            sqlx::query("UPDATE jobs SET logs = '', log_bytes = 0 WHERE id = $1")
+                .bind(id)
+                .execute(&mut *tx)
+                .await
+                .map_err(infra)?;
+            add_to_log(&mut tx, id, 0, logs.replace('\0', "")).await?;
         }
-        sqlx::query("UPDATE jobs SET log_bytes = $2 WHERE id = $1")
-            .bind(id)
-            .bind(size as i32)
-            .execute(&mut *tx)
-            .await
-            .map_err(infra)?;
         tx.commit().await.map_err(infra)
     }
 
@@ -900,6 +949,50 @@ mod tests {
         assert_eq!((without.id, without.logs.as_str()), (created.id, ""));
         let logs = store.logs_of_pipeline(pipeline_id).await.unwrap();
         assert_eq!(logs[&created.id], "line one\nline two\n");
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn a_piece_at_a_position_adds_only_what_is_missing(pool: PgPool) {
+        let pipeline_id = seed_pipeline(&pool).await;
+        let store = PostgresJobStore::new(pool);
+        let id = store
+            .create(job(pipeline_id, "build", vec![], vec![]))
+            .await
+            .unwrap()
+            .id;
+        for (position, chunk, expected) in [
+            (0, "one\n", "one\n"),
+            (0, "one\n", "one\n"),
+            (0, "one\ntwé\n", "one\ntwé\n"),
+            (4, "twé\nthree\n", "one\ntwé\nthree\n"),
+            // Past the end, or older than what is there.
+            (99, "lost\n", "one\ntwé\nthree\n"),
+            (0, "one\n", "one\ntwé\nthree\n"),
+        ] {
+            store.append_logs_at(id, position, chunk).await.unwrap();
+            let logs = store.find_by_id(id).await.unwrap().unwrap().logs;
+            assert_eq!(logs, expected, "{chunk:?} at {position}");
+        }
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn replacing_a_log_leaves_nothing_of_it(pool: PgPool) {
+        let pipeline_id = seed_pipeline(&pool).await;
+        let store = PostgresJobStore::new(pool);
+        let id = store
+            .create(job(pipeline_id, "build", vec![], vec![]))
+            .await
+            .unwrap()
+            .id;
+        let long = "x".repeat(MAX_LOG_BYTES + 10);
+        store.append_logs(id, &long).await.unwrap();
+        store.replace_logs(id, "all\0 of it\n").await.unwrap();
+        store.append_logs_at(id, 11, "more\n").await.unwrap();
+        let logs = store.find_by_id(id).await.unwrap().unwrap().logs;
+        assert_eq!(logs, "all of it\n");
+        store.append_logs_at(id, 10, "more\n").await.unwrap();
+        let logs = store.find_by_id(id).await.unwrap().unwrap().logs;
+        assert_eq!(logs, "all of it\nmore\n");
     }
 
     #[sqlx::test(migrations = "../../migrations")]

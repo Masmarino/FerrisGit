@@ -84,17 +84,32 @@ describe('ScopedRunnersSection', () => {
     expect(text(document.querySelector('.runner-register gbt-alert'))).toContain('50 runners');
   });
 
-  it('renames a runner', async () => {
+  it('changes the name and the tags of a runner', async () => {
     const { fixture, http, load, click, type } = setup({ runners: [RUNNER] });
-    click('Renommer le runner mac-mini');
-    await type('.runner-rows__rename input', ' studio ');
-    click('Renommer');
+    click('Modifier le runner mac-mini');
+    await type('.runner-rows__edit gbt-input input', ' studio ');
+    click('Retirer le tag macos');
+    await type('.runner-rows__edit gbt-tag-input input', 'gpu');
+    document.querySelector('.runner-rows__edit gbt-tag-input input')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    fixture.detectChanges();
+    click('Enregistrer');
     const request = http.expectOne({ url: `${LIST}/r1`, method: 'PATCH' });
-    expect(request.request.body).toEqual({ name: 'studio' });
-    request.flush({ ...RUNNER, name: 'studio' });
+    expect(request.request.body).toEqual({ name: 'studio', tags: ['gpu'] });
+    request.flush({ ...RUNNER, name: 'studio', tags: ['gpu'] });
     fixture.detectChanges();
     load({ runners: [{ ...RUNNER, name: 'studio' }] });
-    expect(document.querySelector('.runner-rows__rename')).toBeNull();
+    expect(document.querySelector('.runner-rows__edit')).toBeNull();
+  });
+
+  it('keeps the dialog open, with the changes, when they could not be saved', async () => {
+    const { fixture, http, click, type } = setup({ runners: [RUNNER] });
+    click('Modifier le runner mac-mini');
+    await type('.runner-rows__edit gbt-input input', 'studio');
+    click('Enregistrer');
+    http.expectOne({ url: `${LIST}/r1`, method: 'PATCH' }).flush(null, { status: 500, statusText: 'Error' });
+    fixture.detectChanges();
+    expect(text(document.querySelector('.runner-rows__edit gbt-alert'))).toBe('Impossible de modifier le runner. Réessayez.');
+    expect(document.querySelector<HTMLInputElement>('.runner-rows__edit gbt-input input')!.value).toBe('studio');
   });
 
   it('revokes a runner only once confirmed', () => {

@@ -16,7 +16,7 @@ import { CreateRepositoryModal } from '../create-repository-modal/create-reposit
 import { PageTitleService } from '../../shell/page-title.service';
 import { ListFilters } from '../../shared/layout/list-filters/list-filters';
 import { openWhenAsked } from '../../shared/open-when-asked';
-import { WorkspaceGrid, WorkspaceGroupItem } from '../workspace-grid/workspace-grid';
+import { outsideGroups, WorkspaceGrid, WorkspaceGroupItem } from '../workspace-grid/workspace-grid';
 import { WorkspaceGridFilters } from '../workspace-grid/workspace-grid-filters';
 import { t } from '../../shared/i18n/translator';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -131,12 +131,14 @@ export class WorkspacePage implements OnInit {
   });
   protected activeFailed = computed(() => !this.activeLoading() && this.failedTabs().has(this.activeTab()));
 
+  private outside = computed(() => outsideGroups(this.allGroups(), this.allRepos()));
+
   /** Known from the tab's own data or from what "Tous" loaded. "Favoris" needs its own request. */
   private counts = computed<Record<TabId, number | null>>(() => {
     const loaded = this.loaded();
     const all = loaded.has('all');
     return {
-      all: all ? this.allRepos().length + this.allGroups().length : null,
+      all: all ? this.outside().groups.length + this.outside().repositories.length : null,
       mine: loaded.has('mine') ? this.mineRepos().length : all ? this.allRepos().filter((r) => r.role === 'owner').length : null,
       starred: loaded.has('starred') ? this.starredRepos().length : null,
       groups: loaded.has('groups') ? this.groupsList().length : all ? this.allGroups().length : null,

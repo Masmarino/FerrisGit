@@ -89,7 +89,7 @@ Une portée s'écrit `domaine:niveau`. Le niveau est `read` ou `write`, et `writ
 Quelques cas particuliers :
 
 - Les webhooks et les miroirs de push demandent `repositories:write`, même en lecture : l'URL d'un webhook contient souvent un secret et ses livraisons des contenus complets, et un miroir pousse avec des identifiants enregistrés.
-- Les runners d'un dépôt ou d'un groupe demandent `pipelines:read` pour être lus ; les renommer ou les révoquer demande `write` sur `pipelines` et `repositories`. En enregistrer un, ou créer le jeton d'enregistrement, demande une session. Ceux d'un compte (`/api/me/…`) ne répondent qu'à une session.
+- Les runners d'un dépôt ou d'un groupe demandent `pipelines:read` pour être lus ; les modifier ou les révoquer demande `write` sur `pipelines` et `repositories`. En enregistrer un, ou créer le jeton d'enregistrement, demande une session. Ceux d'un compte (`/api/me/…`) ne répondent qu'à une session.
 - `GET /api/search`, `GET /api/dashboard` et `/api/notifications` mêlent plusieurs domaines. Ils demandent le même niveau sur `repositories`, `issues` et `merge-requests`.
 - `POST /api/repositories/{repository_id}/pipeline-definition/proposal` crée une branche et une demande de fusion : elle demande `write` sur `pipelines`, `repositories` et `merge-requests`.
 - `GET /api/auth/me` et `GET /api/settings/public` acceptent n'importe quel jeton valide.

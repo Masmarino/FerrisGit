@@ -45,7 +45,7 @@ Chaque job se comporte comme sur le moteur qui l'exécute :
 | `cache` | monté | validé puis ignoré |
 | Docker dans les jobs | un démon dans le Pod | un démon à côté du conteneur, sur la machine du runner |
 | Variables CI, `CI_JOB_TOKEN` | les mêmes | les mêmes |
-| Journaux | à la fin du job | en direct |
+| Journaux | en direct | en direct |
 | Plafond de jobs simultanés | aucun | celui de l'instance, pour ses runners |
 | Annulation | le Pod est supprimé | le conteneur continue, son résultat est ignoré ; sans conteneur, le job est arrêté |
 
@@ -167,7 +167,9 @@ Les volumes que le job monte dans un `docker run` sont ceux du démon, pas les s
 
 ## Journaux
 
-FerrisGit lit les journaux du Pod une fois, quand il est terminé (`Succeeded` ou `Failed`) : ceux du clonage s'il a échoué, puis ceux du job, puis ceux du conteneur `artifacts` s'il y en a un, et les enregistre dans le job. Pendant l'exécution, la page du job affiche « (aucune sortie pour le moment) ». Le journal mélange sortie standard et sortie d'erreur. Les valeurs des variables CI masquées, et le `CI_JOB_TOKEN` du job, y sont remplacés par `***` avant l'enregistrement.
+FerrisGit suit le journal du job pendant qu'il s'exécute : les lignes apparaissent sur la page du job après quelques secondes. Une ligne n'est montrée qu'une fois complète.
+
+Quand le Pod est terminé (`Succeeded` ou `Failed`), FerrisGit relit tous ses journaux et les enregistre à la place des lignes déjà reçues : ceux du clonage s'il a échoué, puis ceux du job, puis ceux du conteneur `artifacts` s'il y en a un. Ceux du clonage et du conteneur `artifacts` ne sont donc pas suivis en direct. Le journal mélange sortie standard et sortie d'erreur. Les valeurs des variables CI masquées, et le `CI_JOB_TOKEN` du job, y sont remplacés par `***` avant l'enregistrement.
 
 ## Nettoyage
 

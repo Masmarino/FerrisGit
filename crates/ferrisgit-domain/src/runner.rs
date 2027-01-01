@@ -99,6 +99,13 @@ pub struct NewRunner {
     pub scope: RunnerScope,
 }
 
+/// What to change of a runner. `None` leaves it as it is.
+#[derive(Debug, Default)]
+pub struct RunnerChanges {
+    pub name: Option<String>,
+    pub tags: Option<Vec<String>>,
+}
+
 /// What decides which runners serve a repository. The one place that says so, for the jobs as for the clones.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RunnerAudience {
@@ -202,7 +209,11 @@ pub trait RunnerRepositoryPort: Send + Sync {
     /// The runners of exactly this scope, the newest first.
     async fn list_in(&self, scope: RunnerScope) -> Result<Vec<Runner>, DomainError>;
     /// `None` for a missing runner.
-    async fn rename(&self, id: Uuid, name: &str) -> Result<Option<Runner>, DomainError>;
+    async fn update(
+        &self,
+        id: Uuid,
+        changes: &RunnerChanges,
+    ) -> Result<Option<Runner>, DomainError>;
     async fn touch_heartbeat(&self, id: Uuid) -> Result<(), DomainError>;
     async fn set_executor(&self, id: Uuid, executor: RunnerExecutor) -> Result<(), DomainError>;
     /// Revokes a runner for good: its token stops working. Deleting a missing runner is fine.

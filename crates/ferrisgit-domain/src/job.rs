@@ -367,6 +367,16 @@ pub trait JobStorePort: Send + Sync {
     ) -> Result<Option<Job>, DomainError>;
     /// Past `MAX_LOG_BYTES`, nothing more is kept.
     async fn append_logs(&self, id: Uuid, chunk: &str) -> Result<(), DomainError>;
+    /// Adds what the log doesn't have yet of `chunk`, which starts at the byte `position` of it. Nothing when the log
+    /// stops before that. `chunk` holds no NUL: they are not kept, and would shift what follows.
+    async fn append_logs_at(
+        &self,
+        id: Uuid,
+        position: usize,
+        chunk: &str,
+    ) -> Result<(), DomainError>;
+    /// The same limit as `append_logs`.
+    async fn replace_logs(&self, id: Uuid, logs: &str) -> Result<(), DomainError>;
     /// Moves a job to `status` unless it is already terminal, in which case it returns `false` (also for a missing job).
     /// That keeps a cancellation final: a late runner report can't bring the job back.
     async fn update_status(&self, id: Uuid, status: JobStatus) -> Result<bool, DomainError>;

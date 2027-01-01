@@ -38,7 +38,7 @@ Ici, `tests` tourne dans un conteneur, `mac` et `windows` sur les machines qui p
 | n'a pas d'`image`, et a des `tags` | oui, s'il les porte tous | jamais |
 | n'a ni `image` ni `tags` | refusé à la lecture du fichier | refusé à la lecture du fichier |
 
-Un runner sans étiquette ne reçoit donc aucun job : donnez-lui-en au moins une en l'enregistrant. Sur une instance qui n'utilise que Kubernetes, une pipeline qui contient un job sans `image` échoue dès sa création, avec un message qui le dit.
+Un runner sans étiquette ne reçoit donc aucun job : donnez-lui-en au moins une, en l'enregistrant ou plus tard. Sur une instance qui n'utilise que Kubernetes, une pipeline qui contient un job sans `image` échoue dès sa création, avec un message qui le dit.
 
 ## Installer et lancer
 

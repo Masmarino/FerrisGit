@@ -138,6 +138,17 @@ impl JobStorePort for FakeJobs {
         Ok(Some(claimed))
     }
 
+    async fn append_logs_at(
+        &self,
+        _id: Uuid,
+        _position: usize,
+        _chunk: &str,
+    ) -> Result<(), DomainError> {
+        unimplemented!()
+    }
+    async fn replace_logs(&self, _id: Uuid, _logs: &str) -> Result<(), DomainError> {
+        unimplemented!()
+    }
     async fn append_logs(&self, id: Uuid, chunk: &str) -> Result<(), DomainError> {
         update_in(
             &self.jobs,
