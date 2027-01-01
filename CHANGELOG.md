@@ -8,6 +8,9 @@ versions follow [SemVer](https://semver.org/). Each section is the text of the G
 
 ### Added
 
+- `ferrisgit-scan`, the analysis engine the next features build on. It reads a folder, lists its findings and can write
+  them as SARIF, with a fingerprint that survives edits elsewhere in the file. Its first analyser finds merge conflicts
+  committed before they were resolved. It has to be built from the sources for now.
 - An issue's title, description and type can be changed from its page, with the Contributor role. Until now only
   `fgit issue edit` and the API could.
 
