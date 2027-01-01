@@ -273,12 +273,19 @@ export const LoadError: Story = {
   decorators: [withData({ issuesService: fakeIssuesService([], { list: () => throwError(() => new Error('500')) }) })],
 };
 
+export const CreateModal: Story = {
+  decorators: [withData()],
+  play: async ({ canvasElement }) => {
+    await openCreateModal(canvasElement);
+  },
+};
+
 export const CreateModalWithValidationError: Story = {
   decorators: [withData()],
   play: async ({ canvasElement }) => {
     const dialog = await openCreateModal(canvasElement);
     const title = await waitFor(() => {
-      const input = dialog.querySelector<HTMLInputElement>('.issue-list__create-title input');
+      const input = dialog.querySelector<HTMLInputElement>('.issue-form__title input');
       if (!input) throw new Error('title field not rendered yet');
       return input;
     });

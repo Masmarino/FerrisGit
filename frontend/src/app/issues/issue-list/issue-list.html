@@ -141,38 +141,6 @@
   }
 </gbt-page-layout>
 
-<!-- Rebuilt on every opening: closing drops the draft, a failed creation keeps the dialog open with it. -->
 @if (createOpen()) {
-  <!-- The form wraps the whole dialog because the submit button is in the footer slot, outside the body. -->
-  <form (submit)="$event.preventDefault(); createIssue()">
-    <gbt-modal [isOpen]="true" [heading]="'issues.newIssue' | transloco" [closeLabel]="'common.close' | transloco" [busy]="creating()" [busyLabel]="'common.creating' | transloco" (closed)="closeCreate()">
-      <div class="issue-list__create-form">
-        <gbt-input
-          class="issue-list__create-title"
-          name="newIssueTitle"
-          [label]="'common.title' | transloco"
-          [placeholder]="'issues.titlePlaceholder' | transloco"
-          required
-          [errorMessage]="titleError()"
-          [ngModel]="newTitle()"
-          (ngModelChange)="newTitle.set($event)"
-          (committed)="titleTouched.set(true)"
-        />
-        <gbt-textarea
-          class="issue-list__create-description"
-          name="newDescription"
-          [label]="'common.description' | transloco"
-          [placeholder]="'issues.descriptionPlaceholder' | transloco"
-          [rows]="5"
-          [ngModel]="newDescription()"
-          (ngModelChange)="newDescription.set($event)"
-        />
-        <gbt-select class="issue-list__create-kind" name="newIssueKind" [label]="'common.type' | transloco" [options]="kindOptions" [ngModel]="newKind()" (ngModelChange)="newKind.set($event)" />
-      </div>
-      <div modal-footer>
-        <gbt-button variant="secondary" [text]="'common.cancel' | transloco" [disabled]="creating()" (clicked)="closeCreate()" />
-        <gbt-button type="submit" [text]="'issues.create' | transloco" [disabled]="!canSubmit()" [loading]="creating()" [loadingLabel]="'common.creating' | transloco" />
-      </div>
-    </gbt-modal>
-  </form>
+  <fg-issue-form-modal [repositoryId]="repositoryId()" (saved)="onCreated()" (closed)="createOpen.set(false)" />
 }

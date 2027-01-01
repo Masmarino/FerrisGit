@@ -1,0 +1,43 @@
+<!-- The form wraps the whole dialog because the submit button is in the footer slot, outside the body. -->
+<form class="issue-form" [style.--issue-form-height]="visibleArea()?.height" [style.--issue-form-top]="visibleArea()?.top" (submit)="$event.preventDefault(); submit()">
+  <gbt-modal
+    [isOpen]="true"
+    [heading]="(issue() ? 'issues.editIssue' : 'issues.newIssue') | transloco"
+    [closeLabel]="'common.close' | transloco"
+    [busy]="saving()"
+    [busyLabel]="(issue() ? 'common.saving' : 'common.creating') | transloco"
+    (closed)="closed.emit()"
+  >
+    <div class="issue-form__head">
+      <gbt-input
+        class="issue-form__title"
+        name="title"
+        [label]="'common.title' | transloco"
+        [placeholder]="'issues.titlePlaceholder' | transloco"
+        required
+        [errorMessage]="titleError()"
+        [ngModel]="title()"
+        (ngModelChange)="title.set($event)"
+        (committed)="titleTouched.set(true)"
+      />
+      <gbt-select class="issue-form__kind" name="kind" [label]="'common.type' | transloco" fullWidth [options]="kindOptions()" [ngModel]="kind()" (ngModelChange)="kind.set($event)" />
+    </div>
+
+    <div class="issue-form__description">
+      <span class="issue-form__description-label" aria-hidden="true">{{ 'common.description' | transloco }}</span>
+      @defer (on immediate) {
+        <fg-markdown-editor [label]="'common.description' | transloco" [placeholder]="'issues.descriptionPlaceholder' | transloco" [(markdown)]="description" />
+      } @placeholder {
+        <div class="issue-form__loading"></div>
+      } @error {
+        <!-- The editor is a file of its own: without it, the text can still be written. -->
+        <gbt-textarea class="issue-form__fallback" name="description" [label]="'common.description' | transloco" hideLabel [rows]="16" [ngModel]="description()" (ngModelChange)="description.set($event)" />
+      }
+    </div>
+
+    <div modal-footer>
+      <gbt-button class="issue-form__cancel" variant="secondary" [text]="'common.cancel' | transloco" [disabled]="saving()" (clicked)="closed.emit()" />
+      <gbt-button class="issue-form__submit" type="submit" [text]="(issue() ? 'common.save' : 'issues.create') | transloco" [disabled]="!canSubmit()" [loading]="saving()" [loadingLabel]="(issue() ? 'common.saving' : 'common.creating') | transloco" />
+    </div>
+  </gbt-modal>
+</form>
