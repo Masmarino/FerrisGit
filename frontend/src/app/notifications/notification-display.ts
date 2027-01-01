@@ -39,6 +39,10 @@ export function notificationSentence(n: Notification): string {
       return t('notifications.kinds.issue_commented', { actor, repository });
     case 'issue_closed':
       return t('notifications.kinds.issue_closed', { actor, repository });
+    case 'issue_mentioned':
+      return t('notifications.kinds.issue_mentioned', { actor, repository });
+    case 'merge_request_mentioned':
+      return t('notifications.kinds.merge_request_mentioned', { actor, title });
     case 'push_mirror_failed':
       return t('notifications.kinds.push_mirror_failed', { repository });
     default:
@@ -57,7 +61,7 @@ export function notificationLink(n: Notification): string[] {
   if (n.pipelineId) {
     return [...repository, 'pipelines', n.pipelineId];
   }
-  if (n.kind === 'issue_assigned' || n.kind === 'issue_commented' || n.kind === 'issue_closed') {
+  if (n.kind.startsWith('issue_')) {
     return n.issueNumber !== null ? [...repository, 'issues', String(n.issueNumber)] : [...repository, 'issues'];
   }
   return n.kind === 'collaborator_removed' ? ['/repositories'] : [...repository, 'settings'];

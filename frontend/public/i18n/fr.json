@@ -413,6 +413,8 @@
       "issue_assigned": "{{ actor }} vous a assigné un ticket sur {{ repository }}",
       "issue_commented": "{{ actor }} a commenté un ticket sur {{ repository }}",
       "issue_closed": "{{ actor }} a fermé un ticket sur {{ repository }}",
+      "issue_mentioned": "{{ actor }} vous a mentionné dans un ticket sur {{ repository }}",
+      "merge_request_mentioned": "{{ actor }} vous a mentionné dans la demande de fusion « {{ title }} »",
       "unknown": "Nouvelle notification",
       "push_mirror_failed": "Échec de synchronisation d'un miroir de {{ repository }}"
     }

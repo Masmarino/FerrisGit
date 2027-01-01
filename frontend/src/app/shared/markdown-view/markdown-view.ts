@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { marked, Token } from 'marked';
 import DOMPurify, { Config } from 'dompurify';
 import { t } from '../i18n/translator';
+import { issuesUrl, markReferences, REFERENCES_REPOSITORY } from './references';
 
 // Markdown comes from any collaborator, so it's sanitised harder than DOMPurify's default: no restyling the page
 // (<style>, style="…"), no fake UI (forms, buttons, dialogs), no colliding ids. A dedicated instance keeps these hooks
@@ -179,6 +180,11 @@ export class MarkdownView {
 
   private sanitizer = inject(DomSanitizer);
   private router = inject(Router, { optional: true });
+  private references = inject(REFERENCES_REPOSITORY, { optional: true });
+  private issuesUrl = computed(() => {
+    const path = this.references?.();
+    return path ? issuesUrl(path) : null;
+  });
   private container = viewChild.required<ElementRef<HTMLElement>>('container');
 
   constructor() {
@@ -225,16 +231,15 @@ export class MarkdownView {
     target.focus({ preventScroll: true });
   }
 
-  /** The `href` of a clicked in-content link under `routedLinkPrefix`, or `null` when the browser should follow it. */
+  /** The `href` of a clicked link under `routedLinkPrefix` or to an issue, `null` when the browser should follow it. */
   private routedHref(target: EventTarget | null): string | null {
-    const prefix = this.routedLinkPrefix();
-    const link = prefix && this.router && target instanceof Element ? target.closest('a[href]') : null;
+    const prefixes = [this.routedLinkPrefix(), this.issuesUrl()].filter((prefix) => prefix !== null);
+    const link = prefixes.length && this.router && target instanceof Element ? target.closest('a[href]') : null;
     if (!link || !this.container().nativeElement.contains(link) || link.hasAttribute('target')) {
       return null;
     }
     const href = link.getAttribute('href')!;
-    const rest = href.startsWith(prefix!) ? href.slice(prefix!.length) : null;
-    return rest !== null && (rest === '' || /^[/#?]/.test(rest)) ? href : null;
+    return prefixes.some((prefix) => href.startsWith(prefix) && /^([/#?]|$)/.test(href.slice(prefix.length))) ? href : null;
   }
 
   // marked.parse is synchronous unless an async extension is registered (none is), so the cast is safe. A `walkTokens`
@@ -262,6 +267,13 @@ export class MarkdownView {
           }
         : null;
     const cleanHtml = purify.sanitize(this.toHtml(walkTokens), SANITIZE_CONFIG);
-    return this.sanitizer.bypassSecurityTrustHtml(cleanHtml);
+    const issues = this.issuesUrl();
+    if (issues === null) {
+      return this.sanitizer.bypassSecurityTrustHtml(cleanHtml);
+    }
+    const template = document.createElement('template');
+    template.innerHTML = cleanHtml;
+    markReferences(template.content, issues);
+    return this.sanitizer.bypassSecurityTrustHtml(template.innerHTML);
   });
 }

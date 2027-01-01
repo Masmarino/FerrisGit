@@ -277,6 +277,13 @@ export const IncidentWithFields: Story = {
   play: expectPageLayout,
 };
 
+export const MentionsAndReferences: Story = {
+  decorators: [withData({ comments: [comment(BASTIEN, '@camille, c’est la suite de #12 et **#15**. Le paquet `@scope/outil` et `#16` restent du texte.', hoursAgo(1))] })],
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(Array.from(canvasElement.querySelectorAll('.issue-comment a[href*="/issues/"]'), (a) => a.textContent)).toEqual(['#12', '#15']));
+  },
+};
+
 export const Loading: Story = {
   decorators: [withData({ issuesService: fakeIssuesService(issue(), [], { detail: () => NEVER, listComments: () => NEVER }) })],
 };

@@ -15,6 +15,7 @@ use ferrisgit_application::use_cases::create_pipeline::CreatePipelineUseCase;
 use ferrisgit_application::use_cases::job_artifacts::JobArtifactsUseCase;
 use ferrisgit_application::use_cases::job_environment::JobEnvironments;
 use ferrisgit_application::use_cases::job_reports::JobReportsUseCase;
+use ferrisgit_application::use_cases::mentions::NotifyMentionsUseCase;
 use ferrisgit_application::use_cases::mfa::MfaService;
 use ferrisgit_application::use_cases::passkeys::{PasskeyService, build_webauthn};
 use ferrisgit_application::use_cases::pipeline_schedules::PipelineSchedulesUseCase;
@@ -401,6 +402,14 @@ impl AppState {
         .await
         .map_err(|e| DomainError::Infrastructure(e.to_string()))?;
         Ok(size >= u64::try_from(limit).unwrap_or_default() * 1024 * 1024)
+    }
+
+    pub fn mentions(&self) -> NotifyMentionsUseCase {
+        NotifyMentionsUseCase::new(
+            self.repositories.clone(),
+            self.users.clone(),
+            self.notifications.clone(),
+        )
     }
 
     pub fn create_pipeline(&self) -> CreatePipelineUseCase {

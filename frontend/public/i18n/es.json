@@ -413,6 +413,8 @@
       "issue_assigned": "{{ actor }} le ha asignado una incidencia en {{ repository }}",
       "issue_commented": "{{ actor }} ha comentado una incidencia en {{ repository }}",
       "issue_closed": "{{ actor }} ha cerrado una incidencia en {{ repository }}",
+      "issue_mentioned": "{{ actor }} le ha mencionado en una incidencia en {{ repository }}",
+      "merge_request_mentioned": "{{ actor }} le ha mencionado en la solicitud de fusión «{{ title }}»",
       "unknown": "Nueva notificación",
       "push_mirror_failed": "Error al sincronizar un espejo de {{ repository }}"
     }

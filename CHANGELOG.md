@@ -26,6 +26,11 @@ versions follow [SemVer](https://semver.org/). Each section is the text of the G
   added.
 - Reactions: an emoji among eight can be left on an issue, a merge request and each of their comments, by whoever can
   read them. Nobody is notified.
+- `@name` in an issue, a merge request or a comment notifies that person when they can read the repository, and `#12`
+  links to the issue.
+- A commit that reaches the default branch closes the issues its message names after a word such as `closes` or `fixes`
+  (`closes #12`), and so does a merge request with its title and description. The first push of a repository closes
+  nothing: its history speaks of the issues of another tracker.
 
 ### Changed
 

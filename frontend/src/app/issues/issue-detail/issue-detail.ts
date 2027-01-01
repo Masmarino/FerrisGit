@@ -38,6 +38,7 @@ import { PersonHue } from '../../shared/person/person-hue';
 import { LabelTag } from '../../labels/label-tag/label-tag';
 import { Reactions } from '../../shared/reactions/reactions';
 import { ReactionsStore } from '../../shared/reactions/reactions.store';
+import { provideReferences } from '../../repositories/provide-references';
 
 interface DiscussionCard {
   id: string;
@@ -83,7 +84,7 @@ interface DiscussionCard {
     StatusBadge,
     UserChip,
   ],
-  providers: [ReactionsStore],
+  providers: [ReactionsStore, provideReferences()],
   templateUrl: './issue-detail.html',
   styleUrl: './issue-detail.scss',
 })

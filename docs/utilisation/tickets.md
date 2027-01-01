@@ -134,10 +134,34 @@ Sous la description et sous chaque commentaire, le bouton au visage ajoute une r
 
 ## Mentions et liens
 
-FerrisGit ne gère pas les mentions (`@nom`) ni les liens automatiques entre tickets (`#12`) : ces textes restent du texte. Les personnes concernées sont prévenues autrement (voir [Notifications et recherche](/docs/utilisation/notifications-et-recherche)) :
+Dans la description ou un commentaire d'un ticket ou d'une demande de fusion :
+
+- `@nom` mentionne une personne et la notifie, si elle peut lire le dépôt. Les majuscules ne comptent pas. Modifier une description ne notifie que les personnes ajoutées, et les mentions au-delà de la vingtième ne notifient personne ;
+- `#12` devient un lien vers le ticket 12 du même dépôt. Les notes d'une release ont aussi ces liens.
+
+Dans du code, entre accents graves, ces textes restent du texte.
+
+### Fermer un ticket depuis un commit ou une demande de fusion
+
+Un mot-clé suivi d'un numéro ferme le ticket : `closes #12`. Les mots-clés sont `close`, `closes`, `closed`, `fix`, `fixes`, `fixed`, `resolve`, `resolves` et `resolved`, sans égard aux majuscules. Un seul suffit pour plusieurs tickets : `fixes #3, #4 and #5`.
+
+Le ticket se ferme :
+
+- quand un commit dont le message le dit arrive sur la branche par défaut, par une poussée ou par une fusion ;
+- quand une demande de fusion dont le titre ou la description le dit est fusionnée dans la branche par défaut.
+
+Le ticket est fermé au nom de la personne qui pousse ou qui fusionne. Trois cas ne ferment rien :
+
+- la première poussée de la branche par défaut : l'historique d'un dépôt importé parle des tickets d'un autre outil ;
+- un `#12` sans mot-clé, ou vers un autre dépôt (`equipe/projet#12`) ;
+- au-delà de 250 commits dans une même poussée, les plus anciens. Une poussée ou une fusion ferme 50 tickets au plus.
+
+### Qui est prévenu
+
+Sans mention, les personnes concernées sont aussi prévenues (voir [Notifications et recherche](/docs/utilisation/notifications-et-recherche)) :
 
 - l'auteur·rice et l'assigné d'un ticket quand quelqu'un le commente ;
-- l'auteur·rice quand quelqu'un d'autre ferme son ticket, avec le bouton ou en déplaçant sa carte vers **Terminé** ;
+- l'auteur·rice quand quelqu'un d'autre ferme son ticket, avec le bouton, depuis un commit ou en déplaçant sa carte vers **Terminé** ;
 - l'assigné quand on lui attribue un ticket.
 
 Les [webhooks](/docs/utilisation/webhooks) peuvent aussi signaler ces trois événements. Les routes sont décrites dans [l'API des tickets](/docs/api/tickets).

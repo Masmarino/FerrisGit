@@ -138,7 +138,7 @@ Les fils résolus ou rouverts apparaissent dans le fil lui-même, avec la person
 
 ## Liens avec les tickets
 
-Il n'existe pas de lien automatique entre demandes de fusion et tickets : écrire « #12 » dans une description ne crée pas de lien, et fusionner ne ferme aucun ticket. Les deux partagent en revanche les mêmes [étiquettes et jalons](/docs/utilisation/tickets), ce qui permet de les suivre ensemble.
+Écrire `#12` dans la description ou un commentaire crée un lien vers le ticket 12, et `@nom` mentionne une personne. Avec `closes #12` dans le titre, la description ou un commit, la fusion dans la branche par défaut ferme le ticket (voir [Mentions et liens](/docs/utilisation/tickets)). Les deux partagent aussi les mêmes [étiquettes et jalons](/docs/utilisation/tickets), ce qui permet de les suivre ensemble.
 
 ## Notifications et webhooks
 

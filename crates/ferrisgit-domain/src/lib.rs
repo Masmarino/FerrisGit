@@ -55,6 +55,7 @@ pub mod settings;
 pub mod storage_size;
 pub mod tag;
 pub mod text_limits;
+pub mod text_references;
 pub mod user;
 pub mod webauthn;
 pub mod webhook;

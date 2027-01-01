@@ -413,6 +413,8 @@
       "issue_assigned": "{{ actor }} assigned you an issue on {{ repository }}",
       "issue_commented": "{{ actor }} commented on an issue on {{ repository }}",
       "issue_closed": "{{ actor }} closed an issue on {{ repository }}",
+      "issue_mentioned": "{{ actor }} mentioned you in an issue on {{ repository }}",
+      "merge_request_mentioned": "{{ actor }} mentioned you in the merge request “{{ title }}”",
       "unknown": "New notification",
       "push_mirror_failed": "A mirror of {{ repository }} failed to sync"
     }

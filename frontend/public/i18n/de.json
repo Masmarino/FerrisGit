@@ -413,6 +413,8 @@
       "issue_assigned": "{{ actor }} hat Ihnen ein Ticket in {{ repository }} zugewiesen",
       "issue_commented": "{{ actor }} hat ein Ticket in {{ repository }} kommentiert",
       "issue_closed": "{{ actor }} hat ein Ticket in {{ repository }} geschlossen",
+      "issue_mentioned": "{{ actor }} hat Sie in einem Ticket in {{ repository }} erwähnt",
+      "merge_request_mentioned": "{{ actor }} hat Sie im Merge-Request „{{ title }}“ erwähnt",
       "unknown": "Neue Benachrichtigung",
       "push_mirror_failed": "Ein Spiegel von {{ repository }} konnte nicht synchronisiert werden"
     }

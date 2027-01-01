@@ -45,6 +45,7 @@ import { t, tn } from '../../shared/i18n/translator';
 import { PersonHue } from '../../shared/person/person-hue';
 import { LabelTag } from '../../labels/label-tag/label-tag';
 import { ReactionsStore } from '../../shared/reactions/reactions.store';
+import { provideReferences } from '../../repositories/provide-references';
 
 const OVERVIEW_TAB = 0;
 const CHANGES_TAB = 1;
@@ -85,7 +86,7 @@ type View = (typeof VIEWS)[number];
     UserChip,
     RouterLink,
   ],
-  providers: [ReactionsStore],
+  providers: [ReactionsStore, provideReferences()],
   templateUrl: './merge-request-detail.html',
   styleUrl: './merge-request-detail.scss',
 })

@@ -18,6 +18,7 @@ pub mod access_tokens;
 pub mod api_tokens;
 pub mod audit_log;
 pub mod auth;
+pub(crate) mod closing_references;
 pub mod collaborators;
 pub mod dashboard;
 pub mod git_http;

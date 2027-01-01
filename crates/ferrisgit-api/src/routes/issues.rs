@@ -7,6 +7,7 @@ use ferrisgit_application::use_cases::add_issue_comment::AddIssueCommentUseCase;
 use ferrisgit_application::use_cases::assign_issue::AssignIssueUseCase;
 use ferrisgit_application::use_cases::close_issue::{CloseIssueUseCase, ReopenIssueUseCase};
 use ferrisgit_application::use_cases::create_issue::{CreateIssueUseCase, IssueDraft};
+use ferrisgit_application::use_cases::mentions::MentionedIn;
 use ferrisgit_application::use_cases::move_issue_status::MoveIssueStatusUseCase;
 use ferrisgit_application::use_cases::set_issue_labels::SetIssueLabelsUseCase;
 use ferrisgit_application::use_cases::set_issue_parent::SetIssueParentUseCase;
@@ -345,6 +346,10 @@ async fn create(
             },
         )
         .await?;
+    state
+        .mentions()
+        .execute(user_id, MentionedIn::Issue(&issue), &issue.description, "")
+        .await;
     Ok(Json(
         IssueResponse::build_with(&state, &types, issue).await?,
     ))
@@ -406,12 +411,21 @@ async fn update(
             },
         )
         .await?;
+    state
+        .mentions()
+        .execute(
+            user_id,
+            MentionedIn::Issue(&updated),
+            &updated.description,
+            &issue.description,
+        )
+        .await;
     Ok(Json(
         IssueResponse::build_with(&state, &types, updated).await?,
     ))
 }
 
-fn close_issue(state: &AppState) -> CloseIssueUseCase {
+pub(super) fn close_issue(state: &AppState) -> CloseIssueUseCase {
     CloseIssueUseCase::new(
         state.issues.clone(),
         state.repositories.clone(),

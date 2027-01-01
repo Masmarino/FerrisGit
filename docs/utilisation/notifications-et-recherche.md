@@ -14,11 +14,12 @@ Les notifications sont internes à FerrisGit : FerrisGit n'envoie pas d'e-mail p
 | Assigné à un ticket | on vous l'assigne |
 | Auteur·rice ou assigné d'un ticket | quelqu'un d'autre le commente |
 | Auteur·rice d'un ticket | quelqu'un d'autre le ferme |
+| Personne qui peut lire le dépôt | quelqu'un vous [mentionne](/docs/utilisation/tickets) avec `@votre-nom` dans un ticket, une demande de fusion ou un commentaire. Cette notification remplace alors celle du commentaire |
 | Collaborateur·rice d'un dépôt | on vous ajoute, on change votre rôle ou on vous retire |
 | Personne dont l'action a lancé une pipeline (poussée, fusion) | cette pipeline échoue |
 | Mainteneur·euse d'un dépôt | un de ses [miroirs](/docs/utilisation/miroirs), qui marchait, n'arrive plus à pousser |
 
-Une revue répétée à l'identique (même avis, même commit) ne génère pas de nouvelle notification. Il n'y a pas de notification pour l'ouverture d'un ticket ou d'une demande de fusion, ni pour les mentions : FerrisGit ne gère pas les `@nom`. Il n'existe pas de réglage pour désactiver certaines notifications.
+Une revue répétée à l'identique (même avis, même commit) ne génère pas de nouvelle notification. L'ouverture d'un ticket ou d'une demande de fusion ne notifie que les personnes mentionnées. Il n'existe pas de réglage pour désactiver certaines notifications.
 
 ### La cloche
 

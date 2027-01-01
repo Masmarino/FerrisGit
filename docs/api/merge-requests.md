@@ -124,7 +124,7 @@ Erreurs : 400 `milestoneId is required on a merge request update; send null to c
 
 Remplace l'ensemble des étiquettes de la demande. Rôle minimal : Contributeur·rice.
 
-Corps : `{ "labelIds": ["…", "…"] }`. Une liste vide retire toutes les étiquettes. Réponse 200 : le tableau des étiquettes de la demande.
+Corps : `{ "labelIds": ["…", "…"] }`. Une liste vide retire toutes les étiquettes. Quand la liste ajoute une étiquette d'un [ensemble](/docs/utilisation/tickets), comme `Priorité/Haute`, les autres du même ensemble sont retirées ; si elle en ajoute plusieurs, la dernière reste. Réponse 200 : le tableau des étiquettes de la demande.
 
 Erreurs : 404 `label`, 400 `label … is not usable on this repository` (une étiquette doit appartenir au dépôt ou à l'un de ses groupes).
 

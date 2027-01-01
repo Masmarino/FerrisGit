@@ -29,6 +29,7 @@ import { StatusBadge } from '../../shared/layout/status-badge/status-badge';
 import { activeLocale, t } from '../../shared/i18n/translator';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { PersonHue } from '../../shared/person/person-hue';
+import { provideReferences } from '../../repositories/provide-references';
 
 @Component({
   selector: 'fg-release-detail',
@@ -60,6 +61,7 @@ import { PersonHue } from '../../shared/person/person-hue';
     Switch,
     Textarea,
   ],
+  providers: [provideReferences()],
   templateUrl: './release-detail.html',
   styleUrl: './release-detail.scss',
 })

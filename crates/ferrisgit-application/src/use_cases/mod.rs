@@ -60,6 +60,7 @@ pub mod list_users;
 pub mod login;
 pub mod mark_all_notifications_read;
 pub mod mark_notification_read;
+pub mod mentions;
 pub mod merge_merge_request;
 pub mod merge_request_pipeline;
 pub mod mfa;
