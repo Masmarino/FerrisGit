@@ -16,11 +16,17 @@ Sur un dépôt public, tout·e utilisateur·rice connecté·e est Lecteur·rice 
 
 ## Créer et suivre un ticket
 
-**Nouveau ticket** demande un **Titre** (obligatoire), une **Description** (facultative, en Markdown) et un **Type** : Bug, Fonctionnalité ou Tâche. Le type « Epic » existe dans l'API, mais l'interface ne le propose pas et rien ne rattache de sous-ticket à un epic.
+**Nouveau ticket** demande un **Titre** (obligatoire), une **Description** (facultative) et un **Type** : Bug, Fonctionnalité ou Tâche. Le type « Epic » existe dans l'API, mais l'interface ne le propose que pour un ticket qui est déjà un epic, et rien ne rattache de sous-ticket à un epic.
+
+La description s'écrit telle qu'elle s'affichera. Les boutons au-dessus du texte mettent en forme la sélection : titres, gras, italique, barré, code, lien, listes à puces, numérotées ou de tâches, citation et bloc de code. Les signes du Markdown marchent aussi à la frappe : `- ` commence une liste, `# ` un titre, et <code>```</code> suivi d'Entrée un bloc de code. Dans une liste, Tab crée une sous-liste et Maj+Tab en sort.
+
+Sur téléphone, le formulaire occupe tout l'écran. Les boutons de mise en forme restent en bas, au-dessus du clavier, et défilent sur le côté. La croix ferme sans enregistrer.
+
+La description reste enregistrée en Markdown : l'API et `fgit` la lisent et l'écrivent comme avant. Quand elle contient quelque chose que l'éditeur perdrait, du HTML par exemple, elle se modifie directement en Markdown.
 
 Chaque ticket reçoit un numéro propre au dépôt (`#1`, `#2`…), qui sert dans son adresse. Sa page montre la description puis les commentaires (Markdown), et un panneau latéral : **Statut**, **Assigné·e**, **Labels**, **Milestone**, **Dates**, **Participant·es**. Le bouton **Fermer le ticket** devient **Rouvrir le ticket** quand il est fermé.
 
-Dans l'interface, le titre, la description et le type ne se modifient pas après création (seule l'API le permet).
+**Modifier**, en haut de la page du ticket, change son titre, sa description et son type dans la même fenêtre qu'à la création. Le reste du ticket ne bouge pas, et le bouton n'apparaît qu'à partir du rôle Contributeur·rice.
 
 ## États
 

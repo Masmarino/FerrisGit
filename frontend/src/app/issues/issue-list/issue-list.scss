@@ -74,7 +74,3 @@
 .issue-list__sort {
   @include list-page.sort-stack;
 }
-
-.issue-list__create-form {
-  @include list-page.create-form;
-}

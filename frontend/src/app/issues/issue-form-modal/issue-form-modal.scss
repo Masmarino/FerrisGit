@@ -1,0 +1,137 @@
+// The dialog of the library has one width, too narrow to write a long description.
+.issue-form ::ng-deep .gbt-modal__dialog {
+  width: min(92vw, 50rem);
+}
+
+.issue-form__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.issue-form__title {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.issue-form__kind {
+  flex: 0 1 11rem;
+  min-width: 9rem;
+}
+
+.issue-form__description {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.issue-form__description-label {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+// The height of the editor, so that the dialog doesn't jump when it arrives.
+.issue-form__loading {
+  height: 20.75rem;
+}
+
+// On a phone the dialog is the screen, or what the keyboard leaves of it.
+@media (max-width: 768px) {
+  .issue-form ::ng-deep {
+    .gbt-modal__backdrop {
+      align-items: flex-start;
+    }
+
+    .gbt-modal__dialog {
+      width: 100%;
+      height: var(--issue-form-height, 100dvh);
+      max-height: none;
+      margin-top: var(--issue-form-top, 0);
+      border-radius: 0;
+      box-shadow: none;
+      background: var(--fg-surface);
+    }
+
+    .gbt-modal__header {
+      padding: calc(1rem + env(safe-area-inset-top)) 1.125rem 0.75rem;
+      border-bottom: 1px solid var(--gbt-hairline);
+    }
+
+    .gbt-modal__body {
+      padding: 1rem 1.125rem 0;
+    }
+
+    .gbt-modal__footer {
+      padding: 0.625rem 1.125rem calc(0.625rem + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--gbt-hairline);
+    }
+
+    // Under 16px, an iPhone zooms in on what takes the focus.
+    .gbt-modal__dialog .gbt-modal__body :is(input, textarea) {
+      font-size: 1rem;
+    }
+
+    // Its name on the same line: one row less above the text.
+    .issue-form__kind .gbt-select {
+      flex-direction: row;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .issue-form__kind .gbt-select__trigger {
+      flex: 1;
+    }
+  }
+
+  .issue-form__head {
+    gap: 0.75rem;
+  }
+
+  .issue-form__title,
+  .issue-form__kind {
+    flex: 1 1 100%;
+  }
+
+  // The cross of the header already cancels.
+  .issue-form__cancel {
+    display: none;
+  }
+
+  .issue-form__submit {
+    flex: 1;
+
+    ::ng-deep .gbt-button {
+      width: 100%;
+    }
+  }
+
+  .issue-form__description {
+    flex: 1 0 auto;
+    gap: 0;
+    margin-inline: -1.125rem;
+    border-top: 1px solid var(--gbt-hairline);
+  }
+
+  .issue-form__description-label {
+    padding: 0.75rem 1.125rem 0;
+  }
+
+  .issue-form__description fg-markdown-editor {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    --markdown-editor-inset: 1.125rem;
+  }
+
+  .issue-form__fallback {
+    padding: 0.75rem 1.125rem;
+  }
+
+  .issue-form__loading {
+    flex: 1;
+    height: auto;
+  }
+}

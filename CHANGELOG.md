@@ -11,6 +11,19 @@ versions follow [SemVer](https://semver.org/). Each section is the text of the G
 - `ferrisgit-scan`, the analysis engine the next features build on. It reads a folder, lists its findings and can write
   them as SARIF, with a fingerprint that survives edits elsewhere in the file. Its first analyser finds merge conflicts
   committed before they were resolved. It has to be built from the sources for now.
+- An issue's title, description and type can be changed from its page, with the Contributor role. Until now only
+  `fgit issue edit` and the API could.
+
+### Changed
+
+- The form that creates an issue is wider, and its description is written in a visual editor: the text shows formatted
+  as it is typed, with buttons and shortcuts for headings, lists, links, code and the rest. It is still stored as
+  Markdown, and a description that holds something the editor would lose, such as raw HTML, is edited as Markdown.
+  On a phone the form takes the whole screen, with the buttons right above the keyboard.
+
+### Security
+
+- `zbus` 5.19.3, which `fgit` uses on Linux to keep its token in the keyring, fixes a deadlock (RUSTSEC-2026-0752).
 
 ## [0.2.2] - 2026-12-31
 

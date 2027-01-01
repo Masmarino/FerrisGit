@@ -25,7 +25,11 @@
       }
     </p>
 
-    <!-- One button whose label follows the state: swapping elements would drop keyboard focus to <body>. -->
+    @if (canWrite()) {
+      <gbt-button header-actions variant="secondary" iconName="pencil" [text]="'common.edit' | transloco" (clicked)="editing.set(true)" />
+    }
+    <!-- One button whose label follows the state: swapping elements would drop keyboard focus to <body>.
+         In its own block: two buttons in one @if would not reach the header-actions slot. -->
     @if (canWrite()) {
       <gbt-button
         header-actions
@@ -153,6 +157,10 @@
       }
     </div>
   </gbt-page-layout>
+
+  @if (editing()) {
+    <fg-issue-form-modal [repositoryId]="repositoryId()" [issue]="i" (saved)="onEdited($event)" (closed)="editing.set(false)" />
+  }
 } @else if (loadFailed()) {
   <gbt-page-layout width="wide">
     <gbt-alert variant="error" appearance="subtle" live="off">{{ 'issues.oneFailed' | transloco }}</gbt-alert>

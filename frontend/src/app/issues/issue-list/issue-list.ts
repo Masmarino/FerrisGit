@@ -11,7 +11,6 @@ import { ListCard, ListCardState } from '@masmarino/gabarit/list-card';
 import { ListRow } from '@masmarino/gabarit/list-row';
 import { createListToolbarState, ListToolbarSortOption } from '@masmarino/gabarit/list-toolbar';
 import { Menu, MenuItem } from '@masmarino/gabarit/menu';
-import { Modal } from '@masmarino/gabarit/modal';
 import { PageHeader } from '@masmarino/gabarit/page-header';
 import { PageLayout } from '@masmarino/gabarit/page-layout';
 import { Pagination } from '@masmarino/gabarit/pagination';
@@ -19,12 +18,12 @@ import { Panel } from '@masmarino/gabarit/panel';
 import { SegmentedControl, SegmentedControlOption } from '@masmarino/gabarit/segmented-control';
 import { Select, SelectOption } from '@masmarino/gabarit/select';
 import { Tag } from '@masmarino/gabarit/tag';
-import { Textarea } from '@masmarino/gabarit/textarea';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { UserChip } from '@masmarino/gabarit/user-chip';
 import { Issue, IssuesService, isClosed } from '../issues.service';
-import { CreatableIssueKind, issueKindOptions, IssueKindPresentation, issueKindPresentation } from '../issue-kind';
+import { IssueKindPresentation, issueKindPresentation } from '../issue-kind';
 import { createIssueFilters } from '../issue-filters';
+import { IssueFormModal } from '../issue-form-modal/issue-form-modal';
 import { RepositoryContextService } from '../../repositories/repository-context.service';
 import { MeService } from '../../shell/me.service';
 import { StatusPresentation, statusPresentation } from '../../shared/layout/status-badge/status-badge';
@@ -66,6 +65,7 @@ interface IssueRow {
   imports: [
     PersonHue,
     ListFilters,
+    IssueFormModal,
     TranslocoCountPipe,
     TranslocoPipe,
     FormsModule,
@@ -84,12 +84,10 @@ interface IssueRow {
     ListCard,
     Menu,
     MenuItem,
-    Modal,
     Pagination,
     SegmentedControl,
     Select,
     Tag,
-    Textarea,
   ],
   templateUrl: './issue-list.html',
   styleUrl: './issue-list.scss',
@@ -166,14 +164,6 @@ export class IssueList implements OnInit {
   });
 
   protected createOpen = signal(false);
-  protected creating = signal(false);
-  protected newTitle = signal('');
-  protected newDescription = signal('');
-  protected newKind = signal<CreatableIssueKind>('task');
-  protected titleTouched = signal(false);
-  protected readonly kindOptions = issueKindOptions();
-  protected canSubmit = computed(() => this.newTitle().trim() !== '' && !this.creating());
-  protected titleError = computed(() => (this.titleTouched() && this.newTitle().trim() === '' ? t('issues.titleRequired') : null));
 
   constructor() {
     // Newest first: with tabs and pages, oldest-first would bury new work on the last page. Set here, not in
@@ -216,37 +206,9 @@ export class IssueList implements OnInit {
     this.createOpen.set(true);
   }
 
-  protected closeCreate(): void {
+  protected onCreated(): void {
     this.createOpen.set(false);
-    this.resetDraft();
-  }
-
-  private resetDraft(): void {
-    this.newTitle.set('');
-    this.newDescription.set('');
-    this.newKind.set('task');
-    this.titleTouched.set(false);
-  }
-
-  createIssue(): void {
-    if (!this.canSubmit()) {
-      this.titleTouched.set(true);
-      return;
-    }
-    this.creating.set(true);
-    this.issuesService.create(this.repositoryId(), this.newTitle(), this.newDescription(), this.newKind()).subscribe({
-      next: () => {
-        this.creating.set(false);
-        this.closeCreate();
-        this.load();
-        this.toast.show(t('issues.created'));
-      },
-      // The dialog stays open with the draft, so nothing typed is lost.
-      error: () => {
-        this.creating.set(false);
-        this.toast.show(t('issues.createFailed'), 'error');
-      },
-    });
+    this.load();
   }
 
   openKanban(): void {

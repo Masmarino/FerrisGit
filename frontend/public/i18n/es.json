@@ -1008,6 +1008,28 @@
     "codeBlock": "Bloque de código",
     "table": "Tabla"
   },
+  "markdownEditor": {
+    "toolbar": "Formato",
+    "heading1": "Título 1",
+    "heading2": "Título 2",
+    "heading3": "Título 3",
+    "bold": "Negrita",
+    "italic": "Cursiva",
+    "strike": "Tachado",
+    "code": "Código",
+    "link": "Enlace",
+    "bulletList": "Lista con viñetas",
+    "orderedList": "Lista numerada",
+    "taskList": "Lista de tareas",
+    "quote": "Cita",
+    "codeBlock": "Bloque de código",
+    "undo": "Deshacer",
+    "redo": "Rehacer",
+    "address": "Dirección del enlace",
+    "applyLink": "Aplicar",
+    "removeLink": "Quitar el enlace",
+    "plain": "Este texto contiene elementos que el editor visual perdería, como HTML, por lo que se edita en Markdown."
+  },
   "public": {
     "explore": {
       "resultsFor": "Resultados para «{{ query }}»",
@@ -1307,6 +1329,9 @@
     "loadFailedToast": "No se han podido cargar las incidencias. Inténtelo de nuevo más tarde.",
     "created": "Incidencia creada.",
     "createFailed": "No se ha podido crear la incidencia.",
+    "editIssue": "Editar la incidencia",
+    "updated": "Incidencia modificada.",
+    "editFailed": "No se pudo modificar la incidencia. Inténtelo de nuevo.",
     "updateFailed": "No se ha podido actualizar la incidencia. Inténtelo de nuevo más tarde.",
     "assigned": "Incidencia asignada.",
     "assignFailed": "No se le ha podido asignar la incidencia. Inténtelo de nuevo más tarde.",

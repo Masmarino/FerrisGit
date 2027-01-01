@@ -39,7 +39,6 @@ export function issueKindPresentation(kind: string): IssueKindPresentation {
   return Object.hasOwn(KINDS, kind) ? KINDS[kind as Issue['kind']] : { label: kind, icon: 'circle-dot' };
 }
 
-/** Kinds a new issue can have (epics aren't created from the list). */
-export type CreatableIssueKind = 'bug' | 'feature' | 'task';
-
-export const issueKindOptions = (): SelectOption<CreatableIssueKind>[] => (['bug', 'feature', 'task'] as const).map((value) => ({ value, label: KINDS[value].label }));
+/** The kinds offered in the form. An epic isn't one of them, unless the edited issue is already one. */
+export const issueKindOptions = (current?: Issue['kind']): SelectOption<Issue['kind']>[] =>
+  (['bug', 'feature', 'task', 'epic'] as const).filter((value) => value !== 'epic' || current === 'epic').map((value) => ({ value, label: KINDS[value].label }));

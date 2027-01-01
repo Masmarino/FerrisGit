@@ -20,6 +20,7 @@ import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { UserChip } from '@masmarino/gabarit/user-chip';
 import { Issue, IssueComment, IssuesService, isClosed } from '../issues.service';
 import { issueKindPresentation } from '../issue-kind';
+import { IssueFormModal } from '../issue-form-modal/issue-form-modal';
 import { labelSelectOptions, milestoneSelectOptions } from '../issue-filters';
 import { RepositoryContextService } from '../../repositories/repository-context.service';
 import { Label, LabelsService } from '../../labels/labels.service';
@@ -61,6 +62,7 @@ interface DiscussionCard {
     DescriptionList,
     Icon,
     IconMarker,
+    IssueFormModal,
     Select,
     Skeleton,
     Tag,
@@ -147,6 +149,7 @@ export class IssueDetail implements OnInit {
     ];
   });
 
+  protected editing = signal(false);
   protected draft = signal('');
   protected posting = signal(false);
 
@@ -206,6 +209,11 @@ export class IssueDetail implements OnInit {
       next: (milestones) => this.milestones.set(milestones),
       error: () => this.toast.show(t('issues.oneFailedToast'), 'error'),
     });
+  }
+
+  protected onEdited(issue: Issue): void {
+    this.editing.set(false);
+    this.issue.set(issue);
   }
 
   protected onLabelsChange(labelIds: string[]): void {

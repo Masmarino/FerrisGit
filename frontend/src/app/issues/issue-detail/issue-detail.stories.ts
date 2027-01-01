@@ -242,3 +242,65 @@ export const Loading: Story = {
 export const LoadError: Story = {
   decorators: [withData({ issuesService: fakeIssuesService(issue(), [], { detail: () => throwError(() => new Error('500')) }) })],
 };
+
+async function openEditModal(canvasElement: HTMLElement): Promise<HTMLElement> {
+  const button = await waitFor(() => {
+    const found = Array.from(canvasElement.querySelectorAll<HTMLButtonElement>('.gbt-page-header__actions button')).find((b) => b.textContent?.includes('Modifier'));
+    if (!found) throw new Error('"Modifier" not rendered yet');
+    return found;
+  });
+  button.click();
+  return waitFor(() => {
+    const dialog = canvasElement.ownerDocument.querySelector<HTMLElement>('[role="dialog"]');
+    if (!dialog) throw new Error('dialog not open yet');
+    return dialog;
+  });
+}
+
+export const EditModal: Story = {
+  decorators: [withData()],
+  play: async ({ canvasElement }) => {
+    const dialog = await openEditModal(canvasElement);
+    await waitFor(() => expect(dialog.querySelector<HTMLInputElement>('.issue-form__title input')?.value).toContain('Se connecter'));
+  },
+};
+
+const RICH_DESCRIPTION = `# Contexte
+
+Le verrou du **cache** n'est *pas* relâché, voir [la page](https://example.org) et \`cargo test\`.
+
+## Étapes
+
+1. Lancer deux jobs
+2. Annuler le premier
+   - attendre
+
+- [x] Reproduire
+- [ ] Corriger
+
+> Vu aussi sur un autre runner.
+
+\`\`\`sh
+cargo test --locked
+\`\`\`
+
+| Runner | Résultat |
+| --- | --- |
+| a | ok |
+`;
+
+export const EditModalRichText: Story = {
+  decorators: [withData({ issue: issue({ description: RICH_DESCRIPTION }) })],
+  play: async ({ canvasElement }) => {
+    const dialog = await openEditModal(canvasElement);
+    await waitFor(() => expect(dialog.querySelector('.ProseMirror table')).not.toBeNull());
+  },
+};
+
+export const EditModalRawHtml: Story = {
+  decorators: [withData({ issue: issue({ description: '<details>\n<summary>Journal</summary>\n\ntexte\n\n</details>' }) })],
+  play: async ({ canvasElement }) => {
+    const dialog = await openEditModal(canvasElement);
+    await waitFor(() => expect(dialog.querySelector<HTMLTextAreaElement>('.markdown-editor__plain textarea')?.value).toContain('<details>'));
+  },
+};
