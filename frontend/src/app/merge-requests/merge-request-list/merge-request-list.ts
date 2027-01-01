@@ -18,7 +18,6 @@ import { Pagination } from '@masmarino/gabarit/pagination';
 import { Panel } from '@masmarino/gabarit/panel';
 import { SegmentedControl, SegmentedControlOption } from '@masmarino/gabarit/segmented-control';
 import { Select, SelectOption } from '@masmarino/gabarit/select';
-import { Tag } from '@masmarino/gabarit/tag';
 import { Textarea } from '@masmarino/gabarit/textarea';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { BranchInfo, MergeRequestSummary, MergeRequestsService } from '../merge-requests.service';
@@ -31,6 +30,7 @@ import { StatusBadge, StatusPresentation, statusPresentation } from '../../share
 import { openWhenAsked } from '../../shared/open-when-asked';
 import { activeLocale, t } from '../../shared/i18n/translator';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { LabelTag } from '../../labels/label-tag/label-tag';
 
 type SortKey = 'date' | 'title';
 type StateTab = MergeRequestSummary['status'];
@@ -90,7 +90,7 @@ interface MergeRequestRow {
     Pagination,
     SegmentedControl,
     Select,
-    Tag,
+    LabelTag,
     Textarea,
   ],
   templateUrl: './merge-request-list.html',

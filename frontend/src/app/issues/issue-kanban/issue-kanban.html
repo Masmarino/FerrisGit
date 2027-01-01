@@ -119,7 +119,7 @@
                       <gbt-badge class="issue-kanban__parent" variant="neutral" icon="layers" [title]="'issues.partOf' | transloco: parent">{{ parent.title }}</gbt-badge>
                     }
                     @for (label of card.issue.labels; track label.id) {
-                      <gbt-tag [color]="label.color">{{ label.name }}</gbt-tag>
+                      <fg-label-tag [name]="label.name" [color]="label.color" />
                     }
                     @if (card.milestoneTitle; as milestone) {
                       <gbt-badge class="issue-kanban__milestone" variant="neutral" icon="flag" [title]="'Milestone ' + milestone">{{ milestone }}</gbt-badge>

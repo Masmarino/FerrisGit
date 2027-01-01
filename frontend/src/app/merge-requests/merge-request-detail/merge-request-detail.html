@@ -173,7 +173,7 @@
           } @else if (mr.labels.length > 0) {
             <ul class="mr-detail__tags" [attr.aria-label]="'mergeRequests.mrLabels' | transloco">
               @for (label of mr.labels; track label.id) {
-                <li><gbt-tag [color]="label.color">{{ label.name }}</gbt-tag></li>
+                <li><fg-label-tag [name]="label.name" [color]="label.color" /></li>
               }
             </ul>
           } @else {

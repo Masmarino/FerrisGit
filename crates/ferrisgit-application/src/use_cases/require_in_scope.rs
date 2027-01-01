@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::group::GroupStorePort;
-use ferrisgit_domain::label::LabelStorePort;
+use ferrisgit_domain::label::{Label, LabelStorePort};
 use ferrisgit_domain::milestone::MilestoneStorePort;
 use ferrisgit_domain::repository::Repository;
 use uuid::Uuid;
@@ -15,7 +15,8 @@ pub(crate) async fn require_labels_in_scope(
     groups: &Arc<dyn GroupStorePort>,
     repository: &Repository,
     label_ids: &[Uuid],
-) -> Result<(), DomainError> {
+) -> Result<Vec<Label>, DomainError> {
+    let mut found = Vec::with_capacity(label_ids.len());
     for label_id in label_ids {
         let label = labels
             .find_by_id(*label_id)
@@ -26,8 +27,9 @@ pub(crate) async fn require_labels_in_scope(
                 "label {label_id} is not usable on this repository"
             )));
         }
+        found.push(label);
     }
-    Ok(())
+    Ok(found)
 }
 
 /// Same rule as for labels.

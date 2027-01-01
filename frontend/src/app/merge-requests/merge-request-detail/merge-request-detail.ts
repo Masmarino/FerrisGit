@@ -35,7 +35,6 @@ import { Panel } from '@masmarino/gabarit/panel';
 import { Select, SelectOption } from '@masmarino/gabarit/select';
 import { Skeleton } from '@masmarino/gabarit/skeleton';
 import { Tab, Tabs } from '@masmarino/gabarit/tabs';
-import { Tag } from '@masmarino/gabarit/tag';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { UserChip } from '@masmarino/gabarit/user-chip';
 import { UserRef } from '../../shared/user-ref';
@@ -44,6 +43,7 @@ import { mergeRequestEnd, participants } from '../merge-request-presentation';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { t, tn } from '../../shared/i18n/translator';
 import { PersonHue } from '../../shared/person/person-hue';
+import { LabelTag } from '../../labels/label-tag/label-tag';
 
 const OVERVIEW_TAB = 0;
 const CHANGES_TAB = 1;
@@ -74,7 +74,7 @@ type View = (typeof VIEWS)[number];
     Skeleton,
     Tab,
     Tabs,
-    Tag,
+    LabelTag,
     GbtDateTimePipe,
     GbtRelativeTimePipe,
     PageLayout,

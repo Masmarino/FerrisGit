@@ -14,7 +14,6 @@ import { PageLayout } from '@masmarino/gabarit/page-layout';
 import { Panel } from '@masmarino/gabarit/panel';
 import { Select } from '@masmarino/gabarit/select';
 import { Skeleton } from '@masmarino/gabarit/skeleton';
-import { Tag } from '@masmarino/gabarit/tag';
 import { Textarea } from '@masmarino/gabarit/textarea';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { UserChip } from '@masmarino/gabarit/user-chip';
@@ -36,6 +35,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { TranslocoCountPipe } from '../../shared/i18n/transloco-count.pipe';
 import { activeLocale, t } from '../../shared/i18n/translator';
 import { PersonHue } from '../../shared/person/person-hue';
+import { LabelTag } from '../../labels/label-tag/label-tag';
 
 interface DiscussionCard {
   id: string;
@@ -69,7 +69,7 @@ interface DiscussionCard {
     IssueFormModal,
     Select,
     Skeleton,
-    Tag,
+    LabelTag,
     Textarea,
     MarkdownView,
     GbtDateTimePipe,

@@ -8,18 +8,18 @@ import { EmptyState } from '@masmarino/gabarit/empty-state';
 import { GbtInput } from '@masmarino/gabarit/input';
 import { ListRow } from '@masmarino/gabarit/list-row';
 import { Skeleton } from '@masmarino/gabarit/skeleton';
-import { Tag } from '@masmarino/gabarit/tag';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { Label, LabelsService } from '../../labels/labels.service';
 import { createSettingsList } from '../settings-list';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ColorPalette, PALETTE } from '../../shared/color-palette/color-palette';
 import { t } from '../../shared/i18n/translator';
+import { LabelTag } from '../../labels/label-tag/label-tag';
 
 @Component({
   selector: 'fg-repository-labels-settings',
   standalone: true,
-  imports: [TranslocoPipe, FormsModule, GbtInput, Alert, EmptyState, Button, Tag, ConfirmDangerModal, Skeleton, ListRow, Card, ColorPalette],
+  imports: [TranslocoPipe, FormsModule, GbtInput, Alert, EmptyState, Button, LabelTag, ConfirmDangerModal, Skeleton, ListRow, Card, ColorPalette],
   templateUrl: './repository-labels-settings.html',
   styleUrl: './repository-labels-settings.scss',
 })

@@ -1988,6 +1988,7 @@
       "new": "Neues Label",
       "newHelp": "Labels ordnen die Tickets und Merge-Requests dieses Repositorys.",
       "name": "Name des Labels",
+      "scopeHelp": "Nennen Sie sie „Priorität/Hoch“ und „Priorität/Niedrig“, um nur eines gleichzeitig zu erlauben.",
       "namePlaceholder": "bug, documentation…",
       "color": "Farbe",
       "create": "Label erstellen",

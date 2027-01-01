@@ -10,7 +10,7 @@ export const LABELS: Label[] = [
   label('l-urgent', 'urgent', '#f97316'),
   label('l-ui', 'interface', '#6366f1'),
   label('l-docs', 'documentation', '#0ea5e9'),
-  label('l-perf', 'performance', '#16a34a'),
+  label('l-perf', 'Priorité/Haute', '#16a34a'),
   label('l-good-first', 'bon premier ticket', '#a855f7'),
 ];
 export const [BUG, URGENT, UI, DOCS, PERF, GOOD_FIRST] = LABELS;

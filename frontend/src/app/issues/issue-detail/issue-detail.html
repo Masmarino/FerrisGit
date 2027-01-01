@@ -161,7 +161,7 @@
         } @else if (i.labels.length > 0) {
           <ul class="issue-detail__tags" [attr.aria-label]="'issues.issueLabels' | transloco">
             @for (label of i.labels; track label.id) {
-              <li><gbt-tag [color]="label.color">{{ label.name }}</gbt-tag></li>
+              <li><fg-label-tag [name]="label.name" [color]="label.color" /></li>
             }
           </ul>
         } @else {

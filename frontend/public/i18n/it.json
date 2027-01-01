@@ -1988,6 +1988,7 @@
       "new": "Nuova etichetta",
       "newHelp": "Le etichette classificano i ticket e le richieste di merge di questo repository.",
       "name": "Nome dell'etichetta",
+      "scopeHelp": "Chiamale «Priorità/Alta» e «Priorità/Bassa» per permetterne solo una alla volta.",
       "namePlaceholder": "bug, documentazione…",
       "color": "Colore",
       "create": "Crea l'etichetta",

@@ -41,7 +41,7 @@
 
               <a [routerLink]="row.link" [title]="row.mergeRequest.title">{{ row.mergeRequest.title }}</a>
               @for (label of row.mergeRequest.labels; track label.id) {
-                <gbt-tag [color]="label.color">{{ label.name }}</gbt-tag>
+                <fg-label-tag [name]="label.name" [color]="label.color" />
               }
               @if (row.milestoneTitle; as milestone) {
                 <gbt-badge class="merge-request-list__milestone" variant="neutral" icon="flag" [title]="'Milestone ' + milestone">{{ milestone }}</gbt-badge>

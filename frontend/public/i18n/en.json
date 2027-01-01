@@ -1988,6 +1988,7 @@
       "new": "New label",
       "newHelp": "Labels classify this repository's issues and merge requests.",
       "name": "Label name",
+      "scopeHelp": "Name them “Priority/High” and “Priority/Low” to allow only one at a time.",
       "namePlaceholder": "bug, documentation…",
       "color": "Color",
       "create": "Create the label",

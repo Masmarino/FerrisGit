@@ -178,7 +178,7 @@ Corps : `{ "parentNumber": 7 }`, ou `{ "parentNumber": null }` pour le retirer. 
 
 Remplace l'ensemble des étiquettes du ticket. Rôle minimal : Contributeur·rice.
 
-Corps : `{ "labelIds": ["…"] }` (une liste vide les retire toutes). Réponse 200 : le tableau des étiquettes du ticket. Erreurs : 404 `label`, 404 `issue`, 400 `label … is not usable on this repository` (l'étiquette doit appartenir au dépôt ou à l'un de ses groupes).
+Corps : `{ "labelIds": ["…"] }` (une liste vide les retire toutes). Quand la liste ajoute une étiquette d'un [ensemble](/docs/utilisation/tickets), comme `Priorité/Haute`, les autres du même ensemble sont retirées ; si elle en ajoute plusieurs, la dernière reste. Réponse 200 : le tableau des étiquettes du ticket. Erreurs : 404 `label`, 404 `issue`, 400 `label … is not usable on this repository` (l'étiquette doit appartenir au dépôt ou à l'un de ses groupes).
 
 ### `POST /api/repositories/{repository_id}/issues/{number}/close`
 

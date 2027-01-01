@@ -111,6 +111,13 @@ L'assigné est notifié, sauf s'il s'assigne lui-même.
 
 Une étiquette a un nom et une couleur. Dans **Réglages > Labels**, saisissez un nom, choisissez une couleur dans la palette (douze couleurs) et cliquez sur **Créer le label**. Le bouton de suppression demande de retaper le nom, et retire l'étiquette de tous les tickets et demandes de fusion qui l'utilisent.
 
+Une étiquette dont le nom contient `/`, comme `Priorité/Haute`, fait partie d'un ensemble : `Priorité` s'affiche à part, devant la valeur. Un ticket ou une demande de fusion n'en porte qu'une par ensemble. Ajouter `Priorité/Basse` retire `Priorité/Haute`.
+
+- C'est le dernier `/` qui compte : `Équipe/Serveur/API` est la valeur `API` de l'ensemble `Équipe/Serveur`.
+- Les majuscules ne comptent pas : `priorité/haute` et `Priorité/Basse` sont du même ensemble.
+- Avec une espace avant ou après, comme dans `UI / UX`, le `/` ne sépare rien.
+- Un ticket qui portait déjà deux étiquettes d'un même ensemble les garde jusqu'à ce qu'on lui en ajoute une autre de cet ensemble.
+
 Les étiquettes d'un dépôt se posent sur ses tickets et ses [demandes de fusion](/docs/utilisation/merge-requests) (sélecteur **Labels** du panneau latéral). L'API permet aussi des étiquettes de groupe, utilisables par tous les dépôts du groupe et de ses sous-groupes, mais l'interface ne propose que celles du dépôt. L'interface ne permet pas de renommer une étiquette (l'API le permet).
 
 ## Jalons

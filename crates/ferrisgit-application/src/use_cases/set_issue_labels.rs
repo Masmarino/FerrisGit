@@ -3,7 +3,7 @@ use std::sync::Arc;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::group::GroupStorePort;
 use ferrisgit_domain::issue::IssueStorePort;
-use ferrisgit_domain::label::{Label, LabelStorePort};
+use ferrisgit_domain::label::{Label, LabelStorePort, one_per_scope};
 use ferrisgit_domain::repository::Repository;
 use uuid::Uuid;
 
@@ -39,9 +39,12 @@ impl SetIssueLabelsUseCase {
             .await?
             .ok_or_else(|| DomainError::NotFound("issue".to_string()))?;
 
-        require_labels_in_scope(self.labels.as_ref(), &self.groups, repository, &label_ids).await?;
+        let wanted =
+            require_labels_in_scope(self.labels.as_ref(), &self.groups, repository, &label_ids)
+                .await?;
+        let current = self.labels.list_for_issue(issue_id).await?;
         self.labels
-            .set_labels_for_issue(issue_id, &label_ids)
+            .set_labels_for_issue(issue_id, &one_per_scope(&wanted, &current))
             .await?;
         self.labels.list_for_issue(issue_id).await
     }
@@ -197,5 +200,41 @@ mod tests {
             .await;
 
         assert!(matches!(result, Err(DomainError::NotFound(_))));
+    }
+
+    #[tokio::test]
+    async fn a_label_added_replaces_the_one_of_its_scope() {
+        let repository = repository(Uuid::new_v4());
+        let issue_id = Uuid::new_v4();
+        let issues = Arc::new(FakeIssues::new(vec![issue(issue_id, repository.id)]));
+        let labels = Arc::new(FakeLabels::empty());
+        let mut ids = Vec::new();
+        for name in ["Priority/Low", "Priority/High", "bug"] {
+            let label = labels
+                .create(NewLabel {
+                    name: name.to_string(),
+                    color: "#dc2626".to_string(),
+                    repository_id: Some(repository.id),
+                    group_id: None,
+                })
+                .await
+                .unwrap();
+            ids.push(label.id);
+        }
+        let groups: Arc<dyn GroupStorePort> = Arc::new(FakeGroups::empty());
+        let use_case = SetIssueLabelsUseCase::new(issues, labels.clone(), groups);
+        use_case
+            .execute(issue_id, &repository, vec![ids[0], ids[2]])
+            .await
+            .unwrap();
+
+        let set = use_case
+            .execute(issue_id, &repository, vec![ids[0], ids[2], ids[1]])
+            .await
+            .unwrap();
+
+        let mut names: Vec<_> = set.into_iter().map(|label| label.name).collect();
+        names.sort();
+        assert_eq!(names, ["Priority/High", "bug"]);
     }
 }

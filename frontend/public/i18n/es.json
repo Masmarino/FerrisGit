@@ -1988,6 +1988,7 @@
       "new": "Nueva etiqueta",
       "newHelp": "Las etiquetas clasifican las incidencias y las solicitudes de fusión de este repositorio.",
       "name": "Nombre de la etiqueta",
+      "scopeHelp": "Llámelas «Prioridad/Alta» y «Prioridad/Baja» para permitir solo una a la vez.",
       "namePlaceholder": "bug, documentación…",
       "color": "Color",
       "create": "Crear la etiqueta",

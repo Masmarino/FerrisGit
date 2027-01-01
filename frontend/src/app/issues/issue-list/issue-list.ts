@@ -17,7 +17,6 @@ import { Pagination } from '@masmarino/gabarit/pagination';
 import { Panel } from '@masmarino/gabarit/panel';
 import { SegmentedControl, SegmentedControlOption } from '@masmarino/gabarit/segmented-control';
 import { Select, SelectOption } from '@masmarino/gabarit/select';
-import { Tag } from '@masmarino/gabarit/tag';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { UserChip } from '@masmarino/gabarit/user-chip';
 import { Issue, IssuesService, isClosed } from '../issues.service';
@@ -33,6 +32,7 @@ import { activeLocale, t } from '../../shared/i18n/translator';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { TranslocoCountPipe } from '../../shared/i18n/transloco-count.pipe';
 import { PersonHue } from '../../shared/person/person-hue';
+import { LabelTag } from '../../labels/label-tag/label-tag';
 
 type SortKey = 'date' | 'title';
 type StateTab = 'open' | 'closed';
@@ -87,7 +87,7 @@ interface IssueRow {
     Pagination,
     SegmentedControl,
     Select,
-    Tag,
+    LabelTag,
   ],
   templateUrl: './issue-list.html',
   styleUrl: './issue-list.scss',

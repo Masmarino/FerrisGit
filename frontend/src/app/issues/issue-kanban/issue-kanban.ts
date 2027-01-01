@@ -13,7 +13,6 @@ import { PageHeader } from '@masmarino/gabarit/page-header';
 import { PageLayout } from '@masmarino/gabarit/page-layout';
 import { Select } from '@masmarino/gabarit/select';
 import { Skeleton } from '@masmarino/gabarit/skeleton';
-import { Tag } from '@masmarino/gabarit/tag';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { UserChip } from '@masmarino/gabarit/user-chip';
 import { Issue, IssuesService } from '../issues.service';
@@ -25,6 +24,7 @@ import { PageTitleService } from '../../shell/page-title.service';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { t, tn } from '../../shared/i18n/translator';
 import { PersonHue } from '../../shared/person/person-hue';
+import { LabelTag } from '../../labels/label-tag/label-tag';
 
 const STATUSES = ['todo', 'in_progress', 'in_review', 'done'] as const;
 type Status = (typeof STATUSES)[number];
@@ -72,7 +72,7 @@ function insertionIndex(full: Issue[], shown: Issue[], index: number): number {
 @Component({
   selector: 'fg-issue-kanban',
   standalone: true,
-  imports: [PersonHue, TranslocoPipe, FormsModule, RouterLink, DragDropModule, CdkScrollable, PageLayout, PageHeader, UserChip, Alert, Badge, IssueTypeBadge, Button, GbtInput, Icon, Menu, MenuItem, Select, Skeleton, Tag],
+  imports: [PersonHue, TranslocoPipe, FormsModule, RouterLink, DragDropModule, CdkScrollable, PageLayout, PageHeader, UserChip, Alert, Badge, IssueTypeBadge, Button, GbtInput, Icon, Menu, MenuItem, Select, Skeleton, LabelTag],
   templateUrl: './issue-kanban.html',
   styleUrl: './issue-kanban.scss',
 })

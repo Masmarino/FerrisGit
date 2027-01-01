@@ -1988,6 +1988,7 @@
       "new": "Nouveau label",
       "newHelp": "Les labels classent les tickets et les demandes de fusion de ce dépôt.",
       "name": "Nom du label",
+      "scopeHelp": "Nommez-les « Priorité/Haute » et « Priorité/Basse » pour n'en permettre qu'un à la fois.",
       "namePlaceholder": "bug, documentation…",
       "color": "Couleur",
       "create": "Créer le label",
