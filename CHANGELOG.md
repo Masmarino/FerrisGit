@@ -6,6 +6,15 @@ versions follow [SemVer](https://semver.org/). Each section is the text of the G
 
 ## [Unreleased]
 
+### Added
+
+- An issue's title, description and type can be changed from its page, with the Contributor role. Until now only
+  `fgit issue edit` and the API could.
+
+### Changed
+
+- The form that creates an issue is wider, with more room for the description and a preview of its Markdown.
+
 ## [0.2.2] - 2026-12-31
 
 Nothing to do to upgrade from 0.2.1, and no migration. From a version older than 0.2.0, read "Before you upgrade" in

@@ -242,3 +242,34 @@ export const Loading: Story = {
 export const LoadError: Story = {
   decorators: [withData({ issuesService: fakeIssuesService(issue(), [], { detail: () => throwError(() => new Error('500')) }) })],
 };
+
+async function openEditModal(canvasElement: HTMLElement): Promise<HTMLElement> {
+  const button = await waitFor(() => {
+    const found = Array.from(canvasElement.querySelectorAll<HTMLButtonElement>('.gbt-page-header__actions button')).find((b) => b.textContent?.includes('Modifier'));
+    if (!found) throw new Error('"Modifier" not rendered yet');
+    return found;
+  });
+  button.click();
+  return waitFor(() => {
+    const dialog = canvasElement.ownerDocument.querySelector<HTMLElement>('[role="dialog"]');
+    if (!dialog) throw new Error('dialog not open yet');
+    return dialog;
+  });
+}
+
+export const EditModal: Story = {
+  decorators: [withData()],
+  play: async ({ canvasElement }) => {
+    const dialog = await openEditModal(canvasElement);
+    await waitFor(() => expect(dialog.querySelector<HTMLInputElement>('.issue-form__title input')?.value).toContain('Se connecter'));
+  },
+};
+
+export const EditModalPreview: Story = {
+  decorators: [withData()],
+  play: async ({ canvasElement }) => {
+    const dialog = await openEditModal(canvasElement);
+    dialog.querySelectorAll<HTMLElement>('.issue-form__views [role="radio"]')[1].click();
+    await waitFor(() => expect(dialog.querySelector('.issue-form__preview h5')?.textContent).toContain('Pour reproduire'));
+  },
+};

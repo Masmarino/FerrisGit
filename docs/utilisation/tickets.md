@@ -16,11 +16,11 @@ Sur un dépôt public, tout·e utilisateur·rice connecté·e est Lecteur·rice 
 
 ## Créer et suivre un ticket
 
-**Nouveau ticket** demande un **Titre** (obligatoire), une **Description** (facultative, en Markdown) et un **Type** : Bug, Fonctionnalité ou Tâche. Le type « Epic » existe dans l'API, mais l'interface ne le propose pas et rien ne rattache de sous-ticket à un epic.
+**Nouveau ticket** demande un **Titre** (obligatoire), une **Description** (facultative, en Markdown) et un **Type** : Bug, Fonctionnalité ou Tâche. **Aperçu** montre la description mise en forme avant de l'enregistrer, et **Écrire** revient au texte. Le type « Epic » existe dans l'API, mais l'interface ne le propose que pour un ticket qui est déjà un epic, et rien ne rattache de sous-ticket à un epic.
 
 Chaque ticket reçoit un numéro propre au dépôt (`#1`, `#2`…), qui sert dans son adresse. Sa page montre la description puis les commentaires (Markdown), et un panneau latéral : **Statut**, **Assigné·e**, **Labels**, **Milestone**, **Dates**, **Participant·es**. Le bouton **Fermer le ticket** devient **Rouvrir le ticket** quand il est fermé.
 
-Dans l'interface, le titre, la description et le type ne se modifient pas après création (seule l'API le permet).
+**Modifier**, en haut de la page du ticket, change son titre, sa description et son type dans la même fenêtre qu'à la création. Le reste du ticket ne bouge pas, et le bouton n'apparaît qu'à partir du rôle Contributeur·rice.
 
 ## États
 

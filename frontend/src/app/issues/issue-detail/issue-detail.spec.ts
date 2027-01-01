@@ -505,6 +505,94 @@ describe('IssueDetail', () => {
     });
   });
 
+  describe('editing', () => {
+    const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
+    const titleInput = () => dialog()!.querySelector<HTMLInputElement>('.issue-form__title input')!;
+    const source = () => dialog()!.querySelector<HTMLTextAreaElement>('.issue-form__source textarea')!;
+
+    // NgForm registers its ngModel controls (and writes their values) a microtask later.
+    async function openForm({ fixture, el }: ReturnType<typeof loaded>): Promise<void> {
+      buttonByText(headerActions(el), 'Modifier')!.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+
+    function type(fixture: ReturnType<typeof setup>['fixture'], field: HTMLInputElement | HTMLTextAreaElement, value: string): void {
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    }
+
+    it('changes the title, the description and the type, and keeps the milestone', async () => {
+      const ctx = loaded({ role: 'contributor', issue: { milestoneId: 'm1' }, milestones: [MILESTONE_V1] });
+      const { fixture, httpMock, el } = ctx;
+      await openForm(ctx);
+      expect(text(dialog()!.querySelector('.gbt-modal__title'))).toBe('Modifier le ticket');
+      expect(titleInput().value).toBe('Titre');
+      expect(source().value).toBe('Description');
+
+      type(fixture, titleInput(), 'Nouveau titre');
+      type(fixture, source(), 'Avec **plus** de détails');
+      openSelectAndPick(fixture, dialog()!.querySelector('.issue-form__kind')!, 'Bug');
+      buttonByText(dialog()!, 'Enregistrer')!.click();
+      const request = httpMock.expectOne({ url: ISSUE_URL, method: 'PATCH' });
+      expect(request.request.body).toEqual({ title: 'Nouveau titre', description: 'Avec **plus** de détails', kind: 'bug', milestoneId: 'm1' });
+      request.flush(issueBody({ title: 'Nouveau titre', description: 'Avec **plus** de détails', kind: 'bug', milestoneId: 'm1' }));
+      fixture.detectChanges();
+
+      expect(dialog()).toBeNull();
+      expect(text(el.querySelector('h1'))).toBe('#1 Nouveau titre');
+      expect(text(timelineCards(el)[0].querySelector('strong:not(.issue-comment__author)'))).toBe('plus');
+      expect(toasts()).toContainEqual(['success', 'Ticket modifié.']);
+    });
+
+    it('keeps the dialog and what was typed when the issue cannot be changed', async () => {
+      const ctx = loaded({ role: 'owner' });
+      await openForm(ctx);
+      type(ctx.fixture, titleInput(), 'Nouveau titre');
+      buttonByText(dialog()!, 'Enregistrer')!.click();
+      ctx.httpMock.expectOne({ url: ISSUE_URL, method: 'PATCH' }).flush('boom', { status: 500, statusText: 'Server Error' });
+      ctx.fixture.detectChanges();
+
+      expect(titleInput().value).toBe('Nouveau titre');
+      expect(text(ctx.el.querySelector('h1'))).toBe('#1 Titre');
+      expect(toasts()).toContainEqual(['error', 'Impossible de modifier le ticket. Réessayez.']);
+    });
+
+    it('previews the description, and comes back to the same field', async () => {
+      const ctx = loaded({ role: 'owner' });
+      await openForm(ctx);
+      const field = source();
+      type(ctx.fixture, field, '# Contexte');
+      const show = (label: string) => {
+        Array.from(dialog()!.querySelectorAll<HTMLElement>('[role="radio"]')).find((option) => text(option) === label)!.click();
+        ctx.fixture.detectChanges();
+      };
+
+      show('Aperçu');
+      expect(text(dialog()!.querySelector('.issue-form__preview h3'))).toBe('Contexte');
+      expect(dialog()!.querySelector('.issue-form__source--hidden')).not.toBeNull();
+      show('Écrire');
+      expect(dialog()!.querySelector('.issue-form__preview')).toBeNull();
+      expect(source()).toBe(field);
+      expect(field.value).toBe('# Contexte');
+    });
+
+    it('offers the epic type only for an issue that is already one', async () => {
+      const kinds = async (kind: Issue['kind']) => {
+        const ctx = loaded({ role: 'owner', issue: { kind } });
+        await openForm(ctx);
+        dialog()!.querySelector<HTMLButtonElement>('.issue-form__kind .gbt-select__trigger')!.click();
+        ctx.fixture.detectChanges();
+        return Array.from(document.querySelectorAll('.gbt-select__option'), text);
+      };
+      expect(await kinds('task')).toEqual(['Bug', 'Fonctionnalité', 'Tâche']);
+      TestBed.resetTestingModule();
+      expect(await kinds('epic')).toEqual(['Bug', 'Fonctionnalité', 'Tâche', 'Epic']);
+    });
+  });
+
   describe('aside panels', () => {
     it('lists Statut, Assigné, Labels, Milestone, Dates and Participants as level-2 panels', () => {
       const { el } = loaded({ role: 'contributor' });

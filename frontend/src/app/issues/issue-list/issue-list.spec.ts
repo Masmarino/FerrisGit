@@ -672,9 +672,9 @@ describe('IssueList', () => {
       return dialog()!;
     }
     const submitButton = (modal: HTMLElement) => buttonByText(modal, 'Créer le ticket')!;
-    const titleInput = (modal: HTMLElement) => modal.querySelector<HTMLInputElement>('.issue-list__create-title input')!;
-    const descriptionInput = (modal: HTMLElement) => modal.querySelector<HTMLTextAreaElement>('.issue-list__create-description textarea')!;
-    const kindTrigger = (modal: HTMLElement) => text(modal.querySelector('.issue-list__create-kind .gbt-select__trigger'));
+    const titleInput = (modal: HTMLElement) => modal.querySelector<HTMLInputElement>('.issue-form__title input')!;
+    const descriptionInput = (modal: HTMLElement) => modal.querySelector<HTMLTextAreaElement>('.issue-form__source textarea')!;
+    const kindTrigger = (modal: HTMLElement) => text(modal.querySelector('.issue-form__kind .gbt-select__trigger'));
 
     async function fillDraft(fixture: { detectChanges(): void; nativeElement: HTMLElement }, modal: HTMLElement) {
       type(titleInput(modal), 'Brouillon', fixture);
@@ -707,9 +707,9 @@ describe('IssueList', () => {
 
       expect(modal).toBeTruthy();
       expect(text(modal.querySelector('.gbt-modal__title'))).toBe('Nouveau ticket');
-      expect(modal.querySelector('.issue-list__create-title input')).toBeTruthy();
-      expect(modal.querySelector('.issue-list__create-description textarea')).toBeTruthy();
-      expect(text(modal.querySelector('.issue-list__create-kind .gbt-select__trigger'))).toBe('Tâche');
+      expect(modal.querySelector('.issue-form__title input')).toBeTruthy();
+      expect(modal.querySelector('.issue-form__source textarea')).toBeTruthy();
+      expect(text(modal.querySelector('.issue-form__kind .gbt-select__trigger'))).toBe('Tâche');
     });
 
     it('keeps the submit button disabled while the title is empty or blank', async () => {
@@ -739,7 +739,7 @@ describe('IssueList', () => {
       const modal = await openModal(fixture, el);
 
       type(titleInput(modal), 'Crash au démarrage', fixture);
-      type(modal.querySelector<HTMLTextAreaElement>('.issue-list__create-description textarea')!, 'Voir les logs', fixture);
+      type(modal.querySelector<HTMLTextAreaElement>('.issue-form__source textarea')!, 'Voir les logs', fixture);
       openSelectAndPick(fixture as never, 0, 'Bug', modal);
       submitButton(modal).click();
       fixture.detectChanges();
