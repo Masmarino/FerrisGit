@@ -24,33 +24,15 @@
     </div>
 
     <div class="issue-form__description">
-      <div class="issue-form__description-head">
-        <span class="issue-form__description-label" aria-hidden="true">{{ 'common.description' | transloco }}</span>
-        <gbt-segmented-control class="issue-form__views" size="sm" tinted [ariaLabel]="'issues.descriptionView' | transloco" [options]="viewOptions" [value]="view()" (valueChange)="view.set($event)" />
-      </div>
-      <div class="issue-form__pane">
-        <!-- Hidden rather than removed: coming back from the preview keeps the cursor, the undo history and the height. -->
-        <gbt-textarea
-          class="issue-form__source"
-          [class.issue-form__source--hidden]="view() === 'preview'"
-          name="description"
-          [label]="'common.description' | transloco"
-          hideLabel
-          [placeholder]="'issues.descriptionPlaceholder' | transloco"
-          [rows]="16"
-          [ngModel]="description()"
-          (ngModelChange)="description.set($event)"
-        />
-        @if (view() === 'preview') {
-          <div class="issue-form__preview" role="region" tabindex="0" [attr.aria-label]="'issues.preview' | transloco">
-            @if (description().trim(); as content) {
-              <fg-markdown-view [content]="content" [headingOffset]="2" />
-            } @else {
-              <p class="issue-form__preview-empty">{{ 'common.noDescription' | transloco }}</p>
-            }
-          </div>
-        }
-      </div>
+      <span class="issue-form__description-label" aria-hidden="true">{{ 'common.description' | transloco }}</span>
+      @defer (on immediate) {
+        <fg-markdown-editor [label]="'common.description' | transloco" [placeholder]="'issues.descriptionPlaceholder' | transloco" [(markdown)]="description" />
+      } @placeholder {
+        <div class="issue-form__loading"></div>
+      } @error {
+        <!-- The editor is a file of its own: without it, the text can still be written. -->
+        <gbt-textarea name="description" [label]="'common.description' | transloco" hideLabel [rows]="16" [ngModel]="description()" (ngModelChange)="description.set($event)" />
+      }
     </div>
 
     <div modal-footer>

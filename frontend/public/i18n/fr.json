@@ -1008,6 +1008,28 @@
     "codeBlock": "Bloc de code",
     "table": "Tableau"
   },
+  "markdownEditor": {
+    "toolbar": "Mise en forme",
+    "heading1": "Titre 1",
+    "heading2": "Titre 2",
+    "heading3": "Titre 3",
+    "bold": "Gras",
+    "italic": "Italique",
+    "strike": "Barré",
+    "code": "Code",
+    "link": "Lien",
+    "bulletList": "Liste à puces",
+    "orderedList": "Liste numérotée",
+    "taskList": "Liste de tâches",
+    "quote": "Citation",
+    "codeBlock": "Bloc de code",
+    "undo": "Annuler la dernière modification",
+    "redo": "Rétablir",
+    "address": "Adresse du lien",
+    "applyLink": "Appliquer",
+    "removeLink": "Retirer le lien",
+    "plain": "Ce texte contient des éléments que l'éditeur visuel perdrait, du HTML par exemple. Il se modifie donc en Markdown."
+  },
   "public": {
     "explore": {
       "resultsFor": "Résultats pour « {{ query }} »",
@@ -1310,9 +1332,6 @@
     "editIssue": "Modifier le ticket",
     "updated": "Ticket modifié.",
     "editFailed": "Impossible de modifier le ticket. Réessayez.",
-    "write": "Écrire",
-    "preview": "Aperçu",
-    "descriptionView": "Affichage de la description",
     "updateFailed": "Impossible de mettre à jour le ticket. Réessayez plus tard.",
     "assigned": "Ticket assigné.",
     "assignFailed": "Impossible de vous assigner le ticket. Réessayez plus tard.",

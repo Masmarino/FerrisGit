@@ -265,11 +265,42 @@ export const EditModal: Story = {
   },
 };
 
-export const EditModalPreview: Story = {
-  decorators: [withData()],
+const RICH_DESCRIPTION = `# Contexte
+
+Le verrou du **cache** n'est *pas* relâché, voir [la page](https://example.org) et \`cargo test\`.
+
+## Étapes
+
+1. Lancer deux jobs
+2. Annuler le premier
+   - attendre
+
+- [x] Reproduire
+- [ ] Corriger
+
+> Vu aussi sur un autre runner.
+
+\`\`\`sh
+cargo test --locked
+\`\`\`
+
+| Runner | Résultat |
+| --- | --- |
+| a | ok |
+`;
+
+export const EditModalRichText: Story = {
+  decorators: [withData({ issue: issue({ description: RICH_DESCRIPTION }) })],
   play: async ({ canvasElement }) => {
     const dialog = await openEditModal(canvasElement);
-    dialog.querySelectorAll<HTMLElement>('.issue-form__views [role="radio"]')[1].click();
-    await waitFor(() => expect(dialog.querySelector('.issue-form__preview h5')?.textContent).toContain('Pour reproduire'));
+    await waitFor(() => expect(dialog.querySelector('.ProseMirror table')).not.toBeNull());
+  },
+};
+
+export const EditModalRawHtml: Story = {
+  decorators: [withData({ issue: issue({ description: '<details>\n<summary>Journal</summary>\n\ntexte\n\n</details>' }) })],
+  play: async ({ canvasElement }) => {
+    const dialog = await openEditModal(canvasElement);
+    await waitFor(() => expect(dialog.querySelector<HTMLTextAreaElement>('.markdown-editor__plain textarea')?.value).toContain('<details>'));
   },
 };

@@ -5,6 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter } from '@angular/router';
 import { formatDateTime, formatRelativeTime } from '@masmarino/gabarit/format';
 import { Select } from '@masmarino/gabarit/select';
+import type { Editor } from '@tiptap/core';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { IssueDetail } from './issue-detail';
 import { Issue, IssueComment } from '../issues.service';
@@ -508,17 +509,21 @@ describe('IssueDetail', () => {
   describe('editing', () => {
     const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
     const titleInput = () => dialog()!.querySelector<HTMLInputElement>('.issue-form__title input')!;
-    const source = () => dialog()!.querySelector<HTMLTextAreaElement>('.issue-form__source textarea')!;
+    const editor = () => (dialog()!.querySelector('.ProseMirror') as unknown as { editor: Editor }).editor;
 
     // NgForm registers its ngModel controls (and writes their values) a microtask later.
     async function openForm({ fixture, el }: ReturnType<typeof loaded>): Promise<void> {
       buttonByText(headerActions(el), 'Modifier')!.click();
       fixture.detectChanges();
       await fixture.whenStable();
-      fixture.detectChanges();
+      // The editor comes in a file of its own.
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(dialog()!.querySelector('.ProseMirror')).not.toBeNull();
+      });
     }
 
-    function type(fixture: ReturnType<typeof setup>['fixture'], field: HTMLInputElement | HTMLTextAreaElement, value: string): void {
+    function type(fixture: ReturnType<typeof setup>['fixture'], field: HTMLInputElement, value: string): void {
       field.value = value;
       field.dispatchEvent(new Event('input'));
       fixture.detectChanges();
@@ -530,10 +535,10 @@ describe('IssueDetail', () => {
       await openForm(ctx);
       expect(text(dialog()!.querySelector('.gbt-modal__title'))).toBe('Modifier le ticket');
       expect(titleInput().value).toBe('Titre');
-      expect(source().value).toBe('Description');
+      expect(editor().getText()).toBe('Description');
 
       type(fixture, titleInput(), 'Nouveau titre');
-      type(fixture, source(), 'Avec **plus** de détails');
+      editor().commands.setContent('<p>Avec <strong>plus</strong> de détails</p>');
       openSelectAndPick(fixture, dialog()!.querySelector('.issue-form__kind')!, 'Bug');
       buttonByText(dialog()!, 'Enregistrer')!.click();
       const request = httpMock.expectOne({ url: ISSUE_URL, method: 'PATCH' });
@@ -560,23 +565,14 @@ describe('IssueDetail', () => {
       expect(toasts()).toContainEqual(['error', 'Impossible de modifier le ticket. Réessayez.']);
     });
 
-    it('previews the description, and comes back to the same field', async () => {
-      const ctx = loaded({ role: 'owner' });
+    it('sends the description as its author wrote it when only the title changes', async () => {
+      const description = 'Titre\n===\n\n* un\n* deux\n';
+      const ctx = loaded({ role: 'owner', issue: { description } });
       await openForm(ctx);
-      const field = source();
-      type(ctx.fixture, field, '# Contexte');
-      const show = (label: string) => {
-        Array.from(dialog()!.querySelectorAll<HTMLElement>('[role="radio"]')).find((option) => text(option) === label)!.click();
-        ctx.fixture.detectChanges();
-      };
+      type(ctx.fixture, titleInput(), 'Nouveau titre');
+      buttonByText(dialog()!, 'Enregistrer')!.click();
 
-      show('Aperçu');
-      expect(text(dialog()!.querySelector('.issue-form__preview h3'))).toBe('Contexte');
-      expect(dialog()!.querySelector('.issue-form__source--hidden')).not.toBeNull();
-      show('Écrire');
-      expect(dialog()!.querySelector('.issue-form__preview')).toBeNull();
-      expect(source()).toBe(field);
-      expect(field.value).toBe('# Contexte');
+      expect(ctx.httpMock.expectOne({ url: ISSUE_URL, method: 'PATCH' }).request.body.description).toBe(description);
     });
 
     it('offers the epic type only for an issue that is already one', async () => {

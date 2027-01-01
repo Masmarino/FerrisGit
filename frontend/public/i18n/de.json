@@ -1008,6 +1008,28 @@
     "codeBlock": "Codeblock",
     "table": "Tabelle"
   },
+  "markdownEditor": {
+    "toolbar": "Formatierung",
+    "heading1": "Überschrift 1",
+    "heading2": "Überschrift 2",
+    "heading3": "Überschrift 3",
+    "bold": "Fett",
+    "italic": "Kursiv",
+    "strike": "Durchgestrichen",
+    "code": "Code",
+    "link": "Link",
+    "bulletList": "Aufzählung",
+    "orderedList": "Nummerierte Liste",
+    "taskList": "Aufgabenliste",
+    "quote": "Zitat",
+    "codeBlock": "Codeblock",
+    "undo": "Rückgängig",
+    "redo": "Wiederholen",
+    "address": "Linkadresse",
+    "applyLink": "Anwenden",
+    "removeLink": "Link entfernen",
+    "plain": "Dieser Text enthält Elemente, die der visuelle Editor verlieren würde, zum Beispiel HTML. Er wird daher als Markdown bearbeitet."
+  },
   "public": {
     "explore": {
       "resultsFor": "Ergebnisse für „{{ query }}“",
@@ -1310,9 +1332,6 @@
     "editIssue": "Ticket bearbeiten",
     "updated": "Ticket geändert.",
     "editFailed": "Das Ticket konnte nicht geändert werden. Versuchen Sie es erneut.",
-    "write": "Schreiben",
-    "preview": "Vorschau",
-    "descriptionView": "Ansicht der Beschreibung",
     "updateFailed": "Das Ticket kann nicht aktualisiert werden. Versuchen Sie es später erneut.",
     "assigned": "Ticket zugewiesen.",
     "assignFailed": "Das Ticket kann Ihnen nicht zugewiesen werden. Versuchen Sie es später erneut.",

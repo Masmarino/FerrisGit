@@ -4,16 +4,13 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Button } from '@masmarino/gabarit/button';
 import { GbtInput } from '@masmarino/gabarit/input';
 import { Modal } from '@masmarino/gabarit/modal';
-import { SegmentedControl, SegmentedControlOption } from '@masmarino/gabarit/segmented-control';
 import { Select } from '@masmarino/gabarit/select';
 import { Textarea } from '@masmarino/gabarit/textarea';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { t } from '../../shared/i18n/translator';
-import { MarkdownView } from '../../shared/markdown-view/markdown-view';
+import { MarkdownEditor } from '../../shared/markdown-editor/markdown-editor';
 import { issueKindOptions } from '../issue-kind';
 import { Issue, IssuesService } from '../issues.service';
-
-type DescriptionView = 'write' | 'preview';
 
 /**
  * Creates an issue, or edits the one it is given. Its parent rebuilds it on every opening: closing drops the draft, a
@@ -22,7 +19,7 @@ type DescriptionView = 'write' | 'preview';
 @Component({
   selector: 'fg-issue-form-modal',
   standalone: true,
-  imports: [TranslocoPipe, FormsModule, Button, GbtInput, MarkdownView, Modal, SegmentedControl, Select, Textarea],
+  imports: [TranslocoPipe, FormsModule, Button, GbtInput, MarkdownEditor, Modal, Select, Textarea],
   templateUrl: './issue-form-modal.html',
   styleUrl: './issue-form-modal.scss',
 })
@@ -41,12 +38,7 @@ export class IssueFormModal implements OnInit {
   protected kind = signal<Issue['kind']>('task');
   protected titleTouched = signal(false);
   protected saving = signal(false);
-  protected view = signal<DescriptionView>('write');
 
-  protected readonly viewOptions: SegmentedControlOption<DescriptionView>[] = [
-    { value: 'write', label: t('issues.write') },
-    { value: 'preview', label: t('issues.preview') },
-  ];
   protected kindOptions = computed(() => issueKindOptions(this.issue()?.kind));
   protected canSubmit = computed(() => this.title().trim() !== '' && !this.saving());
   protected titleError = computed(() => (this.titleTouched() && this.title().trim() === '' ? t('issues.titleRequired') : null));

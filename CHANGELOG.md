@@ -13,7 +13,9 @@ versions follow [SemVer](https://semver.org/). Each section is the text of the G
 
 ### Changed
 
-- The form that creates an issue is wider, with more room for the description and a preview of its Markdown.
+- The form that creates an issue is wider, and its description is written in a visual editor: the text shows formatted
+  as it is typed, with buttons and shortcuts for headings, lists, links, code and the rest. It is still stored as
+  Markdown, and a description that holds something the editor would lose, such as raw HTML, is edited as Markdown.
 
 ## [0.2.2] - 2026-12-31
 

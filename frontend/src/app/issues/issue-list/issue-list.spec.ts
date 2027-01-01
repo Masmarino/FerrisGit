@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { By } from '@angular/platform-browser';
+import type { Editor } from '@tiptap/core';
 import { provideRouter, Router } from '@angular/router';
 import { EmptyState } from '@masmarino/gabarit/empty-state';
 import { formatDateTime, formatRelativeTime } from '@masmarino/gabarit/format';
@@ -668,17 +669,22 @@ describe('IssueList', () => {
       buttonByText(el.querySelector('.gbt-page-header__actions')!, 'Nouveau ticket')!.click();
       fixture.detectChanges();
       await fixture.whenStable();
-      fixture.detectChanges();
+      // The editor comes in a file of its own.
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(dialog()!.querySelector('.ProseMirror')).not.toBeNull();
+      });
       return dialog()!;
     }
     const submitButton = (modal: HTMLElement) => buttonByText(modal, 'Créer le ticket')!;
     const titleInput = (modal: HTMLElement) => modal.querySelector<HTMLInputElement>('.issue-form__title input')!;
-    const descriptionInput = (modal: HTMLElement) => modal.querySelector<HTMLTextAreaElement>('.issue-form__source textarea')!;
+    const editor = (modal: HTMLElement) => (modal.querySelector('.ProseMirror') as unknown as { editor: Editor }).editor;
+    const describeWith = (modal: HTMLElement, text: string) => editor(modal).commands.setContent(`<p>${text}</p>`);
     const kindTrigger = (modal: HTMLElement) => text(modal.querySelector('.issue-form__kind .gbt-select__trigger'));
 
     async function fillDraft(fixture: { detectChanges(): void; nativeElement: HTMLElement }, modal: HTMLElement) {
       type(titleInput(modal), 'Brouillon', fixture);
-      type(descriptionInput(modal), 'Texte du brouillon', fixture);
+      describeWith(modal, 'Texte du brouillon');
       openSelectAndPick(fixture, 0, 'Fonctionnalité', modal);
       titleInput(modal).dispatchEvent(new Event('blur'));
       fixture.detectChanges();
@@ -687,7 +693,7 @@ describe('IssueList', () => {
     async function expectFreshForm(fixture: { detectChanges(): void; whenStable(): Promise<unknown> }, el: HTMLElement) {
       const reopened = await openModal(fixture, el);
       expect(titleInput(reopened).value).toBe('');
-      expect(descriptionInput(reopened).value).toBe('');
+      expect(editor(reopened).getText()).toBe('');
       expect(kindTrigger(reopened)).toBe('Tâche');
       expect(reopened.querySelector('.gbt-input__error')).toBeNull();
       expect(submitButton(reopened).disabled).toBe(true);
@@ -708,7 +714,7 @@ describe('IssueList', () => {
       expect(modal).toBeTruthy();
       expect(text(modal.querySelector('.gbt-modal__title'))).toBe('Nouveau ticket');
       expect(modal.querySelector('.issue-form__title input')).toBeTruthy();
-      expect(modal.querySelector('.issue-form__source textarea')).toBeTruthy();
+      expect(modal.querySelector('.ProseMirror[role="textbox"]')!.getAttribute('aria-label')).toBe('Description');
       expect(text(modal.querySelector('.issue-form__kind .gbt-select__trigger'))).toBe('Tâche');
     });
 
@@ -739,13 +745,13 @@ describe('IssueList', () => {
       const modal = await openModal(fixture, el);
 
       type(titleInput(modal), 'Crash au démarrage', fixture);
-      type(modal.querySelector<HTMLTextAreaElement>('.issue-form__source textarea')!, 'Voir les logs', fixture);
+      describeWith(modal, 'Voir les <strong>logs</strong>');
       openSelectAndPick(fixture as never, 0, 'Bug', modal);
       submitButton(modal).click();
       fixture.detectChanges();
 
       const req = http.expectOne((r) => r.method === 'POST' && r.url === ISSUES_URL);
-      expect(req.request.body).toEqual({ title: 'Crash au démarrage', description: 'Voir les logs', kind: 'bug' });
+      expect(req.request.body).toEqual({ title: 'Crash au démarrage', description: 'Voir les **logs**', kind: 'bug' });
       req.flush(issue({ id: 'i2', number: 2, title: 'Crash au démarrage' }));
       http.expectOne((r) => r.method === 'GET' && r.url === ISSUES_URL).flush([issue(), issue({ id: 'i2', number: 2, title: 'Crash au démarrage', createdAt: '2026-01-02T00:00:00Z' })]);
       fixture.detectChanges();
@@ -762,7 +768,7 @@ describe('IssueList', () => {
       const { fixture, http, el } = loaded([issue()], { role: 'owner' });
       const modal = await openModal(fixture, el);
       type(titleInput(modal), 'Crash', fixture);
-      type(descriptionInput(modal), 'Voir les logs', fixture);
+      describeWith(modal, 'Voir les logs');
       openSelectAndPick(fixture as never, 0, 'Bug', modal);
 
       submitButton(modal).click();
@@ -773,7 +779,7 @@ describe('IssueList', () => {
       expect(TestBed.inject(GbtToastService).toasts().at(-1)).toMatchObject({ message: 'Impossible de créer le ticket.', variant: 'error' });
       expect(dialog()).toBeTruthy();
       expect(titleInput(dialog()!).value).toBe('Crash');
-      expect(descriptionInput(dialog()!).value).toBe('Voir les logs');
+      expect(editor(dialog()!).getText()).toBe('Voir les logs');
       expect(kindTrigger(dialog()!)).toBe('Bug');
       expect(submitButton(dialog()!).disabled).toBe(false);
     });
