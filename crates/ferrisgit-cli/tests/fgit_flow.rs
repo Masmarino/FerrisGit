@@ -940,6 +940,154 @@ async fn the_issue_commands(pool: PgPool) {
 }
 
 #[sqlx::test]
+async fn an_epic_its_issues_and_their_sub_tasks(pool: PgPool) {
+    let addr = common::spawn_app(pool).await.addr;
+    let (machine, _parent, work, _) = repository_with_a_commit(addr).await;
+    let run = |args: Vec<&'static str>| {
+        let (machine, work) = (&machine, &work);
+        async move { machine.fgit(work, &args).await }
+    };
+    run(vec!["issue", "create", "-t", "Dark mode", "-k", "epic"])
+        .await
+        .ok();
+    let created = run(vec![
+        "issue", "create", "-t", "Colours", "--parent", "1", "--json",
+    ])
+    .await
+    .json();
+    assert_eq!(created["kind"], "task", "the default type");
+    assert_eq!(created["parent"]["title"], "Dark mode");
+    run(vec!["issue", "create", "-t", "Contrast", "-k", "bug"])
+        .await
+        .ok();
+
+    let attached = run(vec!["issue", "parent", "3", "1", "--json"])
+        .await
+        .json();
+    assert_eq!(attached["parent"]["number"], 1);
+    for (filter, value, expected) in [
+        ("--parent", "1", vec![2, 3]),
+        ("--kind", "bug", vec![3]),
+        ("--kind", "Epic", vec![1]),
+    ] {
+        let listed = run(vec!["issue", "list", filter, value, "--json"])
+            .await
+            .json();
+        let mut numbers: Vec<i64> = listed
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|issue| issue["number"].as_i64().unwrap())
+            .collect();
+        numbers.sort_unstable();
+        assert_eq!(numbers, expected, "{filter} {value}");
+    }
+    let human = run(vec!["issue", "view", "1"]).await;
+    assert!(
+        human.ok().stdout.contains("0 of 2 closed"),
+        "{}",
+        human.stdout
+    );
+
+    let out = run(vec!["issue", "parent", "3", "--clear", "--json"])
+        .await
+        .json();
+    assert!(out["parent"].is_null());
+    let subtask = run(vec![
+        "issue", "edit", "3", "--kind", "subtask", "--parent", "2", "--json",
+    ])
+    .await
+    .json();
+    assert_eq!(subtask["type"]["level"], "subtask");
+    assert_eq!(subtask["title"], "Contrast", "the rest stays");
+    assert_eq!(run(vec!["issue", "parent", "3"]).await.code, 2);
+}
+
+#[sqlx::test]
+async fn the_types_of_a_repository_and_their_fields(pool: PgPool) {
+    let addr = common::spawn_app(pool).await.addr;
+    let (machine, _parent, work, session) = repository_with_a_commit(addr).await;
+    let run = |args: Vec<&'static str>| {
+        let (machine, work) = (&machine, &work);
+        async move { machine.fgit(work, &args).await }
+    };
+    let repo_id = run(vec!["repo", "view", "--jq", ".id"])
+        .await
+        .ok()
+        .stdout
+        .clone();
+    let created = common::http::post(
+        &reqwest::Client::new(),
+        addr,
+        &session,
+        &format!("/repositories/{repo_id}/issue-types"),
+        &json!({
+            "name": "Incident", "icon": "flag", "color": "#dd5500", "level": "standard",
+            "fields": [
+                { "name": "Severity", "kind": "select", "required": true, "options": ["Low", "High"] },
+                { "name": "Users", "kind": "number" },
+            ],
+        }),
+    )
+    .await;
+    assert!(created.status().is_success());
+
+    let listed = run(vec!["issue", "types"]).await;
+    assert!(
+        listed
+            .ok()
+            .stdout
+            .lines()
+            .any(|line| line.contains("incident")
+                && line.contains("Severity (Low|High, required)")),
+        "{}",
+        listed.stdout
+    );
+
+    let refused = run(vec!["issue", "create", "-t", "Down", "-k", "incident"]).await;
+    assert_eq!(refused.code, 5);
+    assert!(refused.stderr.contains("Severity"), "{}", refused.stderr);
+    let created = run(vec![
+        "issue",
+        "create",
+        "-t",
+        "Down",
+        "-k",
+        "Incident",
+        "--field",
+        "severity=High",
+        "--field",
+        "Users=12",
+        "--json",
+    ])
+    .await
+    .json();
+    assert_eq!(
+        created["fields"],
+        json!({ "severity": "High", "users": 12 })
+    );
+
+    let edited = run(vec![
+        "issue",
+        "edit",
+        "1",
+        "--field",
+        "users=",
+        "--field",
+        "Severity=Low",
+        "--json",
+    ])
+    .await
+    .json();
+    assert_eq!(edited["fields"], json!({ "severity": "Low" }));
+    for wrong in ["Users=many", "Severity", "Colour=red"] {
+        let refused = run(vec!["issue", "edit", "1", "--field", wrong]).await;
+        assert_eq!(refused.code, 2, "{wrong}: {}", refused.stderr);
+    }
+    assert_eq!(run(vec!["issue", "list", "-k", "story"]).await.code, 2);
+}
+
+#[sqlx::test]
 async fn the_rest_of_the_merge_request_commands(pool: PgPool) {
     let addr = common::spawn_app(pool).await.addr;
     let (machine, _parent, work, _) = repository_with_a_commit(addr).await;

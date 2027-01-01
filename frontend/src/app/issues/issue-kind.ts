@@ -1,44 +1,29 @@
 import type { SelectOption } from '@masmarino/gabarit/select';
-import type { Issue } from './issues.service';
 import { t } from '../shared/i18n/translator';
+import type { IssueType, IssueTypeRef } from './issue-types/issue-types.service';
 
-export interface IssueKindPresentation {
+export interface IssueTypePresentation {
   label: string;
   icon: string;
+  color: string;
 }
 
-const KINDS: Record<Issue['kind'], IssueKindPresentation> = {
-  bug: {
-    get label() {
-      return t('issues.kinds.bug');
-    },
-    icon: 'bug',
-  },
-  feature: {
-    get label() {
-      return t('issues.kinds.feature');
-    },
-    icon: 'sparkles',
-  },
-  task: {
-    get label() {
-      return t('issues.kinds.task');
-    },
-    icon: 'square-check',
-  },
-  epic: {
-    get label() {
-      return t('issues.kinds.epic');
-    },
-    icon: 'layers',
-  },
+const BUILT_IN_NAMES: Record<string, () => string> = {
+  bug: () => t('issues.kinds.bug'),
+  feature: () => t('issues.kinds.feature'),
+  task: () => t('issues.kinds.task'),
+  epic: () => t('issues.kinds.epic'),
+  subtask: () => t('issues.kinds.subtask'),
 };
 
-/** The one place mapping an issue kind to its label and icon. An unknown kind shows its raw text with the generic icon. */
-export function issueKindPresentation(kind: string): IssueKindPresentation {
-  return Object.hasOwn(KINDS, kind) ? KINDS[kind as Issue['kind']] : { label: kind, icon: 'circle-dot' };
+/** The one place naming a type: a built-in one in the language of the interface, the others as they were written. */
+export function issueTypePresentation(type: IssueTypeRef | IssueType): IssueTypePresentation {
+  const builtIn = 'builtIn' in type ? type.builtIn : type.origin === 'builtIn';
+  const name = builtIn && Object.hasOwn(BUILT_IN_NAMES, type.key) ? BUILT_IN_NAMES[type.key]() : type.name;
+  return { label: name, icon: type.icon, color: type.color };
 }
 
-/** The kinds offered in the form. An epic isn't one of them, unless the edited issue is already one. */
-export const issueKindOptions = (current?: Issue['kind']): SelectOption<Issue['kind']>[] =>
-  (['bug', 'feature', 'task', 'epic'] as const).filter((value) => value !== 'epic' || current === 'epic').map((value) => ({ value, label: KINDS[value].label }));
+export const issueTypeOptions = (types: readonly IssueType[]): SelectOption<string>[] => types.map((type) => ({ value: type.key, ...issueTypePresentation(type) }));
+
+/** Types that are no longer offered too: issues still have them. */
+export const issueTypeFilterOptions = (types: readonly IssueType[]): SelectOption<string | null>[] => [{ value: null, label: t('issues.allKinds') }, ...issueTypeOptions(types)];

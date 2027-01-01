@@ -35,14 +35,11 @@
               </span>
 
               <a [routerLink]="row.link" [title]="row.issue.title"><span class="issue-list__number">#{{ row.issue.number }}</span> {{ row.issue.title }}</a>
-              <gbt-badge class="issue-list__kind" variant="neutral" [icon]="row.kind.icon">{{ row.kind.label }}</gbt-badge>
               @for (label of row.issue.labels; track label.id) {
-                <gbt-tag [color]="label.color">{{ label.name }}</gbt-tag>
-              }
-              @if (row.milestoneTitle; as milestone) {
-                <gbt-badge class="issue-list__milestone" variant="neutral" icon="flag" [title]="'common.milestoneNamed' | transloco: { name: milestone }">{{ milestone }}</gbt-badge>
+                <fg-label-tag [name]="label.name" [color]="label.color" />
               }
 
+              <fg-issue-type-badge row-meta plain class="issue-list__kind" [type]="row.issue.type" />
               <span row-meta class="issue-list__meta">
                 <span>
                   {{ 'common.opened' | transloco }}
@@ -58,12 +55,24 @@
                     <time [attr.datetime]="closedAt" [title]="closedAt | gbtDateTime : { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }">{{ closedAt | gbtRelativeTime : { style: 'short', maxUnit: 'day', absoluteAfterDays: 30 } }}</time>
                   </span>
                 }
+                @if (row.issue.childProgress; as progress) {
+                  <span>
+                    <span aria-hidden="true"> · </span>{{ 'issues.childProgress' | transloco: progress }}
+                  </span>
+                }
                 @if (row.issue.commentCount > 0) {
                   <span class="issue-list__comments">
                     <span aria-hidden="true"> · </span>{{ 'common.comments' | translocoCount: row.issue.commentCount }}
                   </span>
                 }
               </span>
+
+              @if (row.issue.parent; as parent) {
+                <span row-meta class="issue-list__parent" [title]="'issues.partOf' | transloco: parent"><gbt-icon name="layers" aria-hidden="true" /><span>{{ parent.title }}</span></span>
+              }
+              @if (row.milestoneTitle; as milestone) {
+                <span row-meta class="issue-list__milestone" [title]="'common.milestoneNamed' | transloco: { name: milestone }"><gbt-icon name="flag" aria-hidden="true" /><span>{{ milestone }}</span></span>
+              }
 
               <span row-trailing class="issue-list__trailing">
                 @if (row.issue.assignee; as assignee) {
@@ -118,6 +127,10 @@
           <gbt-select [label]="'common.sortBy' | transloco" hideLabel fullWidth [options]="sortOptions" [ngModel]="sortValue()" (ngModelChange)="sortValue.set($event)" />
           <gbt-segmented-control class="issue-list__direction" [ariaLabel]="'common.sortDirection' | transloco" tinted fullWidth [options]="directionOptions" [value]="direction()" (valueChange)="direction.set($event)" />
         </div>
+      </gbt-panel>
+
+      <gbt-panel [heading]="'common.type' | transloco" [headingLevel]="2">
+        <gbt-select class="issue-list__kind-filter" [label]="'issues.filterByKind' | transloco" hideLabel fullWidth [options]="filters.kindOptions()" [ngModel]="filters.selectedKind()" (ngModelChange)="filters.selectKind($event)" [placeholder]="'issues.allKinds' | transloco" />
       </gbt-panel>
 
       <gbt-panel [heading]="'common.labels' | transloco" [headingLevel]="2">

@@ -15,6 +15,7 @@
         [ngModel]="search()"
         (ngModelChange)="search.set($event)"
       />
+      <gbt-select class="issue-kanban__kind-filter" [label]="'issues.filterByKind' | transloco" hideLabel fullWidth [options]="filters.kindOptions()" [ngModel]="filters.selectedKind()" (ngModelChange)="filters.selectKind($event)" [placeholder]="'issues.allKinds' | transloco" />
       <gbt-select
         class="issue-kanban__labels"
         [label]="'common.filterByLabel' | transloco"
@@ -97,9 +98,13 @@
                   [attr.data-issue-id]="card.issue.id"
                 >
                   <div class="issue-kanban__card-head">
-                    <a class="issue-kanban__card-link" [routerLink]="card.link" [title]="card.issue.title"
-                      ><span class="issue-kanban__number">#{{ card.issue.number }}</span> {{ card.issue.title }}</a
-                    >
+                    <p class="issue-kanban__identity"><fg-issue-type-badge plain class="issue-kanban__kind" [type]="card.issue.type" /> <span class="issue-kanban__number" aria-hidden="true">#{{ card.issue.number }}</span></p>
+                    @if (card.issue.assignee; as assignee) {
+                      <span class="issue-kanban__assignee">
+                        <span class="sr-only">{{ 'common.assignedTo' | transloco }}</span>
+                        <gbt-user-chip [name]="assignee.username" />
+                      </span>
+                    }
                     <!-- Dragging has no keyboard equivalent: this menu is how to move a card without a mouse. -->
                     @if (canWrite()) {
                       <gbt-menu class="issue-kanban__move" [label]="card.menuLabel" triggerIcon="ellipsis-vertical" align="end">
@@ -112,23 +117,31 @@
                     }
                   </div>
 
-                  <div class="issue-kanban__card-tags">
-                    <gbt-badge class="issue-kanban__kind" variant="neutral" [icon]="card.kind.icon">{{ card.kind.label }}</gbt-badge>
-                    @for (label of card.issue.labels; track label.id) {
-                      <gbt-tag [color]="label.color">{{ label.name }}</gbt-tag>
-                    }
-                    @if (card.milestoneTitle; as milestone) {
-                      <gbt-badge class="issue-kanban__milestone" variant="neutral" icon="flag" [title]="'Milestone ' + milestone">{{ milestone }}</gbt-badge>
-                    }
-                  </div>
+                  <a class="issue-kanban__card-link" [routerLink]="card.link" [title]="card.issue.title"><span class="sr-only">#{{ card.issue.number }}</span> {{ card.issue.title }}</a>
 
-                  @if (card.issue.assignee || card.issue.commentCount > 0) {
+                  @if (card.issue.parent; as parent) {
+                    <span class="issue-kanban__parent" [title]="'issues.partOf' | transloco: parent"><gbt-icon name="layers" aria-hidden="true" /><span>{{ parent.title }}</span></span>
+                  }
+
+                  @if (card.issue.labels.length > 0) {
+                    <div class="issue-kanban__card-tags">
+                      @for (label of card.issue.labels; track label.id) {
+                        <fg-label-tag [name]="label.name" [color]="label.color" />
+                      }
+                    </div>
+                  }
+
+                  @if (card.issue.childProgress; as progress) {
+                    <div class="issue-kanban__progress" [title]="'issues.childProgress' | transloco: progress">
+                      <gbt-progress-bar [share]="progress.closed / (progress.total || 1)" [label]="'issues.childProgress' | transloco: progress" />
+                      <span aria-hidden="true">{{ progress.closed }}/{{ progress.total }}</span>
+                    </div>
+                  }
+
+                  @if (card.issue.commentCount > 0 || card.milestoneTitle) {
                     <div class="issue-kanban__card-footer">
-                      @if (card.issue.assignee; as assignee) {
-                        <span class="issue-kanban__assignee">
-                          <span class="sr-only">{{ 'common.assignedTo' | transloco }}</span>
-                          <gbt-user-chip [name]="assignee.username" />
-                        </span>
+                      @if (card.milestoneTitle; as milestone) {
+                        <span class="issue-kanban__milestone" [title]="'common.milestoneNamed' | transloco: { name: milestone }"><gbt-icon name="flag" aria-hidden="true" /><span>{{ milestone }}</span></span>
                       }
                       @if (card.issue.commentCount > 0) {
                         <span class="issue-kanban__comments" [title]="card.commentsLabel">

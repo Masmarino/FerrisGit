@@ -1,4 +1,5 @@
 @use '../branch-pair';
+@use '../../shared/layout/aside-card';
 @use '../../shared/layout/card';
 @use '../../shared/layout/list-page';
 
@@ -188,6 +189,10 @@
 // Gabarit gap: gbt-card sets its own text styles; inherit the page's instead.
 gbt-card {
   @include card.inherit-text;
+}
+
+.mr-detail__aside {
+  @include aside-card.aside-card;
 }
 
 .mr-detail__person {

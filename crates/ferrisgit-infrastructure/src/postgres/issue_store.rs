@@ -5,7 +5,8 @@ use crate::error::infra;
 use async_trait::async_trait;
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::issue::{
-    Issue, IssueComment, IssueKind, IssueStatus, IssueStorePort, NewIssue, NewIssueComment,
+    ChildProgress, Issue, IssueChanges, IssueComment, IssueFilter, IssueReference, IssueStatus,
+    IssueStorePort, NewIssue, NewIssueComment,
 };
 use ferrisgit_domain::issue_comment::IssueCommentPort;
 use sqlx::PgPool;
@@ -33,6 +34,7 @@ struct Row {
     status: String,
     kind: String,
     parent_issue_id: Option<Uuid>,
+    fields: serde_json::Value,
     created_at: chrono::DateTime<chrono::Utc>,
     closed_at: Option<chrono::DateTime<chrono::Utc>>,
 }
@@ -51,8 +53,12 @@ impl TryFrom<Row> for Issue {
             title: row.title,
             description: row.description,
             status: IssueStatus::parse(&row.status)?,
-            kind: IssueKind::parse(&row.kind)?,
+            kind: row.kind,
             parent_issue_id: row.parent_issue_id,
+            fields: match row.fields {
+                serde_json::Value::Object(fields) => fields,
+                _ => Default::default(),
+            },
             created_at: row.created_at,
             closed_at: row.closed_at,
         })
@@ -73,16 +79,17 @@ impl IssueStorePort for PostgresIssueStore {
 
         let row = sqlx::query_as!(
             Row,
-            "INSERT INTO issues (repository_id, number, author_id, title, description, status, kind, parent_issue_id) \
-             VALUES ($1, $2, $3, $4, $5, 'todo', $6, $7) \
-             RETURNING id, repository_id, number, author_id, assignee_id, milestone_id, title, description, status, kind, parent_issue_id, created_at, closed_at",
+            "INSERT INTO issues (repository_id, number, author_id, title, description, status, kind, parent_issue_id, fields) \
+             VALUES ($1, $2, $3, $4, $5, 'todo', $6, $7, $8) \
+             RETURNING id, repository_id, number, author_id, assignee_id, milestone_id, title, description, status, kind, parent_issue_id, fields, created_at, closed_at",
             new_issue.repository_id,
             number,
             new_issue.author_id,
             new_issue.title,
             new_issue.description,
-            new_issue.kind.as_str(),
+            new_issue.kind,
             new_issue.parent_issue_id,
+            serde_json::Value::Object(new_issue.fields),
         )
         .fetch_one(&mut *tx)
         .await
@@ -95,7 +102,7 @@ impl IssueStorePort for PostgresIssueStore {
     async fn find_by_id(&self, id: Uuid) -> Result<Option<Issue>, DomainError> {
         let row = sqlx::query_as!(
             Row,
-            "SELECT id, repository_id, number, author_id, assignee_id, milestone_id, title, description, status, kind, parent_issue_id, created_at, closed_at \
+            "SELECT id, repository_id, number, author_id, assignee_id, milestone_id, title, description, status, kind, parent_issue_id, fields, created_at, closed_at \
              FROM issues WHERE id = $1",
             id,
         )
@@ -112,7 +119,7 @@ impl IssueStorePort for PostgresIssueStore {
     ) -> Result<Option<Issue>, DomainError> {
         let row = sqlx::query_as!(
             Row,
-            "SELECT id, repository_id, number, author_id, assignee_id, milestone_id, title, description, status, kind, parent_issue_id, created_at, closed_at \
+            "SELECT id, repository_id, number, author_id, assignee_id, milestone_id, title, description, status, kind, parent_issue_id, fields, created_at, closed_at \
              FROM issues WHERE repository_id = $1 AND number = $2",
             repository_id,
             number,
@@ -126,7 +133,7 @@ impl IssueStorePort for PostgresIssueStore {
     async fn list_for_repository(&self, repository_id: Uuid) -> Result<Vec<Issue>, DomainError> {
         let rows = sqlx::query_as!(
             Row,
-            "SELECT id, repository_id, number, author_id, assignee_id, milestone_id, title, description, status, kind, parent_issue_id, created_at, closed_at \
+            "SELECT id, repository_id, number, author_id, assignee_id, milestone_id, title, description, status, kind, parent_issue_id, fields, created_at, closed_at \
              FROM issues WHERE repository_id = $1 ORDER BY number ASC",
             repository_id,
         )
@@ -139,22 +146,25 @@ impl IssueStorePort for PostgresIssueStore {
     async fn list_for_repository_filtered(
         &self,
         repository_id: Uuid,
-        label_ids: Option<Vec<Uuid>>,
-        milestone_id: Option<Uuid>,
+        filter: IssueFilter,
         page: Page,
     ) -> Result<Vec<Issue>, DomainError> {
         let rows = sqlx::query_as!(
             Row,
-            "SELECT DISTINCT i.id, i.repository_id, i.number, i.author_id, i.assignee_id, i.milestone_id, i.title, i.description, i.status, i.kind, i.parent_issue_id, i.created_at, i.closed_at \
+            "SELECT DISTINCT i.id, i.repository_id, i.number, i.author_id, i.assignee_id, i.milestone_id, i.title, i.description, i.status, i.kind, i.parent_issue_id, i.fields, i.created_at, i.closed_at \
              FROM issues i \
              LEFT JOIN issue_labels il ON il.issue_id = i.id \
              WHERE i.repository_id = $1 \
                AND ($2::uuid[] IS NULL OR il.label_id = ANY($2::uuid[])) \
                AND ($3::uuid IS NULL OR i.milestone_id = $3) \
-             ORDER BY i.number ASC LIMIT $4 OFFSET $5",
+               AND ($4::text IS NULL OR i.kind = $4) \
+               AND ($5::uuid IS NULL OR i.parent_issue_id = $5) \
+             ORDER BY i.number ASC LIMIT $6 OFFSET $7",
             repository_id,
-            label_ids.as_deref(),
-            milestone_id,
+            filter.label_ids.as_deref(),
+            filter.milestone_id,
+            filter.kind,
+            filter.parent_issue_id,
             PAGE_SIZE,
             page.offset(),
         )
@@ -164,18 +174,67 @@ impl IssueStorePort for PostgresIssueStore {
         rows.into_iter().map(TryInto::try_into).collect()
     }
 
-    async fn update_fields(
+    async fn references(&self, ids: &[Uuid]) -> Result<Vec<IssueReference>, DomainError> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        sqlx::query_as!(
+            IssueReference,
+            "SELECT id, number, title FROM issues WHERE id = ANY($1::uuid[])",
+            ids,
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(infra)
+    }
+
+    async fn child_progress(
         &self,
-        id: Uuid,
-        title: String,
-        description: String,
-        kind: IssueKind,
-    ) -> Result<(), DomainError> {
+        ids: &[Uuid],
+    ) -> Result<HashMap<Uuid, ChildProgress>, DomainError> {
+        if ids.is_empty() {
+            return Ok(HashMap::new());
+        }
+        let rows = sqlx::query!(
+            "SELECT parent_issue_id AS \"parent!\", COUNT(*) AS \"total!\", COUNT(*) FILTER (WHERE status = 'done') AS \"closed!\" \
+             FROM issues WHERE parent_issue_id = ANY($1::uuid[]) GROUP BY parent_issue_id",
+            ids,
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(infra)?;
+        Ok(rows
+            .into_iter()
+            .map(|row| {
+                let progress = ChildProgress {
+                    total: row.total,
+                    closed: row.closed,
+                };
+                (row.parent, progress)
+            })
+            .collect())
+    }
+
+    async fn set_parent(&self, id: Uuid, parent_issue_id: Option<Uuid>) -> Result<(), DomainError> {
         sqlx::query!(
-            "UPDATE issues SET title = $1, description = $2, kind = $3 WHERE id = $4",
-            title,
-            description,
-            kind.as_str(),
+            "UPDATE issues SET parent_issue_id = $1 WHERE id = $2",
+            parent_issue_id,
+            id
+        )
+        .execute(&self.pool)
+        .await
+        .map_err(infra)?;
+        Ok(())
+    }
+
+    async fn update_fields(&self, id: Uuid, changes: IssueChanges) -> Result<(), DomainError> {
+        sqlx::query!(
+            "UPDATE issues SET title = $1, description = $2, kind = $3, parent_issue_id = $4, fields = $5 WHERE id = $6",
+            changes.title,
+            changes.description,
+            changes.kind,
+            changes.parent_issue_id,
+            serde_json::Value::Object(changes.fields),
             id
         )
         .execute(&self.pool)
@@ -251,7 +310,7 @@ impl IssueStorePort for PostgresIssueStore {
     ) -> Result<Vec<Issue>, DomainError> {
         let rows = sqlx::query_as!(
             Row,
-            "SELECT id, repository_id, number, author_id, assignee_id, milestone_id, title, description, status, kind, parent_issue_id, created_at, closed_at FROM issues \
+            "SELECT id, repository_id, number, author_id, assignee_id, milestone_id, title, description, status, kind, parent_issue_id, fields, created_at, closed_at FROM issues \
              WHERE repository_id = ANY($1::uuid[]) AND search_vector @@ websearch_to_tsquery('simple', $2) \
              ORDER BY ts_rank_cd(search_vector, websearch_to_tsquery('simple', $2)) DESC, id \
              LIMIT $3",
@@ -273,7 +332,7 @@ impl IssueStorePort for PostgresIssueStore {
     ) -> Result<Vec<Issue>, DomainError> {
         let rows = sqlx::query_as!(
             Row,
-            "SELECT id, repository_id, number, author_id, assignee_id, milestone_id, title, description, status, kind, parent_issue_id, created_at, closed_at FROM issues \
+            "SELECT id, repository_id, number, author_id, assignee_id, milestone_id, title, description, status, kind, parent_issue_id, fields, created_at, closed_at FROM issues \
              WHERE repository_id = ANY($1::uuid[]) AND assignee_id = $2 AND status != 'done' \
              ORDER BY created_at DESC, id LIMIT $3",
             repository_ids,
@@ -294,7 +353,7 @@ impl IssueStorePort for PostgresIssueStore {
     ) -> Result<Vec<Issue>, DomainError> {
         let rows = sqlx::query_as!(
             Row,
-            "SELECT id, repository_id, number, author_id, assignee_id, milestone_id, title, description, status, kind, parent_issue_id, created_at, closed_at FROM issues \
+            "SELECT id, repository_id, number, author_id, assignee_id, milestone_id, title, description, status, kind, parent_issue_id, fields, created_at, closed_at FROM issues \
              WHERE repository_id = ANY($1::uuid[]) AND author_id = $2 AND status != 'done' \
              ORDER BY created_at DESC, id LIMIT $3",
             repository_ids,
@@ -375,8 +434,9 @@ mod tests {
                 author_id: owner_id,
                 title: "first".to_string(),
                 description: String::new(),
-                kind: IssueKind::Bug,
+                kind: "bug".to_string(),
                 parent_issue_id: None,
+                fields: Default::default(),
             })
             .await
             .unwrap();
@@ -386,8 +446,9 @@ mod tests {
                 author_id: owner_id,
                 title: "second".to_string(),
                 description: String::new(),
-                kind: IssueKind::Task,
+                kind: "task".to_string(),
                 parent_issue_id: None,
+                fields: Default::default(),
             })
             .await
             .unwrap();
@@ -409,8 +470,9 @@ mod tests {
                 author_id: owner_id,
                 title: "a".to_string(),
                 description: String::new(),
-                kind: IssueKind::Bug,
+                kind: "bug".to_string(),
                 parent_issue_id: None,
+                fields: Default::default(),
             })
             .await
             .unwrap();
@@ -420,8 +482,9 @@ mod tests {
                 author_id: owner_id,
                 title: "b".to_string(),
                 description: String::new(),
-                kind: IssueKind::Bug,
+                kind: "bug".to_string(),
                 parent_issue_id: None,
+                fields: Default::default(),
             })
             .await
             .unwrap();
@@ -447,8 +510,9 @@ mod tests {
                 author_id: owner_id,
                 title: "t".to_string(),
                 description: String::new(),
-                kind: IssueKind::Bug,
+                kind: "bug".to_string(),
                 parent_issue_id: None,
+                fields: Default::default(),
             })
             .await
             .unwrap();
@@ -475,8 +539,9 @@ mod tests {
                 author_id: owner_id,
                 title: "t".to_string(),
                 description: String::new(),
-                kind: IssueKind::Bug,
+                kind: "bug".to_string(),
                 parent_issue_id: None,
+                fields: Default::default(),
             })
             .await
             .unwrap();
@@ -509,8 +574,9 @@ mod tests {
                 author_id: owner_id,
                 title: "t".to_string(),
                 description: String::new(),
-                kind: IssueKind::Bug,
+                kind: "bug".to_string(),
                 parent_issue_id: None,
+                fields: Default::default(),
             })
             .await
             .unwrap();
@@ -549,8 +615,9 @@ mod tests {
                 author_id: owner_id,
                 title: "crash on startup".to_string(),
                 description: String::new(),
-                kind: IssueKind::Bug,
+                kind: "bug".to_string(),
                 parent_issue_id: None,
+                fields: Default::default(),
             })
             .await
             .unwrap();
@@ -560,8 +627,9 @@ mod tests {
                 author_id: owner_id,
                 title: "unrelated".to_string(),
                 description: "seen a crash on startup once".to_string(),
-                kind: IssueKind::Bug,
+                kind: "bug".to_string(),
                 parent_issue_id: None,
+                fields: Default::default(),
             })
             .await
             .unwrap();
@@ -587,8 +655,9 @@ mod tests {
                 author_id: owner_id,
                 title: "widget for external use".to_string(),
                 description: String::new(),
-                kind: IssueKind::Bug,
+                kind: "bug".to_string(),
                 parent_issue_id: None,
+                fields: Default::default(),
             })
             .await
             .unwrap();
@@ -598,8 +667,9 @@ mod tests {
                 author_id: owner_id,
                 title: "widget for internal use".to_string(),
                 description: String::new(),
-                kind: IssueKind::Bug,
+                kind: "bug".to_string(),
                 parent_issue_id: None,
+                fields: Default::default(),
             })
             .await
             .unwrap();
@@ -628,8 +698,9 @@ mod tests {
                 author_id: owner_id,
                 title: "widget bug".to_string(),
                 description: String::new(),
-                kind: IssueKind::Bug,
+                kind: "bug".to_string(),
                 parent_issue_id: None,
+                fields: Default::default(),
             })
             .await
             .unwrap();
@@ -639,8 +710,9 @@ mod tests {
                 author_id: owner_id,
                 title: "widget bug too".to_string(),
                 description: String::new(),
-                kind: IssueKind::Bug,
+                kind: "bug".to_string(),
                 parent_issue_id: None,
+                fields: Default::default(),
             })
             .await
             .unwrap();
@@ -669,8 +741,9 @@ mod tests {
                 author_id: owner_id,
                 title: "assigned to me".to_string(),
                 description: String::new(),
-                kind: IssueKind::Bug,
+                kind: "bug".to_string(),
                 parent_issue_id: None,
+                fields: Default::default(),
             })
             .await
             .unwrap();
@@ -682,8 +755,9 @@ mod tests {
                 author_id: owner_id,
                 title: "not assigned".to_string(),
                 description: String::new(),
-                kind: IssueKind::Bug,
+                kind: "bug".to_string(),
                 parent_issue_id: None,
+                fields: Default::default(),
             })
             .await
             .unwrap();
@@ -695,8 +769,9 @@ mod tests {
                 author_id: owner_id,
                 title: "closed".to_string(),
                 description: String::new(),
-                kind: IssueKind::Bug,
+                kind: "bug".to_string(),
                 parent_issue_id: None,
+                fields: Default::default(),
             })
             .await
             .unwrap();
@@ -729,8 +804,9 @@ mod tests {
                 author_id: owner_id,
                 title: "in visible repo".to_string(),
                 description: String::new(),
-                kind: IssueKind::Bug,
+                kind: "bug".to_string(),
                 parent_issue_id: None,
+                fields: Default::default(),
             })
             .await
             .unwrap();
@@ -745,8 +821,9 @@ mod tests {
                 author_id: owner_id,
                 title: "in hidden repo".to_string(),
                 description: String::new(),
-                kind: IssueKind::Bug,
+                kind: "bug".to_string(),
                 parent_issue_id: None,
+                fields: Default::default(),
             })
             .await
             .unwrap();
@@ -774,8 +851,9 @@ mod tests {
                 author_id,
                 title: "mine".to_string(),
                 description: String::new(),
-                kind: IssueKind::Bug,
+                kind: "bug".to_string(),
                 parent_issue_id: None,
+                fields: Default::default(),
             })
             .await
             .unwrap();
@@ -785,8 +863,9 @@ mod tests {
                 author_id: other_id,
                 title: "not mine".to_string(),
                 description: String::new(),
-                kind: IssueKind::Bug,
+                kind: "bug".to_string(),
                 parent_issue_id: None,
+                fields: Default::default(),
             })
             .await
             .unwrap();
@@ -796,8 +875,9 @@ mod tests {
                 author_id,
                 title: "mine but closed".to_string(),
                 description: String::new(),
-                kind: IssueKind::Bug,
+                kind: "bug".to_string(),
                 parent_issue_id: None,
+                fields: Default::default(),
             })
             .await
             .unwrap();
@@ -824,8 +904,9 @@ mod tests {
                 author_id: owner_id,
                 title: "matching".to_string(),
                 description: String::new(),
-                kind: IssueKind::Bug,
+                kind: "bug".to_string(),
                 parent_issue_id: None,
+                fields: Default::default(),
             })
             .await
             .unwrap();
@@ -835,8 +916,9 @@ mod tests {
                 author_id: owner_id,
                 title: "other".to_string(),
                 description: String::new(),
-                kind: IssueKind::Bug,
+                kind: "bug".to_string(),
                 parent_issue_id: None,
+                fields: Default::default(),
             })
             .await
             .unwrap();
@@ -862,8 +944,10 @@ mod tests {
         let results = store
             .list_for_repository_filtered(
                 repository_id,
-                Some(vec![label_id]),
-                None,
+                IssueFilter {
+                    label_ids: Some(vec![label_id]),
+                    ..IssueFilter::default()
+                },
                 Page::default(),
             )
             .await
@@ -888,8 +972,9 @@ mod tests {
                 author_id: owner_id,
                 title: "doubly tagged".to_string(),
                 description: String::new(),
-                kind: IssueKind::Bug,
+                kind: "bug".to_string(),
                 parent_issue_id: None,
+                fields: Default::default(),
             })
             .await
             .unwrap();
@@ -926,8 +1011,10 @@ mod tests {
         let results = store
             .list_for_repository_filtered(
                 repository_id,
-                Some(vec![bug_label_id, urgent_label_id]),
-                None,
+                IssueFilter {
+                    label_ids: Some(vec![bug_label_id, urgent_label_id]),
+                    ..IssueFilter::default()
+                },
                 Page::default(),
             )
             .await
@@ -942,6 +1029,91 @@ mod tests {
     }
 
     #[sqlx::test(migrations = "../../migrations")]
+    async fn an_epic_lists_its_issues_and_counts_the_closed_ones(pool: PgPool) {
+        let owner_id = seed_user(&pool, "owner").await;
+        let repository_id = seed_repository(&pool, owner_id, "hello").await;
+        let store = PostgresIssueStore::new(pool);
+        let new_issue = |title: &str, kind: String, parent_issue_id| NewIssue {
+            repository_id,
+            author_id: owner_id,
+            title: title.to_string(),
+            description: String::new(),
+            kind,
+            parent_issue_id,
+            fields: Default::default(),
+        };
+        let epic = store
+            .create(new_issue("Dark mode", "epic".to_string(), None))
+            .await
+            .unwrap();
+        let attached = store
+            .create(new_issue("Colours", "task".to_string(), Some(epic.id)))
+            .await
+            .unwrap();
+        let later = store
+            .create(new_issue("Contrast", "bug".to_string(), None))
+            .await
+            .unwrap();
+        store
+            .create(new_issue("Elsewhere", "bug".to_string(), None))
+            .await
+            .unwrap();
+
+        store.set_parent(later.id, Some(epic.id)).await.unwrap();
+        store.close(later.id).await.unwrap();
+
+        let listed = |filter: IssueFilter| {
+            let store = &store;
+            async move {
+                store
+                    .list_for_repository_filtered(repository_id, filter, Page::default())
+                    .await
+                    .unwrap()
+                    .into_iter()
+                    .map(|issue| issue.title)
+                    .collect::<Vec<_>>()
+            }
+        };
+        let in_the_epic = IssueFilter {
+            parent_issue_id: Some(epic.id),
+            ..IssueFilter::default()
+        };
+        assert_eq!(listed(in_the_epic.clone()).await, ["Colours", "Contrast"]);
+        assert_eq!(
+            listed(IssueFilter {
+                kind: Some("bug".to_string()),
+                ..in_the_epic
+            })
+            .await,
+            ["Contrast"]
+        );
+        assert_eq!(
+            store.child_progress(&[epic.id, attached.id]).await.unwrap(),
+            HashMap::from([(
+                epic.id,
+                ChildProgress {
+                    total: 2,
+                    closed: 1
+                }
+            )])
+        );
+        assert_eq!(
+            store.references(&[epic.id, Uuid::new_v4()]).await.unwrap(),
+            [IssueReference {
+                id: epic.id,
+                number: 1,
+                title: "Dark mode".to_string()
+            }]
+        );
+
+        store.set_parent(attached.id, None).await.unwrap();
+        assert_eq!(
+            store.child_progress(&[epic.id]).await.unwrap()[&epic.id].total,
+            1
+        );
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
     async fn comment_counts_returns_the_number_of_comments_per_issue(pool: PgPool) {
         let owner_id = seed_user(&pool, "owner").await;
         let repository_id = seed_repository(&pool, owner_id, "hello").await;
@@ -951,8 +1123,9 @@ mod tests {
             author_id: owner_id,
             title: title.to_string(),
             description: String::new(),
-            kind: IssueKind::Bug,
+            kind: "bug".to_string(),
             parent_issue_id: None,
+            fields: Default::default(),
         };
         let busy = store.create(new_issue("busy")).await.unwrap();
         let quiet = store.create(new_issue("quiet")).await.unwrap();
@@ -1003,8 +1176,9 @@ mod tests {
                 author_id: owner_id,
                 title: "asked".to_string(),
                 description: String::new(),
-                kind: IssueKind::Bug,
+                kind: "bug".to_string(),
                 parent_issue_id: None,
+                fields: Default::default(),
             })
             .await
             .unwrap();
@@ -1014,8 +1188,9 @@ mod tests {
                 author_id: owner_id,
                 title: "other".to_string(),
                 description: String::new(),
-                kind: IssueKind::Bug,
+                kind: "bug".to_string(),
                 parent_issue_id: None,
+                fields: Default::default(),
             })
             .await
             .unwrap();

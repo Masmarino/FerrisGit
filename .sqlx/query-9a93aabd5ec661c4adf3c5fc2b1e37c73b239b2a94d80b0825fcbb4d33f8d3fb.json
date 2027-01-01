@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, repository_id, number, author_id, assignee_id, milestone_id, title, description, status, kind, parent_issue_id, created_at, closed_at FROM issues WHERE id = $1",
+  "query": "SELECT id, repository_id, number, author_id, assignee_id, milestone_id, title, description, status, kind, parent_issue_id, fields, created_at, closed_at FROM issues WHERE repository_id = ANY($1::uuid[]) AND author_id = $2 AND status != 'done' ORDER BY created_at DESC, id LIMIT $3",
   "describe": {
     "columns": [
       {
@@ -126,6 +126,17 @@
       },
       {
         "ordinal": 11,
+        "name": "fields",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "issues",
+            "name": "fields"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
         "name": "created_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -136,7 +147,7 @@
         }
       },
       {
-        "ordinal": 12,
+        "ordinal": 13,
         "name": "closed_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -149,7 +160,9 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid"
+        "UuidArray",
+        "Uuid",
+        "Int8"
       ]
     },
     "nullable": [
@@ -165,8 +178,9 @@
       false,
       true,
       false,
+      false,
       true
     ]
   },
-  "hash": "82e9228bf23a2ee3e493bdee39bc702611d6558a1af5a7672249c6952bb433c4"
+  "hash": "9a93aabd5ec661c4adf3c5fc2b1e37c73b239b2a94d80b0825fcbb4d33f8d3fb"
 }

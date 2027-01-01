@@ -11,6 +11,7 @@ use serde::Serialize;
 use uuid::Uuid;
 
 use crate::error::ApiError;
+use crate::routes::issue_types::{IssueTypeRef, TypesByRepository};
 use crate::routes::repositories::repository_path;
 use crate::routes::user_ref::require_user;
 use crate::state::AppState;
@@ -58,6 +59,8 @@ pub(crate) struct IssueSummary {
     title: String,
     status: String,
     kind: String,
+    #[serde(rename = "type")]
+    issue_type: IssueTypeRef,
     created_at: DateTime<Utc>,
     repository: RepositoryRef,
 }
@@ -68,14 +71,19 @@ pub(crate) async fn issue_summaries(
     cache: &mut RepositoryRefs,
 ) -> Result<Vec<IssueSummary>, ApiError> {
     let mut summaries = Vec::with_capacity(issues.len());
+    let mut types = TypesByRepository::default();
     for issue in issues {
         let repository = repository_ref(state, issue.repository_id, cache).await?;
+        let issue_type = types
+            .type_ref(state, issue.repository_id, &issue.kind)
+            .await?;
         summaries.push(IssueSummary {
             id: issue.id,
             number: issue.number,
             title: issue.title,
             status: issue.status.as_str().to_string(),
-            kind: issue.kind.as_str().to_string(),
+            kind: issue.kind,
+            issue_type,
             created_at: issue.created_at,
             repository,
         });

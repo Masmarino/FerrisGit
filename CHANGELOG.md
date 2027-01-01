@@ -13,6 +13,24 @@ versions follow [SemVer](https://semver.org/). Each section is the text of the G
   committed before they were resolved. It has to be built from the sources for now.
 - An issue's title, description and type can be changed from its page, with the Contributor role. Until now only
   `fgit issue edit` and the API could.
+- Issue types can be managed, in the settings of a repository or for every repository of a group: name, icon, colour,
+  description, order, default type, and types no longer offered. A type can have a description template and its own
+  fields (text, number, date, choice list, checkbox, link), which can be required.
+- Issues have three levels: an epic groups issues, and an issue has sub-tasks, a new type. Each page lists what is under
+  the issue and how much of it is closed, and the lists filter by type.
+- `fgit issue types` lists the types of a repository, `fgit issue parent` puts an issue under another one, and
+  `issue create` and `issue edit` take `--parent` and `--field`.
+- Scoped labels: with a name such as `Priority/High`, an issue or a merge request carries at most one label per scope,
+  and adding another replaces it. The scope is shown apart from the value. Labels that already have a `/` in their name
+  become scoped, unless there is a space beside it; an issue that carries two of a scope keeps them until another is
+  added.
+- Reactions: an emoji among eight can be left on an issue, a merge request and each of their comments, by whoever can
+  read them. Nobody is notified.
+- `@name` in an issue, a merge request or a comment notifies that person when they can read the repository, and `#12`
+  links to the issue.
+- A commit that reaches the default branch closes the issues its message names after a word such as `closes` or `fixes`
+  (`closes #12`), and so does a merge request with its title and description. The first push of a repository closes
+  nothing: its history speaks of the issues of another tracker.
 
 ### Changed
 
@@ -20,6 +38,9 @@ versions follow [SemVer](https://semver.org/). Each section is the text of the G
   as it is typed, with buttons and shortcuts for headings, lists, links, code and the rest. It is still stored as
   Markdown, and a description that holds something the editor would lose, such as raw HTML, is edited as Markdown.
   On a phone the form takes the whole screen, with the buttons right above the keyboard.
+- The pages of issues and merge requests are easier to read. Beside an issue or a merge request, the details are in one
+  card, without the status and the dates that the top of the page already gives. In the lists and on the board, only
+  labels are coloured, the type, the parent and the milestone are plain text, and a phone shows titles in full.
 
 ### Security
 

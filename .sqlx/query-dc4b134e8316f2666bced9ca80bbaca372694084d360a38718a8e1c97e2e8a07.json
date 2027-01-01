@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM issue_types WHERE key = $3 AND (repository_id = $1 OR group_id = $2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "dc4b134e8316f2666bced9ca80bbaca372694084d360a38718a8e1c97e2e8a07"
+}

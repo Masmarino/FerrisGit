@@ -2,7 +2,6 @@ import { Component, OnInit, computed, inject, input, linkedSignal, signal } from
 import { ListFilters } from '../../shared/layout/list-filters/list-filters';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { Badge } from '@masmarino/gabarit/badge';
 import { Button } from '@masmarino/gabarit/button';
 import { GbtDateTimePipe, GbtRelativeTimePipe } from '@masmarino/gabarit/format';
 import { Icon } from '@masmarino/gabarit/icon';
@@ -17,11 +16,10 @@ import { Pagination } from '@masmarino/gabarit/pagination';
 import { Panel } from '@masmarino/gabarit/panel';
 import { SegmentedControl, SegmentedControlOption } from '@masmarino/gabarit/segmented-control';
 import { Select, SelectOption } from '@masmarino/gabarit/select';
-import { Tag } from '@masmarino/gabarit/tag';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { UserChip } from '@masmarino/gabarit/user-chip';
 import { Issue, IssuesService, isClosed } from '../issues.service';
-import { IssueKindPresentation, issueKindPresentation } from '../issue-kind';
+import { IssueTypeBadge } from '../issue-types/issue-type-badge/issue-type-badge';
 import { createIssueFilters } from '../issue-filters';
 import { IssueFormModal } from '../issue-form-modal/issue-form-modal';
 import { RepositoryContextService } from '../../repositories/repository-context.service';
@@ -33,6 +31,7 @@ import { activeLocale, t } from '../../shared/i18n/translator';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { TranslocoCountPipe } from '../../shared/i18n/transloco-count.pipe';
 import { PersonHue } from '../../shared/person/person-hue';
+import { LabelTag } from '../../labels/label-tag/label-tag';
 
 type SortKey = 'date' | 'title';
 type StateTab = 'open' | 'closed';
@@ -54,7 +53,6 @@ interface IssueRow {
   issue: Issue;
   link: string[];
   status: StatusPresentation;
-  kind: IssueKindPresentation;
   milestoneTitle: string | null;
   closed: boolean;
 }
@@ -77,7 +75,7 @@ interface IssueRow {
     Panel,
     ListRow,
     UserChip,
-    Badge,
+    IssueTypeBadge,
     Button,
     GbtInput,
     Icon,
@@ -87,7 +85,7 @@ interface IssueRow {
     Pagination,
     SegmentedControl,
     Select,
-    Tag,
+    LabelTag,
   ],
   templateUrl: './issue-list.html',
   styleUrl: './issue-list.scss',
@@ -132,7 +130,7 @@ export class IssueList implements OnInit {
   protected readonly pageSize = ISSUES_PAGE_SIZE;
   /** Back to page 1 whenever what the list shows changes (search, sort, tab, server filters). */
   protected page = linkedSignal<unknown, number>({
-    source: () => [this.search(), this.sortValue(), this.direction(), this.tab(), this.filters.selectedLabelIds(), this.filters.selectedMilestoneId()],
+    source: () => [this.search(), this.sortValue(), this.direction(), this.tab(), this.filters.selectedKind(), this.filters.selectedLabelIds(), this.filters.selectedMilestoneId()],
     computation: () => 1,
   });
   /** `page` clamped to the tab's page count. Closing the only issue of the last page shrinks the tab under `page` and may unmount the pager, leaving an empty page. */
@@ -146,7 +144,6 @@ export class IssueList implements OnInit {
         issue,
         link: ['/repositories', ...this.path(), '-', 'issues', String(issue.number)],
         status: statusPresentation('issue', issue.status),
-        kind: issueKindPresentation(issue.kind),
         milestoneTitle: issue.milestoneId ? (milestoneTitles.get(issue.milestoneId) ?? null) : null,
         closed: isClosed(issue),
       }));

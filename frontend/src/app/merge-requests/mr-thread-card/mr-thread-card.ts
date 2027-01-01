@@ -14,11 +14,12 @@ import { authorName } from '../merge-request-presentation';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { MarkdownView } from '../../shared/markdown-view/markdown-view';
 import { PersonHue } from '../../shared/person/person-hue';
+import { Reactions } from '../../shared/reactions/reactions';
 
 @Component({
   selector: 'fg-mr-thread-card',
   standalone: true,
-  imports: [PersonHue, MarkdownView, TranslocoPipe, FormsModule, Avatar, Badge, Button, Card, CardHeader, Icon, IconMarker, Textarea, GbtDateTimePipe, GbtRelativeTimePipe],
+  imports: [Reactions, PersonHue, MarkdownView, TranslocoPipe, FormsModule, Avatar, Badge, Button, Card, CardHeader, Icon, IconMarker, Textarea, GbtDateTimePipe, GbtRelativeTimePipe],
   templateUrl: './mr-thread-card.html',
   styleUrl: './mr-thread-card.scss',
 })

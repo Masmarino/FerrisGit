@@ -1,0 +1,15 @@
+@use '../../shared/layout/list-page';
+
+:host {
+  @include list-page.page-host;
+}
+
+.group-issue-types__meta {
+  margin: 0;
+}
+
+.group-issue-types__path {
+  color: var(--text-primary);
+  font-family: var(--gbt-font-mono);
+  font-size: 0.8125rem;
+}

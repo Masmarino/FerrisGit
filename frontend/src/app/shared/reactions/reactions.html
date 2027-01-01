@@ -1,0 +1,20 @@
+@if (shown()) {
+  <div class="reactions" role="group" [attr.aria-label]="'reactions.title' | transloco">
+    @for (chip of chips(); track chip.name) {
+      <button type="button" class="reactions__chip" [class.reactions__chip--mine]="chip.mine" [attr.aria-pressed]="chip.mine" [attr.aria-label]="chip.people" [title]="chip.people" (click)="toggle(chip.name, chip.mine)">
+        <span class="reactions__emoji" aria-hidden="true">{{ chip.emoji }}</span>
+        <span>{{ chip.count }}</span>
+      </button>
+    }
+    <gbt-popover #picker="gbtPopover">
+      <button type="button" class="reactions__chip reactions__add" [attr.aria-label]="'reactions.add' | transloco" [title]="'reactions.add' | transloco" [attr.aria-expanded]="picker.open()" [attr.aria-controls]="picker.open() ? picker.panelId : null">
+        <gbt-icon name="smile-plus" />
+      </button>
+      <div popover-content class="reactions__palette" role="group" [attr.aria-label]="'reactions.add' | transloco">
+        @for (choice of palette(); track choice.name) {
+          <button type="button" class="reactions__choice" [attr.aria-pressed]="choice.mine" [attr.aria-label]="choice.label" [title]="choice.label" (click)="picker.close(true); toggle(choice.name, choice.mine)">{{ choice.emoji }}</button>
+        }
+      </div>
+    </gbt-popover>
+  </div>
+}

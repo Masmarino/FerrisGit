@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, repository_id, number, author_id, assignee_id, milestone_id, title, description, status, kind, parent_issue_id, created_at, closed_at FROM issues WHERE repository_id = $1 ORDER BY number ASC",
+  "query": "INSERT INTO issues (repository_id, number, author_id, title, description, status, kind, parent_issue_id, fields) VALUES ($1, $2, $3, $4, $5, 'todo', $6, $7, $8) RETURNING id, repository_id, number, author_id, assignee_id, milestone_id, title, description, status, kind, parent_issue_id, fields, created_at, closed_at",
   "describe": {
     "columns": [
       {
@@ -126,6 +126,17 @@
       },
       {
         "ordinal": 11,
+        "name": "fields",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "issues",
+            "name": "fields"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
         "name": "created_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -136,7 +147,7 @@
         }
       },
       {
-        "ordinal": 12,
+        "ordinal": 13,
         "name": "closed_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -149,7 +160,14 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid"
+        "Uuid",
+        "Int4",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid",
+        "Jsonb"
       ]
     },
     "nullable": [
@@ -165,8 +183,9 @@
       false,
       true,
       false,
+      false,
       true
     ]
   },
-  "hash": "3bf2446cf0be538ec5377662efe614d653deb867bbcd813575969dec92139073"
+  "hash": "59a3f021af1805e5ea1de23cd0295951d47676bad93364c1ef7b20bc8cf02a21"
 }

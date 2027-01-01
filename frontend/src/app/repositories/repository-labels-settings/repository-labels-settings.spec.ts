@@ -119,7 +119,7 @@ describe('RepositoryLabelsSettings', () => {
     it('picks the colour among named swatches (a radio group), the chosen one checked', () => {
       const { component, fixture, el } = loaded();
 
-      const fieldset = el.querySelector('fieldset.repository-labels-settings__palette')!;
+      const fieldset = el.querySelector('fieldset.color-palette')!;
       expect(text(fieldset.querySelector('legend'))).toBe('Couleur');
       const radios = Array.from(fieldset.querySelectorAll<HTMLInputElement>('input[type="radio"]'));
       expect(radios).toHaveLength(12);

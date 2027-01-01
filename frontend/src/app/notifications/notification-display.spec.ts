@@ -38,6 +38,15 @@ describe('notificationSentence', () => {
     expect(notificationSentence(n)).toBe('bob a commenté un ticket sur alice/hello');
   });
 
+  it('renders a mention, and links to where it is', () => {
+    const inIssue = makeNotification({ kind: 'issue_mentioned', actorUsername: 'bob', issueNumber: 12 });
+    expect(notificationSentence(inIssue)).toBe('bob vous a mentionné dans un ticket sur alice/hello');
+    expect(notificationLink(inIssue).slice(-2)).toEqual(['issues', '12']);
+    const inRequest = makeNotification({ kind: 'merge_request_mentioned', actorUsername: 'bob', mergeRequestTitle: 'Titre', mergeRequestId: 'mr1' });
+    expect(notificationSentence(inRequest)).toBe('bob vous a mentionné dans la demande de fusion « Titre »');
+    expect(notificationLink(inRequest).slice(-2)).toEqual(['merge-requests', 'mr1']);
+  });
+
   it('renders the issue_closed sentence with "ticket"', () => {
     const n = makeNotification({ kind: 'issue_closed', actorUsername: 'bob', repositoryOwner: 'alice', repositoryName: 'hello' });
     expect(notificationSentence(n)).toBe('bob a fermé un ticket sur alice/hello');

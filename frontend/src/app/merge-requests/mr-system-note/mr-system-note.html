@@ -10,7 +10,7 @@
         @case ('labels') {
           @for (label of segment.labels; track $index) {
             @if (label.color) {
-              <gbt-tag class="mr-system-note__label" [color]="label.color">{{ label.name }}</gbt-tag>&ngsp;
+              <fg-label-tag class="mr-system-note__label" [name]="label.name" [color]="label.color" />&ngsp;
             } @else {
               <gbt-badge class="mr-system-note__label">{{ label.name }}</gbt-badge>&ngsp;
             }

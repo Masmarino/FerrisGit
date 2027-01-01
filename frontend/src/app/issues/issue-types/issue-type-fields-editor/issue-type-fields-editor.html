@@ -1,0 +1,31 @@
+<fieldset class="type-fields">
+  <legend>{{ 'issueTypes.fields' | transloco }}</legend>
+  <p class="type-fields__hint">{{ 'issueTypes.fieldsHelp' | transloco }}</p>
+
+  @if (fields().length > 0) {
+    <ol>
+      @for (field of fields(); track field.id) {
+        <li>
+          <div class="type-fields__main">
+            <gbt-input [name]="'field-name-' + field.id" [label]="'common.name' | transloco" required autocomplete="off" [ngModelOptions]="{ standalone: true }" [ngModel]="field.name" (ngModelChange)="change(field.id, { name: $event })" />
+            <!-- A saved field keeps its kind: the issues already have values of it. -->
+            <gbt-select class="type-fields__kind" [label]="'common.type' | transloco" fullWidth [disabled]="field.key !== ''" [options]="kinds" [ngModelOptions]="{ standalone: true }" [ngModel]="field.kind" (ngModelChange)="change(field.id, { kind: $event })" />
+          </div>
+          @if (field.kind === 'select') {
+            <gbt-textarea [label]="'issueTypes.options' | transloco" [hint]="'issueTypes.optionsHelp' | transloco" required [rows]="3" [ngModelOptions]="{ standalone: true }" [ngModel]="field.options" (ngModelChange)="change(field.id, { options: $event })" />
+          }
+          <div class="type-fields__actions">
+            <gbt-checkbox [label]="'issueTypes.required' | transloco" [checked]="field.required" (checkedChange)="change(field.id, { required: $event })" />
+            <span>
+              <gbt-button variant="secondary" size="small" iconName="arrow-up" [iconOnly]="true" [disabled]="$first" [title]="'issueTypes.moveUp' | transloco" [ariaLabel]="'issueTypes.moveUp' | transloco" (clicked)="move($index, -1)" />
+              <gbt-button variant="secondary" size="small" iconName="arrow-down" [iconOnly]="true" [disabled]="$last" [title]="'issueTypes.moveDown' | transloco" [ariaLabel]="'issueTypes.moveDown' | transloco" (clicked)="move($index, 1)" />
+              <gbt-button variant="ghost-danger" size="small" iconName="trash-2" [iconOnly]="true" [title]="'common.delete' | transloco" [ariaLabel]="'common.deleteNamed' | transloco: { name: field.name }" (clicked)="remove(field.id)" />
+            </span>
+          </div>
+        </li>
+      }
+    </ol>
+  }
+
+  <gbt-button class="type-fields__add" variant="secondary" size="small" iconName="plus" [text]="'issueTypes.addField' | transloco" [disabled]="fields().length >= 30" (clicked)="add()" />
+</fieldset>

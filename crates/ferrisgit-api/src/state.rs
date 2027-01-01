@@ -15,6 +15,7 @@ use ferrisgit_application::use_cases::create_pipeline::CreatePipelineUseCase;
 use ferrisgit_application::use_cases::job_artifacts::JobArtifactsUseCase;
 use ferrisgit_application::use_cases::job_environment::JobEnvironments;
 use ferrisgit_application::use_cases::job_reports::JobReportsUseCase;
+use ferrisgit_application::use_cases::mentions::NotifyMentionsUseCase;
 use ferrisgit_application::use_cases::mfa::MfaService;
 use ferrisgit_application::use_cases::passkeys::{PasskeyService, build_webauthn};
 use ferrisgit_application::use_cases::pipeline_schedules::PipelineSchedulesUseCase;
@@ -43,6 +44,7 @@ use ferrisgit_domain::health::{HealthCheckPort, StorageHealthCheckPort};
 use ferrisgit_domain::invitation::{PendingAccountPort, UserInvitationPort};
 use ferrisgit_domain::issue::IssueStorePort;
 use ferrisgit_domain::issue_comment::IssueCommentPort;
+use ferrisgit_domain::issue_type::IssueTypeStorePort;
 use ferrisgit_domain::job::{JobLogRetentionPort, JobStorePort};
 use ferrisgit_domain::job_artifacts::{JobArtifactStoragePort, JobArtifactStorePort};
 use ferrisgit_domain::job_containers::{DockerInJobsPort, JobCloneTokenPort};
@@ -64,6 +66,7 @@ use ferrisgit_domain::pipeline_file_reader::PipelineFileReaderPort;
 use ferrisgit_domain::pipeline_schedule::PipelineScheduleStorePort;
 use ferrisgit_domain::public_pages::{PublicCatalogPort, PublicPagesSettingsPort};
 use ferrisgit_domain::push_mirror::{PushMirrorPusherPort, PushMirrorStorePort};
+use ferrisgit_domain::reaction::ReactionStorePort;
 use ferrisgit_domain::registration::RegistrationSettingsPort;
 use ferrisgit_domain::release::ReleaseStorePort;
 use ferrisgit_domain::release_asset_storage::ReleaseAssetStoragePort;
@@ -115,6 +118,7 @@ use ferrisgit_infrastructure::postgres::event_publisher::PostgresEventPublisher;
 use ferrisgit_infrastructure::postgres::group_store::PostgresGroupStore;
 use ferrisgit_infrastructure::postgres::health_check::PostgresHealthCheck;
 use ferrisgit_infrastructure::postgres::issue_store::PostgresIssueStore;
+use ferrisgit_infrastructure::postgres::issue_type_store::PostgresIssueTypeStore;
 use ferrisgit_infrastructure::postgres::job_artifact_store::PostgresJobArtifactStore;
 use ferrisgit_infrastructure::postgres::job_containers_store::{
     PostgresDockerInJobsStore, PostgresJobCloneTokenStore,
@@ -138,6 +142,7 @@ use ferrisgit_infrastructure::postgres::protected_branch_store::PostgresProtecte
 use ferrisgit_infrastructure::postgres::public_catalog_store::PostgresPublicCatalogStore;
 use ferrisgit_infrastructure::postgres::public_pages_settings_store::PostgresPublicPagesSettingsStore;
 use ferrisgit_infrastructure::postgres::push_mirror_store::PostgresPushMirrorStore;
+use ferrisgit_infrastructure::postgres::reaction_store::PostgresReactionStore;
 use ferrisgit_infrastructure::postgres::registration_settings_store::PostgresRegistrationSettingsStore;
 use ferrisgit_infrastructure::postgres::release_store::PostgresReleaseStore;
 use ferrisgit_infrastructure::postgres::repository_collaborator_store::PostgresRepositoryCollaboratorStore;
@@ -217,6 +222,8 @@ pub struct AppState {
     pub issue_comments: Arc<dyn IssueCommentPort>,
     pub milestones: Arc<dyn MilestoneStorePort>,
     pub labels: Arc<dyn LabelStorePort>,
+    pub issue_types: Arc<dyn IssueTypeStorePort>,
+    pub reactions: Arc<dyn ReactionStorePort>,
     pub branch_reader: Arc<dyn BranchReaderPort>,
     /// The protected branch rules of each repository, and the check pushes and branch writes go through.
     pub protected_branches: Arc<ProtectedBranches>,
@@ -397,6 +404,14 @@ impl AppState {
         Ok(size >= u64::try_from(limit).unwrap_or_default() * 1024 * 1024)
     }
 
+    pub fn mentions(&self) -> NotifyMentionsUseCase {
+        NotifyMentionsUseCase::new(
+            self.repositories.clone(),
+            self.users.clone(),
+            self.notifications.clone(),
+        )
+    }
+
     pub fn create_pipeline(&self) -> CreatePipelineUseCase {
         CreatePipelineUseCase::new(
             self.repository_settings.clone(),
@@ -436,6 +451,10 @@ impl AppState {
         let issue_comments: Arc<dyn IssueCommentPort> = issue_store;
         let milestones: Arc<dyn MilestoneStorePort> =
             Arc::new(PostgresMilestoneStore::new(pool.clone()));
+        let reactions: Arc<dyn ReactionStorePort> =
+            Arc::new(PostgresReactionStore::new(pool.clone()));
+        let issue_types: Arc<dyn IssueTypeStorePort> =
+            Arc::new(PostgresIssueTypeStore::new(pool.clone()));
         let labels: Arc<dyn LabelStorePort> = Arc::new(PostgresLabelStore::new(pool.clone()));
         let group_store = Arc::new(PostgresGroupStore::new(pool.clone()));
         let groups: Arc<dyn GroupStorePort> = group_store.clone();
@@ -668,6 +687,8 @@ impl AppState {
             issue_comments,
             milestones,
             labels,
+            issue_types,
+            reactions,
             branch_reader: merge_request_reader.clone(),
             protected_branches,
             diff_reader: merge_request_reader.clone(),

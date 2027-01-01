@@ -27,6 +27,7 @@ use uuid::Uuid;
 
 use crate::git_auth::parse_basic_auth;
 use crate::routes::auth::client_ip;
+use crate::routes::closing_references::close_after_push;
 use crate::routes::repositories::read_git;
 use crate::state::AppState;
 
@@ -682,6 +683,7 @@ async fn serve(state: AppState, request: GitRequest, body: Body) -> Response {
                 if let Some(pusher_id) = pusher_id {
                     trigger_pipeline_creation(&state, &repo, pusher_id, &updates).await;
                     record_pushed_commits(&state, &repo, pusher_id).await;
+                    close_after_push(&state, &repo, pusher_id, &updates).await;
                 }
             }
             // Despite the name, for a wiki this only means a successful receive-pack.

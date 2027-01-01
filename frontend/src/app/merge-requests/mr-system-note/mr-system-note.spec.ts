@@ -56,7 +56,7 @@ describe('MrSystemNote', () => {
     );
 
     const note: HTMLElement = fixture.nativeElement.querySelector('.mr-system-note');
-    expect(note.querySelector('gbt-tag.mr-system-note__label')?.textContent?.trim()).toBe('bug');
+    expect(note.querySelector('fg-label-tag.mr-system-note__label')?.textContent?.trim()).toBe('bug');
     expect(note.querySelector('gbt-badge.mr-system-note__label')?.textContent?.trim()).toBe('vieux');
     expect(note.querySelector('.mr-system-note__text')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('alice a ajouté le label bug et retiré le label vieux');
   });

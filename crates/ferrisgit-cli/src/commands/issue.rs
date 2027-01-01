@@ -1,10 +1,12 @@
-use serde_json::json;
+use serde_json::{Map, Value, json};
 
 use crate::cli::{IssueCommand, StateFilter};
 use crate::client::Client;
 use crate::context::{Context, Repo};
 use crate::error::{CliError, Result};
-use crate::model::{Collaborator, Comment, Issue, Label, Milestone, UserSearch, username};
+use crate::model::{
+    Collaborator, Comment, Issue, IssueType, Label, Milestone, UserSearch, username,
+};
 use crate::output::{clean, clean_keeping_lines, required};
 
 fn matches_state(issue: &Issue, state: StateFilter) -> bool {
@@ -25,11 +27,23 @@ pub async fn run(context: &Context, command: IssueCommand) -> Result<()> {
             state,
             label,
             assignee,
+            kind,
+            parent,
         } => {
+            let kind = match kind {
+                Some(wanted) => Some(find_type(&known_types(client, repo).await?, &wanted)?),
+                None => None,
+            };
             let issues: Vec<Issue> = client.get_every_page(&repo.route("/issues")).await?;
             let issues: Vec<Issue> = issues
                 .into_iter()
                 .filter(|issue| matches_state(issue, state))
+                .filter(|issue| kind.as_ref().is_none_or(|wanted| &issue.kind == wanted))
+                .filter(|issue| {
+                    parent.is_none_or(|wanted| {
+                        issue.parent.as_ref().is_some_and(|p| p.number == wanted)
+                    })
+                })
                 .filter(|issue| {
                     label
                         .iter()
@@ -51,7 +65,7 @@ pub async fn run(context: &Context, command: IssueCommand) -> Result<()> {
                         vec![
                             format!("#{}", issue.number),
                             issue.status.clone(),
-                            issue.kind.clone(),
+                            type_name(issue),
                             username(&issue.assignee),
                             issue.title.clone(),
                         ]
@@ -82,13 +96,34 @@ pub async fn run(context: &Context, command: IssueCommand) -> Result<()> {
             print_comments(context, &listed);
             Ok(())
         }
-        IssueCommand::Create { title, body, kind } => {
+        IssueCommand::Create {
+            title,
+            body,
+            kind,
+            parent,
+            field,
+        } => {
             let title = required(title, "--title", "Title")?;
             let description = body.read()?.unwrap_or_default();
+            let types = known_types(client, repo).await?;
+            let kind = match kind {
+                Some(wanted) => find_type(&types, &wanted)?,
+                None => types
+                    .iter()
+                    .find(|known| known.is_default)
+                    .map_or_else(|| "task".to_string(), |known| known.key.clone()),
+            };
+            let fields = entered_fields(&types, &kind, &Map::new(), &field)?;
             let issue: Issue = client
                 .post(
                     &repo.route("/issues"),
-                    &json!({ "title": title, "description": description, "kind": kind.as_str() }),
+                    &json!({
+                        "title": title,
+                        "description": description,
+                        "kind": kind,
+                        "parentNumber": parent,
+                        "fields": fields,
+                    }),
                 )
                 .await?;
             finished(context, &issue, "Opened")
@@ -98,26 +133,47 @@ pub async fn run(context: &Context, command: IssueCommand) -> Result<()> {
             title,
             body,
             kind,
+            parent,
+            field,
             status,
         } => {
             let new_body = body.read()?;
-            if title.is_none() && new_body.is_none() && kind.is_none() && status.is_none() {
+            let replaces = title.is_some()
+                || new_body.is_some()
+                || kind.is_some()
+                || parent.is_some()
+                || !field.is_empty();
+            if !replaces && status.is_none() {
                 return Err(CliError::Usage(
-                    "nothing to change: give --title, --body, --kind or --status".to_string(),
+                    "nothing to change: give --title, --body, --kind, --parent, --field or --status"
+                        .to_string(),
                 ));
             }
             let mut issue = get_issue(client, repo, number).await?;
-            if title.is_some() || new_body.is_some() || kind.is_some() {
-                issue = replace_fields(
-                    client,
-                    repo,
-                    &issue,
-                    title.as_deref(),
-                    new_body.as_deref(),
-                    kind.map(|k| k.as_str()),
-                    Some(issue.milestone_id.as_deref()),
-                )
-                .await?;
+            if replaces {
+                let mut changes = Map::new();
+                if let Some(title) = title {
+                    changes.insert("title".to_string(), json!(title));
+                }
+                if let Some(description) = new_body {
+                    changes.insert("description".to_string(), json!(description));
+                }
+                if let Some(parent) = parent {
+                    changes.insert("parentNumber".to_string(), json!(parent));
+                }
+                if kind.is_some() || !field.is_empty() {
+                    let types = known_types(client, repo).await?;
+                    let key = match kind {
+                        Some(wanted) => find_type(&types, &wanted)?,
+                        None => issue.kind.clone(),
+                    };
+                    if !field.is_empty() {
+                        let fields = entered_fields(&types, &key, &issue.fields, &field)?;
+                        changes.insert("fields".to_string(), json!(fields));
+                    }
+                    changes.insert("kind".to_string(), json!(key));
+                }
+                issue = replace_fields(client, repo, &issue, changes).await?;
             }
             if let Some(status) = status {
                 issue = client
@@ -210,6 +266,43 @@ pub async fn run(context: &Context, command: IssueCommand) -> Result<()> {
                 context.out.line(&clean(&names.join(", ")));
             })
         }
+        IssueCommand::Types => {
+            let types = known_types(client, repo).await?;
+            context.out.result(&types, || {
+                let rows: Vec<Vec<String>> = types
+                    .iter()
+                    .map(|known| {
+                        let fields: Vec<String> = known.fields.iter().map(describe_field).collect();
+                        vec![
+                            known.key.clone(),
+                            clean(&known.name),
+                            known.level.clone(),
+                            match (known.is_default, known.enabled) {
+                                (true, _) => "default",
+                                (false, true) => "",
+                                (false, false) => "not offered",
+                            }
+                            .to_string(),
+                            clean(&fields.join(", ")),
+                        ]
+                    })
+                    .collect();
+                context.out.table(&rows);
+            })
+        }
+        IssueCommand::Parent {
+            number,
+            parent,
+            clear: _,
+        } => {
+            let issue: Issue = client
+                .put(
+                    &repo.route(&format!("/issues/{number}/parent")),
+                    &json!({ "parentNumber": parent }),
+                )
+                .await?;
+            finished(context, &issue, "Updated")
+        }
         IssueCommand::Milestone {
             number,
             title,
@@ -220,16 +313,8 @@ pub async fn run(context: &Context, command: IssueCommand) -> Result<()> {
                 None => None,
             };
             let issue = get_issue(client, repo, number).await?;
-            let issue = replace_fields(
-                client,
-                repo,
-                &issue,
-                None,
-                None,
-                None,
-                Some(milestone_id.as_deref()),
-            )
-            .await?;
+            let changes = Map::from_iter([("milestoneId".to_string(), json!(milestone_id))]);
+            let issue = replace_fields(client, repo, &issue, changes).await?;
             finished(context, &issue, "Updated")
         }
     }
@@ -250,22 +335,104 @@ async fn replace_fields(
     client: &Client,
     repo: &Repo,
     issue: &Issue,
-    title: Option<&str>,
-    description: Option<&str>,
-    kind: Option<&str>,
-    milestone_id: Option<Option<&str>>,
+    changes: Map<String, Value>,
 ) -> Result<Issue> {
+    let mut body = json!({
+        "title": issue.title,
+        "description": issue.description,
+        "kind": issue.kind,
+        "milestoneId": issue.milestone_id,
+    });
+    if let Some(body) = body.as_object_mut() {
+        body.extend(changes);
+    }
     client
-        .patch(
-            &repo.route(&format!("/issues/{}", issue.number)),
-            &json!({
-                "title": title.unwrap_or(&issue.title),
-                "description": description.unwrap_or(&issue.description),
-                "kind": kind.unwrap_or(&issue.kind),
-                "milestoneId": milestone_id.unwrap_or(issue.milestone_id.as_deref()),
-            }),
-        )
+        .patch(&repo.route(&format!("/issues/{}", issue.number)), &body)
         .await
+}
+
+fn type_name(issue: &Issue) -> String {
+    issue
+        .issue_type
+        .as_ref()
+        .map_or_else(|| issue.kind.clone(), |known| clean(&known.name))
+}
+
+/// None from a server older than 0.3.0, where the types are fixed.
+async fn known_types(client: &Client, repo: &Repo) -> Result<Vec<IssueType>> {
+    match client.get(&repo.route("/issue-types")).await {
+        Err(CliError::NotFound(_)) => Ok(vec![]),
+        types => types,
+    }
+}
+
+/// The key of a type given by its key or its name.
+fn find_type(types: &[IssueType], wanted: &str) -> Result<String> {
+    if types.is_empty() {
+        return Ok(wanted.to_string());
+    }
+    types
+        .iter()
+        .find(|known| known.key == wanted)
+        .or_else(|| {
+            types
+                .iter()
+                .find(|known| known.name.to_lowercase() == wanted.to_lowercase())
+        })
+        .map(|known| known.key.clone())
+        .ok_or_else(|| {
+            let keys: Vec<&str> = types.iter().map(|known| known.key.as_str()).collect();
+            CliError::Usage(format!(
+                "no issue type {wanted}. There are: {}",
+                keys.join(", ")
+            ))
+        })
+}
+
+fn describe_field(field: &crate::model::IssueField) -> String {
+    let kind = if field.options.is_empty() {
+        field.kind.clone()
+    } else {
+        field.options.join("|")
+    };
+    let required = if field.required { ", required" } else { "" };
+    format!("{} ({kind}{required})", field.name)
+}
+
+/// What the issue has in the fields of this type, with what was given as NAME=VALUE on top.
+fn entered_fields(
+    types: &[IssueType],
+    key: &str,
+    current: &Map<String, Value>,
+    given: &[String],
+) -> Result<Map<String, Value>> {
+    let known = types
+        .iter()
+        .find(|known| known.key == key)
+        .map_or(&[][..], |known| &known.fields);
+    let mut values: Map<String, Value> = current
+        .iter()
+        .filter(|(key, _)| known.iter().any(|field| &field.key == *key))
+        .map(|(key, value)| (key.clone(), value.clone()))
+        .collect();
+    for entry in given {
+        let (name, text) = entry
+            .split_once('=')
+            .ok_or_else(|| CliError::Usage(format!("--field takes NAME=VALUE, not {entry}")))?;
+        let field = known
+            .iter()
+            .find(|field| field.key == name || field.name.to_lowercase() == name.to_lowercase())
+            .ok_or_else(|| CliError::Usage(format!("the type {key} has no field {name}")))?;
+        let value = match field.kind.as_str() {
+            _ if text.is_empty() => Some(Value::Null),
+            "number" => text.parse::<serde_json::Number>().map(Value::Number).ok(),
+            "checkbox" => text.parse().map(Value::Bool).ok(),
+            _ => Some(json!(text)),
+        }
+        .ok_or_else(|| CliError::Usage(format!("{name} takes a {}, not {text}", field.kind)))?;
+        values.insert(field.key.clone(), value);
+    }
+    Ok(values)
 }
 
 /// An issue can take labels from its repository and from the groups above it.
@@ -318,14 +485,33 @@ fn print_issue(context: &Context, issue: &Issue) {
             .out
             .paint("1", &format!("#{} {}", issue.number, clean(&issue.title))),
     );
-    context.out.table(&[
+    let mut rows = vec![
         vec!["status".to_string(), issue.status.clone()],
-        vec!["kind".to_string(), issue.kind.clone()],
+        vec!["type".to_string(), type_name(issue)],
         vec!["author".to_string(), username(&issue.author)],
         vec!["assignee".to_string(), username(&issue.assignee)],
         vec!["labels".to_string(), labels.join(", ")],
         vec!["comments".to_string(), issue.comment_count.to_string()],
-    ]);
+    ];
+    if let Some(parent) = &issue.parent {
+        rows.push(vec![
+            "parent".to_string(),
+            format!("#{} {}", parent.number, clean(&parent.title)),
+        ]);
+    }
+    if let Some(progress) = &issue.child_progress {
+        rows.push(vec![
+            "issues".to_string(),
+            format!("{} of {} closed", progress.closed, progress.total),
+        ]);
+    }
+    for (key, value) in &issue.fields {
+        let text = value
+            .as_str()
+            .map_or_else(|| value.to_string(), str::to_string);
+        rows.push(vec![clean(key), clean(&text)]);
+    }
+    context.out.table(&rows);
     if !issue.description.is_empty() {
         context.out.line("");
         context.out.line(&clean_keeping_lines(&issue.description));
@@ -359,6 +545,10 @@ mod tests {
             description: String::new(),
             status: status.to_string(),
             kind: "bug".to_string(),
+            issue_type: None,
+            parent: None,
+            child_progress: None,
+            fields: Map::new(),
             milestone_id: None,
             author: None,
             assignee: None,

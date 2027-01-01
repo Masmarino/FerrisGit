@@ -102,6 +102,57 @@ pub struct Collaborator {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ParentRef {
+    pub number: i64,
+    pub title: String,
+}
+
+/// The issues of an epic.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ChildProgress {
+    pub total: i64,
+    pub closed: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IssueTypeRef {
+    pub key: String,
+    pub name: String,
+    pub icon: String,
+    pub color: String,
+    pub level: String,
+    pub built_in: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IssueField {
+    pub key: String,
+    pub name: String,
+    pub kind: String,
+    pub required: bool,
+    pub options: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IssueType {
+    pub key: String,
+    pub name: String,
+    pub description: String,
+    pub icon: String,
+    pub color: String,
+    pub level: String,
+    pub template: String,
+    pub fields: Vec<IssueField>,
+    pub enabled: bool,
+    pub is_default: bool,
+    pub origin: String,
+    pub issue_count: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Issue {
     pub id: String,
@@ -110,6 +161,15 @@ pub struct Issue {
     pub description: String,
     pub status: String,
     pub kind: String,
+    /// These four are missing from a server older than 0.3.0.
+    #[serde(default, rename = "type")]
+    pub issue_type: Option<IssueTypeRef>,
+    #[serde(default)]
+    pub parent: Option<ParentRef>,
+    #[serde(default)]
+    pub child_progress: Option<ChildProgress>,
+    #[serde(default)]
+    pub fields: serde_json::Map<String, serde_json::Value>,
     pub milestone_id: Option<String>,
     pub author: Option<UserRef>,
     pub assignee: Option<UserRef>,

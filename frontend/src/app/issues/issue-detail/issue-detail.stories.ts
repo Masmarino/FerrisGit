@@ -19,12 +19,16 @@ import {
   BUG,
   FLORIAN,
   LABELS,
+  LONG_TITLE,
   MILESTONES,
   UI,
   URGENT,
   fakeRepositoryContextService,
   fakeToast,
 } from '../issue-story-fixtures';
+import { BUILT_IN_TYPES, INCIDENT, typeRef } from '../issue-type-fixtures';
+import { fakeReactionsApi } from '../../shared/reactions/reactions-story-helpers';
+import { IssueTypesService } from '../issue-types/issue-types.service';
 
 const CAMILLE: UserRef = { id: 'u4', username: 'camille' };
 
@@ -41,7 +45,11 @@ function issue(fields: Partial<Issue> = {}): Issue {
       'La console affiche `TypeError: form.requestSubmit is not a function`. Chrome et Safari ne sont pas touchés.',
     status: 'in_progress',
     kind: 'bug',
+    type: typeRef(fields.kind === 'incident' ? INCIDENT : (fields.kind ?? 'bug')),
     parentIssueId: null,
+    parent: null,
+    childProgress: null,
+    fields: {},
     createdAt: daysAgo(2),
     closedAt: null,
     milestoneId: 'm1',
@@ -105,6 +113,9 @@ function fakeIssuesService(current: Issue, comments: IssueComment[], overrides: 
     reopen: () => of({ ...current, status: 'todo' as const, closedAt: null }),
     assign: () => of({ ...current, assignee: FLORIAN, assigneeId: FLORIAN.id }),
     update: () => of(current),
+    list: () => of([]),
+    listOpenOf: () => of([]),
+    setParent: () => of(current),
     ...overrides,
   };
 }
@@ -114,6 +125,7 @@ function withData(options: { issue?: Issue; comments?: IssueComment[]; role?: 'o
   return moduleMetadata({
     providers: [
       { provide: IssuesService, useValue: options.issuesService ?? fakeIssuesService(current, options.comments ?? COMMENTS) },
+      { provide: IssueTypesService, useValue: { list: () => of([...BUILT_IN_TYPES, INCIDENT]) } },
       { provide: LabelsService, useValue: { listForRepository: () => of(options.labels ?? LABELS), setForIssue: () => of(current.labels) } },
       { provide: MilestonesService, useValue: { listForRepository: () => of(options.milestones ?? MILESTONES) } },
       { provide: RepositoryContextService, useValue: fakeRepositoryContextService(options.role ?? 'contributor') },
@@ -169,13 +181,19 @@ async function expectPageLayout({ canvasElement }: { canvasElement: HTMLElement 
   await waitFor(() => assertPageLayout(canvasElement), { timeout: 3000 });
 }
 
+const REACTIONS = [
+  { commentId: null, name: 'thumbs_up', emoji: '👍', users: [BASTIEN, FLORIAN] },
+  { commentId: null, name: 'eyes', emoji: '👀', users: [CAMILLE] },
+  { commentId: COMMENTS[1].id, name: 'heart', emoji: '❤️', users: [BASTIEN] },
+];
+
 const meta: Meta<IssueDetail> = {
   title: 'Issues/IssueDetail',
   component: IssueDetail,
   tags: ['autodocs'],
   parameters: { layout: 'fullscreen' },
   args: { repositoryId: 'repo-1', number: 42 },
-  decorators: [applicationConfig({ providers: [provideRouter([], withDisabledInitialNavigation()), provideFerrisgitIcons()] }), inShellContentArea],
+  decorators: [applicationConfig({ providers: [fakeReactionsApi(REACTIONS), provideRouter([], withDisabledInitialNavigation()), provideFerrisgitIcons()] }), inShellContentArea],
 };
 
 export default meta;
@@ -233,6 +251,37 @@ export const NoAssignee: Story = {
 export const UnknownAuthor: Story = {
   decorators: [withData({ issue: issue({ author: null, description: '' }), comments: [comment(null, 'Commentaire d’un compte supprimé.', daysAgo(1)), ...COMMENTS.slice(2)] })],
   play: expectPageLayout,
+};
+
+const CHILDREN = [
+  issue({ id: 'c1', number: 43, title: 'Choisir les couleurs', kind: 'task', status: 'done', closedAt: daysAgo(1) }),
+  issue({ id: 'c2', number: 44, title: LONG_TITLE, kind: 'bug', status: 'in_progress' }),
+  issue({ id: 'c3', number: 45, title: 'Garder le choix de la personne', kind: 'feature', status: 'todo' }),
+];
+const EPIC = issue({ kind: 'epic', title: 'Mode sombre', childProgress: { total: 3, closed: 1 }, labels: [UI] });
+
+export const EpicWithIssues: Story = {
+  decorators: [withData({ issue: EPIC, issuesService: fakeIssuesService(EPIC, COMMENTS, { list: () => of(CHILDREN) }) })],
+  play: expectPageLayout,
+};
+
+const WITH_FIELDS = issue({
+  kind: 'incident',
+  title: 'La recherche ne répond plus depuis ce matin',
+  parent: { number: 8, title: 'Refonte du moteur de recherche' },
+  fields: { severity: 'Haute', users: 1200, 'seen-on': '2026-12-31', report: 'https://example.com/rapports/2026/recherche-indisponible-depuis-ce-matin', public: true },
+});
+
+export const IncidentWithFields: Story = {
+  decorators: [withData({ issue: WITH_FIELDS })],
+  play: expectPageLayout,
+};
+
+export const MentionsAndReferences: Story = {
+  decorators: [withData({ comments: [comment(BASTIEN, '@camille, c’est la suite de #12 et **#15**. Le paquet `@scope/outil` et `#16` restent du texte.', hoursAgo(1))] })],
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(Array.from(canvasElement.querySelectorAll('.issue-comment a[href*="/issues/"]'), (a) => a.textContent)).toEqual(['#12', '#15']));
+  },
 };
 
 export const Loading: Story = {

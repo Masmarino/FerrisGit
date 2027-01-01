@@ -13,11 +13,11 @@ import { PageHeader } from '@masmarino/gabarit/page-header';
 import { PageLayout } from '@masmarino/gabarit/page-layout';
 import { Select } from '@masmarino/gabarit/select';
 import { Skeleton } from '@masmarino/gabarit/skeleton';
-import { Tag } from '@masmarino/gabarit/tag';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { UserChip } from '@masmarino/gabarit/user-chip';
 import { Issue, IssuesService } from '../issues.service';
-import { IssueKindPresentation, issueKindPresentation } from '../issue-kind';
+import { ProgressBar } from '@masmarino/gabarit/progress-bar';
+import { IssueTypeBadge } from '../issue-types/issue-type-badge/issue-type-badge';
 import { createIssueFilters } from '../issue-filters';
 import { RepositoryContextService } from '../../repositories/repository-context.service';
 import { StatusPresentation, statusPresentation } from '../../shared/layout/status-badge/status-badge';
@@ -25,6 +25,7 @@ import { PageTitleService } from '../../shell/page-title.service';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { t, tn } from '../../shared/i18n/translator';
 import { PersonHue } from '../../shared/person/person-hue';
+import { LabelTag } from '../../labels/label-tag/label-tag';
 
 const STATUSES = ['todo', 'in_progress', 'in_review', 'done'] as const;
 type Status = (typeof STATUSES)[number];
@@ -42,7 +43,6 @@ interface MoveTarget {
 interface CardView {
   issue: Issue;
   link: string[];
-  kind: IssueKindPresentation;
   milestoneTitle: string | null;
   commentsLabel: string;
   menuLabel: string;
@@ -73,7 +73,7 @@ function insertionIndex(full: Issue[], shown: Issue[], index: number): number {
 @Component({
   selector: 'fg-issue-kanban',
   standalone: true,
-  imports: [PersonHue, TranslocoPipe, FormsModule, RouterLink, DragDropModule, CdkScrollable, PageLayout, PageHeader, UserChip, Alert, Badge, Button, GbtInput, Icon, Menu, MenuItem, Select, Skeleton, Tag],
+  imports: [PersonHue, ProgressBar, TranslocoPipe, FormsModule, RouterLink, DragDropModule, CdkScrollable, PageLayout, PageHeader, UserChip, Alert, Badge, IssueTypeBadge, Button, GbtInput, Icon, Menu, MenuItem, Select, Skeleton, LabelTag],
   templateUrl: './issue-kanban.html',
   styleUrl: './issue-kanban.scss',
 })
@@ -127,7 +127,6 @@ export class IssueKanban implements OnInit {
         cards: issues.map((issue) => ({
           issue,
           link: ['/repositories', ...this.path(), '-', 'issues', String(issue.number)],
-          kind: issueKindPresentation(issue.kind),
           milestoneTitle: issue.milestoneId ? (milestoneTitles.get(issue.milestoneId) ?? null) : null,
           commentsLabel: tn('common.comments', issue.commentCount),
           menuLabel: t('issues.moveTo', { number: issue.number }),

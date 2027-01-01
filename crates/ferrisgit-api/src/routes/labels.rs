@@ -42,7 +42,7 @@ impl From<Label> for LabelResponse {
     }
 }
 
-/// Query string of the issue and merge request listings. `labelIds` is comma-separated UUIDs.
+/// Query string of the merge request listing. `labelIds` is comma-separated UUIDs.
 #[derive(Deserialize, Default, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct LabelFilterQuery {
@@ -66,14 +66,18 @@ pub(crate) struct PageQuery {
 
 impl LabelFilterQuery {
     pub(crate) fn label_ids(&self) -> Result<Option<Vec<Uuid>>, ApiError> {
-        let Some(raw) = self.label_ids.as_deref().filter(|s| !s.is_empty()) else {
-            return Ok(None);
-        };
-        let ids: Result<Vec<Uuid>, _> = raw.split(',').map(Uuid::parse_str).collect();
-        Ok(Some(ids.map_err(|_| {
-            DomainError::Validation("labelIds must be a comma-separated list of UUIDs".to_string())
-        })?))
+        parse_label_ids(self.label_ids.as_deref())
     }
+}
+
+pub(crate) fn parse_label_ids(raw: Option<&str>) -> Result<Option<Vec<Uuid>>, ApiError> {
+    let Some(raw) = raw.filter(|s| !s.is_empty()) else {
+        return Ok(None);
+    };
+    let ids: Result<Vec<Uuid>, _> = raw.split(',').map(Uuid::parse_str).collect();
+    Ok(Some(ids.map_err(|_| {
+        DomainError::Validation("labelIds must be a comma-separated list of UUIDs".to_string())
+    })?))
 }
 
 /// Body of `PUT .../labels`, replacing the labels of an issue or merge request.

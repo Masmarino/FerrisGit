@@ -70,7 +70,12 @@ pub fn required_access(method: &Method, template: &str) -> TokenAccess {
             area @ ("runners" | "runner-registration-token"),
             ..,
         ] => runners_access(method, area),
-        ["groups", _, "labels" | "milestones", ..] => scoped(ScopeArea::Issues, level),
+        [
+            "groups",
+            _,
+            "labels" | "milestones" | "issue-types" | "issue-type-scheme",
+            ..,
+        ] => scoped(ScopeArea::Issues, level),
         ["groups", ..] => scoped(ScopeArea::Repositories, level),
 
         // Commits to a new branch and opens a merge request on it, whatever the route is called.
@@ -106,7 +111,9 @@ fn runners_access(method: &Method, area: &str) -> TokenAccess {
 
 fn repository_area(method: &Method, area: &str, level: ScopeLevel) -> TokenAccess {
     match area {
-        "issues" | "labels" | "milestones" => scoped(ScopeArea::Issues, level),
+        "issues" | "issue-types" | "issue-type-scheme" | "labels" | "milestones" => {
+            scoped(ScopeArea::Issues, level)
+        }
         "merge-requests" => scoped(ScopeArea::MergeRequests, level),
         "pipelines"
         | "pipeline-definition"
@@ -305,6 +312,11 @@ mod tests {
                 "issues:read",
             ),
             ("/api/groups/{group_id}/labels", "issues:read"),
+            ("/api/groups/{group_id}/issue-types", "issues:read"),
+            (
+                "/api/repositories/{repository_id}/issue-type-scheme",
+                "issues:read",
+            ),
             ("/api/labels/{id}", "issues:read"),
             (
                 "/api/repositories/{repository_id}/merge-requests",

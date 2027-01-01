@@ -1,31 +1,14 @@
 <gbt-card icon="plus" [heading]="'repositories.labels.new' | transloco" [description]="'repositories.labels.newHelp' | transloco">
   <form class="repository-labels-settings__form" (submit)="$event.preventDefault(); addLabel()">
     <div class="repository-labels-settings__fields">
-      <gbt-input name="name" [label]="'repositories.labels.name' | transloco" [placeholder]="'repositories.labels.namePlaceholder' | transloco" autocomplete="off" [ngModel]="newLabelName()" (ngModelChange)="newLabelName.set($event)" />
+      <gbt-input name="name" [label]="'repositories.labels.name' | transloco" [placeholder]="'repositories.labels.namePlaceholder' | transloco" [hint]="'repositories.labels.scopeHelp' | transloco" autocomplete="off" [ngModel]="newLabelName()" (ngModelChange)="newLabelName.set($event)" />
       <div class="repository-labels-settings__preview">
         <span class="repository-labels-settings__preview-label" aria-hidden="true">{{ 'nav.overview' | transloco }}</span>
-        <gbt-tag [color]="newLabelColor()">{{ newLabelName().trim() || ('nav.overview' | transloco) }}</gbt-tag>
+        <fg-label-tag [name]="newLabelName().trim() || ('nav.overview' | transloco)" [color]="newLabelColor()" />
       </div>
     </div>
 
-    <fieldset class="repository-labels-settings__palette">
-      <legend class="repository-labels-settings__legend">{{ 'repositories.labels.color' | transloco }}</legend>
-      <div class="repository-labels-settings__swatches">
-        @for (swatch of labelPalette; track swatch.color) {
-          <input
-            type="radio"
-            class="repository-labels-settings__swatch"
-            [name]="paletteName"
-            [value]="swatch.color"
-            [checked]="newLabelColor() === swatch.color"
-            [style.--swatch]="swatch.color"
-            [attr.aria-label]="swatch.name"
-            [title]="swatch.name"
-            (change)="newLabelColor.set(swatch.color)"
-          />
-        }
-      </div>
-    </fieldset>
+    <fg-color-palette [(color)]="newLabelColor" />
 
     <div class="repository-labels-settings__actions">
       <gbt-button type="submit" iconName="plus" [text]="'repositories.labels.create' | transloco" [disabled]="!newLabelName().trim()" />
@@ -64,7 +47,7 @@
           @for (label of list.items(); track label.id) {
             <li>
               <gbt-list-row>
-                <gbt-tag class="repository-labels-settings__tag" [color]="label.color" [title]="label.name">{{ label.name }}</gbt-tag>
+                <fg-label-tag class="repository-labels-settings__tag" [name]="label.name" [color]="label.color" />
                 <code row-trailing class="repository-labels-settings__hex">{{ label.color }}</code>
                 <gbt-button
                   row-trailing

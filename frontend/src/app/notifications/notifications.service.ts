@@ -16,6 +16,8 @@ export interface Notification {
     | 'issue_assigned'
     | 'issue_commented'
     | 'issue_closed'
+    | 'issue_mentioned'
+    | 'merge_request_mentioned'
     | 'push_mirror_failed';
   repositoryOwner: string;
   repositoryName: string;

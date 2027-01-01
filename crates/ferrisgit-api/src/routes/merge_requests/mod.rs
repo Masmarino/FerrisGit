@@ -5,6 +5,7 @@ use chrono::{DateTime, Utc};
 use ferrisgit_application::use_cases::cancel_pipeline::CancelPipelineUseCase;
 use ferrisgit_application::use_cases::close_merge_request::CloseMergeRequestUseCase;
 use ferrisgit_application::use_cases::create_merge_request::CreateMergeRequestUseCase;
+use ferrisgit_application::use_cases::mentions::MentionedIn;
 use ferrisgit_application::use_cases::merge_merge_request::{
     MergeMergeRequestResult, MergeMergeRequestUseCase,
 };
@@ -27,6 +28,7 @@ use crate::auth_middleware::AuthUser;
 use crate::authz::require_role_by_id;
 use crate::error::ApiError;
 use crate::openapi::{ApiRouter, get, post, put};
+use crate::routes::closing_references::{close_from_commits, default_branch};
 use crate::routes::labels::{LabelFilterQuery, LabelResponse, SetLabelsRequest};
 use crate::routes::user_ref::{UserRef, load_user_refs};
 use crate::state::AppState;
@@ -65,7 +67,7 @@ pub(crate) async fn run_merge_request_pipeline(
     }
 }
 
-async fn find_accessible_merge_request(
+pub(super) async fn find_accessible_merge_request(
     state: &AppState,
     user_id: Uuid,
     merge_request_id: Uuid,
@@ -362,6 +364,15 @@ async fn update(
         .merge_request_activity
         .edited(merge_request_id, user_id, &mr, &updated, milestones)
         .await;
+    state
+        .mentions()
+        .execute(
+            user_id,
+            MentionedIn::MergeRequest(&updated),
+            &updated.description,
+            &mr.description,
+        )
+        .await;
     Ok(Json(MergeRequestResponse::build(&state, updated).await?))
 }
 
@@ -436,6 +447,10 @@ async fn create(
             .ok();
     }
     run_merge_request_pipeline(&state, &mr, &repo, user_id).await;
+    state
+        .mentions()
+        .execute(user_id, MentionedIn::MergeRequest(&mr), &mr.description, "")
+        .await;
     Ok(Json(MergeRequestResponse::build(&state, mr).await?))
 }
 
@@ -461,13 +476,15 @@ async fn merge(
         .method
         .map(|method| MergeMethod::parse(&method))
         .transpose()?;
-    find_accessible_merge_request(
+    let (_, repo) = find_accessible_merge_request(
         &state,
         user_id,
         merge_request_id,
         CollaboratorRole::Maintainer,
     )
     .await?;
+    // What the merge brings is told by where the branch was. Not worth failing a merge for.
+    let default_branch = default_branch(&state, &repo).await.ok().flatten();
     let use_case = MergeMergeRequestUseCase::new(
         state.merge_requests.clone(),
         state.merge_request_reviews.clone(),
@@ -505,6 +522,16 @@ async fn merge(
                 .merge_request_activity
                 .merged(mr.id, user_id, mr.merge_commit_sha.as_deref(), method)
                 .await;
+            if let Some(branch) = default_branch.filter(|branch| branch.name == mr.target_branch)
+                && let Some(new) = mr.merge_commit_sha.clone()
+            {
+                let texts = vec![mr.title.clone(), mr.description.clone()];
+                let old = branch.tip_sha;
+                if let Err(err) = close_from_commits(&state, &repo, user_id, old, new, texts).await
+                {
+                    tracing::error!(error = %err, merge_request_id = %mr.id, "failed to close the issues a merge request names");
+                }
+            }
             Ok(Json(MergeAttemptResponse::Merged {
                 merge_request: MergeRequestResponse::build(&state, *mr).await?,
             }))

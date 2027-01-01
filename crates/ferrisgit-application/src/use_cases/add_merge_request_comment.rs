@@ -9,12 +9,14 @@ use ferrisgit_domain::merge_request_comment::{
 use ferrisgit_domain::notification::{NewNotification, NotificationKind, NotificationStorePort};
 use ferrisgit_domain::repository::RepositoryStorePort;
 use ferrisgit_domain::text_limits::{check_room_for_a_comment, check_text};
+use ferrisgit_domain::text_references::mentions;
 use ferrisgit_domain::user::UserRepositoryPort;
 use ferrisgit_domain::webhook_dispatcher::WebhookDispatcherPort;
 use ferrisgit_domain::webhook_event::WebhookEvent;
 use uuid::Uuid;
 
 use super::event_context::EventContext;
+use super::mentions::{MentionedIn, notify_mentioned};
 
 pub struct PostedAnchor {
     pub file_path: String,
@@ -200,9 +202,20 @@ impl AddMergeRequestCommentUseCase {
                 .await
                 .ok();
 
+            let mentioned = notify_mentioned(
+                self.users.as_ref(),
+                self.notifications.as_ref(),
+                &ctx,
+                author_id,
+                MentionedIn::MergeRequest(&mr),
+                &mentions(&comment.body),
+            )
+            .await;
+
             // The author's account may be gone, then there's nobody to notify.
             if let Some(mr_author_id) = mr.author_id
                 && mr_author_id != author_id
+                && !mentioned.contains(&mr_author_id)
             {
                 self.notifications
                     .create(NewNotification {

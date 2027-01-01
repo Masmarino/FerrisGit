@@ -6,6 +6,7 @@ use ferrisgit_domain::issue_comment::IssueCommentPort;
 use ferrisgit_domain::notification::{NewNotification, NotificationKind, NotificationStorePort};
 use ferrisgit_domain::repository::RepositoryStorePort;
 use ferrisgit_domain::text_limits::{check_room_for_a_comment, check_text};
+use ferrisgit_domain::text_references::mentions;
 use ferrisgit_domain::user::UserRepositoryPort;
 use ferrisgit_domain::webhook_dispatcher::WebhookDispatcherPort;
 use ferrisgit_domain::webhook_event::WebhookEvent;
@@ -13,6 +14,7 @@ use uuid::Uuid;
 
 use super::event_context::EventContext;
 use super::find_issue::find_issue;
+use super::mentions::{MentionedIn, notify_mentioned};
 
 pub struct AddIssueCommentUseCase {
     issues: Arc<dyn IssueStorePort>,
@@ -82,6 +84,16 @@ impl AddIssueCommentUseCase {
                 .await
                 .ok();
 
+            let mentioned = notify_mentioned(
+                self.users.as_ref(),
+                self.notifications.as_ref(),
+                &ctx,
+                author_id,
+                MentionedIn::Issue(&issue),
+                &mentions(&comment.body),
+            )
+            .await;
+
             let mut recipients: Vec<Uuid> = Vec::new();
             if issue.author_id != author_id {
                 recipients.push(issue.author_id);
@@ -93,6 +105,7 @@ impl AddIssueCommentUseCase {
                 recipients.push(assignee_id);
             }
 
+            recipients.retain(|recipient| !mentioned.contains(recipient));
             for recipient_id in recipients {
                 self.notifications
                     .create(NewNotification {

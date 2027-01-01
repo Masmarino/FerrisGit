@@ -18,10 +18,12 @@ pub mod access_tokens;
 pub mod api_tokens;
 pub mod audit_log;
 pub mod auth;
+pub(crate) mod closing_references;
 pub mod collaborators;
 pub mod dashboard;
 pub mod git_http;
 pub mod groups;
+pub mod issue_types;
 pub mod issues;
 pub mod job_reports;
 pub mod labels;
@@ -36,6 +38,7 @@ pub mod pipelines;
 pub mod protected_branches;
 pub mod public;
 pub mod push_mirrors;
+pub mod reactions;
 pub mod releases;
 pub mod repositories;
 pub mod resolve;
@@ -111,6 +114,8 @@ fn own_routes() -> ApiRouter {
         .merge(audit_log::router())
         .merge(metrics::router())
         .merge(issues::router())
+        .merge(issue_types::router())
+        .merge(reactions::router())
         .merge(labels::router())
         .merge(milestones::router())
         .merge(notifications::router())

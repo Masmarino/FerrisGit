@@ -20,6 +20,8 @@ pub enum NotificationKind {
     IssueAssigned,
     IssueCommented,
     IssueClosed,
+    IssueMentioned,
+    MergeRequestMentioned,
     PushMirrorFailed,
 }
 
@@ -38,6 +40,8 @@ impl NotificationKind {
             "issue_assigned" => Ok(NotificationKind::IssueAssigned),
             "issue_commented" => Ok(NotificationKind::IssueCommented),
             "issue_closed" => Ok(NotificationKind::IssueClosed),
+            "issue_mentioned" => Ok(NotificationKind::IssueMentioned),
+            "merge_request_mentioned" => Ok(NotificationKind::MergeRequestMentioned),
             "push_mirror_failed" => Ok(NotificationKind::PushMirrorFailed),
             other => Err(DomainError::Validation(format!(
                 "unknown notification kind: {other}"
@@ -59,6 +63,8 @@ impl NotificationKind {
             NotificationKind::IssueAssigned => "issue_assigned",
             NotificationKind::IssueCommented => "issue_commented",
             NotificationKind::IssueClosed => "issue_closed",
+            NotificationKind::IssueMentioned => "issue_mentioned",
+            NotificationKind::MergeRequestMentioned => "merge_request_mentioned",
             NotificationKind::PushMirrorFailed => "push_mirror_failed",
         }
     }
@@ -155,6 +161,11 @@ mod tests {
             ("issue_assigned", NotificationKind::IssueAssigned),
             ("issue_commented", NotificationKind::IssueCommented),
             ("issue_closed", NotificationKind::IssueClosed),
+            ("issue_mentioned", NotificationKind::IssueMentioned),
+            (
+                "merge_request_mentioned",
+                NotificationKind::MergeRequestMentioned,
+            ),
             ("push_mirror_failed", NotificationKind::PushMirrorFailed),
         ] {
             assert_eq!(NotificationKind::parse(s).unwrap(), kind);

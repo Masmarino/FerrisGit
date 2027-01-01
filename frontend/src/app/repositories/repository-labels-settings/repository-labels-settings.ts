@@ -8,94 +8,18 @@ import { EmptyState } from '@masmarino/gabarit/empty-state';
 import { GbtInput } from '@masmarino/gabarit/input';
 import { ListRow } from '@masmarino/gabarit/list-row';
 import { Skeleton } from '@masmarino/gabarit/skeleton';
-import { Tag } from '@masmarino/gabarit/tag';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { Label, LabelsService } from '../../labels/labels.service';
 import { createSettingsList } from '../settings-list';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { ColorPalette, PALETTE } from '../../shared/color-palette/color-palette';
 import { t } from '../../shared/i18n/translator';
-
-const LABEL_PALETTE: { color: string; name: string }[] = [
-  {
-    color: '#dc2626',
-    get name() {
-      return t('repositories.colors.red');
-    },
-  },
-  {
-    color: '#ea580c',
-    get name() {
-      return t('repositories.colors.orange');
-    },
-  },
-  {
-    color: '#ca8a04',
-    get name() {
-      return t('repositories.colors.yellow');
-    },
-  },
-  {
-    color: '#16a34a',
-    get name() {
-      return t('repositories.colors.green');
-    },
-  },
-  {
-    color: '#0d9488',
-    get name() {
-      return t('repositories.colors.teal');
-    },
-  },
-  {
-    color: '#2563eb',
-    get name() {
-      return t('repositories.colors.blue');
-    },
-  },
-  {
-    color: '#4f46e5',
-    get name() {
-      return t('repositories.colors.indigo');
-    },
-  },
-  {
-    color: '#7c3aed',
-    get name() {
-      return t('repositories.colors.violet');
-    },
-  },
-  {
-    color: '#c026d3',
-    get name() {
-      return t('repositories.colors.fuchsia');
-    },
-  },
-  {
-    color: '#db2777',
-    get name() {
-      return t('repositories.colors.pink');
-    },
-  },
-  {
-    color: '#57534e',
-    get name() {
-      return t('repositories.colors.brown');
-    },
-  },
-  {
-    color: '#6b7280',
-    get name() {
-      return t('repositories.colors.grey');
-    },
-  },
-];
-
-let nextId = 0;
+import { LabelTag } from '../../labels/label-tag/label-tag';
 
 @Component({
   selector: 'fg-repository-labels-settings',
   standalone: true,
-  imports: [TranslocoPipe, FormsModule, GbtInput, Alert, EmptyState, Button, Tag, ConfirmDangerModal, Skeleton, ListRow, Card],
+  imports: [TranslocoPipe, FormsModule, GbtInput, Alert, EmptyState, Button, LabelTag, ConfirmDangerModal, Skeleton, ListRow, Card, ColorPalette],
   templateUrl: './repository-labels-settings.html',
   styleUrl: './repository-labels-settings.scss',
 })
@@ -105,13 +29,11 @@ export class RepositoryLabelsSettings implements OnInit {
   private labelsService = inject(LabelsService);
   private toast = inject(GbtToastService);
 
-  protected readonly labelPalette = LABEL_PALETTE;
   protected readonly skeletonRows = ['5rem', '7.5rem', '4rem'];
-  protected readonly paletteName = `label-color-${nextId++}`;
 
   protected list = createSettingsList(() => this.labelsService.listForRepository(this.repositoryId()));
   protected newLabelName = signal('');
-  protected newLabelColor = signal(LABEL_PALETTE[0].color);
+  protected newLabelColor = signal(PALETTE[0].color);
   protected labelPendingDelete = signal<Label | null>(null);
 
   ngOnInit(): void {

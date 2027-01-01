@@ -47,7 +47,8 @@ registry (npm and Docker/OCI). Connecting the two is one of the [long-term goals
 - **Merge requests** with threaded inline comments, code suggestions that can be applied from the interface,
   approvals and change requests, conflict detection, and a timeline of everything that happened. They land as a merge
   commit, squashed into one commit, or rebased onto the target, with a default method per repository.
-- **Issues** with labels, milestones, assignees and a kanban board.
+- **Issues** with types and their own fields, epics and sub-tasks, labels (scoped or not), milestones, assignees, a
+  kanban board, mentions, reactions, and closing from a commit or a merge request.
 - **Wikis** stored as a Git repository of their own, **releases** with attached assets, and repository stars.
 - **Webhooks** for merge request, collaborator, pipeline and issue events, with secrets encrypted at rest.
 - In-app **notifications**, **search**, a personal dashboard, and repository language statistics.
@@ -914,7 +915,7 @@ look at what a merge request introduces (the "clean as you code" approach), so a
 - [ ] Git over SSH and deploy keys.
 - [ ] Forks and merge requests between repositories.
 - [ ] Reopening a merge request, draft merge requests and `CODEOWNERS`.
-- [ ] Mentions (`@name`), issue references (`#12`) and closing an issue from a commit or a merge request.
+- [x] Mentions (`@name`), issue references (`#12`) and closing an issue from a commit or a merge request.
 - [ ] Full-text search in the code, and import from GitHub and GitLab.
 - [ ] Self-service password reset, e-mail notifications with per-user settings, and single sign-on (OIDC, LDAP).
 - [ ] Prometheus metrics, and backup and restore tooling.

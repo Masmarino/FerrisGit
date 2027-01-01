@@ -3,6 +3,7 @@ import { applicationConfig, moduleMetadata } from '@storybook/angular-vite';
 import { inject, provideAppInitializer, signal } from '@angular/core';
 import { provideRouter, withDisabledInitialNavigation } from '@angular/router';
 import { of } from 'rxjs';
+import { typeRef } from '../../issues/issue-type-fixtures';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { RepositoryContext, RepositoryContextService } from '../../repositories/repository-context.service';
 import { SearchResponse, SearchService } from '../../search/search.service';
@@ -21,7 +22,7 @@ const RESULTS: SearchResponse = {
     { id: 'r2', name: 'ferrisgit-runner', description: '', path: ['plateforme', 'infra', 'ferrisgit-runner'], visibility: 'public' },
   ],
   issues: [
-    { id: 'i1', number: 42, title: 'La pipeline échoue sur les branches protégées', status: 'todo', kind: 'bug', createdAt: '', repository: { id: 'r1', name: 'ferrisgit-web', path: ['camille', 'ferrisgit-web'] } },
+    { id: 'i1', number: 42, title: 'La pipeline échoue sur les branches protégées', status: 'todo', kind: 'bug', type: typeRef('bug'), createdAt: '', repository: { id: 'r1', name: 'ferrisgit-web', path: ['camille', 'ferrisgit-web'] } },
   ],
   mergeRequests: [
     { id: 'm1', title: 'Recherche rapide au clavier', status: 'open', sourceBranch: 'quick-search', targetBranch: 'main', createdAt: '', repository: { id: 'r1', name: 'ferrisgit-web', path: ['camille', 'ferrisgit-web'] } },

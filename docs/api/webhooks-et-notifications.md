@@ -22,6 +22,8 @@ Les webhooks et les notifications partagent la même liste de 13 types :
 | `issue_closed` | Un ticket est fermé. |
 | `push_mirror_failed` | Un [miroir](#miroirs) qui marchait n'arrive plus à pousser. |
 
+Deux types n'existent que pour les notifications, et aucun webhook ne part pour eux : `issue_mentioned` (quelqu'un vous mentionne avec `@nom` dans un ticket ou un de ses commentaires) et `merge_request_mentioned` (la même chose dans une demande de fusion).
+
 ## Webhooks
 
 Les routes de webhook demandent le rôle Mainteneur·euse sur le dépôt.
@@ -189,7 +191,7 @@ Une notification a cette forme :
 }
 ```
 
-`kind` est l'un des types du tableau plus haut. Les champs qui ne concernent pas ce type valent `null` : `mergeRequest*` pour les demandes de fusion, `pipelineId` et `commitSha` pour une pipeline, `issue*` pour un ticket, `role` pour un changement de rôle de collaborateur·rice. `actorUsername` est la personne à l'origine de l'événement (`null` pour une pipeline et pour un miroir). Une notification `push_mirror_failed` ne porte que le dépôt : la raison de l'échec est sur le miroir.
+`kind` est l'un des types du tableau plus haut, `issue_mentioned` ou `merge_request_mentioned`. Les champs qui ne concernent pas ce type valent `null` : `mergeRequest*` pour les demandes de fusion, `pipelineId` et `commitSha` pour une pipeline, `issue*` pour un ticket, `role` pour un changement de rôle de collaborateur·rice. `actorUsername` est la personne à l'origine de l'événement (`null` pour une pipeline et pour un miroir). Une notification `push_mirror_failed` ne porte que le dépôt : la raison de l'échec est sur le miroir.
 
 ### `GET /api/notifications`
 

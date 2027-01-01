@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::group::GroupStorePort;
-use ferrisgit_domain::label::{Label, LabelStorePort};
+use ferrisgit_domain::label::{Label, LabelStorePort, one_per_scope};
 use ferrisgit_domain::repository::Repository;
 use uuid::Uuid;
 
@@ -24,9 +24,12 @@ impl SetMergeRequestLabelsUseCase {
         repository: &Repository,
         label_ids: Vec<Uuid>,
     ) -> Result<Vec<Label>, DomainError> {
-        require_labels_in_scope(self.labels.as_ref(), &self.groups, repository, &label_ids).await?;
+        let wanted =
+            require_labels_in_scope(self.labels.as_ref(), &self.groups, repository, &label_ids)
+                .await?;
+        let current = self.labels.list_for_merge_request(merge_request_id).await?;
         self.labels
-            .set_labels_for_merge_request(merge_request_id, &label_ids)
+            .set_labels_for_merge_request(merge_request_id, &one_per_scope(&wanted, &current))
             .await?;
         self.labels.list_for_merge_request(merge_request_id).await
     }
@@ -186,5 +189,40 @@ mod tests {
             .await;
 
         assert!(matches!(result, Err(DomainError::NotFound(_))));
+    }
+
+    #[tokio::test]
+    async fn a_label_added_replaces_the_one_of_its_scope() {
+        let repository = repository(Uuid::new_v4(), None);
+        let merge_request_id = Uuid::new_v4();
+        let labels = Arc::new(FakeLabels::empty());
+        let mut ids = Vec::new();
+        for name in ["Priority/Low", "Priority/High", "bug"] {
+            let label = labels
+                .create(NewLabel {
+                    name: name.to_string(),
+                    color: "#dc2626".to_string(),
+                    repository_id: Some(repository.id),
+                    group_id: None,
+                })
+                .await
+                .unwrap();
+            ids.push(label.id);
+        }
+        let groups: Arc<dyn GroupStorePort> = Arc::new(FakeGroups::empty());
+        let use_case = SetMergeRequestLabelsUseCase::new(labels.clone(), groups);
+        use_case
+            .execute(merge_request_id, &repository, vec![ids[0], ids[2]])
+            .await
+            .unwrap();
+
+        let set = use_case
+            .execute(merge_request_id, &repository, vec![ids[0], ids[2], ids[1]])
+            .await
+            .unwrap();
+
+        let mut names: Vec<_> = set.into_iter().map(|label| label.name).collect();
+        names.sort();
+        assert_eq!(names, ["Priority/High", "bug"]);
     }
 }

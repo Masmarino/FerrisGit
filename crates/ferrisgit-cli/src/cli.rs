@@ -266,25 +266,6 @@ pub enum StateFilter {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
-pub enum IssueKind {
-    Bug,
-    Feature,
-    Task,
-    Epic,
-}
-
-impl IssueKind {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            IssueKind::Bug => "bug",
-            IssueKind::Feature => "feature",
-            IssueKind::Task => "task",
-            IssueKind::Epic => "epic",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 #[value(rename_all = "snake_case")]
 pub enum IssueStatus {
     Todo,
@@ -324,8 +305,9 @@ pub enum IssueCommand {
 Examples:
   fgit issue list
   fgit issue list --state all --label bug
-  fgit issue list --assignee alice --json
-  fgit issue list --jq '.[] | select(.kind == \"bug\") | .number'")]
+  fgit issue list --kind bug --assignee alice --json
+  fgit issue list --parent 7 --state all
+  fgit issue list --jq '.[].number'")]
     List {
         /// Which ones
         #[arg(long, value_enum, default_value_t = StateFilter::Open)]
@@ -336,6 +318,12 @@ Examples:
         /// Only assigned to this username
         #[arg(long, short = 'a')]
         assignee: Option<String>,
+        /// Only of this type, by its name or its key
+        #[arg(long, short = 'k')]
+        kind: Option<String>,
+        /// Only the issues directly under this one: those of an epic, or the sub-tasks of an issue
+        #[arg(long)]
+        parent: Option<i64>,
     },
     /// Show an issue
     #[command(
@@ -350,7 +338,7 @@ Examples:
     },
     /// Open an issue
     #[command(
-        after_help = "Examples:\n  fgit issue create --title \"Fix the login\" --kind bug\n  fgit issue create -t \"Plan\" --body-file plan.md\n  echo \"Details\" | fgit issue create -t \"Plan\" -F -"
+        after_help = "Examples:\n  fgit issue create --title \"Fix the login\" --kind bug\n  fgit issue create -t \"Plan\" --body-file plan.md --parent 7\n  fgit issue create -t \"Site down\" --kind Incident --field Severity=High\n  echo \"Details\" | fgit issue create -t \"Plan\" -F -"
     )]
     Create {
         /// Title
@@ -358,13 +346,19 @@ Examples:
         title: Option<String>,
         #[command(flatten)]
         body: BodyArgs,
-        /// Kind
-        #[arg(long, short = 'k', value_enum, default_value_t = IssueKind::Task)]
-        kind: IssueKind,
+        /// Type, by its name or its key. Default: the repository's default type
+        #[arg(long, short = 'k')]
+        kind: Option<String>,
+        /// The number of the issue it goes under: an epic, or the issue of a sub-task
+        #[arg(long)]
+        parent: Option<i64>,
+        /// A field of its type, as NAME=VALUE. Can be repeated
+        #[arg(long, value_name = "NAME=VALUE")]
+        field: Vec<String>,
     },
-    /// Change an issue's title, text, kind or status
+    /// Change an issue's title, text, type, fields or status
     #[command(
-        after_help = "Examples:\n  fgit issue edit 12 --title \"A better title\"\n  fgit issue edit 12 --kind bug --status in_progress\n  fgit issue edit 12 --body-file notes.md"
+        after_help = "Examples:\n  fgit issue edit 12 --title \"A better title\"\n  fgit issue edit 12 --kind bug --status in_progress\n  fgit issue edit 12 --kind sub-task --parent 9\n  fgit issue edit 12 --field Severity=Low\n  fgit issue edit 12 --body-file notes.md"
     )]
     Edit {
         /// Issue number
@@ -374,9 +368,15 @@ Examples:
         title: Option<String>,
         #[command(flatten)]
         body: BodyArgs,
-        /// New kind
-        #[arg(long, short = 'k', value_enum)]
-        kind: Option<IssueKind>,
+        /// New type, by its name or its key
+        #[arg(long, short = 'k')]
+        kind: Option<String>,
+        /// The number of the issue it goes under
+        #[arg(long)]
+        parent: Option<i64>,
+        /// A field of its type, as NAME=VALUE. NAME= empties it. Can be repeated
+        #[arg(long, value_name = "NAME=VALUE")]
+        field: Vec<String>,
         /// New status
         #[arg(long, short = 's', value_enum)]
         status: Option<IssueStatus>,
@@ -430,6 +430,25 @@ Examples:
         /// Label to remove. Can be repeated
         #[arg(long)]
         remove: Vec<String>,
+    },
+    /// List the types an issue can have, with their fields
+    #[command(
+        after_help = "Examples:\n  fgit issue types\n  fgit issue types --jq '.[] | select(.enabled) | .key'"
+    )]
+    Types,
+    /// Put an issue under another one, or take it out
+    ///
+    /// The parent of an issue is an epic, the parent of a sub-task is an issue.
+    #[command(after_help = "Examples:\n  fgit issue parent 12 7\n  fgit issue parent 12 --clear")]
+    Parent {
+        /// Issue number
+        number: i64,
+        /// The number of its parent
+        #[arg(required_unless_present = "clear", conflicts_with = "clear")]
+        parent: Option<i64>,
+        /// Take it out of its parent
+        #[arg(long)]
+        clear: bool,
     },
     /// Set or clear an issue's milestone
     #[command(

@@ -18,7 +18,7 @@ import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { UserChip } from '@masmarino/gabarit/user-chip';
 import { SearchIssueResult, SearchMergeRequestResult, SearchRepositoryRef, SearchRepositoryResult, SearchResponse, SearchService, SearchUserResult } from '../search.service';
 import { PageTitleService } from '../../shell/page-title.service';
-import { issueKindPresentation } from '../../issues/issue-kind';
+import { issueTypePresentation } from '../../issues/issue-kind';
 import { StatusBadge } from '../../shared/layout/status-badge/status-badge';
 import { relativeWithOn } from '../../shared/i18n/dated';
 import { t, tn } from '../../shared/i18n/translator';
@@ -124,7 +124,7 @@ function repositoryRow(repository: SearchRepositoryResult): RepositoryRow {
 }
 
 function issueRow(issue: SearchIssueResult): IssueRow {
-  const kind = issueKindPresentation(issue.kind);
+  const kind = issueTypePresentation(issue.type);
   return {
     id: issue.id,
     number: `#${issue.number}`,

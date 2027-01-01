@@ -11,6 +11,7 @@ import { IssueKanban } from './issue-kanban';
 import { Issue } from '../issues.service';
 import { RepositoryContextService } from '../../repositories/repository-context.service';
 import { PageTitleService } from '../../shell/page-title.service';
+import { BUILT_IN_TYPES, typeRef } from '../issue-type-fixtures';
 
 const ISSUES_URL = '/api/repositories/repo-1/issues';
 
@@ -27,7 +28,11 @@ function issue(overrides: Partial<Issue> = {}): Issue {
     description: '',
     status: 'todo',
     kind: 'bug',
+    type: typeRef(overrides.kind ?? 'bug'),
     parentIssueId: null,
+    parent: null,
+    childProgress: null,
+    fields: {},
     createdAt: '2026-01-01T00:00:00Z',
     closedAt: null,
     milestoneId: null,
@@ -61,6 +66,7 @@ describe('IssueKanban', () => {
     const ctx = setup({ role: options.role ?? 'contributor' });
     ctx.fixture.detectChanges();
     ctx.http.expectOne(ISSUES_URL).flush(issues);
+    ctx.http.expectOne('/api/repositories/repo-1/issue-types').flush(BUILT_IN_TYPES);
     ctx.http.expectOne('/api/repositories/repo-1/labels').flush(options.labels ?? [LABEL_URGENT]);
     ctx.http.expectOne('/api/repositories/repo-1/milestones').flush(options.milestones ?? [MILESTONE_V1]);
     ctx.fixture.detectChanges();
@@ -244,6 +250,22 @@ describe('IssueKanban', () => {
       expect(text(card.querySelector('.issue-kanban__milestone'))).toBe('v1.0');
     });
 
+    it('shows the issue it is part of', () => {
+      const { el } = loaded([issue({ parent: { number: 4, title: 'Mode sombre' } })]);
+
+      const badge = cards(el)[0].querySelector('.issue-kanban__parent')!;
+      expect(text(badge)).toBe('Mode sombre');
+      expect(badge.getAttribute('title')).toBe('Fait partie de #4 Mode sombre');
+    });
+
+    it('filters by type', () => {
+      const { fixture, http } = loaded([issue()]);
+
+      openSelectAndPick(fixture, 0, 'Epic');
+
+      expect(http.expectOne((r) => r.url === ISSUES_URL).request.params.get('kind')).toBe('epic');
+    });
+
     it('renders no label tag (and no milestone) for a card without any', () => {
       const { el } = loaded([issue({ labels: [], milestoneId: null })]);
 
@@ -283,7 +305,7 @@ describe('IssueKanban', () => {
   });
 
   describe('filters', () => {
-    it('names its three toolbar fields by labels that stay hidden (the placeholders and the magnifier say it on screen)', () => {
+    it('names its four toolbar fields by labels that stay hidden (the placeholders and the magnifier say it on screen)', () => {
       const { el, fixture } = loaded([issue()]);
 
       const search = fixture.debugElement.query(By.css('.issue-kanban__search')).componentInstance as GbtInput;
@@ -291,10 +313,11 @@ describe('IssueKanban', () => {
       expect(search.leadingIcon()).toBe('search');
       const selects = fixture.debugElement.queryAll(By.directive(Select)).map((d) => d.componentInstance as Select);
       expect(selects.map((s) => [s.label(), s.hideLabel(), s.fullWidth()])).toEqual([
+        ['Filtrer par type', true, true],
         ['Filtrer par label', true, true],
         ['Filtrer par milestone', true, true],
       ]);
-      expect(Array.from(el.querySelectorAll('.issue-kanban__toolbar label')).map((l) => text(l))).toEqual(['Rechercher un ticket', 'Filtrer par label', 'Filtrer par milestone']);
+      expect(Array.from(el.querySelectorAll('.issue-kanban__toolbar label')).map((l) => text(l))).toEqual(['Rechercher un ticket', 'Filtrer par type', 'Filtrer par label', 'Filtrer par milestone']);
     });
 
     it('filters the cards of every lane by title via the search field, and the counts follow', () => {
@@ -320,7 +343,7 @@ describe('IssueKanban', () => {
     it('re-fetches the board with the selected label id as a query parameter', () => {
       const { fixture, http } = loaded([issue()]);
 
-      openSelectAndPick(fixture, 0, 'Urgent');
+      openSelectAndPick(fixture, 1, 'Urgent');
 
       const req = http.expectOne((r) => r.url === ISSUES_URL && r.params.get('labelIds') === 'label-1');
       req.flush([]);
@@ -329,7 +352,7 @@ describe('IssueKanban', () => {
     it('re-fetches the board with the selected milestone id as a query parameter', () => {
       const { fixture, http } = loaded([issue()]);
 
-      openSelectAndPick(fixture, 1, 'v1.0');
+      openSelectAndPick(fixture, 2, 'v1.0');
 
       const req = http.expectOne((r) => r.url === ISSUES_URL && r.params.get('milestoneId') === 'm1');
       req.flush([]);
@@ -338,10 +361,10 @@ describe('IssueKanban', () => {
     it('clears the milestone filter via "Tous les milestones", re-fetching without a milestoneId param', () => {
       const { fixture, http } = loaded([issue()]);
 
-      openSelectAndPick(fixture, 1, 'v1.0');
+      openSelectAndPick(fixture, 2, 'v1.0');
       http.expectOne((r) => r.url === ISSUES_URL && r.params.get('milestoneId') === 'm1').flush([]);
 
-      openSelectAndPick(fixture, 1, 'Tous les milestones');
+      openSelectAndPick(fixture, 2, 'Tous les milestones');
 
       const req = http.expectOne((r) => r.url === ISSUES_URL);
       expect(req.request.params.has('milestoneId')).toBe(false);
@@ -366,9 +389,9 @@ describe('IssueKanban', () => {
     it('resets the search, labels and milestone at once, re-fetching without any filter', async () => {
       const { fixture, http, el } = loaded([issue()]);
       type(searchInput(el), 'zzz', fixture);
-      openSelectAndPick(fixture, 0, 'Urgent');
+      openSelectAndPick(fixture, 1, 'Urgent');
       http.expectOne((r) => r.url === ISSUES_URL && r.params.get('labelIds') === 'label-1').flush([]);
-      openSelectAndPick(fixture, 1, 'v1.0');
+      openSelectAndPick(fixture, 2, 'v1.0');
       http.expectOne((r) => r.url === ISSUES_URL && r.params.get('milestoneId') === 'm1').flush([]);
 
       buttonByText(el.querySelector('.issue-kanban__toolbar')!, 'Réinitialiser')!.click();
@@ -395,7 +418,7 @@ describe('IssueKanban', () => {
 
     it('keeps the filters when a server filter returns nothing', () => {
       const { fixture, http, el } = loaded([issue()]);
-      openSelectAndPick(fixture, 0, 'Urgent');
+      openSelectAndPick(fixture, 1, 'Urgent');
       http.expectOne((r) => r.url === ISSUES_URL && r.params.get('labelIds') === 'label-1').flush([]);
       fixture.detectChanges();
 
@@ -405,7 +428,7 @@ describe('IssueKanban', () => {
 
     it('keeps the filters when refetching with a server filter fails, so the filter can be cleared', async () => {
       const { fixture, http, el } = loaded([issue()]);
-      openSelectAndPick(fixture, 0, 'Urgent');
+      openSelectAndPick(fixture, 1, 'Urgent');
       http.expectOne((r) => r.url === ISSUES_URL && r.params.get('labelIds') === 'label-1').flush('boom', { status: 500, statusText: 'Internal Server Error' });
       fixture.detectChanges();
 

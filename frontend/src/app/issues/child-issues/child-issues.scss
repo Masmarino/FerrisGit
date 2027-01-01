@@ -1,0 +1,96 @@
+.child-issues__message {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.child-issues__progress {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+
+  gbt-progress-bar {
+    flex: 1;
+    min-width: 0;
+  }
+
+  span {
+    white-space: nowrap;
+  }
+}
+
+.child-issues__list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--gbt-card-border);
+  border-radius: 12px;
+  background: var(--fg-surface);
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0.625rem 1rem;
+    line-height: 1.5rem;
+
+    &:hover {
+      background: var(--bg-row-hover);
+    }
+
+    & + li {
+      border-top: 1px solid var(--gbt-hairline);
+    }
+  }
+
+  a {
+    flex: 1;
+    min-width: 0;
+    color: var(--text-primary);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.child-issues__number,
+a.child-issues__link--closed {
+  color: var(--text-secondary);
+}
+
+.child-issues__status,
+.child-issues__type,
+.child-issues__assignee {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 1.5rem;
+}
+
+.child-issues__type {
+  color: color-mix(in srgb, var(--issue-type-color) 75%, var(--text-primary));
+}
+
+.child-issues__status {
+  color: var(--text-secondary);
+
+  &[data-variant='info'] {
+    color: color-mix(in srgb, var(--color-info-vivid-base) 72%, var(--text-primary));
+  }
+
+  &[data-variant='warning'] {
+    color: var(--color-warning-text);
+  }
+
+  &[data-variant='success'] {
+    color: var(--color-success-text);
+  }
+}

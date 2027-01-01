@@ -16,6 +16,9 @@ const CONTRIBUTOR_SEARCH_WINDOW: usize = 1000;
 /// Commits `activity_since` walks at most.
 const ACTIVITY_WINDOW: usize = 2000;
 
+/// What is read of a commit message, its description included.
+const MAX_MESSAGE_BYTES: usize = 10_000;
+
 const MAX_CONTRIBUTORS: usize = 20;
 
 impl GixRepositoryReader {
@@ -74,6 +77,29 @@ impl GixRepositoryReader {
             .take(limit)
             .count();
         Ok(Some(BranchComparison { commits, behind }))
+    }
+
+    /// The whole messages of the commits `new` has and `old` doesn't, newest first, `limit` at most. None when one of the
+    /// two is gone.
+    pub fn messages_between(
+        &self,
+        disk_path: &Path,
+        old: &str,
+        new: &str,
+        limit: usize,
+    ) -> Result<Vec<String>, GitReadError> {
+        let repo = open(disk_path)?;
+        let (Some(old), Some(new)) = (commit_by_sha(&repo, old), commit_by_sha(&repo, new)) else {
+            return Ok(Vec::new());
+        };
+        commits_missing_from(&repo, new.id, old.id)?
+            .take(limit)
+            .map(|info| {
+                let commit = walked_commit(info)?;
+                let message = commit.message_raw().map_err(GitReadError::other)?;
+                Ok(shorten(message.to_string(), MAX_MESSAGE_BYTES))
+            })
+            .collect()
     }
 
     /// The days, in UTC, someone committed on since `since`, on any branch, with the time of the last commit.

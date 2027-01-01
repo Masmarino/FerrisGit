@@ -10,7 +10,7 @@ import { Milestone, MilestonesService } from '../../milestones/milestones.servic
 import { RepositoryContextService } from '../../repositories/repository-context.service';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { provideFerrisgitIcons } from '../../shared/register-icons';
-import { atPhoneWidth, daysAgo, inShellContentArea } from '../../shared/layout/page-story-helpers';
+import { atPhoneWidth, daysAgo, hoursAgo, inShellContentArea } from '../../shared/layout/page-story-helpers';
 import {
   ALICE,
   BASTIEN,
@@ -31,6 +31,8 @@ import {
   fakeToast,
   label,
 } from '../issue-story-fixtures';
+import { BUILT_IN_TYPES, INCIDENT, typeRef } from '../issue-type-fixtures';
+import { IssueTypesService } from '../issue-types/issue-types.service';
 
 let nextId = 0;
 function issue(fields: Partial<Issue> & Pick<Issue, 'number' | 'title'>): Issue {
@@ -41,7 +43,11 @@ function issue(fields: Partial<Issue> & Pick<Issue, 'number' | 'title'>): Issue 
     description: '',
     status: 'todo',
     kind: 'task',
+    type: typeRef(fields.kind === 'incident' ? INCIDENT : (fields.kind ?? 'task')),
     parentIssueId: null,
+    parent: null,
+    childProgress: null,
+    fields: {},
     createdAt: daysAgo(2),
     closedAt: fields.status === 'done' ? daysAgo(1) : null,
     milestoneId: null,
@@ -54,8 +60,9 @@ function issue(fields: Partial<Issue> & Pick<Issue, 'number' | 'title'>): Issue 
 }
 
 const MIXED: Issue[] = [
+  issue({ number: 14, title: 'La recherche ne répond plus depuis ce matin', kind: 'incident', parent: { number: 8, title: 'Refonte du moteur de recherche' }, assignee: FLORIAN, createdAt: hoursAgo(1) }),
   issue({ number: 12, title: 'La pagination saute une page quand on filtre par label', kind: 'bug', labels: [BUG, URGENT], milestoneId: 'm1', assignee: BASTIEN, commentCount: 3 }),
-  issue({ number: 8, title: 'Refonte du moteur de recherche', kind: 'epic', milestoneId: 'm2', commentCount: 1 }),
+  issue({ number: 8, title: 'Refonte du moteur de recherche', kind: 'epic', childProgress: { total: 6, closed: 2 }, milestoneId: 'm2', commentCount: 1 }),
   issue({ number: 7, title: 'Mettre en cache les avatars', labels: [PERF], assignee: ALICE }),
   issue({ number: 11, title: 'Ajouter un mode sombre à l’éditeur de wiki', kind: 'feature', status: 'in_progress', labels: [UI], assignee: FLORIAN, commentCount: 12 }),
   issue({ number: 9, title: 'Documenter l’enregistrement des runners', status: 'in_review', labels: [DOCS], milestoneId: 'm1', assignee: BASTIEN }),
@@ -106,6 +113,7 @@ function withData(options: { issues?: Issue[]; role?: 'owner' | 'reader'; labels
     providers: [
       // A fresh copy per story, so a drag in one doesn't leak into the next.
       { provide: IssuesService, useValue: options.issuesService ?? fakeIssuesService((options.issues ?? MIXED).map((item) => ({ ...item }))) },
+      { provide: IssueTypesService, useValue: { list: () => of([...BUILT_IN_TYPES, INCIDENT]) } },
       { provide: LabelsService, useValue: { listForRepository: () => of(options.labels ?? LABELS) } },
       { provide: MilestonesService, useValue: { listForRepository: () => of(options.milestones ?? MILESTONES) } },
       { provide: RepositoryContextService, useValue: fakeRepositoryContextService(options.role ?? 'owner') },

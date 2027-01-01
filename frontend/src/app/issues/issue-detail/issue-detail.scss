@@ -1,4 +1,6 @@
 @use '../../merge-requests/timeline-rail' as rail;
+@use '../../shared/layout/aside-card';
+@use '../../shared/layout/list-page';
 @use '../../shared/layout/prose';
 @use '../../shared/layout/card';
 
@@ -10,6 +12,10 @@
 }
 
 .issue-detail__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem 0.25rem;
   margin: 0;
 }
 
@@ -166,6 +172,10 @@ gbt-card {
   align-self: flex-end;
 }
 
+.issue-detail__aside {
+  @include aside-card.aside-card;
+}
+
 // In the panel's heading row: negative block margins keep that row at its own height.
 .issue-detail__panel-action {
   margin-block: -0.25rem;
@@ -190,6 +200,51 @@ gbt-card {
   list-style: none;
 }
 
+// The issue it is part of, ahead of the rest of the line.
+.issue-detail__parent {
+  @include list-page.fact;
+  max-width: min(100%, 28rem);
+  margin-right: 0.5rem;
+  color: var(--text-primary);
+  font-weight: 500;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.issue-detail__fields {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+
+  > div {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 0.75rem;
+  }
+
+  dt {
+    color: var(--text-secondary);
+  }
+
+  dd {
+    min-width: 0;
+    margin: 0;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  a {
+    display: block;
+    overflow: hidden;
+    color: var(--text-primary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 .issue-detail__milestone {
   display: flex;
   align-items: center;
@@ -201,10 +256,6 @@ gbt-card {
     color: var(--text-secondary);
     font-size: 0.875rem;
   }
-}
-
-.issue-detail__dates {
-  display: block;
 }
 
 .issue-detail__people {

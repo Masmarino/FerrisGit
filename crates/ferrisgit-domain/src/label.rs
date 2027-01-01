@@ -14,6 +14,38 @@ pub struct Label {
     pub created_at: DateTime<Utc>,
 }
 
+impl Label {
+    /// `priority` for `Priority/High`: what comes before the last slash, for comparison. `None` for a plain label, such as
+    /// `UI / UX`, whose slash has a space beside it.
+    pub fn scope(&self) -> Option<String> {
+        let (scope, value) = self.name.trim().rsplit_once('/')?;
+        let separates = !scope.is_empty()
+            && !value.is_empty()
+            && !scope.ends_with(char::is_whitespace)
+            && !value.starts_with(char::is_whitespace);
+        separates.then(|| scope.to_lowercase())
+    }
+}
+
+/// The labels something has once `wanted` are set, in their order: at most one per scope among those a new one is in, the
+/// last added. Two that were already there together stay.
+pub fn one_per_scope(wanted: &[Label], current: &[Label]) -> Vec<Uuid> {
+    let is_new = |label: &Label| current.iter().all(|known| known.id != label.id);
+    wanted
+        .iter()
+        .filter(|label| {
+            let Some(scope) = label.scope() else {
+                return true;
+            };
+            wanted
+                .iter()
+                .rfind(|other| is_new(other) && other.scope().as_ref() == Some(&scope))
+                .is_none_or(|added| added.id == label.id)
+        })
+        .map(|label| label.id)
+        .collect()
+}
+
 pub struct NewLabel {
     pub name: String,
     pub color: String,
@@ -185,6 +217,50 @@ mod tests {
         ) -> Result<Vec<(Uuid, Label)>, DomainError> {
             unimplemented!("not exercised by this fake's tests")
         }
+    }
+
+    fn named(name: &str) -> Label {
+        Label {
+            id: Uuid::new_v4(),
+            name: name.to_string(),
+            color: "#dc2626".to_string(),
+            repository_id: Some(Uuid::new_v4()),
+            group_id: None,
+            created_at: Utc::now(),
+        }
+    }
+
+    #[test]
+    fn a_scope_is_before_the_last_slash() {
+        let scope = |name| named(name).scope();
+        assert_eq!(scope("Priority/High").as_deref(), Some("priority"));
+        assert_eq!(scope(" Team/Backend/API ").as_deref(), Some("team/backend"));
+        for plain in [
+            "bug", "UI / UX", "UI/ UX", "UI /UX", "/high", "high/", "/", "",
+        ] {
+            assert_eq!(scope(plain), None, "{plain}");
+        }
+    }
+
+    #[test]
+    fn a_new_label_replaces_the_one_of_its_scope() {
+        let [low, high, top] = ["Priority/Low", "priority/High", "Priority/Top"].map(named);
+        let [bug, team] = ["bug", "Team/API"].map(named);
+        let set = |wanted: &[&Label], current: &[&Label]| {
+            let owned = |labels: &[&Label]| labels.iter().copied().cloned().collect::<Vec<_>>();
+            one_per_scope(&owned(wanted), &owned(current))
+        };
+
+        assert_eq!(
+            set(&[&high, &low, &bug, &team], &[&low, &bug]),
+            [high.id, bug.id, team.id]
+        );
+        assert_eq!(set(&[&low, &high, &top], &[&low]), [top.id]);
+        assert_eq!(
+            set(&[&low, &high, &bug], &[&low, &high]),
+            [low.id, high.id, bug.id]
+        );
+        assert_eq!(set(&[&high, &high], &[]), [high.id, high.id]);
     }
 
     #[tokio::test]

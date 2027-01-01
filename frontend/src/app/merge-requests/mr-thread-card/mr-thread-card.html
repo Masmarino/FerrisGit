@@ -59,6 +59,7 @@
             </div>
             <div class="mr-thread__comment-body">
               <fg-markdown-view [content]="comment.body" [headingOffset]="2" lineBreaks />
+              <fg-reactions [commentId]="comment.id" />
             </div>
 
             @if (first && comment.suggestedContent !== null) {

@@ -73,7 +73,8 @@ Les identifiants sont des UUID, les dates sont au format ISO 8601. `UserRef` vau
 | Commandes | Champs |
 |---|---|
 | `repo list`, `view`, `create` | `id`, `name`, `description`, `owner`, `role`, `visibility`, `createdAt`, `path`. `repo view` ajoute `starCount`, `isStarred`, `sizeBytes`. |
-| `issue list`, `view`, `create`, `edit`, `close`, `reopen`, `assign`, `milestone` | `id`, `number`, `title`, `description`, `status`, `kind`, `milestoneId`, `author`, `assignee`, `labels`, `commentCount`, `createdAt`, `closedAt`. `issue view --comments` ajoute `comments`. |
+| `issue list`, `view`, `create`, `edit`, `close`, `reopen`, `assign`, `parent`, `milestone` | `id`, `number`, `title`, `description`, `status`, `kind`, `type`, `parent`, `childProgress`, `fields`, `milestoneId`, `author`, `assignee`, `labels`, `commentCount`, `createdAt`, `closedAt`. `issue view --comments` ajoute `comments`. |
+| `issue types` | Tableau de `key`, `name`, `description`, `icon`, `color`, `level`, `template`, `fields`, `enabled`, `isDefault`, `origin`, `issueCount`. |
 | `issue labels`, et `labels` ci-dessus | Tableau de `id`, `name`, `color`. |
 | `issue comment`, `mr comment`, et `comments` ci-dessus | `id`, `author`, `body`, `createdAt`. |
 | `mr list`, `view`, `create`, `merge`, `close` | `id`, `sourceBranch`, `targetBranch`, `title`, `description`, `status`, `mergeCommitSha`, `milestoneId`, `author`, `labels`, `commentCount`, `pipeline`, `createdAt`, `closedAt`. `mr view --comments` ajoute `comments`. |
@@ -103,7 +104,7 @@ Les valeurs possibles :
 | Champ | Valeurs |
 |---|---|
 | `status` d'un ticket | `todo`, `in_progress`, `in_review`, `done` |
-| `kind` d'un ticket | `bug`, `feature`, `task`, `epic` |
+| `kind` d'un ticket | La clé d'un type du dépôt : `bug`, `feature`, `task`, `epic`, `subtask`, ou un type créé |
 | `status` d'une demande | `open`, `merged`, `closed` |
 | `decision` | `approved`, `changes_requested` |
 | `status` d'une pipeline | `pending`, `running`, `success`, `failed`, `canceled` |

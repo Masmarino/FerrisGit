@@ -12,6 +12,8 @@ import { Issue, IssueComment } from '../issues.service';
 import { RepositoryContextService } from '../../repositories/repository-context.service';
 import { MeService } from '../../shell/me.service';
 import { PageTitleService } from '../../shell/page-title.service';
+import { IssueType } from '../issue-types/issue-types.service';
+import { BUILT_IN_TYPES, INCIDENT, issueType, typeRef } from '../issue-type-fixtures';
 
 const RELATIVE_OPTIONS = { style: 'short', maxUnit: 'day', absoluteAfterDays: 30 } as const;
 const ABSOLUTE_OPTIONS = { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' } as const;
@@ -19,7 +21,9 @@ const relativeTime = (iso: string) => formatRelativeTime(iso, 'fr', undefined, R
 const absoluteDateTime = (iso: string) => formatDateTime(iso, 'fr', ABSOLUTE_OPTIONS);
 
 const ISSUE_URL = '/api/repositories/repo-1/issues/1';
+const ISSUES_URL = '/api/repositories/repo-1/issues';
 const COMMENTS_URL = `${ISSUE_URL}/comments`;
+const TYPES_URL = '/api/repositories/repo-1/issue-types';
 const LABELS_URL = '/api/repositories/repo-1/labels';
 const MILESTONES_URL = '/api/repositories/repo-1/milestones';
 
@@ -40,7 +44,11 @@ function issueBody(overrides: Partial<Issue> = {}): Issue {
     description: 'Description',
     status: 'todo',
     kind: 'task',
+    type: typeRef(overrides.kind ?? 'task'),
     parentIssueId: null,
+    parent: null,
+    childProgress: null,
+    fields: {},
     createdAt: '2026-01-01T00:00:00Z',
     closedAt: null,
     milestoneId: null,
@@ -78,10 +86,11 @@ describe('IssueDetail', () => {
     return { fixture, httpMock, el };
   }
 
-  function loaded(options: { role?: Role; meId?: string; issue?: Partial<Issue>; comments?: IssueComment[]; labels?: unknown[]; milestones?: unknown[] } = {}) {
+  function loaded(options: { role?: Role; meId?: string; issue?: Partial<Issue>; comments?: IssueComment[]; types?: IssueType[]; labels?: unknown[]; milestones?: unknown[] } = {}) {
     const ctx = setup(options);
     ctx.httpMock.expectOne(ISSUE_URL).flush(issueBody(options.issue));
     ctx.httpMock.expectOne(COMMENTS_URL).flush(options.comments ?? []);
+    ctx.httpMock.expectOne(TYPES_URL).flush(options.types ?? []);
     ctx.httpMock.expectOne(LABELS_URL).flush(options.labels ?? []);
     ctx.httpMock.expectOne(MILESTONES_URL).flush(options.milestones ?? []);
     ctx.fixture.detectChanges();
@@ -512,8 +521,12 @@ describe('IssueDetail', () => {
     const editor = () => (dialog()!.querySelector('.ProseMirror') as unknown as { editor: Editor }).editor;
 
     // NgForm registers its ngModel controls (and writes their values) a microtask later.
-    async function openForm({ fixture, el }: ReturnType<typeof loaded>): Promise<void> {
+    async function openForm({ fixture, httpMock, el }: ReturnType<typeof loaded>, types: IssueType[] = BUILT_IN_TYPES, parents: Issue[] = []): Promise<void> {
       buttonByText(headerActions(el), 'Modifier')!.click();
+      fixture.detectChanges();
+      httpMock.expectOne(TYPES_URL).flush(types);
+      fixture.detectChanges();
+      httpMock.match((r) => r.url === ISSUES_URL).forEach((request) => request.flush(parents));
       fixture.detectChanges();
       await fixture.whenStable();
       // The editor comes in a file of its own.
@@ -542,7 +555,7 @@ describe('IssueDetail', () => {
       openSelectAndPick(fixture, dialog()!.querySelector('.issue-form__kind')!, 'Bug');
       buttonByText(dialog()!, 'Enregistrer')!.click();
       const request = httpMock.expectOne({ url: ISSUE_URL, method: 'PATCH' });
-      expect(request.request.body).toEqual({ title: 'Nouveau titre', description: 'Avec **plus** de détails', kind: 'bug', milestoneId: 'm1' });
+      expect(request.request.body).toEqual({ title: 'Nouveau titre', description: 'Avec **plus** de détails', kind: 'bug', milestoneId: 'm1', parentNumber: null, fields: {} });
       request.flush(issueBody({ title: 'Nouveau titre', description: 'Avec **plus** de détails', kind: 'bug', milestoneId: 'm1' }));
       fixture.detectChanges();
 
@@ -575,33 +588,151 @@ describe('IssueDetail', () => {
       expect(ctx.httpMock.expectOne({ url: ISSUE_URL, method: 'PATCH' }).request.body.description).toBe(description);
     });
 
-    it('offers the epic type only for an issue that is already one', async () => {
-      const kinds = async (kind: Issue['kind']) => {
-        const ctx = loaded({ role: 'owner', issue: { kind } });
-        await openForm(ctx);
-        dialog()!.querySelector<HTMLButtonElement>('.issue-form__kind .gbt-select__trigger')!.click();
-        ctx.fixture.detectChanges();
-        return Array.from(document.querySelectorAll('.gbt-select__option'), text);
-      };
-      expect(await kinds('task')).toEqual(['Bug', 'Fonctionnalité', 'Tâche']);
-      TestBed.resetTestingModule();
-      expect(await kinds('epic')).toEqual(['Bug', 'Fonctionnalité', 'Tâche', 'Epic']);
+    const offered = () => {
+      const trigger = dialog()!.querySelector<HTMLButtonElement>('.issue-form__kind .gbt-select__trigger')!;
+      trigger.click();
+      TestBed.tick();
+      return Array.from(document.querySelectorAll('.gbt-select__option'), text);
+    };
+
+    it('offers the types in use, and the one the issue already has', async () => {
+      const ctx = loaded({ role: 'owner', issue: { kind: 'feature' } });
+      await openForm(
+        ctx,
+        BUILT_IN_TYPES.map((known) => ({ ...known, enabled: !['bug', 'feature'].includes(known.key) })),
+      );
+      expect(offered()).toEqual(['Fonctionnalité', 'Tâche', 'Epic', 'Sous-tâche']);
+    });
+
+    it('keeps the level of an issue that has others under it', async () => {
+      const ctx = loaded({ role: 'owner', issue: { kind: 'task', childProgress: { total: 1, closed: 0 } } });
+      await openForm(ctx);
+      expect(offered()).toEqual(['Bug', 'Fonctionnalité', 'Tâche']);
+    });
+
+    it('needs the required fields of the new type, and sends only its own', async () => {
+      const ctx = loaded({ role: 'owner', issue: { fields: { severity: 'Haute', gone: 'x' } } });
+      await openForm(ctx, [...BUILT_IN_TYPES, { ...INCIDENT, fields: INCIDENT.fields.map((field) => ({ ...field, required: field.key === 'users' })) }]);
+      openSelectAndPick(ctx.fixture, dialog()!.querySelector('.issue-form__kind')!, 'Incident');
+      await ctx.fixture.whenStable();
+      expect(buttonByText(dialog()!, 'Enregistrer')!.disabled).toBe(true);
+
+      type(ctx.fixture, dialog()!.querySelector<HTMLInputElement>('[data-field="users"] input')!, '12');
+      buttonByText(dialog()!, 'Enregistrer')!.click();
+      const body = ctx.httpMock.expectOne({ url: ISSUE_URL, method: 'PATCH' }).request.body;
+      expect([body.kind, body.fields]).toEqual(['incident', { severity: 'Haute', users: 12 }]);
+    });
+
+    it('makes a sub-task of it, once it has a parent', async () => {
+      const ctx = loaded({ role: 'owner', issue: { parent: { number: 9, title: 'Mode sombre' } } });
+      await openForm(ctx);
+      openSelectAndPick(ctx.fixture, dialog()!.querySelector('.issue-form__kind')!, 'Sous-tâche');
+      ctx.httpMock.match((r) => r.url === ISSUES_URL).forEach((request) => request.flush(request.request.params.get('kind') === 'bug' ? [issueBody({ id: 'i4', number: 4, title: 'Contraste', kind: 'bug' }), issueBody()] : []));
+      ctx.fixture.detectChanges();
+      expect(buttonByText(dialog()!, 'Enregistrer')!.disabled).toBe(true);
+
+      openSelectAndPick(ctx.fixture, dialog()!.querySelector('.issue-form__parent')!, '#4 Contraste');
+      buttonByText(dialog()!, 'Enregistrer')!.click();
+      const body = ctx.httpMock.expectOne({ url: ISSUE_URL, method: 'PATCH' }).request.body;
+      expect([body.kind, body.parentNumber]).toEqual(['subtask', 4]);
+    });
+
+    it('leaves the parent and the fields alone when the types cannot be read', async () => {
+      const ctx = loaded({ role: 'owner', issue: { kind: 'incident', fields: { severity: 'Haute' } } });
+      await openForm(ctx, []);
+      type(ctx.fixture, titleInput(), 'Nouveau titre');
+      buttonByText(dialog()!, 'Enregistrer')!.click();
+      expect(ctx.httpMock.expectOne({ url: ISSUE_URL, method: 'PATCH' }).request.body).toEqual({ title: 'Nouveau titre', description: 'Description', kind: 'incident', milestoneId: null });
+    });
+  });
+
+  describe('hierarchy and fields', () => {
+    const EPIC = issueBody({ id: 'e1', number: 9, title: 'Mode sombre', kind: 'epic' });
+    const OLD_EPIC = issueBody({ id: 'e2', number: 3, title: 'Ancien', kind: 'epic', status: 'done', closedAt: '2026-01-05T00:00:00Z' });
+
+    it('puts the issue under an open epic, and links to it', async () => {
+      const { fixture, httpMock, el } = loaded({ role: 'contributor', types: BUILT_IN_TYPES });
+      httpMock.expectOne(`${ISSUES_URL}?parent=1`).flush([]);
+      httpMock.expectOne(`${ISSUES_URL}?kind=epic`).flush([OLD_EPIC, EPIC]);
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      openSelectAndPick(fixture, panel(el, 'Ticket parent')!, '#9 Mode sombre');
+      const request = httpMock.expectOne({ url: `${ISSUE_URL}/parent`, method: 'PUT' });
+      expect(request.request.body).toEqual({ parentNumber: 9 });
+      request.flush(issueBody({ parent: { number: 9, title: 'Mode sombre' } }));
+      fixture.detectChanges();
+
+      const link = el.querySelector('.issue-detail__parent')!;
+      expect(text(link)).toBe('#9 Mode sombre');
+      expect(link.getAttribute('href')).toBe('/repositories/acme/widget/-/issues/9');
+      expect(toasts()).toContainEqual(['success', 'Ticket parent mis à jour.']);
+    });
+
+    it('lists the issues of an epic with how many are closed, to a reader too', () => {
+      const { fixture, httpMock, el } = loaded({ role: 'reader', types: BUILT_IN_TYPES, issue: { kind: 'epic', childProgress: { total: 2, closed: 1 } } });
+      httpMock.expectOne(`${ISSUES_URL}?parent=1`).flush([issueBody({ id: 'a', number: 2, title: 'Couleurs', status: 'done' }), issueBody({ id: 'b', number: 4, title: 'Contraste', kind: 'bug' })]);
+      fixture.detectChanges();
+
+      const children = el.querySelector('fg-child-issues')!;
+      expect(text(children.querySelector('.gbt-panel__heading'))).toBe("Tickets de l'epic");
+      expect(text(children.querySelector('.child-issues__progress > span'))).toBe('Fermés : 1 sur 2');
+      expect(Array.from(children.querySelectorAll('li a'), text)).toEqual(['#2 Couleurs', '#4 Contraste']);
+      expect(children.querySelector('button')).toBeNull();
+      expect(panel(el, 'Ticket parent')).toBeUndefined();
+    });
+
+    it('adds a sub-task, of a type of that level only', async () => {
+      const { fixture, httpMock, el } = loaded({ role: 'owner', types: BUILT_IN_TYPES });
+      httpMock.expectOne(`${ISSUES_URL}?parent=1`).flush([]);
+      fixture.detectChanges();
+      buttonByText(el.querySelector('fg-child-issues')!, 'Ajouter une sous-tâche')!.click();
+      fixture.detectChanges();
+      httpMock.expectOne(TYPES_URL).flush([...BUILT_IN_TYPES, issueType('step', { name: 'Étape', level: 'subtask' })]);
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      const form = document.querySelector<HTMLElement>('[role="dialog"]')!;
+      expect(text(form.querySelector('.issue-form__under'))).toBe('Fait partie de #1 Titre');
+      const title = form.querySelector<HTMLInputElement>('.issue-form__title input')!;
+      title.value = 'Étape 1';
+      title.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      openSelectAndPick(fixture, form.querySelector('.issue-form__kind')!, 'Étape');
+      buttonByText(form, 'Créer le ticket')!.click();
+      const request = httpMock.expectOne({ url: ISSUES_URL, method: 'POST' });
+      expect(request.request.body).toEqual({ title: 'Étape 1', description: '', kind: 'step', parentNumber: 1, fields: {} });
+      request.flush(issueBody({ number: 2 }));
+
+      httpMock.expectOne(`${ISSUES_URL}?parent=1`);
+      httpMock.expectOne(ISSUE_URL);
+    });
+
+    it('shows the fields that have a value, in the order of the type', () => {
+      const fields = { report: 'https://example.com/r', public: false, severity: 'Haute', 'seen-on': '2027-01-01' };
+      const { el } = loaded({ types: [INCIDENT], issue: { kind: 'incident', type: typeRef(INCIDENT), fields } });
+
+      const rows = Array.from(panel(el, 'Champs')!.querySelectorAll('dl > div'), (row) => [text(row.querySelector('dt')), text(row.querySelector('dd'))]);
+      expect(rows).toEqual([
+        ['Gravité', 'Haute'],
+        ['Vu le', '1 janv. 2027'],
+        ['Rapport', 'example.com/r'],
+        ['Annoncé', 'Non'],
+      ]);
+      const report = panel(el, 'Champs')!.querySelector('a')!;
+      expect(report.getAttribute('href')).toBe('https://example.com/r');
+      expect(report.getAttribute('rel')).toContain('noopener');
+      expect(text(el.querySelector('.issue-detail__kind'))).toBe('Incident');
     });
   });
 
   describe('aside panels', () => {
-    it('lists Statut, Assigné, Labels, Milestone, Dates and Participants as level-2 panels', () => {
+    it('lists Assigné, Ticket parent, Labels, Milestone and Participants as level-2 panels', () => {
       const { el } = loaded({ role: 'contributor' });
 
       const headings = Array.from(el.querySelectorAll('.gbt-page-layout__aside .gbt-panel__heading'));
-      expect(headings.map((h) => text(h))).toEqual(['Statut', 'Assigné·e', 'Labels', 'Milestone', 'Dates', 'Participant·es']);
+      expect(headings.map((h) => text(h))).toEqual(['Assigné·e', 'Ticket parent', 'Labels', 'Milestone', 'Participant·es']);
       expect(headings.every((h) => h.tagName === 'H2')).toBe(true);
-    });
-
-    it('shows the status badge in the Statut panel', () => {
-      const { el } = loaded({ issue: { status: 'in_review' } });
-
-      expect(text(panel(el, 'Statut')!.querySelector('fg-status-badge'))).toBe('En revue');
     });
 
     it('shows the assignee as a user chip, or "Personne"', () => {
@@ -647,28 +778,6 @@ describe('IssueDetail', () => {
       const { el } = loaded({ role: 'contributor', meId: ME.id, issue: { assignee: BOB, assigneeId: BOB.id } });
 
       expect(buttonByText(panel(el, 'Assigné·e')!, "M'assigner")).toBeTruthy();
-    });
-
-    it('shows the dates: created, and closed once closed', () => {
-      const createdAt = '2026-01-01T00:00:00Z';
-      const closedAt = '2026-02-01T08:00:00Z';
-      const { el } = loaded({ issue: { createdAt } });
-
-      const rows = (root: HTMLElement) => Array.from(panel(root, 'Dates')!.querySelectorAll('dt')).map((term) => [text(term), text(term.nextElementSibling)]);
-      expect(rows(el)).toEqual([['Créé', relativeTime(createdAt)]]);
-      const time = panel(el, 'Dates')!.querySelector('time')!;
-      expect(time.getAttribute('datetime')).toBe(createdAt);
-      expect(time.getAttribute('title')).toBe(absoluteDateTime(createdAt));
-
-      TestBed.resetTestingModule();
-      const closed = loaded({ issue: { createdAt, status: 'done', closedAt } });
-      expect(rows(closed.el)).toEqual([
-        ['Créé', relativeTime(createdAt)],
-        ['Fermé', relativeTime(closedAt)],
-      ]);
-      const closedTime = panel(closed.el, 'Dates')!.querySelectorAll('time')[1];
-      expect(closedTime.getAttribute('datetime')).toBe(closedAt);
-      expect(closedTime.getAttribute('title')).toBe(absoluteDateTime(closedAt));
     });
 
     it('lists the participants once each: author, assignee, then commenters', () => {

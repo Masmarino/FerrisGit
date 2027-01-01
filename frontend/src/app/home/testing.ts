@@ -1,3 +1,4 @@
+import { typeRef } from '../issues/issue-type-fixtures';
 import { DashboardIssue, DashboardMergeRequest, DashboardResponse, WaitingJob } from './dashboard.service';
 
 const repository = { id: 'r1', name: 'meteo', path: ['atelier', 'meteo'] };
@@ -24,7 +25,7 @@ export function dashboardMergeRequest(fields: Partial<DashboardMergeRequest> & P
 }
 
 export function dashboardIssue(fields: Partial<DashboardIssue> & Pick<DashboardIssue, 'number'>): DashboardIssue {
-  return { id: `i${fields.number}`, title: `Ticket ${fields.number}`, status: 'todo', kind: 'task', createdAt: '2026-12-20T10:00:00Z', repository, assignee: null, ...fields };
+  return { id: `i${fields.number}`, title: `Ticket ${fields.number}`, status: 'todo', kind: 'task', type: typeRef(fields.kind ?? 'task'), createdAt: '2026-12-20T10:00:00Z', repository, assignee: null, ...fields };
 }
 
 export function waitingJob(fields: Partial<WaitingJob> = {}): WaitingJob {

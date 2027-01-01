@@ -1,0 +1,10 @@
+<gbt-page-header [heading]="'issueTypes.title' | transloco">
+  @if (path(); as groupPath) {
+    <p header-meta class="group-issue-types__meta">{{ 'groups.members.group' | transloco }} <code class="group-issue-types__path">{{ groupPath }}</code></p>
+  }
+  <a header-actions gbtButton variant="secondary" iconName="arrow-left" [routerLink]="backLink()">{{ 'groups.runners.back' | transloco }}</a>
+</gbt-page-header>
+
+<gbt-page-layout width="wide">
+  <fg-issue-types-settings [owner]="owner" />
+</gbt-page-layout>

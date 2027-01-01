@@ -1,9 +1,12 @@
 @if (issue(); as i) {
   <gbt-page-header [heading]="pageTitle()">
     <fg-status-badge header-badges kind="issue" [status]="i.status" />
-    <gbt-badge header-badges class="issue-detail__kind" variant="neutral" [icon]="kind().icon">{{ kind().label }}</gbt-badge>
+    <fg-issue-type-badge header-badges class="issue-detail__kind" [type]="i.type" />
 
     <p header-meta class="issue-detail__meta">
+      @if (i.parent; as parent) {
+        <a class="issue-detail__parent" [routerLink]="parentLink()" [title]="'issues.partOf' | transloco: parent"><gbt-icon name="layers" aria-hidden="true" /><span>#{{ parent.number }} {{ parent.title }}</span></a>
+      }
       <span>
         {{ 'common.opened' | transloco }}
         <time [attr.datetime]="i.createdAt" [title]="i.createdAt | gbtDateTime : { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }">{{ i.createdAt | gbtRelativeTime : { style: 'short', maxUnit: 'day', absoluteAfterDays: 30 } }}</time>
@@ -66,10 +69,16 @@
                   } @else {
                     <p class="issue-comment__empty">{{ 'common.noDescription' | transloco }}</p>
                   }
+                  <fg-reactions [commentId]="card.description ? null : card.id" />
                 </div>
               </gbt-card>
             </article>
           </li>
+          @if (card.description && showsChildren()) {
+            <li class="issue-timeline__item">
+              <fg-child-issues [repositoryId]="repositoryId()" [parent]="i" [path]="path()" [canAdd]="canAddChild()" (added)="onChildAdded()" />
+            </li>
+          }
         }
       </ol>
 
@@ -93,10 +102,6 @@
     </section>
 
     <div page-aside class="issue-detail__aside">
-      <gbt-panel [heading]="'common.status' | transloco" [headingLevel]="2">
-        <fg-status-badge kind="issue" [status]="i.status" />
-      </gbt-panel>
-
       <gbt-panel [heading]="'common.assignee' | transloco" [headingLevel]="2">
         @if (canAssignToMe()) {
           <gbt-button panel-actions class="issue-detail__panel-action" variant="secondary" size="small" [text]="'common.assignMe' | transloco" (clicked)="assignToMe()" />
@@ -107,6 +112,31 @@
           <p class="issue-detail__empty">{{ 'common.nobody' | transloco }}</p>
         }
       </gbt-panel>
+
+      @if (fields().length > 0) {
+        <gbt-panel [heading]="'issueTypes.fields' | transloco" [headingLevel]="2">
+          <dl class="issue-detail__fields">
+            @for (row of fields(); track row.field.key) {
+              <div>
+                <dt>{{ row.field.name }}</dt>
+                <dd>
+                  @if (row.field.kind === 'url') {
+                    <a [href]="row.value" [title]="row.value" target="_blank" rel="noopener noreferrer nofollow">{{ row.shown }}</a>
+                  } @else {
+                    {{ row.shown }}
+                  }
+                </dd>
+              </div>
+            }
+          </dl>
+        </gbt-panel>
+      }
+
+      @if (parentLevel() && canWrite()) {
+        <gbt-panel [heading]="'issues.parent' | transloco" [headingLevel]="2">
+          <gbt-select [label]="'issues.parent' | transloco" hideLabel fullWidth [options]="parentOptions()" [ngModel]="i.parent?.number ?? null" (ngModelChange)="onParentChange($event)" [placeholder]="'issues.noParent' | transloco" />
+        </gbt-panel>
+      }
 
       <gbt-panel [heading]="'common.labels' | transloco" [headingLevel]="2">
         @if (canWrite()) {
@@ -124,7 +154,7 @@
         } @else if (i.labels.length > 0) {
           <ul class="issue-detail__tags" [attr.aria-label]="'issues.issueLabels' | transloco">
             @for (label of i.labels; track label.id) {
-              <li><gbt-tag [color]="label.color">{{ label.name }}</gbt-tag></li>
+              <li><fg-label-tag [name]="label.name" [color]="label.color" /></li>
             }
           </ul>
         } @else {
@@ -140,10 +170,6 @@
         } @else {
           <p class="issue-detail__empty">{{ 'common.none' | transloco }}</p>
         }
-      </gbt-panel>
-
-      <gbt-panel [heading]="'common.dates' | transloco" [headingLevel]="2">
-        <gbt-description-list class="issue-detail__dates" layout="inline" [items]="dateEntries()" />
       </gbt-panel>
 
       @if (participants().length > 0) {
@@ -181,11 +207,3 @@
     </gbt-card>
   </div>
 }
-
-<!-- A date gets a machine-readable value and the exact time on hover, not just text. -->
-<ng-template #createdTemplate>
-  <time [attr.datetime]="issue()?.createdAt" [title]="(issue()?.createdAt ?? '') | gbtDateTime : { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }">{{ (issue()?.createdAt ?? '') | gbtRelativeTime : { style: 'short', maxUnit: 'day', absoluteAfterDays: 30 } }}</time>
-</ng-template>
-<ng-template #closedTemplate>
-  <time [attr.datetime]="issue()?.closedAt" [title]="(issue()?.closedAt ?? '') | gbtDateTime : { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }">{{ (issue()?.closedAt ?? '') | gbtRelativeTime : { style: 'short', maxUnit: 'day', absoluteAfterDays: 30 } }}</time>
-</ng-template>

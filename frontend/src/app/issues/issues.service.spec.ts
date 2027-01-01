@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { Issue, IssueComment, IssuesService } from './issues.service';
+import { BUILT_IN_TYPES, typeRef } from './issue-type-fixtures';
 
 describe('IssuesService', () => {
   function setup() {
@@ -30,9 +31,19 @@ describe('IssuesService', () => {
     req.flush([]);
   });
 
+  it('lists the open issues of several types, newest first', () => {
+    const { service, http } = setup();
+    let numbers: number[] = [];
+    service.listOpenOf('repo-1', BUILT_IN_TYPES.slice(0, 2)).subscribe((issues) => (numbers = issues.map((issue) => issue.number)));
+    const answer = (kind: string, issues: { number: number; status?: string }[]) => http.expectOne(`/api/repositories/repo-1/issues?kind=${kind}`).flush(issues.map((issue) => ({ id: `${kind}-${issue.number}`, status: 'todo', closedAt: null, ...issue })));
+    answer('bug', [{ number: 2 }, { number: 7, status: 'done' }]);
+    answer('feature', [{ number: 5 }]);
+    expect(numbers).toEqual([5, 2]);
+  });
+
   it('updates an issue including its milestone', () => {
     const { service, http } = setup();
-    service.update('repo-1', 3, 'New title', 'New description', 'bug', 'milestone-1').subscribe();
+    service.update('repo-1', 3, { title: 'New title', description: 'New description', kind: 'bug', milestoneId: 'milestone-1' }).subscribe();
     const req = http.expectOne({ url: '/api/repositories/repo-1/issues/3', method: 'PATCH' });
     expect(req.request.body).toEqual({ title: 'New title', description: 'New description', kind: 'bug', milestoneId: 'milestone-1' });
     req.flush({
@@ -44,7 +55,11 @@ describe('IssuesService', () => {
       description: 'New description',
       status: 'todo',
       kind: 'bug',
+      type: typeRef('bug'),
       parentIssueId: null,
+      parent: null,
+      childProgress: null,
+      fields: {},
       createdAt: '2026-01-01T00:00:00Z',
       closedAt: null,
       milestoneId: 'milestone-1',
@@ -57,7 +72,7 @@ describe('IssuesService', () => {
 
   it('clears an issue’s milestone by sending null', () => {
     const { service, http } = setup();
-    service.update('repo-1', 3, 'Title', 'Description', 'bug', null).subscribe();
+    service.update('repo-1', 3, { title: 'Title', description: 'Description', kind: 'bug', milestoneId: null }).subscribe();
     const req = http.expectOne({ url: '/api/repositories/repo-1/issues/3', method: 'PATCH' });
     expect(req.request.body['milestoneId']).toBeNull();
     req.flush({});
@@ -74,7 +89,11 @@ describe('IssuesService', () => {
       description: '',
       status: 'in_progress',
       kind: 'bug',
+      type: typeRef('bug'),
       parentIssueId: null,
+      parent: null,
+      childProgress: null,
+      fields: {},
       createdAt: '2026-09-20T08:00:00Z',
       closedAt: null,
       milestoneId: null,

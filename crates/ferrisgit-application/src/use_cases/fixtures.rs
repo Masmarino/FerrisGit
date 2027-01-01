@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use chrono::Utc;
 use ferrisgit_domain::diff::{DiffLine, DiffLineKind, FileChangeKind, FileDiff, Hunk};
 use ferrisgit_domain::group::Group;
-use ferrisgit_domain::issue::{Issue, IssueKind, IssueStatus};
+use ferrisgit_domain::issue::{Issue, IssueStatus};
 use ferrisgit_domain::job::{Job, JobStatus};
 use ferrisgit_domain::label::Label;
 use ferrisgit_domain::merge_request::{MergeRequest, MergeRequestStatus};
@@ -71,8 +71,9 @@ pub(crate) fn issue(repository_id: Uuid, author_id: Uuid) -> Issue {
         title: "bug".to_string(),
         description: "desc".to_string(),
         status: IssueStatus::Todo,
-        kind: IssueKind::Bug,
+        kind: "bug".to_string(),
         parent_issue_id: None,
+        fields: Default::default(),
         created_at: Utc::now(),
         closed_at: None,
     }

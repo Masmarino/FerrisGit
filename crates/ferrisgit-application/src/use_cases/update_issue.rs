@@ -2,13 +2,25 @@ use std::sync::Arc;
 
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::group::GroupStorePort;
-use ferrisgit_domain::issue::{Issue, IssueKind, IssueStorePort};
+use ferrisgit_domain::issue::{Issue, IssueChanges, IssueStorePort};
+use ferrisgit_domain::issue_type::{IssueFieldValues, IssueLevel, IssueTypeDefinition, IssueTypes};
 use ferrisgit_domain::milestone::MilestoneStorePort;
 use ferrisgit_domain::repository::RepositoryStorePort;
 use ferrisgit_domain::text_limits::{check_text, check_title};
 use uuid::Uuid;
 
 use super::require_in_scope::require_milestone_in_scope;
+use super::set_issue_parent::find_parent;
+
+/// What replaces the issue's own. `None` leaves the parent or the fields as they are.
+pub struct IssueEdit {
+    pub title: String,
+    pub description: String,
+    pub kind: String,
+    pub milestone_id: Option<Uuid>,
+    pub parent_number: Option<Option<i32>>,
+    pub fields: Option<IssueFieldValues>,
+}
 
 pub struct UpdateIssueUseCase {
     issues: Arc<dyn IssueStorePort>,
@@ -32,23 +44,25 @@ impl UpdateIssueUseCase {
         }
     }
 
+    /// `types` are those of the issue's repository.
     pub async fn execute(
         &self,
         issue_id: Uuid,
-        title: String,
-        description: String,
-        kind: IssueKind,
-        milestone_id: Option<Uuid>,
+        types: &IssueTypes,
+        edit: IssueEdit,
     ) -> Result<Issue, DomainError> {
-        check_title("a title", &title)?;
-        check_text("a description", &description)?;
+        check_title("a title", &edit.title)?;
+        check_text("a description", &edit.description)?;
         let existing = self
             .issues
             .find_by_id(issue_id)
             .await?
             .ok_or_else(|| DomainError::NotFound("issue".to_string()))?;
 
-        if let Some(milestone_id) = milestone_id {
+        let parent_issue_id = self.check_parent(&existing, types, &edit).await?;
+        let fields = check_fields(&existing, types, &edit)?;
+
+        if let Some(milestone_id) = edit.milestone_id {
             let repository = self
                 .repositories
                 .find_by_id(existing.repository_id)
@@ -63,15 +77,100 @@ impl UpdateIssueUseCase {
             .await?;
         }
 
+        let changes = IssueChanges {
+            title: edit.title,
+            description: edit.description,
+            kind: edit.kind,
+            parent_issue_id,
+            fields,
+        };
+        self.issues.update_fields(issue_id, changes).await?;
         self.issues
-            .update_fields(issue_id, title, description, kind)
+            .set_milestone(issue_id, edit.milestone_id)
             .await?;
-        self.issues.set_milestone(issue_id, milestone_id).await?;
         self.issues
             .find_by_id(issue_id)
             .await?
             .ok_or_else(|| DomainError::NotFound("issue".to_string()))
     }
+
+    /// The parent after the edit. A type of another level moves the issue in the hierarchy: what is under it would no
+    /// longer fit, and its parent has to be chosen again.
+    async fn check_parent(
+        &self,
+        issue: &Issue,
+        types: &IssueTypes,
+        edit: &IssueEdit,
+    ) -> Result<Option<Uuid>, DomainError> {
+        let level = new_type(issue, types, &edit.kind)?.level;
+        let moves = level != types.of_issue(&issue.kind).level;
+        if moves && !self.issues.child_progress(&[issue.id]).await?.is_empty() {
+            return Err(DomainError::Validation(
+                "this issue has others under it: take them out before giving it this type"
+                    .to_string(),
+            ));
+        }
+        let number = match edit.parent_number {
+            Some(number) => number,
+            None if !moves => return Ok(issue.parent_issue_id),
+            None if issue.parent_issue_id.is_some() && level != IssueLevel::Subtask => {
+                return Err(DomainError::Validation(
+                    "this issue is part of another one: take it out before giving it this type"
+                        .to_string(),
+                ));
+            }
+            None => None,
+        };
+        let parent = find_parent(
+            self.issues.as_ref(),
+            types,
+            issue.repository_id,
+            level,
+            number,
+        )
+        .await?;
+        if parent == Some(issue.id) {
+            return Err(DomainError::Validation(
+                "an issue can't be its own parent".to_string(),
+            ));
+        }
+        Ok(parent)
+    }
+}
+
+/// An issue keeps a type that is no longer offered, but can't take one.
+fn new_type(
+    issue: &Issue,
+    types: &IssueTypes,
+    kind: &str,
+) -> Result<IssueTypeDefinition, DomainError> {
+    if kind == issue.kind {
+        Ok(types.of_issue(kind))
+    } else {
+        types.offered(Some(kind)).cloned()
+    }
+}
+
+/// The values after the edit. Those of the fields that the type doesn't have are kept: they come back with the former
+/// type.
+fn check_fields(
+    issue: &Issue,
+    types: &IssueTypes,
+    edit: &IssueEdit,
+) -> Result<IssueFieldValues, DomainError> {
+    let kind = new_type(issue, types, &edit.kind)?;
+    let given = match &edit.fields {
+        Some(given) => given.clone(),
+        None if edit.kind == issue.kind => return Ok(issue.fields.clone()),
+        None => kind.own_values(&issue.fields),
+    };
+    let checked = kind.check_values(given)?;
+    let mut fields = issue.fields.clone();
+    for field in &kind.fields {
+        fields.remove(&field.key);
+    }
+    fields.extend(checked);
+    Ok(fields)
 }
 
 #[cfg(test)]
@@ -93,6 +192,17 @@ mod tests {
             title: "old title".to_string(),
             description: "old description".to_string(),
             ..fixtures::issue(repository_id, Uuid::new_v4())
+        }
+    }
+
+    fn edit(title: &str, description: &str, kind: &str, milestone_id: Option<Uuid>) -> IssueEdit {
+        IssueEdit {
+            title: title.to_string(),
+            description: description.to_string(),
+            kind: kind.to_string(),
+            milestone_id,
+            parent_number: None,
+            fields: None,
         }
     }
 
@@ -123,17 +233,15 @@ mod tests {
         let updated = use_case
             .execute(
                 issue_id,
-                "new title".to_string(),
-                "new description".to_string(),
-                IssueKind::Feature,
-                None,
+                &IssueTypes::resolve(&[]),
+                edit("new title", "new description", "feature", None),
             )
             .await
             .unwrap();
 
         assert_eq!(updated.title, "new title");
         assert_eq!(updated.description, "new description");
-        assert_eq!(updated.kind, IssueKind::Feature);
+        assert_eq!(updated.kind, "feature");
     }
 
     #[tokio::test]
@@ -157,10 +265,8 @@ mod tests {
         let updated = use_case
             .execute(
                 issue_id,
-                "t".to_string(),
-                "d".to_string(),
-                IssueKind::Bug,
-                Some(milestone.id),
+                &IssueTypes::resolve(&[]),
+                edit("t", "d", "bug", Some(milestone.id)),
             )
             .await
             .unwrap();
@@ -190,10 +296,8 @@ mod tests {
         let result = use_case
             .execute(
                 issue_id,
-                "t".to_string(),
-                "d".to_string(),
-                IssueKind::Bug,
-                Some(milestone.id),
+                &IssueTypes::resolve(&[]),
+                edit("t", "d", "bug", Some(milestone.id)),
             )
             .await;
 
@@ -215,10 +319,8 @@ mod tests {
         let result = use_case
             .execute(
                 issue_id,
-                "t".to_string(),
-                "d".to_string(),
-                IssueKind::Bug,
-                Some(Uuid::new_v4()),
+                &IssueTypes::resolve(&[]),
+                edit("t", "d", "bug", Some(Uuid::new_v4())),
             )
             .await;
 
@@ -242,10 +344,8 @@ mod tests {
         let updated = use_case
             .execute(
                 issue_id,
-                "t".to_string(),
-                "d".to_string(),
-                IssueKind::Bug,
-                None,
+                &IssueTypes::resolve(&[]),
+                edit("t", "d", "bug", None),
             )
             .await
             .unwrap();

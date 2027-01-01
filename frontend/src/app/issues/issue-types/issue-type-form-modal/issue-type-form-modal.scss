@@ -1,0 +1,114 @@
+@use '../../../shared/layout/settings-section';
+
+.type-form ::ng-deep .gbt-modal__dialog {
+  width: min(94vw, 46rem);
+}
+
+.type-form__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.type-form__row {
+  @include settings-section.field-row(minmax(0, 1fr) minmax(0, 15rem));
+}
+
+.type-form__hint {
+  @include settings-section.hint;
+}
+
+.type-form__label,
+.type-form__icons legend,
+.type-form__preview > span {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+// The parts of the form: a line, then a title larger than the labels.
+.type-form__section {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--gbt-hairline);
+}
+
+.type-form__template .type-form__label {
+  color: var(--text-primary);
+  font-size: 0.9375rem;
+}
+
+.type-form__icons {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 0.5rem;
+    padding: 0;
+  }
+
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+}
+
+.type-form__icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--gbt-card-border);
+  border-radius: var(--site-border-radius);
+  color: var(--text-secondary);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text-primary);
+  }
+
+  &:has(:checked) {
+    border-color: var(--text-primary);
+    box-shadow: inset 0 0 0 1px var(--text-primary);
+    color: var(--text-primary);
+  }
+
+  &:has(:focus-visible) {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+.type-form__preview {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.type-form__template {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+// The height of the editor, so that the dialog doesn't jump when it arrives.
+.type-form__loading {
+  height: 20.75rem;
+}
+
+@media (max-width: 640px) {
+  .type-form__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  // Under 16px, an iPhone zooms in on what takes the focus.
+  .type-form ::ng-deep .gbt-modal__body :is(input, textarea) {
+    font-size: 1rem;
+  }
+}

@@ -13,6 +13,7 @@ import { Issue } from '../issues.service';
 import { RepositoryContextService } from '../../repositories/repository-context.service';
 import { MeService } from '../../shell/me.service';
 import { PageTitleService } from '../../shell/page-title.service';
+import { BUILT_IN_TYPES, INCIDENT, typeRef } from '../issue-type-fixtures';
 
 const RELATIVE_OPTIONS = { style: 'short', maxUnit: 'day', absoluteAfterDays: 30 } as const;
 const ABSOLUTE_OPTIONS = { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' } as const;
@@ -34,7 +35,11 @@ function issue(overrides: Partial<Issue> = {}): Issue {
     description: '',
     status: 'todo',
     kind: 'bug',
+    type: typeRef(overrides.kind ?? 'bug'),
     parentIssueId: null,
+    parent: null,
+    childProgress: null,
+    fields: {},
     createdAt: '2026-01-01T00:00:00Z',
     closedAt: null,
     milestoneId: null,
@@ -77,6 +82,7 @@ describe('IssueList', () => {
     const ctx = setup(options);
     ctx.fixture.detectChanges();
     ctx.http.expectOne(ISSUES_URL).flush(issues);
+    ctx.http.expectOne('/api/repositories/repo-1/issue-types').flush(BUILT_IN_TYPES);
     ctx.http.expectOne('/api/repositories/repo-1/labels').flush(options.labels ?? []);
     ctx.http.expectOne('/api/repositories/repo-1/milestones').flush(options.milestones ?? []);
     ctx.fixture.detectChanges();
@@ -256,7 +262,7 @@ describe('IssueList', () => {
     it('says that nothing matches, rather than "no issues yet", when a server-side filter returns nothing', () => {
       const { fixture, http, el } = loaded([issue()], { milestones: [MILESTONE_V1] });
 
-      openSelectAndPick(fixture, 2, 'v1.0');
+      openSelectAndPick(fixture, 3, 'v1.0');
       http.expectOne((r) => r.url === ISSUES_URL && r.params.get('milestoneId') === 'm1').flush([]);
       fixture.detectChanges();
 
@@ -540,7 +546,7 @@ describe('IssueList', () => {
     it('re-fetches issues with the selected label id as a query parameter', () => {
       const { fixture, http } = loaded([issue()], { labels: [{ ...LABEL_URGENT, name: 'Bug' }] });
 
-      openSelectAndPick(fixture, 1, 'Bug');
+      openSelectAndPick(fixture, 2, 'Bug');
 
       const req = http.expectOne((r) => r.url === ISSUES_URL && r.params.get('labelIds') === 'label-1');
       req.flush([]);
@@ -549,7 +555,7 @@ describe('IssueList', () => {
     it('re-fetches issues with the selected milestone id as a query parameter', () => {
       const { fixture, http } = loaded([issue()], { milestones: [MILESTONE_V1] });
 
-      openSelectAndPick(fixture, 2, 'v1.0');
+      openSelectAndPick(fixture, 3, 'v1.0');
 
       const req = http.expectOne((r) => r.url === ISSUES_URL && r.params.get('milestoneId') === 'm1');
       req.flush([]);
@@ -558,10 +564,10 @@ describe('IssueList', () => {
     it('clears the milestone filter via "Tous les milestones", re-fetching without a milestoneId param', () => {
       const { fixture, http } = loaded([issue()], { milestones: [MILESTONE_V1] });
 
-      openSelectAndPick(fixture, 2, 'v1.0');
+      openSelectAndPick(fixture, 3, 'v1.0');
       http.expectOne((r) => r.url === ISSUES_URL && r.params.get('milestoneId') === 'm1').flush([]);
 
-      openSelectAndPick(fixture, 2, 'Tous les milestones');
+      openSelectAndPick(fixture, 3, 'Tous les milestones');
 
       const req = http.expectOne((r) => r.url === ISSUES_URL);
       expect(req.request.params.has('milestoneId')).toBe(false);
@@ -585,9 +591,9 @@ describe('IssueList', () => {
     it('resets the search, labels and milestone at once, re-fetching without any filter', async () => {
       const { fixture, http, el } = loaded([issue()], { labels: [LABEL_URGENT], milestones: [MILESTONE_V1] });
       type(searchInput(el), 'zzz', fixture);
-      openSelectAndPick(fixture, 1, 'Urgent');
+      openSelectAndPick(fixture, 2, 'Urgent');
       http.expectOne((r) => r.url === ISSUES_URL && r.params.get('labelIds') === 'label-1').flush([]);
-      openSelectAndPick(fixture, 2, 'v1.0');
+      openSelectAndPick(fixture, 3, 'v1.0');
       http.expectOne((r) => r.url === ISSUES_URL && r.params.get('milestoneId') === 'm1').flush([]);
 
       buttonByText(el.querySelector('.issue-list__filters')!, 'Réinitialiser')!.click();
@@ -663,11 +669,39 @@ describe('IssueList', () => {
     });
   });
 
+  describe('types', () => {
+    it('shows the type, the parent and how far its own issues are', () => {
+      const { el } = loaded([issue({ kind: 'epic', childProgress: { total: 4, closed: 1 } }), issue({ id: 'i2', number: 2, type: typeRef(INCIDENT), parent: { number: 1, title: 'Mode sombre' } })]);
+
+      const byNumber = (number: number) => rows(el).find((row) => text(row).includes(`#${number} `))!;
+      expect(rows(el).map((row) => text(row.querySelector('.issue-list__kind'))).sort()).toEqual(['Epic', 'Incident']);
+      expect(text(rows(el).find((row) => text(row.querySelector('.issue-list__kind')) === 'Epic'))).toContain('Fermés : 1 sur 4');
+      expect(text(byNumber(2).querySelector('.issue-list__parent'))).toBe('Mode sombre');
+    });
+
+    it('filters by type on the server, and resets', () => {
+      const { fixture, http, el } = loaded([issue()]);
+
+      openSelectAndPick(fixture, 1, 'Fonctionnalité');
+      const filtered = http.expectOne((r) => r.url === ISSUES_URL);
+      expect(filtered.request.params.get('kind')).toBe('feature');
+      filtered.flush([]);
+      fixture.detectChanges();
+
+      el.querySelector<HTMLButtonElement>('.issue-list__reset button')!.click();
+      expect(http.expectOne((r) => r.url === ISSUES_URL).request.params.has('kind')).toBe(false);
+    });
+  });
+
   describe('creation modal', () => {
     // NgForm registers its ngModel controls (and writes their values) a microtask later.
     async function openModal(fixture: { detectChanges(): void; whenStable(): Promise<unknown> }, el: HTMLElement): Promise<HTMLElement> {
       buttonByText(el.querySelector('.gbt-page-header__actions')!, 'Nouveau ticket')!.click();
       fixture.detectChanges();
+      TestBed.inject(HttpTestingController).expectOne('/api/repositories/repo-1/issue-types').flush(BUILT_IN_TYPES);
+      fixture.detectChanges();
+      // A plain issue can go under an epic.
+      TestBed.inject(HttpTestingController).expectOne(`${ISSUES_URL}?kind=epic`).flush([issue({ number: 9, title: 'Mode sombre', kind: 'epic' })]);
       await fixture.whenStable();
       // The editor comes in a file of its own.
       await vi.waitFor(() => {
@@ -751,7 +785,7 @@ describe('IssueList', () => {
       fixture.detectChanges();
 
       const req = http.expectOne((r) => r.method === 'POST' && r.url === ISSUES_URL);
-      expect(req.request.body).toEqual({ title: 'Crash au démarrage', description: 'Voir les **logs**', kind: 'bug' });
+      expect(req.request.body).toEqual({ title: 'Crash au démarrage', description: 'Voir les **logs**', kind: 'bug', parentNumber: null, fields: {} });
       req.flush(issue({ id: 'i2', number: 2, title: 'Crash au démarrage' }));
       http.expectOne((r) => r.method === 'GET' && r.url === ISSUES_URL).flush([issue(), issue({ id: 'i2', number: 2, title: 'Crash au démarrage', createdAt: '2026-01-02T00:00:00Z' })]);
       fixture.detectChanges();
