@@ -52,6 +52,37 @@
   justify-content: center;
 }
 
+// On a narrow card a title takes the lines it needs instead of being cut after a few words.
+@mixin whole-title {
+  @container gbt-list-card (max-width: 559px) {
+    gbt-list-row ::ng-deep .gbt-list-row__title > a {
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+  }
+}
+
+// The issue something is part of, its milestone: an icon and a name in the secondary text, so that only labels are pills.
+// A long name is cut, the whole one is on hover.
+@mixin fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  max-width: 16rem;
+
+  gbt-icon {
+    flex: none;
+    font-size: 0.6875rem;
+  }
+
+  > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 @mixin row-author {
   color: var(--text-primary);
   font-weight: 500;

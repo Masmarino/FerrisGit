@@ -52,7 +52,19 @@ button {
 }
 
 .reactions__add {
+  border-color: transparent;
   font-size: 1rem;
+
+  &:hover,
+  &[aria-expanded='true'] {
+    border-color: var(--border-color);
+    color: var(--text-primary);
+  }
+}
+
+// Alone, its icon lines up with the text above it.
+.reactions > gbt-popover:first-child {
+  margin: -0.25rem 0 -0.25rem -0.625rem;
 }
 
 .reactions__palette {

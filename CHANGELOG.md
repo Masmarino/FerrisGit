@@ -38,6 +38,9 @@ versions follow [SemVer](https://semver.org/). Each section is the text of the G
   as it is typed, with buttons and shortcuts for headings, lists, links, code and the rest. It is still stored as
   Markdown, and a description that holds something the editor would lose, such as raw HTML, is edited as Markdown.
   On a phone the form takes the whole screen, with the buttons right above the keyboard.
+- The pages of issues and merge requests are easier to read. Beside an issue or a merge request, the details are in one
+  card, without the status and the dates that the top of the page already gives. In the lists and on the board, only
+  labels are coloured, the type, the parent and the milestone are plain text, and a phone shows titles in full.
 
 ### Security
 

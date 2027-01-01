@@ -663,7 +663,8 @@ describe('IssueDetail', () => {
       request.flush(issueBody({ parent: { number: 9, title: 'Mode sombre' } }));
       fixture.detectChanges();
 
-      const link = panel(el, 'Ticket parent')!.querySelector('a')!;
+      const link = el.querySelector('.issue-detail__parent')!;
+      expect(text(link)).toBe('#9 Mode sombre');
       expect(link.getAttribute('href')).toBe('/repositories/acme/widget/-/issues/9');
       expect(toasts()).toContainEqual(['success', 'Ticket parent mis à jour.']);
     });
@@ -715,27 +716,23 @@ describe('IssueDetail', () => {
       expect(rows).toEqual([
         ['Gravité', 'Haute'],
         ['Vu le', '1 janv. 2027'],
-        ['Rapport', 'https://example.com/r'],
+        ['Rapport', 'example.com/r'],
         ['Annoncé', 'Non'],
       ]);
-      expect(panel(el, 'Champs')!.querySelector('a')!.getAttribute('rel')).toContain('noopener');
+      const report = panel(el, 'Champs')!.querySelector('a')!;
+      expect(report.getAttribute('href')).toBe('https://example.com/r');
+      expect(report.getAttribute('rel')).toContain('noopener');
       expect(text(el.querySelector('.issue-detail__kind'))).toBe('Incident');
     });
   });
 
   describe('aside panels', () => {
-    it('lists Statut, Assigné, Labels, Milestone, Dates and Participants as level-2 panels', () => {
+    it('lists Assigné, Ticket parent, Labels, Milestone and Participants as level-2 panels', () => {
       const { el } = loaded({ role: 'contributor' });
 
       const headings = Array.from(el.querySelectorAll('.gbt-page-layout__aside .gbt-panel__heading'));
-      expect(headings.map((h) => text(h))).toEqual(['Statut', 'Assigné·e', 'Ticket parent', 'Labels', 'Milestone', 'Dates', 'Participant·es']);
+      expect(headings.map((h) => text(h))).toEqual(['Assigné·e', 'Ticket parent', 'Labels', 'Milestone', 'Participant·es']);
       expect(headings.every((h) => h.tagName === 'H2')).toBe(true);
-    });
-
-    it('shows the status badge in the Statut panel', () => {
-      const { el } = loaded({ issue: { status: 'in_review' } });
-
-      expect(text(panel(el, 'Statut')!.querySelector('fg-status-badge'))).toBe('En revue');
     });
 
     it('shows the assignee as a user chip, or "Personne"', () => {
@@ -781,28 +778,6 @@ describe('IssueDetail', () => {
       const { el } = loaded({ role: 'contributor', meId: ME.id, issue: { assignee: BOB, assigneeId: BOB.id } });
 
       expect(buttonByText(panel(el, 'Assigné·e')!, "M'assigner")).toBeTruthy();
-    });
-
-    it('shows the dates: created, and closed once closed', () => {
-      const createdAt = '2026-01-01T00:00:00Z';
-      const closedAt = '2026-02-01T08:00:00Z';
-      const { el } = loaded({ issue: { createdAt } });
-
-      const rows = (root: HTMLElement) => Array.from(panel(root, 'Dates')!.querySelectorAll('dt')).map((term) => [text(term), text(term.nextElementSibling)]);
-      expect(rows(el)).toEqual([['Créé', relativeTime(createdAt)]]);
-      const time = panel(el, 'Dates')!.querySelector('time')!;
-      expect(time.getAttribute('datetime')).toBe(createdAt);
-      expect(time.getAttribute('title')).toBe(absoluteDateTime(createdAt));
-
-      TestBed.resetTestingModule();
-      const closed = loaded({ issue: { createdAt, status: 'done', closedAt } });
-      expect(rows(closed.el)).toEqual([
-        ['Créé', relativeTime(createdAt)],
-        ['Fermé', relativeTime(closedAt)],
-      ]);
-      const closedTime = panel(closed.el, 'Dates')!.querySelectorAll('time')[1];
-      expect(closedTime.getAttribute('datetime')).toBe(closedAt);
-      expect(closedTime.getAttribute('title')).toBe(absoluteDateTime(closedAt));
     });
 
     it('lists the participants once each: author, assignee, then commenters', () => {

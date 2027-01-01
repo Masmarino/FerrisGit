@@ -35,17 +35,11 @@
               </span>
 
               <a [routerLink]="row.link" [title]="row.issue.title"><span class="issue-list__number">#{{ row.issue.number }}</span> {{ row.issue.title }}</a>
-              <fg-issue-type-badge class="issue-list__kind" [type]="row.issue.type" />
-              @if (row.issue.parent; as parent) {
-                <gbt-badge class="issue-list__parent" variant="neutral" icon="layers" [title]="'issues.partOf' | transloco: parent">{{ parent.title }}</gbt-badge>
-              }
               @for (label of row.issue.labels; track label.id) {
                 <fg-label-tag [name]="label.name" [color]="label.color" />
               }
-              @if (row.milestoneTitle; as milestone) {
-                <gbt-badge class="issue-list__milestone" variant="neutral" icon="flag" [title]="'common.milestoneNamed' | transloco: { name: milestone }">{{ milestone }}</gbt-badge>
-              }
 
+              <fg-issue-type-badge row-meta plain class="issue-list__kind" [type]="row.issue.type" />
               <span row-meta class="issue-list__meta">
                 <span>
                   {{ 'common.opened' | transloco }}
@@ -72,6 +66,13 @@
                   </span>
                 }
               </span>
+
+              @if (row.issue.parent; as parent) {
+                <span row-meta class="issue-list__parent" [title]="'issues.partOf' | transloco: parent"><gbt-icon name="layers" aria-hidden="true" /><span>{{ parent.title }}</span></span>
+              }
+              @if (row.milestoneTitle; as milestone) {
+                <span row-meta class="issue-list__milestone" [title]="'common.milestoneNamed' | transloco: { name: milestone }"><gbt-icon name="flag" aria-hidden="true" /><span>{{ milestone }}</span></span>
+              }
 
               <span row-trailing class="issue-list__trailing">
                 @if (row.issue.assignee; as assignee) {

@@ -2,7 +2,6 @@ import { Component, OnInit, computed, inject, input, linkedSignal, signal } from
 import { ListFilters } from '../../shared/layout/list-filters/list-filters';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { Badge } from '@masmarino/gabarit/badge';
 import { Button } from '@masmarino/gabarit/button';
 import { GbtDateTimePipe, GbtRelativeTimePipe } from '@masmarino/gabarit/format';
 import { Icon } from '@masmarino/gabarit/icon';
@@ -76,7 +75,6 @@ interface IssueRow {
     Panel,
     ListRow,
     UserChip,
-    Badge,
     IssueTypeBadge,
     Button,
     GbtInput,

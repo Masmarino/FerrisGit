@@ -26,6 +26,17 @@
   font-weight: 600;
 }
 
+// The parts of the form: a line, then a title larger than the labels.
+.type-form__section {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--gbt-hairline);
+}
+
+.type-form__template .type-form__label {
+  color: var(--text-primary);
+  font-size: 0.9375rem;
+}
+
 .type-form__icons {
   min-width: 0;
   margin: 0;

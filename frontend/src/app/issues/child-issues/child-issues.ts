@@ -1,10 +1,12 @@
 import { Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { Avatar } from '@masmarino/gabarit/avatar';
 import { Button } from '@masmarino/gabarit/button';
 import { Icon } from '@masmarino/gabarit/icon';
 import { Panel } from '@masmarino/gabarit/panel';
 import { ProgressBar } from '@masmarino/gabarit/progress-bar';
+import { PersonHue } from '../../shared/person/person-hue';
 import { statusPresentation } from '../../shared/layout/status-badge/status-badge';
 import { t } from '../../shared/i18n/translator';
 import { IssueFormModal } from '../issue-form-modal/issue-form-modal';
@@ -15,7 +17,7 @@ import { isClosed, Issue, IssuesService } from '../issues.service';
 @Component({
   selector: 'fg-child-issues',
   standalone: true,
-  imports: [TranslocoPipe, RouterLink, Button, Icon, IssueFormModal, Panel, ProgressBar],
+  imports: [TranslocoPipe, RouterLink, Avatar, Button, Icon, IssueFormModal, Panel, PersonHue, ProgressBar],
   templateUrl: './child-issues.html',
   styleUrl: './child-issues.scss',
 })

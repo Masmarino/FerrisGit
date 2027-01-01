@@ -16,6 +16,7 @@ import { Skeleton } from '@masmarino/gabarit/skeleton';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { UserChip } from '@masmarino/gabarit/user-chip';
 import { Issue, IssuesService } from '../issues.service';
+import { ProgressBar } from '@masmarino/gabarit/progress-bar';
 import { IssueTypeBadge } from '../issue-types/issue-type-badge/issue-type-badge';
 import { createIssueFilters } from '../issue-filters';
 import { RepositoryContextService } from '../../repositories/repository-context.service';
@@ -72,7 +73,7 @@ function insertionIndex(full: Issue[], shown: Issue[], index: number): number {
 @Component({
   selector: 'fg-issue-kanban',
   standalone: true,
-  imports: [PersonHue, TranslocoPipe, FormsModule, RouterLink, DragDropModule, CdkScrollable, PageLayout, PageHeader, UserChip, Alert, Badge, IssueTypeBadge, Button, GbtInput, Icon, Menu, MenuItem, Select, Skeleton, LabelTag],
+  imports: [PersonHue, ProgressBar, TranslocoPipe, FormsModule, RouterLink, DragDropModule, CdkScrollable, PageLayout, PageHeader, UserChip, Alert, Badge, IssueTypeBadge, Button, GbtInput, Icon, Menu, MenuItem, Select, Skeleton, LabelTag],
   templateUrl: './issue-kanban.html',
   styleUrl: './issue-kanban.scss',
 })

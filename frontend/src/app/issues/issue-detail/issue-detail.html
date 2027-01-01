@@ -4,6 +4,9 @@
     <fg-issue-type-badge header-badges class="issue-detail__kind" [type]="i.type" />
 
     <p header-meta class="issue-detail__meta">
+      @if (i.parent; as parent) {
+        <a class="issue-detail__parent" [routerLink]="parentLink()" [title]="'issues.partOf' | transloco: parent"><gbt-icon name="layers" aria-hidden="true" /><span>#{{ parent.number }} {{ parent.title }}</span></a>
+      }
       <span>
         {{ 'common.opened' | transloco }}
         <time [attr.datetime]="i.createdAt" [title]="i.createdAt | gbtDateTime : { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }">{{ i.createdAt | gbtRelativeTime : { style: 'short', maxUnit: 'day', absoluteAfterDays: 30 } }}</time>
@@ -99,10 +102,6 @@
     </section>
 
     <div page-aside class="issue-detail__aside">
-      <gbt-panel [heading]="'common.status' | transloco" [headingLevel]="2">
-        <fg-status-badge kind="issue" [status]="i.status" />
-      </gbt-panel>
-
       <gbt-panel [heading]="'common.assignee' | transloco" [headingLevel]="2">
         @if (canAssignToMe()) {
           <gbt-button panel-actions class="issue-detail__panel-action" variant="secondary" size="small" [text]="'common.assignMe' | transloco" (clicked)="assignToMe()" />
@@ -114,19 +113,6 @@
         }
       </gbt-panel>
 
-      @if (parentLevel()) {
-        <gbt-panel [heading]="'issues.parent' | transloco" [headingLevel]="2">
-          @if (canWrite()) {
-            <gbt-select class="issue-detail__parent-select" [label]="'issues.parent' | transloco" hideLabel fullWidth [options]="parentOptions()" [ngModel]="i.parent?.number ?? null" (ngModelChange)="onParentChange($event)" [placeholder]="'issues.noParent' | transloco" />
-          }
-          @if (i.parent; as parent) {
-            <a class="issue-detail__parent" [routerLink]="parentLink()"><gbt-icon name="layers" aria-hidden="true" />#{{ parent.number }} {{ parent.title }}</a>
-          } @else if (!canWrite()) {
-            <p class="issue-detail__empty">{{ 'common.none' | transloco }}</p>
-          }
-        </gbt-panel>
-      }
-
       @if (fields().length > 0) {
         <gbt-panel [heading]="'issueTypes.fields' | transloco" [headingLevel]="2">
           <dl class="issue-detail__fields">
@@ -135,14 +121,20 @@
                 <dt>{{ row.field.name }}</dt>
                 <dd>
                   @if (row.field.kind === 'url') {
-                    <a [href]="row.value" target="_blank" rel="noopener noreferrer nofollow">{{ row.value }}</a>
+                    <a [href]="row.value" [title]="row.value" target="_blank" rel="noopener noreferrer nofollow">{{ row.shown }}</a>
                   } @else {
-                    {{ row.value }}
+                    {{ row.shown }}
                   }
                 </dd>
               </div>
             }
           </dl>
+        </gbt-panel>
+      }
+
+      @if (parentLevel() && canWrite()) {
+        <gbt-panel [heading]="'issues.parent' | transloco" [headingLevel]="2">
+          <gbt-select [label]="'issues.parent' | transloco" hideLabel fullWidth [options]="parentOptions()" [ngModel]="i.parent?.number ?? null" (ngModelChange)="onParentChange($event)" [placeholder]="'issues.noParent' | transloco" />
         </gbt-panel>
       }
 
@@ -180,10 +172,6 @@
         }
       </gbt-panel>
 
-      <gbt-panel [heading]="'common.dates' | transloco" [headingLevel]="2">
-        <gbt-description-list class="issue-detail__dates" layout="inline" [items]="dateEntries()" />
-      </gbt-panel>
-
       @if (participants().length > 0) {
         <gbt-panel [heading]="'common.participants' | transloco" [headingLevel]="2">
           <ul class="issue-detail__people">
@@ -219,11 +207,3 @@
     </gbt-card>
   </div>
 }
-
-<!-- A date gets a machine-readable value and the exact time on hover, not just text. -->
-<ng-template #createdTemplate>
-  <time [attr.datetime]="issue()?.createdAt" [title]="(issue()?.createdAt ?? '') | gbtDateTime : { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }">{{ (issue()?.createdAt ?? '') | gbtRelativeTime : { style: 'short', maxUnit: 'day', absoluteAfterDays: 30 } }}</time>
-</ng-template>
-<ng-template #closedTemplate>
-  <time [attr.datetime]="issue()?.closedAt" [title]="(issue()?.closedAt ?? '') | gbtDateTime : { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }">{{ (issue()?.closedAt ?? '') | gbtRelativeTime : { style: 'short', maxUnit: 'day', absoluteAfterDays: 30 } }}</time>
-</ng-template>

@@ -21,7 +21,7 @@
           @for (type of group.types; track type.key) {
             <li cdkDrag [cdkDragStartDelay]="{ touch: 250, mouse: 0 }" class="issue-types__row">
               <gbt-list-row>
-                <fg-issue-type-badge class="issue-types__badge" [type]="type" />
+                <fg-issue-type-badge plain class="issue-types__badge" [type]="type" />
                 @if (type.isDefault) {
                   <gbt-badge variant="info">{{ 'issueTypes.default' | transloco }}</gbt-badge>
                 }
@@ -32,16 +32,18 @@
                   @if (type.description) {
                     <span class="issue-types__description">{{ type.description }}</span>
                   }
-                  <span>
-                    {{ 'issues.count' | translocoCount: type.issueCount }}
-                    @if (type.fields.length > 0) {
-                      <span><span aria-hidden="true"> · </span>{{ 'issueTypes.fieldCount' | translocoCount: type.fields.length }}</span>
-                    }
-                    @if (originOf(type); as origin) {
-                      <span><span aria-hidden="true"> · </span>{{ origin }}</span>
-                    }
-                  </span>
+                  @if (type.fields.length > 0 || originOf(type)) {
+                    <span>
+                      @if (originOf(type); as origin) {
+                        {{ origin }}
+                      }
+                      @if (type.fields.length > 0) {
+                        <span>@if (originOf(type)) {<span aria-hidden="true"> · </span>}{{ 'issueTypes.fieldCount' | translocoCount: type.fields.length }}</span>
+                      }
+                    </span>
+                  }
                 </span>
+                <span row-trailing class="issue-types__count">{{ 'issues.count' | translocoCount: type.issueCount }}</span>
                 <gbt-button
                   row-trailing
                   variant="secondary"

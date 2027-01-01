@@ -43,9 +43,6 @@
               @for (label of row.mergeRequest.labels; track label.id) {
                 <fg-label-tag [name]="label.name" [color]="label.color" />
               }
-              @if (row.milestoneTitle; as milestone) {
-                <gbt-badge class="merge-request-list__milestone" variant="neutral" icon="flag" [title]="'Milestone ' + milestone">{{ milestone }}</gbt-badge>
-              }
 
               <span row-meta class="merge-request-list__meta">
                 <span class="merge-request-list__branches" [title]="row.branchesTitle">
@@ -80,6 +77,10 @@
                   </span>
                 }
               </span>
+
+              @if (row.milestoneTitle; as milestone) {
+                <span row-meta class="merge-request-list__milestone" [title]="'common.milestoneNamed' | transloco: { name: milestone }"><gbt-icon name="flag" aria-hidden="true" /><span>{{ milestone }}</span></span>
+              }
 
               <!-- Only open merge requests can be closed or merged, so every row in a tab has the same trailing actions. Merging also needs the Maintainer role. -->
               @if (canWrite() && row.mergeRequest.status === 'open') {

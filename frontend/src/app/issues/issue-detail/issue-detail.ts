@@ -1,11 +1,10 @@
-import { Component, computed, effect, inject, input, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
+import { Component, computed, effect, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Alert } from '@masmarino/gabarit/alert';
 import { Avatar } from '@masmarino/gabarit/avatar';
 import { Button } from '@masmarino/gabarit/button';
 import { Card, CardHeader } from '@masmarino/gabarit/card';
-import { DescriptionList, DescriptionListEntry } from '@masmarino/gabarit/description-list';
 import { formatDateTime, GbtDateTimePipe, GbtRelativeTimePipe } from '@masmarino/gabarit/format';
 import { Icon } from '@masmarino/gabarit/icon';
 import { IconMarker } from '@masmarino/gabarit/icon-marker';
@@ -65,7 +64,6 @@ interface DiscussionCard {
     Button,
     Card,
     CardHeader,
-    DescriptionList,
     ChildIssues,
     IssueTypeBadge,
     Icon,
@@ -144,19 +142,12 @@ export class IssueDetail implements OnInit {
   protected fields = computed(() => {
     const issue = this.issue();
     const type = this.types().find((known) => known.key === issue?.kind);
-    return (type?.fields ?? []).filter((field) => issue?.fields[field.key] !== undefined).map((field) => ({ field, value: this.fieldText(field, issue!.fields[field.key]) }));
+    return (type?.fields ?? []).filter((field) => issue?.fields[field.key] !== undefined).map((field) => {
+      const value = issue!.fields[field.key];
+      return { field, value: String(value), shown: this.fieldText(field, value) };
+    });
   });
 
-  private createdTemplate = viewChild.required<TemplateRef<unknown>>('createdTemplate');
-  private closedTemplate = viewChild.required<TemplateRef<unknown>>('closedTemplate');
-
-  protected dateEntries = computed<DescriptionListEntry[]>(() => {
-    const i = this.issue();
-    if (!i) return [];
-    const entries: DescriptionListEntry[] = [{ term: t('common.createdMasculine'), value: this.createdTemplate() }];
-    if (i.closedAt) entries.push({ term: t('common.closedLabel'), value: this.closedTemplate() });
-    return entries;
-  });
   protected closed = computed(() => {
     const issue = this.issue();
     return issue ? isClosed(issue) : false;
@@ -286,6 +277,9 @@ export class IssueDetail implements OnInit {
     if (field.kind === 'date') {
       // At noon, the day is the same in every time zone.
       return formatDateTime(`${value}T12:00:00`, activeLocale(), { dateStyle: 'medium' });
+    }
+    if (field.kind === 'url') {
+      return String(value).replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
     }
     return typeof value === 'number' ? value.toLocaleString(activeLocale()) : String(value);
   }

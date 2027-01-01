@@ -40,9 +40,9 @@
         </div>
       </div>
 
-      <fg-issue-type-fields-editor [(fields)]="fields" />
+      <fg-issue-type-fields-editor class="type-form__section" [(fields)]="fields" />
 
-      <div class="type-form__template">
+      <div class="type-form__template type-form__section">
         <span class="type-form__label" aria-hidden="true">{{ 'issueTypes.template' | transloco }}</span>
         <p class="type-form__hint">{{ 'issueTypes.templateHelp' | transloco }}</p>
         @defer (on immediate) {

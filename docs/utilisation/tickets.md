@@ -25,7 +25,7 @@ Sur téléphone, le formulaire occupe tout l'écran. Les boutons de mise en form
 
 La description reste enregistrée en Markdown : l'API et `fgit` la lisent et l'écrivent comme avant. Quand elle contient quelque chose que l'éditeur perdrait, du HTML par exemple, elle se modifie directement en Markdown.
 
-Chaque ticket reçoit un numéro propre au dépôt (`#1`, `#2`…), qui sert dans son adresse. Sa page montre la description puis les commentaires (Markdown), et un panneau latéral : **Statut**, **Assigné·e**, **Ticket parent**, **Champs**, **Labels**, **Milestone**, **Dates**, **Participant·es**. Le bouton **Fermer le ticket** devient **Rouvrir le ticket** quand il est fermé.
+Chaque ticket reçoit un numéro propre au dépôt (`#1`, `#2`…), qui sert dans son adresse. Sa page montre en haut son état, son type, le ticket dont il fait partie et sa date d'ouverture, puis la description et les commentaires (Markdown). Un panneau latéral réunit **Assigné·e**, **Champs**, **Ticket parent**, **Labels**, **Milestone** et **Participant·es**. Le bouton **Fermer le ticket** devient **Rouvrir le ticket** quand il est fermé.
 
 **Modifier**, en haut de la page du ticket, change son titre, sa description, son type, son parent et ses champs dans la même fenêtre qu'à la création. Le reste du ticket ne bouge pas, et le bouton n'apparaît qu'à partir du rôle Contributeur·rice.
 
@@ -85,7 +85,7 @@ On ne peut fermer qu'un ticket ouvert, et rouvrir qu'un ticket fermé.
 
 **Vue kanban** (en haut de la liste) affiche une colonne par état. Un·e Contributeur·rice change l'état d'un ticket en glissant sa carte vers une autre colonne (sur tactile, après un appui d'un quart de seconde), ou avec le menu de la carte, **Déplacer le ticket #N vers**, qui fonctionne aussi au clavier. Les lecteur·rices voient le tableau sans pouvoir le modifier.
 
-Une carte indique le numéro, le titre, le type, le ticket parent, les étiquettes, le jalon, la personne assignée et le nombre de commentaires. L'ordre des cartes dans une colonne n'est pas enregistré : seul le changement de colonne l'est. Si l'enregistrement échoue, la carte revient à sa place.
+Une carte indique le type, le numéro, la personne assignée, le titre, le ticket parent, les étiquettes, le jalon et le nombre de commentaires. Celle d'un epic montre aussi la part de ses tickets déjà fermée. L'ordre des cartes dans une colonne n'est pas enregistré : seul le changement de colonne l'est. Si l'enregistrement échoue, la carte revient à sa place.
 
 ## Liste, filtres et recherche
 

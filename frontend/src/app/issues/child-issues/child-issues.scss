@@ -23,23 +23,35 @@
 }
 
 .child-issues__list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
   margin: 0;
   padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--gbt-card-border);
+  border-radius: 12px;
+  background: var(--fg-surface);
   list-style: none;
 
   li {
     display: flex;
     gap: 0.5rem;
     min-width: 0;
-    line-height: 1.25rem;
+    padding: 0.625rem 1rem;
+    line-height: 1.5rem;
+
+    &:hover {
+      background: var(--bg-row-hover);
+    }
+
+    & + li {
+      border-top: 1px solid var(--gbt-hairline);
+    }
   }
 
   a {
+    flex: 1;
     min-width: 0;
     color: var(--text-primary);
+    font-weight: 500;
     overflow-wrap: anywhere;
     text-decoration: none;
 
@@ -55,11 +67,12 @@ a.child-issues__link--closed {
 }
 
 .child-issues__status,
-.child-issues__type {
+.child-issues__type,
+.child-issues__assignee {
   display: inline-flex;
   flex: none;
   align-items: center;
-  height: 1.25rem;
+  height: 1.5rem;
 }
 
 .child-issues__type {

@@ -15,7 +15,7 @@
   gap: 0.125rem 0.75rem;
   padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--gbt-hairline);
-  background: var(--bg-principal);
+  background: color-mix(in srgb, var(--text-primary) 4%, var(--fg-surface));
 
   h3,
   p {
@@ -55,6 +55,16 @@
 
 .issue-types__rows.cdk-drop-list-dragging .issue-types__row:not(.cdk-drag-placeholder) {
   transition: transform 180ms ease;
+}
+
+.issue-types__badge {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.issue-types__count {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .issue-types__meta {

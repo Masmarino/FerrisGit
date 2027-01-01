@@ -1,0 +1,16 @@
+// The aside of an issue or a merge request: one card, with a line between its sections.
+@mixin aside-card {
+  padding-inline: 1rem;
+  border: 1px solid var(--gbt-card-border);
+  border-radius: 12px;
+  background: var(--fg-surface);
+
+  > gbt-panel {
+    padding-block: 0.75rem 1rem;
+  }
+
+  > gbt-panel + gbt-panel {
+    margin-top: 0;
+    border-top: 1px solid var(--gbt-hairline);
+  }
+}
