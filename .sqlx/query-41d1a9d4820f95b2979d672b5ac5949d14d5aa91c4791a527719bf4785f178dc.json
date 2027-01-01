@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE issues SET kind = $3 WHERE repository_id = ANY($1) AND kind = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "41d1a9d4820f95b2979d672b5ac5949d14d5aa91c4791a527719bf4785f178dc"
+}

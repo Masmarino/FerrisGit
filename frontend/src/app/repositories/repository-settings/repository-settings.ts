@@ -13,6 +13,8 @@ import { RepositoryPushMirrors } from '../repository-push-mirrors/repository-pus
 import { RepositoryCollaboratorsSettings } from '../repository-collaborators-settings/repository-collaborators-settings';
 import { RepositoryLabelsSettings } from '../repository-labels-settings/repository-labels-settings';
 import { RepositoryMilestonesSettings } from '../repository-milestones-settings/repository-milestones-settings';
+import { IssueTypesSettings } from '../../issues/issue-types/issue-types-settings/issue-types-settings';
+import { IssueTypeOwner } from '../../issues/issue-types/issue-types.service';
 import { RunnerScope } from '../../runners/runners.service';
 import { ScopedRunnersSection } from '../../runners/scoped-runners/scoped-runners';
 import { NavTab, NavTabs } from '@masmarino/gabarit/nav-tabs';
@@ -21,7 +23,7 @@ import { PageLayout } from '@masmarino/gabarit/page-layout';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { t } from '../../shared/i18n/translator';
 
-export type SettingsSectionKey = 'general' | 'branches' | 'pipeline' | 'variables' | 'schedules' | 'runners' | 'webhooks' | 'mirrors' | 'collaborators' | 'labels' | 'milestones';
+export type SettingsSectionKey = 'general' | 'branches' | 'pipeline' | 'variables' | 'schedules' | 'runners' | 'webhooks' | 'mirrors' | 'collaborators' | 'issue-types' | 'labels' | 'milestones';
 
 const SECTIONS: { key: SettingsSectionKey; label: string; icon: string }[] = [
   {
@@ -88,6 +90,13 @@ const SECTIONS: { key: SettingsSectionKey; label: string; icon: string }[] = [
     icon: 'user',
   },
   {
+    key: 'issue-types',
+    get label() {
+      return t('issueTypes.title');
+    },
+    icon: 'list-todo',
+  },
+  {
     key: 'labels',
     get label() {
       return t('repositories.sections.labels');
@@ -124,6 +133,7 @@ const DEFAULT_SECTION: SettingsSectionKey = 'general';
     RepositoryWebhooks,
     RepositoryPushMirrors,
     RepositoryCollaboratorsSettings,
+    IssueTypesSettings,
     RepositoryLabelsSettings,
     RepositoryMilestonesSettings,
   ],
@@ -134,6 +144,8 @@ export class RepositorySettings implements OnInit {
   repositoryId = input.required<string>();
 
   protected runnerScope = computed<RunnerScope>(() => ({ kind: 'repository', id: this.repositoryId() }));
+
+  protected typesOwner = computed<IssueTypeOwner>(() => ({ kind: 'repository', id: this.repositoryId() }));
 
   private pageTitle = inject(PageTitleService);
   private route = inject(ActivatedRoute);

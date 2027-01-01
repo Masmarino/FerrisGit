@@ -1,12 +1,13 @@
 use std::cmp::Reverse;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use ferrisgit_domain::error::DomainError;
 use ferrisgit_domain::issue::{
-    Issue, IssueComment, IssueKind, IssueStatus, IssueStorePort, NewIssue, NewIssueComment,
+    ChildProgress, Issue, IssueChanges, IssueComment, IssueFilter, IssueReference, IssueStatus,
+    IssueStorePort, NewIssue, NewIssueComment,
 };
 use ferrisgit_domain::issue_comment::IssueCommentPort;
 use ferrisgit_domain::label::{Label, LabelStorePort, NewLabel};
@@ -69,6 +70,7 @@ impl IssueStorePort for FakeIssues {
             status: IssueStatus::Todo,
             kind: new_issue.kind,
             parent_issue_id: new_issue.parent_issue_id,
+            fields: new_issue.fields,
             created_at: Utc::now(),
             closed_at: None,
         };
@@ -96,41 +98,76 @@ impl IssueStorePort for FakeIssues {
         Ok(issues)
     }
 
-    /// Filters by `milestone_id` only. There's no issue-label association here, so a non-empty `label_ids` narrows to
-    /// nothing.
+    /// There's no issue-label association here, so a non-empty `label_ids` narrows to nothing.
     async fn list_for_repository_filtered(
         &self,
         repository_id: Uuid,
-        label_ids: Option<Vec<Uuid>>,
-        milestone_id: Option<Uuid>,
+        filter: IssueFilter,
         _page: ferrisgit_domain::text_limits::Page,
     ) -> Result<Vec<Issue>, DomainError> {
-        if label_ids.is_some_and(|ids| !ids.is_empty()) {
+        if filter.label_ids.is_some_and(|ids| !ids.is_empty()) {
             return Ok(vec![]);
         }
         let mut issues: Vec<Issue> = filter_in(&self.issues, |i| {
             i.repository_id == repository_id
-                && milestone_id.is_none_or(|m| i.milestone_id == Some(m))
+                && filter
+                    .milestone_id
+                    .is_none_or(|m| i.milestone_id == Some(m))
+                && filter.kind.as_ref().is_none_or(|kind| i.kind == *kind)
+                && filter
+                    .parent_issue_id
+                    .is_none_or(|parent| i.parent_issue_id == Some(parent))
         });
         issues.sort_by_key(|i| i.number);
         Ok(issues)
     }
 
-    /// Silent no-op for an unknown `id`, like an `UPDATE` matching zero rows.
-    async fn update_fields(
+    async fn references(&self, ids: &[Uuid]) -> Result<Vec<IssueReference>, DomainError> {
+        Ok(filter_in(&self.issues, |i| ids.contains(&i.id))
+            .into_iter()
+            .map(|issue| IssueReference {
+                id: issue.id,
+                number: issue.number,
+                title: issue.title,
+            })
+            .collect())
+    }
+
+    async fn child_progress(
         &self,
-        id: Uuid,
-        title: String,
-        description: String,
-        kind: IssueKind,
-    ) -> Result<(), DomainError> {
+        ids: &[Uuid],
+    ) -> Result<HashMap<Uuid, ChildProgress>, DomainError> {
+        let mut progress: HashMap<Uuid, ChildProgress> = HashMap::new();
+        for issue in self.snapshot() {
+            if let Some(parent) = issue.parent_issue_id.filter(|id| ids.contains(id)) {
+                let counts = progress.entry(parent).or_default();
+                counts.total += 1;
+                counts.closed += i64::from(issue.status == IssueStatus::Done);
+            }
+        }
+        Ok(progress)
+    }
+
+    async fn set_parent(&self, id: Uuid, parent_issue_id: Option<Uuid>) -> Result<(), DomainError> {
+        update_in(
+            &self.issues,
+            |i| i.id == id,
+            |issue| issue.parent_issue_id = parent_issue_id,
+        );
+        Ok(())
+    }
+
+    /// Silent no-op for an unknown `id`, like an `UPDATE` matching zero rows.
+    async fn update_fields(&self, id: Uuid, changes: IssueChanges) -> Result<(), DomainError> {
         update_in(
             &self.issues,
             |i| i.id == id,
             |issue| {
-                issue.title = title;
-                issue.description = description;
-                issue.kind = kind;
+                issue.title = changes.title;
+                issue.description = changes.description;
+                issue.kind = changes.kind;
+                issue.parent_issue_id = changes.parent_issue_id;
+                issue.fields = changes.fields;
             },
         );
         Ok(())

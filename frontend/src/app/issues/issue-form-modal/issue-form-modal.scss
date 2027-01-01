@@ -20,6 +20,11 @@
   min-width: 9rem;
 }
 
+.issue-form__under {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
 .issue-form__description {
   display: flex;
   flex-direction: column;
@@ -75,13 +80,13 @@
     }
 
     // Its name on the same line: one row less above the text.
-    .issue-form__kind .gbt-select {
+    :is(.issue-form__kind, .issue-form__parent) .gbt-select {
       flex-direction: row;
       align-items: center;
       gap: 0.75rem;
     }
 
-    .issue-form__kind .gbt-select__trigger {
+    :is(.issue-form__kind, .issue-form__parent) .gbt-select__trigger {
       flex: 1;
     }
   }

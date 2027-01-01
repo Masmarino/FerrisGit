@@ -74,3 +74,11 @@
 .issue-list__sort {
   @include list-page.sort-stack;
 }
+
+// A long epic title is cut: the whole one is on hover and on the issue.
+.issue-list__parent {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

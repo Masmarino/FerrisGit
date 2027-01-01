@@ -37,6 +37,9 @@
       @case ('collaborators') {
         <fg-repository-collaborators-settings [repositoryId]="repositoryId()" />
       }
+      @case ('issue-types') {
+        <fg-issue-types-settings [owner]="typesOwner()" />
+      }
       @case ('labels') {
         <fg-repository-labels-settings [repositoryId]="repositoryId()" />
       }

@@ -13,6 +13,7 @@ pub mod health;
 pub mod invitation;
 pub mod issue;
 pub mod issue_comment;
+pub mod issue_type;
 pub mod job;
 pub mod job_artifacts;
 pub mod job_containers;

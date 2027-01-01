@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, repository_id, number, author_id, assignee_id, milestone_id, title, description, status, kind, parent_issue_id, created_at, closed_at FROM issues WHERE repository_id = ANY($1::uuid[]) AND search_vector @@ websearch_to_tsquery('simple', $2) ORDER BY ts_rank_cd(search_vector, websearch_to_tsquery('simple', $2)) DESC, id LIMIT $3",
+  "query": "SELECT id, repository_id, number, author_id, assignee_id, milestone_id, title, description, status, kind, parent_issue_id, fields, created_at, closed_at FROM issues WHERE id = $1",
   "describe": {
     "columns": [
       {
@@ -126,6 +126,17 @@
       },
       {
         "ordinal": 11,
+        "name": "fields",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "issues",
+            "name": "fields"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
         "name": "created_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -136,7 +147,7 @@
         }
       },
       {
-        "ordinal": 12,
+        "ordinal": 13,
         "name": "closed_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -149,9 +160,7 @@
     ],
     "parameters": {
       "Left": [
-        "UuidArray",
-        "Text",
-        "Int8"
+        "Uuid"
       ]
     },
     "nullable": [
@@ -167,8 +176,9 @@
       false,
       true,
       false,
+      false,
       true
     ]
   },
-  "hash": "374d4b1b60706b3dd0f8f8169dc59d4bbb3f7a952c2f55b01c0c6dd0fbcdf668"
+  "hash": "9a71f402cd196bef29b46bcad4f71ec419986af4983b97ec369f7e92f19f6ffe"
 }

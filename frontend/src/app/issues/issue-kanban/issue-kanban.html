@@ -15,6 +15,7 @@
         [ngModel]="search()"
         (ngModelChange)="search.set($event)"
       />
+      <gbt-select class="issue-kanban__kind-filter" [label]="'issues.filterByKind' | transloco" hideLabel fullWidth [options]="filters.kindOptions()" [ngModel]="filters.selectedKind()" (ngModelChange)="filters.selectKind($event)" [placeholder]="'issues.allKinds' | transloco" />
       <gbt-select
         class="issue-kanban__labels"
         [label]="'common.filterByLabel' | transloco"
@@ -113,7 +114,10 @@
                   </div>
 
                   <div class="issue-kanban__card-tags">
-                    <gbt-badge class="issue-kanban__kind" variant="neutral" [icon]="card.kind.icon">{{ card.kind.label }}</gbt-badge>
+                    <fg-issue-type-badge class="issue-kanban__kind" [type]="card.issue.type" />
+                    @if (card.issue.parent; as parent) {
+                      <gbt-badge class="issue-kanban__parent" variant="neutral" icon="layers" [title]="'issues.partOf' | transloco: parent">{{ parent.title }}</gbt-badge>
+                    }
                     @for (label of card.issue.labels; track label.id) {
                       <gbt-tag [color]="label.color">{{ label.name }}</gbt-tag>
                     }

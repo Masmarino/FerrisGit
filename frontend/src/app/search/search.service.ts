@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import type { IssueTypeRef } from '../issues/issue-types/issue-types.service';
 
 export interface SearchRepositoryRef {
   id: string;
@@ -20,7 +21,8 @@ export interface SearchIssueResult {
   number: number;
   title: string;
   status: 'todo' | 'in_progress' | 'in_review' | 'done';
-  kind: 'bug' | 'feature' | 'task' | 'epic';
+  kind: string;
+  type: IssueTypeRef;
   createdAt: string;
   repository: SearchRepositoryRef;
 }

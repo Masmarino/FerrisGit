@@ -1,0 +1,113 @@
+<gbt-card icon="list-todo" [heading]="'issueTypes.title' | transloco" [description]="(owner().kind === 'group' ? 'issueTypes.groupHelp' : 'issueTypes.repositoryHelp') | transloco" [flush]="!failed()">
+  @if (types()) {
+    <gbt-button card-header-actions size="small" iconName="plus" [text]="'issueTypes.new' | transloco" (clicked)="creating.set(true)" />
+  }
+
+  @if (failed()) {
+    <gbt-alert variant="error" appearance="subtle" live="off">
+      {{ 'issueTypes.loadFailed' | transloco }}
+      <gbt-button alert-actions variant="secondary" size="small" [text]="'common.retry' | transloco" (clicked)="load()" />
+    </gbt-alert>
+  } @else if (types() === null) {
+    <gbt-skeleton-list [rows]="5" [loadingLabel]="'issueTypes.loading' | transloco" />
+  } @else {
+    @for (group of levels(); track group.level) {
+      <section class="issue-types__level" [attr.aria-labelledby]="'issue-level-' + group.level">
+        <header class="issue-types__level-header">
+          <h3 [id]="'issue-level-' + group.level">{{ group.name }}</h3>
+          <p>{{ group.help }}</p>
+        </header>
+        <ul class="issue-types__rows" cdkDropList [cdkDropListDisabled]="saving()" (cdkDropListDropped)="drop($event, group.level)">
+          @for (type of group.types; track type.key) {
+            <li cdkDrag [cdkDragStartDelay]="{ touch: 250, mouse: 0 }" class="issue-types__row">
+              <gbt-list-row>
+                <fg-issue-type-badge class="issue-types__badge" [type]="type" />
+                @if (type.isDefault) {
+                  <gbt-badge variant="info">{{ 'issueTypes.default' | transloco }}</gbt-badge>
+                }
+                @if (!type.enabled) {
+                  <gbt-badge variant="neutral" appearance="outline">{{ 'issueTypes.notOffered' | transloco }}</gbt-badge>
+                }
+                <span row-meta class="issue-types__meta">
+                  @if (type.description) {
+                    <span class="issue-types__description">{{ type.description }}</span>
+                  }
+                  <span>
+                    {{ 'issues.count' | translocoCount: type.issueCount }}
+                    @if (type.fields.length > 0) {
+                      <span><span aria-hidden="true"> · </span>{{ 'issueTypes.fieldCount' | translocoCount: type.fields.length }}</span>
+                    }
+                    @if (originOf(type); as origin) {
+                      <span><span aria-hidden="true"> · </span>{{ origin }}</span>
+                    }
+                  </span>
+                </span>
+                <gbt-button
+                  row-trailing
+                  variant="secondary"
+                  size="small"
+                  iconName="pencil"
+                  [iconOnly]="true"
+                  [title]="(type.own ? 'common.edit' : 'issueTypes.customize') | transloco"
+                  [ariaLabel]="(type.own ? 'issueTypes.editNamed' : 'issueTypes.customizeNamed') | transloco: { name: nameOf(type) }"
+                  (clicked)="edited.set(type)"
+                />
+                <gbt-menu row-trailing [label]="'issueTypes.actionsFor' | transloco: { name: nameOf(type) }" triggerIcon="ellipsis-vertical" align="end">
+                  @if (!$first) {
+                    <button gbtMenuItem (click)="move(group.level, $index, $index - 1)">{{ 'issueTypes.moveUp' | transloco }}</button>
+                  }
+                  @if (!$last) {
+                    <button gbtMenuItem (click)="move(group.level, $index, $index + 1)">{{ 'issueTypes.moveDown' | transloco }}</button>
+                  }
+                  @if (group.level === 'standard' && type.enabled && !type.isDefault) {
+                    <button gbtMenuItem (click)="makeDefault(type)">{{ 'issueTypes.makeDefault' | transloco }}</button>
+                  }
+                  @if (!type.isDefault) {
+                    <button gbtMenuItem (click)="setEnabled(type, !type.enabled)">{{ (type.enabled ? 'issueTypes.disable' : 'issueTypes.enable') | transloco }}</button>
+                  }
+                  @if (type.own) {
+                    <button gbtMenuItem (click)="askDelete(type)">{{ (type.redefines ? 'issueTypes.restore' : 'common.delete') | transloco }}</button>
+                  }
+                </gbt-menu>
+              </gbt-list-row>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+    <footer class="issue-types__footer">
+      <p>{{ 'issueTypes.orderHelp' | transloco }}</p>
+      <gbt-button variant="secondary" size="small" iconName="undo-2" [text]="'issueTypes.resetScheme' | transloco" [disabled]="saving()" (clicked)="resetScheme()" />
+    </footer>
+  }
+</gbt-card>
+
+@if (creating() || edited()) {
+  <fg-issue-type-form-modal [owner]="owner()" [type]="edited()" (saved)="onSaved($event)" (closed)="closeForm()" />
+}
+
+@if (pendingDelete(); as type) {
+  <gbt-modal
+    [isOpen]="true"
+    [heading]="(type.redefines ? 'issueTypes.restoreTitle' : 'issueTypes.deleteTitle') | transloco: { name: nameOf(type) }"
+    [closeLabel]="'common.close' | transloco"
+    (closed)="pendingDelete.set(null)"
+  >
+    @if (type.redefines) {
+      <p class="issue-types__confirm">{{ 'issueTypes.restoreMessage' | transloco }}</p>
+    } @else if (needsReplacement()) {
+      <p class="issue-types__confirm">{{ 'issueTypes.replaceMessage' | translocoCount: type.issueCount }}</p>
+      @if (replacements().length > 0) {
+        <gbt-select class="issue-types__replacement" name="replacement" [label]="'issueTypes.replacement' | transloco" [placeholder]="'common.choose' | transloco" required fullWidth [options]="replacements()" [ngModel]="replacement()" (ngModelChange)="replacement.set($event)" />
+      } @else {
+        <gbt-alert variant="warning" appearance="subtle" live="off">{{ 'issueTypes.noReplacement' | transloco }}</gbt-alert>
+      }
+    } @else {
+      <p class="issue-types__confirm">{{ 'issueTypes.deleteMessage' | transloco }}</p>
+    }
+    <div modal-footer>
+      <gbt-button variant="secondary" [text]="'common.cancel' | transloco" (clicked)="pendingDelete.set(null)" />
+      <gbt-button class="issue-types__confirm-button" variant="danger" [text]="(type.redefines ? 'issueTypes.restore' : 'common.delete') | transloco" [disabled]="needsReplacement() && !replacement()" (clicked)="confirmDelete()" />
+    </div>
+  </gbt-modal>
+}

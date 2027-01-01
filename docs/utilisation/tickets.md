@@ -10,13 +10,14 @@ Les tickets suivent les bugs, les idées et les tâches d'un dépôt. Les étiqu
 | Créer un ticket, commenter | Contributeur·rice |
 | Modifier un ticket, changer son état, le fermer ou le rouvrir | Contributeur·rice |
 | Assigner, poser des étiquettes ou un jalon | Contributeur·rice |
+| Gérer les types de tickets | Mainteneur·euse |
 | Créer, supprimer des étiquettes et des jalons | Contributeur·rice (API), Mainteneur·euse (interface) |
 
 Sur un dépôt public, tout·e utilisateur·rice connecté·e est Lecteur·rice : ce rôle lit les tickets, mais ne peut ni en ouvrir ni les commenter. Pour cela, il faut le rôle Contributeur·rice sur le dépôt ou sur son groupe. Voir [Rôles et permissions](/docs/utilisation/roles-et-permissions).
 
 ## Créer et suivre un ticket
 
-**Nouveau ticket** demande un **Titre** (obligatoire), une **Description** (facultative) et un **Type** : Bug, Fonctionnalité ou Tâche. Le type « Epic » existe dans l'API, mais l'interface ne le propose que pour un ticket qui est déjà un epic, et rien ne rattache de sous-ticket à un epic.
+**Nouveau ticket** demande un **Titre** (obligatoire), une **Description** (facultative) et un **Type**. Le type décide du reste du formulaire : le **Ticket parent** possible, les champs à remplir et le texte de départ de la description. Voir [Types de tickets](#types-de-tickets).
 
 La description s'écrit telle qu'elle s'affichera. Les boutons au-dessus du texte mettent en forme la sélection : titres, gras, italique, barré, code, lien, listes à puces, numérotées ou de tâches, citation et bloc de code. Les signes du Markdown marchent aussi à la frappe : `- ` commence une liste, `# ` un titre, et <code>```</code> suivi d'Entrée un bloc de code. Dans une liste, Tab crée une sous-liste et Maj+Tab en sort.
 
@@ -24,9 +25,51 @@ Sur téléphone, le formulaire occupe tout l'écran. Les boutons de mise en form
 
 La description reste enregistrée en Markdown : l'API et `fgit` la lisent et l'écrivent comme avant. Quand elle contient quelque chose que l'éditeur perdrait, du HTML par exemple, elle se modifie directement en Markdown.
 
-Chaque ticket reçoit un numéro propre au dépôt (`#1`, `#2`…), qui sert dans son adresse. Sa page montre la description puis les commentaires (Markdown), et un panneau latéral : **Statut**, **Assigné·e**, **Labels**, **Milestone**, **Dates**, **Participant·es**. Le bouton **Fermer le ticket** devient **Rouvrir le ticket** quand il est fermé.
+Chaque ticket reçoit un numéro propre au dépôt (`#1`, `#2`…), qui sert dans son adresse. Sa page montre la description puis les commentaires (Markdown), et un panneau latéral : **Statut**, **Assigné·e**, **Ticket parent**, **Champs**, **Labels**, **Milestone**, **Dates**, **Participant·es**. Le bouton **Fermer le ticket** devient **Rouvrir le ticket** quand il est fermé.
 
-**Modifier**, en haut de la page du ticket, change son titre, sa description et son type dans la même fenêtre qu'à la création. Le reste du ticket ne bouge pas, et le bouton n'apparaît qu'à partir du rôle Contributeur·rice.
+**Modifier**, en haut de la page du ticket, change son titre, sa description, son type, son parent et ses champs dans la même fenêtre qu'à la création. Le reste du ticket ne bouge pas, et le bouton n'apparaît qu'à partir du rôle Contributeur·rice.
+
+## Types de tickets
+
+Cinq types existent d'office : **Bug**, **Fonctionnalité**, **Tâche**, **Epic** et **Sous-tâche**. Un dépôt ou un groupe peut les modifier, les désactiver et en créer d'autres.
+
+### Trois niveaux
+
+| Niveau | Rôle | Parent |
+|---|---|---|
+| Epic | Regroupe des tickets | Aucun |
+| Ticket | Le travail de tous les jours | Un epic, facultatif |
+| Sous-tâche | Une étape d'un ticket | Un ticket, obligatoire |
+
+La page d'un epic liste ses tickets, celle d'un ticket ses sous-tâches, avec la part déjà fermée. **Ajouter un ticket** ou **Ajouter une sous-tâche** en crée un directement à cet endroit. Le panneau **Ticket parent** déplace un ticket existant. Fermer le dernier ticket d'un epic ne ferme pas l'epic.
+
+Un ticket qui en contient d'autres ne peut changer de type qu'au même niveau.
+
+### Gérer les types
+
+Dans un dépôt : **Réglages**, puis **Types de tickets**. Dans un groupe : le bouton **Types de tickets** de sa page. Les types d'un groupe valent pour tous les dépôts du groupe et de ses sous-groupes. Il faut le rôle Mainteneur·euse.
+
+- **Nouveau type** : un nom, un niveau, une description, une icône, une couleur, des champs et un modèle de description. Le niveau ne change plus ensuite.
+- Le crayon modifie un type. Sur un type hérité, il en crée une version propre au dépôt ou au groupe ; **Revenir au type d'origine** la retire.
+- L'ordre des lignes est celui des menus. Il se change en glissant une ligne, ou avec son menu, qui marche au clavier.
+- **Choisir par défaut** désigne le type d'un nouveau ticket.
+- **Désactiver** retire un type des nouveaux tickets. Ceux qui l'ont le gardent.
+- **Supprimer** un type qui a des tickets demande lequel ils prennent à la place. Les valeurs des champs que ce dernier n'a pas sont perdues.
+- **Rétablir les réglages hérités** revient à l'ordre, aux types désactivés et au type par défaut du groupe, ou à ceux de FerrisGit. Les types créés restent.
+
+### Champs
+
+Un type peut avoir ses propres champs, 30 au plus : texte, nombre, date, liste de choix, case à cocher ou lien. Un champ **obligatoire** empêche d'enregistrer le ticket tant qu'il est vide. Les tickets ouverts avant son ajout restent tels quels jusqu'à leur prochaine modification. La nature d'un champ enregistré ne change plus.
+
+Les champs remplis s'affichent dans le panneau **Champs** du ticket. Ils ne servent pas encore à filtrer ni à chercher.
+
+### Modèle de description
+
+Le modèle d'un type remplit la description d'un nouveau ticket. Changer de type change de modèle, sauf si vous avez déjà écrit quelque chose.
+
+### Déplacer un dépôt
+
+Un dépôt déplacé dans un autre groupe perd les types de l'ancien. Ses tickets restent, sous le nom de la clé de leur type, jusqu'à ce que vous leur en donniez un autre.
 
 ## États
 
@@ -42,7 +85,7 @@ On ne peut fermer qu'un ticket ouvert, et rouvrir qu'un ticket fermé.
 
 **Vue kanban** (en haut de la liste) affiche une colonne par état. Un·e Contributeur·rice change l'état d'un ticket en glissant sa carte vers une autre colonne (sur tactile, après un appui d'un quart de seconde), ou avec le menu de la carte, **Déplacer le ticket #N vers**, qui fonctionne aussi au clavier. Les lecteur·rices voient le tableau sans pouvoir le modifier.
 
-Une carte indique le numéro, le titre, le type, les étiquettes, le jalon, la personne assignée et le nombre de commentaires. L'ordre des cartes dans une colonne n'est pas enregistré : seul le changement de colonne l'est. Si l'enregistrement échoue, la carte revient à sa place.
+Une carte indique le numéro, le titre, le type, le ticket parent, les étiquettes, le jalon, la personne assignée et le nombre de commentaires. L'ordre des cartes dans une colonne n'est pas enregistré : seul le changement de colonne l'est. Si l'enregistrement échoue, la carte revient à sa place.
 
 ## Liste, filtres et recherche
 
@@ -50,10 +93,11 @@ La liste a deux onglets, **Ouverts** et **Fermés**, avec leur nombre. Le pannea
 
 - **Recherche** : filtre sur le **titre** (sans tenir compte de la casse). Elle ne regarde ni la description ni les commentaires ;
 - **Trier** par date de création (plus récents d'abord par défaut) ou par titre, en croissant ou décroissant ;
+- **Type** : garde les tickets d'un type ;
 - **Labels** : garde les tickets qui portent au moins une des étiquettes choisies ;
 - **Milestone** : garde les tickets d'un jalon.
 
-**Réinitialiser** efface les filtres. Le tableau kanban a les mêmes filtres de recherche, d'étiquettes et de jalon ; il ne reprend pas ceux de la liste. La liste est paginée par 25. Pour chercher dans les titres et les descriptions de tous vos dépôts, utilisez la [recherche globale](/docs/utilisation/notifications-et-recherche).
+**Réinitialiser** efface les filtres. Le tableau kanban a les mêmes filtres de recherche, de type, d'étiquettes et de jalon ; il ne reprend pas ceux de la liste. La liste est paginée par 25. Pour chercher dans les titres et les descriptions de tous vos dépôts, utilisez la [recherche globale](/docs/utilisation/notifications-et-recherche).
 
 ## Assignation
 

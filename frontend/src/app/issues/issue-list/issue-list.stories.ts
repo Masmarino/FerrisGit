@@ -31,6 +31,8 @@ import {
   fakeRepositoryContextService,
   fakeToast,
 } from '../issue-story-fixtures';
+import { BUILT_IN_TYPES, INCIDENT, typeRef } from '../issue-type-fixtures';
+import { IssueTypesService } from '../issue-types/issue-types.service';
 
 let nextId = 0;
 function issue(fields: Partial<Issue> & Pick<Issue, 'number' | 'title'>): Issue {
@@ -41,7 +43,11 @@ function issue(fields: Partial<Issue> & Pick<Issue, 'number' | 'title'>): Issue 
     description: '',
     status: 'todo',
     kind: 'task',
+    type: typeRef(fields.kind === 'incident' ? INCIDENT : (fields.kind ?? 'task')),
     parentIssueId: null,
+    parent: null,
+    childProgress: null,
+    fields: {},
     createdAt: daysAgo(2),
     closedAt: null,
     milestoneId: null,
@@ -54,10 +60,11 @@ function issue(fields: Partial<Issue> & Pick<Issue, 'number' | 'title'>): Issue 
 }
 
 const MIXED: Issue[] = [
+  issue({ number: 14, title: 'La recherche ne répond plus depuis ce matin', kind: 'incident', parent: { number: 8, title: 'Refonte du moteur de recherche' }, assignee: FLORIAN, createdAt: hoursAgo(1) }),
   issue({ number: 12, title: 'La pagination saute une page quand on filtre par label', kind: 'bug', labels: [BUG, URGENT], milestoneId: 'm1', assignee: BASTIEN, commentCount: 3, createdAt: hoursAgo(2) }),
   issue({ number: 11, title: 'Ajouter un mode sombre à l’éditeur de wiki', kind: 'feature', status: 'in_progress', labels: [UI], assignee: FLORIAN, commentCount: 12, createdAt: daysAgo(1), author: FLORIAN }),
   issue({ number: 9, title: 'Documenter l’enregistrement des runners', status: 'in_review', labels: [DOCS], milestoneId: 'm1', createdAt: daysAgo(6), author: BASTIEN }),
-  issue({ number: 8, title: 'Refonte du moteur de recherche', kind: 'epic', milestoneId: 'm2', commentCount: 1, createdAt: daysAgo(9), author: null }),
+  issue({ number: 8, title: 'Refonte du moteur de recherche', kind: 'epic', childProgress: { total: 6, closed: 2 }, milestoneId: 'm2', commentCount: 1, createdAt: daysAgo(9), author: null }),
   issue({ number: 7, title: 'Mettre en cache les avatars', labels: [PERF], assignee: ALICE, createdAt: daysAgo(12) }),
   issue({ number: 4, title: 'Écrire la doc d’onboarding', status: 'done', labels: [DOCS], createdAt: daysAgo(20), closedAt: daysAgo(3), commentCount: 5, assignee: ALICE }),
   issue({ number: 2, title: 'Le bouton « Cloner » ne copie rien sous Firefox', kind: 'bug', status: 'done', labels: [BUG], createdAt: daysAgo(25), closedAt: minutesAgo(40), author: BASTIEN }),
@@ -103,6 +110,7 @@ const MANY: Issue[] = Array.from({ length: 43 }, (_, index) =>
 function fakeIssuesService(issues: Issue[], overrides: Partial<Record<keyof IssuesService, unknown>> = {}) {
   return {
     list: () => of(issues),
+    listOpenOf: () => of(issues.filter((issue) => issue.kind === 'epic')),
     create: () => of(issues[0]),
     close: () => of(issues[0]),
     reopen: () => of(issues[0]),
@@ -117,6 +125,7 @@ function withData(options: { issues?: Issue[]; role?: 'owner' | 'reader'; labels
   return moduleMetadata({
     providers: [
       { provide: IssuesService, useValue: options.issuesService ?? fakeIssuesService(options.issues ?? MIXED) },
+      { provide: IssueTypesService, useValue: { list: () => of([...BUILT_IN_TYPES, INCIDENT]) } },
       { provide: LabelsService, useValue: { listForRepository: () => of(options.labels ?? LABELS) } },
       { provide: MilestonesService, useValue: { listForRepository: () => of(options.milestones ?? MILESTONES) } },
       { provide: RepositoryContextService, useValue: fakeRepositoryContextService(options.role ?? 'owner') },

@@ -190,6 +190,47 @@ gbt-card {
   list-style: none;
 }
 
+// The link to the parent, under its select.
+.issue-detail__parent {
+  display: flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  gbt-icon {
+    flex: none;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+  }
+}
+
+.issue-detail__parent-select + .issue-detail__parent {
+  margin-top: 0.5rem;
+}
+
+.issue-detail__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  margin: 0;
+
+  dt {
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
 .issue-detail__milestone {
   display: flex;
   align-items: center;

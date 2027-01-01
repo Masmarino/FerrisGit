@@ -1,0 +1,59 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COALESCE(repository_id, group_id) AS \"scope_id!\", type_order, disabled, default_key FROM issue_type_schemes WHERE repository_id = ANY($1) OR group_id = ANY($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "scope_id!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "type_order",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "issue_type_schemes",
+            "name": "type_order"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "disabled",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "issue_type_schemes",
+            "name": "disabled"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "default_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "issue_type_schemes",
+            "name": "default_key"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      null,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "1900bc69667713727e5d8b00bd5bb5b9656110237e9bb452f5b9b615c1b169ab"
+}

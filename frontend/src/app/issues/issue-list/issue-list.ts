@@ -21,7 +21,7 @@ import { Tag } from '@masmarino/gabarit/tag';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { UserChip } from '@masmarino/gabarit/user-chip';
 import { Issue, IssuesService, isClosed } from '../issues.service';
-import { IssueKindPresentation, issueKindPresentation } from '../issue-kind';
+import { IssueTypeBadge } from '../issue-types/issue-type-badge/issue-type-badge';
 import { createIssueFilters } from '../issue-filters';
 import { IssueFormModal } from '../issue-form-modal/issue-form-modal';
 import { RepositoryContextService } from '../../repositories/repository-context.service';
@@ -54,7 +54,6 @@ interface IssueRow {
   issue: Issue;
   link: string[];
   status: StatusPresentation;
-  kind: IssueKindPresentation;
   milestoneTitle: string | null;
   closed: boolean;
 }
@@ -78,6 +77,7 @@ interface IssueRow {
     ListRow,
     UserChip,
     Badge,
+    IssueTypeBadge,
     Button,
     GbtInput,
     Icon,
@@ -132,7 +132,7 @@ export class IssueList implements OnInit {
   protected readonly pageSize = ISSUES_PAGE_SIZE;
   /** Back to page 1 whenever what the list shows changes (search, sort, tab, server filters). */
   protected page = linkedSignal<unknown, number>({
-    source: () => [this.search(), this.sortValue(), this.direction(), this.tab(), this.filters.selectedLabelIds(), this.filters.selectedMilestoneId()],
+    source: () => [this.search(), this.sortValue(), this.direction(), this.tab(), this.filters.selectedKind(), this.filters.selectedLabelIds(), this.filters.selectedMilestoneId()],
     computation: () => 1,
   });
   /** `page` clamped to the tab's page count. Closing the only issue of the last page shrinks the tab under `page` and may unmount the pager, leaving an empty page. */
@@ -146,7 +146,6 @@ export class IssueList implements OnInit {
         issue,
         link: ['/repositories', ...this.path(), '-', 'issues', String(issue.number)],
         status: statusPresentation('issue', issue.status),
-        kind: issueKindPresentation(issue.kind),
         milestoneTitle: issue.milestoneId ? (milestoneTitles.get(issue.milestoneId) ?? null) : null,
         closed: isClosed(issue),
       }));

@@ -1,27 +1,23 @@
-import { issueKindOptions, issueKindPresentation } from './issue-kind';
+import { issueTypeFilterOptions, issueTypePresentation } from './issue-kind';
+import { BUILT_IN_TYPES, INCIDENT, typeRef } from './issue-type-fixtures';
 
-describe('issueKindPresentation', () => {
-  it('names every issue kind in French with its icon', () => {
-    expect(issueKindPresentation('bug')).toEqual({ label: 'Bug', icon: 'bug' });
-    expect(issueKindPresentation('feature')).toEqual({ label: 'Fonctionnalité', icon: 'sparkles' });
-    expect(issueKindPresentation('task')).toEqual({ label: 'Tâche', icon: 'square-check' });
-    expect(issueKindPresentation('epic')).toEqual({ label: 'Epic', icon: 'layers' });
+describe('issueTypePresentation', () => {
+  it('names the built-in types in the language of the interface', () => {
+    expect(BUILT_IN_TYPES.map((type) => issueTypePresentation(type).label)).toEqual(['Bug', 'Fonctionnalité', 'Tâche', 'Epic', 'Sous-tâche']);
+    expect(issueTypePresentation(typeRef('feature'))).toEqual({ label: 'Fonctionnalité', icon: 'sparkles', color: '#16a34a' });
   });
 
-  it('returns the same object for a known kind (safe to bind)', () => {
-    expect(issueKindPresentation('bug')).toBe(issueKindPresentation('bug'));
+  it('keeps the name someone gave, even to a built-in key', () => {
+    expect(issueTypePresentation(INCIDENT).label).toBe('Incident');
+    expect(issueTypePresentation({ ...typeRef('bug'), name: 'Défaut', builtIn: false }).label).toBe('Défaut');
+    expect(issueTypePresentation({ ...typeRef('bug'), key: 'toString', name: 'x' }).label).toBe('x');
   });
 
-  it('shows an unknown kind as its raw text', () => {
-    expect(issueKindPresentation('spike')).toEqual({ label: 'spike', icon: 'circle-dot' });
-    expect(issueKindPresentation('toString').label).toBe('toString');
-  });
-
-  it('offers the three kinds a new issue can have, labelled like the rows', () => {
-    expect(issueKindOptions()).toEqual([
-      { value: 'bug', label: 'Bug' },
-      { value: 'feature', label: 'Fonctionnalité' },
-      { value: 'task', label: 'Tâche' },
+  it('filters by every type, those no longer offered too', () => {
+    const options = issueTypeFilterOptions([{ ...INCIDENT, enabled: false }]);
+    expect(options.map(({ value, label }) => [value, label])).toEqual([
+      [null, 'Tous les types'],
+      ['incident', 'Incident'],
     ]);
   });
 });

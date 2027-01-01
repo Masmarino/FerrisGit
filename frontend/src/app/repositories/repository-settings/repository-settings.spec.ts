@@ -131,7 +131,7 @@ describe('RepositorySettings', () => {
     expect(el().querySelectorAll('nav')).toHaveLength(1);
   });
 
-  it('lists the eleven sections, in order, as links to ?section=<key> (the default one on the bare path)', async () => {
+  it('lists the twelve sections, in order, as links to ?section=<key> (the default one on the bare path)', async () => {
     const { el } = await setup();
 
     const links = Array.from(el().querySelectorAll<HTMLAnchorElement>('gbt-nav-tabs a'));
@@ -145,6 +145,7 @@ describe('RepositorySettings', () => {
       'Webhooks',
       'Miroirs',
       'Collaborateur·rices',
+      'Types de tickets',
       'Labels',
       'Milestones',
     ]);
@@ -158,6 +159,7 @@ describe('RepositorySettings', () => {
       `${SETTINGS_URL}?section=webhooks`,
       `${SETTINGS_URL}?section=mirrors`,
       `${SETTINGS_URL}?section=collaborators`,
+      `${SETTINGS_URL}?section=issue-types`,
       `${SETTINGS_URL}?section=labels`,
       `${SETTINGS_URL}?section=milestones`,
     ]);
@@ -222,7 +224,7 @@ describe('RepositorySettings', () => {
     const { el } = await setup();
 
     const links = Array.from(el().querySelectorAll<HTMLAnchorElement>('gbt-nav-tabs a'));
-    expect(links).toHaveLength(11);
+    expect(links).toHaveLength(12);
     expect(links.every((a) => a.getAttribute('data-orientation') === 'vertical')).toBe(true);
   });
 

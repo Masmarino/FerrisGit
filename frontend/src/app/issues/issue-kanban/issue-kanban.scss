@@ -43,6 +43,7 @@ $card-motion: 200ms cubic-bezier(0, 0, 0.2, 1);
   max-width: 20rem;
 }
 
+.issue-kanban__kind-filter,
 .issue-kanban__milestone-filter {
   flex: 0 1 12rem;
   min-width: 0;
@@ -63,6 +64,7 @@ $card-motion: 200ms cubic-bezier(0, 0, 0.2, 1);
   }
 
   .issue-kanban__labels,
+  .issue-kanban__kind-filter,
   .issue-kanban__milestone-filter {
     flex: 1 1 9rem;
     max-width: none;
@@ -350,4 +352,12 @@ $card-motion: 200ms cubic-bezier(0, 0, 0.2, 1);
   .issue-kanban__card.cdk-drag-animating {
     transition: none;
   }
+}
+
+// A long epic title is cut: the whole one is on hover and on the issue.
+.issue-kanban__parent {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

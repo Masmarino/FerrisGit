@@ -6,6 +6,7 @@ pub mod event_publisher;
 pub mod group_store;
 pub mod health_check;
 pub mod issue_store;
+pub mod issue_type_store;
 pub mod job_artifact_store;
 pub mod job_containers_store;
 pub mod job_log_retention_store;

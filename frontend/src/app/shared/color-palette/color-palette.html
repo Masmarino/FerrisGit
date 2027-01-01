@@ -1,0 +1,18 @@
+<fieldset class="color-palette">
+  <legend class="color-palette__legend">{{ 'repositories.labels.color' | transloco }}</legend>
+  <div class="color-palette__swatches">
+    @for (swatch of palette; track swatch.color) {
+      <input
+        type="radio"
+        class="color-palette__swatch"
+        [name]="name"
+        [value]="swatch.color"
+        [checked]="color() === swatch.color"
+        [style.--swatch]="swatch.color"
+        [attr.aria-label]="swatch.name"
+        [title]="swatch.name"
+        (change)="color.set(swatch.color)"
+      />
+    }
+  </div>
+</fieldset>

@@ -1,0 +1,35 @@
+<gbt-panel [heading]="heading()" [headingLevel]="3">
+  @if (canAdd()) {
+    <gbt-button panel-actions variant="secondary" size="small" iconName="plus" [text]="(isEpic() ? 'issues.addIssue' : 'issues.addSubtask') | transloco" (clicked)="adding.set(true)" />
+  }
+
+  @if (failed()) {
+    <p class="child-issues__message" role="alert">{{ 'issues.childrenFailed' | transloco }}</p>
+  } @else if (issues() !== null && rows().length === 0) {
+    <p class="child-issues__message">{{ (isEpic() ? 'issues.noEpicIssue' : 'issues.noSubtask') | transloco }}</p>
+  } @else if (rows().length > 0) {
+    <div class="child-issues__progress">
+      <gbt-progress-bar [share]="share()" [label]="heading()" />
+      <span>{{ progress() }}</span>
+    </div>
+    <ul class="child-issues__list">
+      @for (row of rows(); track row.issue.id) {
+        <li>
+          <span class="child-issues__status" [attr.data-variant]="row.status.variant" [title]="row.status.label">
+            <gbt-icon [name]="row.status.icon" aria-hidden="true" />
+            <span class="sr-only">{{ row.status.label }}</span>
+          </span>
+          <span class="child-issues__type" [style.--issue-type-color]="row.type.color" [title]="row.type.label">
+            <gbt-icon [name]="row.type.icon" aria-hidden="true" />
+            <span class="sr-only">{{ row.type.label }}</span>
+          </span>
+          <a [routerLink]="row.link" [class.child-issues__link--closed]="row.closed"><span class="child-issues__number">#{{ row.issue.number }}</span> {{ row.issue.title }}</a>
+        </li>
+      }
+    </ul>
+  }
+</gbt-panel>
+
+@if (adding()) {
+  <fg-issue-form-modal [repositoryId]="repositoryId()" [parent]="parent()" (saved)="onAdded()" (closed)="adding.set(false)" />
+}

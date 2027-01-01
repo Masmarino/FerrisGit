@@ -1,0 +1,29 @@
+:host {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+
+// The date picker has a fixed width; here it fills its column.
+gbt-date-picker {
+  display: block;
+  min-width: 0;
+
+  ::ng-deep .gbt-date-picker.gbt-date-picker,
+  ::ng-deep .gbt-date-picker__field.gbt-date-picker__field {
+    display: flex;
+  }
+
+  ::ng-deep .gbt-date-picker__trigger.gbt-date-picker__trigger {
+    width: 100%;
+  }
+}
+
+// On the line of the other inputs, under the height of their names.
+.issue-fields__checkbox {
+  align-self: end;
+  min-height: 2.375rem;
+  display: flex;
+  align-items: center;
+}

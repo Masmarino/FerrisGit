@@ -19,12 +19,15 @@ import {
   BUG,
   FLORIAN,
   LABELS,
+  LONG_TITLE,
   MILESTONES,
   UI,
   URGENT,
   fakeRepositoryContextService,
   fakeToast,
 } from '../issue-story-fixtures';
+import { BUILT_IN_TYPES, INCIDENT, typeRef } from '../issue-type-fixtures';
+import { IssueTypesService } from '../issue-types/issue-types.service';
 
 const CAMILLE: UserRef = { id: 'u4', username: 'camille' };
 
@@ -41,7 +44,11 @@ function issue(fields: Partial<Issue> = {}): Issue {
       'La console affiche `TypeError: form.requestSubmit is not a function`. Chrome et Safari ne sont pas touchés.',
     status: 'in_progress',
     kind: 'bug',
+    type: typeRef(fields.kind === 'incident' ? INCIDENT : (fields.kind ?? 'bug')),
     parentIssueId: null,
+    parent: null,
+    childProgress: null,
+    fields: {},
     createdAt: daysAgo(2),
     closedAt: null,
     milestoneId: 'm1',
@@ -105,6 +112,9 @@ function fakeIssuesService(current: Issue, comments: IssueComment[], overrides: 
     reopen: () => of({ ...current, status: 'todo' as const, closedAt: null }),
     assign: () => of({ ...current, assignee: FLORIAN, assigneeId: FLORIAN.id }),
     update: () => of(current),
+    list: () => of([]),
+    listOpenOf: () => of([]),
+    setParent: () => of(current),
     ...overrides,
   };
 }
@@ -114,6 +124,7 @@ function withData(options: { issue?: Issue; comments?: IssueComment[]; role?: 'o
   return moduleMetadata({
     providers: [
       { provide: IssuesService, useValue: options.issuesService ?? fakeIssuesService(current, options.comments ?? COMMENTS) },
+      { provide: IssueTypesService, useValue: { list: () => of([...BUILT_IN_TYPES, INCIDENT]) } },
       { provide: LabelsService, useValue: { listForRepository: () => of(options.labels ?? LABELS), setForIssue: () => of(current.labels) } },
       { provide: MilestonesService, useValue: { listForRepository: () => of(options.milestones ?? MILESTONES) } },
       { provide: RepositoryContextService, useValue: fakeRepositoryContextService(options.role ?? 'contributor') },
@@ -232,6 +243,30 @@ export const NoAssignee: Story = {
 
 export const UnknownAuthor: Story = {
   decorators: [withData({ issue: issue({ author: null, description: '' }), comments: [comment(null, 'Commentaire d’un compte supprimé.', daysAgo(1)), ...COMMENTS.slice(2)] })],
+  play: expectPageLayout,
+};
+
+const CHILDREN = [
+  issue({ id: 'c1', number: 43, title: 'Choisir les couleurs', kind: 'task', status: 'done', closedAt: daysAgo(1) }),
+  issue({ id: 'c2', number: 44, title: LONG_TITLE, kind: 'bug', status: 'in_progress' }),
+  issue({ id: 'c3', number: 45, title: 'Garder le choix de la personne', kind: 'feature', status: 'todo' }),
+];
+const EPIC = issue({ kind: 'epic', title: 'Mode sombre', childProgress: { total: 3, closed: 1 }, labels: [UI] });
+
+export const EpicWithIssues: Story = {
+  decorators: [withData({ issue: EPIC, issuesService: fakeIssuesService(EPIC, COMMENTS, { list: () => of(CHILDREN) }) })],
+  play: expectPageLayout,
+};
+
+const WITH_FIELDS = issue({
+  kind: 'incident',
+  title: 'La recherche ne répond plus depuis ce matin',
+  parent: { number: 8, title: 'Refonte du moteur de recherche' },
+  fields: { severity: 'Haute', users: 1200, 'seen-on': '2026-12-31', report: 'https://example.com/rapports/2026/recherche-indisponible-depuis-ce-matin', public: true },
+});
+
+export const IncidentWithFields: Story = {
+  decorators: [withData({ issue: WITH_FIELDS })],
   play: expectPageLayout,
 };
 

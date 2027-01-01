@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use crate::text_limits::Page;
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
@@ -5,6 +7,7 @@ use serde::Serialize;
 use uuid::Uuid;
 
 use crate::error::DomainError;
+use crate::issue_type::IssueFieldValues;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -38,38 +41,6 @@ impl IssueStatus {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum IssueKind {
-    Bug,
-    Feature,
-    Task,
-    Epic,
-}
-
-impl IssueKind {
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            IssueKind::Bug => "bug",
-            IssueKind::Feature => "feature",
-            IssueKind::Task => "task",
-            IssueKind::Epic => "epic",
-        }
-    }
-
-    pub fn parse(value: &str) -> Result<Self, DomainError> {
-        match value {
-            "bug" => Ok(IssueKind::Bug),
-            "feature" => Ok(IssueKind::Feature),
-            "task" => Ok(IssueKind::Task),
-            "epic" => Ok(IssueKind::Epic),
-            other => Err(DomainError::Validation(format!(
-                "unknown issue kind: {other}"
-            ))),
-        }
-    }
-}
-
 #[derive(Debug, Clone, Serialize)]
 pub struct Issue {
     pub id: Uuid,
@@ -81,8 +52,12 @@ pub struct Issue {
     pub title: String,
     pub description: String,
     pub status: IssueStatus,
-    pub kind: IssueKind,
+    /// The key of its type.
+    pub kind: String,
+    /// One level above it: the epic of an issue, the issue of a sub-task.
     pub parent_issue_id: Option<Uuid>,
+    /// Those of its type, and those of the types it had before.
+    pub fields: IssueFieldValues,
     pub created_at: DateTime<Utc>,
     pub closed_at: Option<DateTime<Utc>>,
 }
@@ -92,8 +67,44 @@ pub struct NewIssue {
     pub author_id: Uuid,
     pub title: String,
     pub description: String,
-    pub kind: IssueKind,
+    pub kind: String,
     pub parent_issue_id: Option<Uuid>,
+    pub fields: IssueFieldValues,
+}
+
+/// What an edit replaces, all at once.
+pub struct IssueChanges {
+    pub title: String,
+    pub description: String,
+    pub kind: String,
+    pub parent_issue_id: Option<Uuid>,
+    pub fields: IssueFieldValues,
+}
+
+/// What a list of issues is narrowed to. `None` skips that filter.
+#[derive(Debug, Clone, Default)]
+pub struct IssueFilter {
+    /// Carrying at least one of these.
+    pub label_ids: Option<Vec<Uuid>>,
+    pub milestone_id: Option<Uuid>,
+    pub kind: Option<String>,
+    /// Directly under this issue.
+    pub parent_issue_id: Option<Uuid>,
+}
+
+/// Enough of an issue to link to it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IssueReference {
+    pub id: Uuid,
+    pub number: i32,
+    pub title: String,
+}
+
+/// How many issues are directly under one, and how many of them are closed.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ChildProgress {
+    pub total: i64,
+    pub closed: i64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -122,21 +133,21 @@ pub trait IssueStorePort: Send + Sync {
         number: i32,
     ) -> Result<Option<Issue>, DomainError>;
     async fn list_for_repository(&self, repository_id: Uuid) -> Result<Vec<Issue>, DomainError>;
-    /// Optionally narrowed to issues carrying at least one of the labels and/or in the milestone. `None` skips that filter.
     async fn list_for_repository_filtered(
         &self,
         repository_id: Uuid,
-        label_ids: Option<Vec<Uuid>>,
-        milestone_id: Option<Uuid>,
+        filter: IssueFilter,
         page: Page,
     ) -> Result<Vec<Issue>, DomainError>;
-    async fn update_fields(
+    /// An unknown id is left out.
+    async fn references(&self, ids: &[Uuid]) -> Result<Vec<IssueReference>, DomainError>;
+    /// An id without any issue under it is left out.
+    async fn child_progress(
         &self,
-        id: Uuid,
-        title: String,
-        description: String,
-        kind: IssueKind,
-    ) -> Result<(), DomainError>;
+        ids: &[Uuid],
+    ) -> Result<HashMap<Uuid, ChildProgress>, DomainError>;
+    async fn set_parent(&self, id: Uuid, parent_issue_id: Option<Uuid>) -> Result<(), DomainError>;
+    async fn update_fields(&self, id: Uuid, changes: IssueChanges) -> Result<(), DomainError>;
     async fn update_status(&self, id: Uuid, status: IssueStatus) -> Result<(), DomainError>;
     async fn assign(&self, id: Uuid, assignee_id: Option<Uuid>) -> Result<(), DomainError>;
     async fn set_milestone(&self, id: Uuid, milestone_id: Option<Uuid>) -> Result<(), DomainError>;

@@ -1,7 +1,7 @@
 @if (issue(); as i) {
   <gbt-page-header [heading]="pageTitle()">
     <fg-status-badge header-badges kind="issue" [status]="i.status" />
-    <gbt-badge header-badges class="issue-detail__kind" variant="neutral" [icon]="kind().icon">{{ kind().label }}</gbt-badge>
+    <fg-issue-type-badge header-badges class="issue-detail__kind" [type]="i.type" />
 
     <p header-meta class="issue-detail__meta">
       <span>
@@ -70,6 +70,11 @@
               </gbt-card>
             </article>
           </li>
+          @if (card.description && showsChildren()) {
+            <li class="issue-timeline__item">
+              <fg-child-issues [repositoryId]="repositoryId()" [parent]="i" [path]="path()" [canAdd]="canAddChild()" (added)="onChildAdded()" />
+            </li>
+          }
         }
       </ol>
 
@@ -107,6 +112,38 @@
           <p class="issue-detail__empty">{{ 'common.nobody' | transloco }}</p>
         }
       </gbt-panel>
+
+      @if (parentLevel()) {
+        <gbt-panel [heading]="'issues.parent' | transloco" [headingLevel]="2">
+          @if (canWrite()) {
+            <gbt-select class="issue-detail__parent-select" [label]="'issues.parent' | transloco" hideLabel fullWidth [options]="parentOptions()" [ngModel]="i.parent?.number ?? null" (ngModelChange)="onParentChange($event)" [placeholder]="'issues.noParent' | transloco" />
+          }
+          @if (i.parent; as parent) {
+            <a class="issue-detail__parent" [routerLink]="parentLink()"><gbt-icon name="layers" aria-hidden="true" />#{{ parent.number }} {{ parent.title }}</a>
+          } @else if (!canWrite()) {
+            <p class="issue-detail__empty">{{ 'common.none' | transloco }}</p>
+          }
+        </gbt-panel>
+      }
+
+      @if (fields().length > 0) {
+        <gbt-panel [heading]="'issueTypes.fields' | transloco" [headingLevel]="2">
+          <dl class="issue-detail__fields">
+            @for (row of fields(); track row.field.key) {
+              <div>
+                <dt>{{ row.field.name }}</dt>
+                <dd>
+                  @if (row.field.kind === 'url') {
+                    <a [href]="row.value" target="_blank" rel="noopener noreferrer nofollow">{{ row.value }}</a>
+                  } @else {
+                    {{ row.value }}
+                  }
+                </dd>
+              </div>
+            }
+          </dl>
+        </gbt-panel>
+      }
 
       <gbt-panel [heading]="'common.labels' | transloco" [headingLevel]="2">
         @if (canWrite()) {

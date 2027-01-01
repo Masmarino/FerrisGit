@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH RECURSIVE tree AS ( SELECT id FROM groups WHERE id = $2 UNION ALL SELECT g.id FROM groups g JOIN tree ON g.parent_group_id = tree.id ) SELECT r.id FROM repositories r WHERE (r.id = $1 OR r.group_id IN (SELECT id FROM tree)) AND EXISTS (SELECT 1 FROM issues i WHERE i.repository_id = r.id AND i.kind = $3)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "repositories",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "57553d5515a6b8d2059f47a8394c9193fb88018f698248afedcc51dcc878bb6d"
+}

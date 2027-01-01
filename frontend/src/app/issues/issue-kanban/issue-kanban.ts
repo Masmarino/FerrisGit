@@ -17,7 +17,7 @@ import { Tag } from '@masmarino/gabarit/tag';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { UserChip } from '@masmarino/gabarit/user-chip';
 import { Issue, IssuesService } from '../issues.service';
-import { IssueKindPresentation, issueKindPresentation } from '../issue-kind';
+import { IssueTypeBadge } from '../issue-types/issue-type-badge/issue-type-badge';
 import { createIssueFilters } from '../issue-filters';
 import { RepositoryContextService } from '../../repositories/repository-context.service';
 import { StatusPresentation, statusPresentation } from '../../shared/layout/status-badge/status-badge';
@@ -42,7 +42,6 @@ interface MoveTarget {
 interface CardView {
   issue: Issue;
   link: string[];
-  kind: IssueKindPresentation;
   milestoneTitle: string | null;
   commentsLabel: string;
   menuLabel: string;
@@ -73,7 +72,7 @@ function insertionIndex(full: Issue[], shown: Issue[], index: number): number {
 @Component({
   selector: 'fg-issue-kanban',
   standalone: true,
-  imports: [PersonHue, TranslocoPipe, FormsModule, RouterLink, DragDropModule, CdkScrollable, PageLayout, PageHeader, UserChip, Alert, Badge, Button, GbtInput, Icon, Menu, MenuItem, Select, Skeleton, Tag],
+  imports: [PersonHue, TranslocoPipe, FormsModule, RouterLink, DragDropModule, CdkScrollable, PageLayout, PageHeader, UserChip, Alert, Badge, IssueTypeBadge, Button, GbtInput, Icon, Menu, MenuItem, Select, Skeleton, Tag],
   templateUrl: './issue-kanban.html',
   styleUrl: './issue-kanban.scss',
 })
@@ -127,7 +126,6 @@ export class IssueKanban implements OnInit {
         cards: issues.map((issue) => ({
           issue,
           link: ['/repositories', ...this.path(), '-', 'issues', String(issue.number)],
-          kind: issueKindPresentation(issue.kind),
           milestoneTitle: issue.milestoneId ? (milestoneTitles.get(issue.milestoneId) ?? null) : null,
           commentsLabel: tn('common.comments', issue.commentCount),
           menuLabel: t('issues.moveTo', { number: issue.number }),

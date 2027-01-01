@@ -11,6 +11,7 @@ import { SearchResults } from './search-results';
 import { SearchIssueResult, SearchMergeRequestResult, SearchRepositoryRef, SearchRepositoryResult, SearchResponse, SearchService } from '../search.service';
 import { StatusBadge } from '../../shared/layout/status-badge/status-badge';
 import { PageTitleService } from '../../shell/page-title.service';
+import { typeRef } from '../../issues/issue-type-fixtures';
 
 function response(overrides: Partial<SearchResponse> = {}): SearchResponse {
   return { repositories: [], issues: [], mergeRequests: [], users: [], ...overrides };
@@ -28,7 +29,7 @@ function repository(fields: Partial<SearchRepositoryResult> = {}): SearchReposit
 }
 
 function issue(fields: Partial<SearchIssueResult> = {}): SearchIssueResult {
-  return { id: 'i1', number: 3, title: 'Crash', status: 'todo', kind: 'bug', createdAt: daysAgo(2), repository: ALICE_WIDGET, ...fields };
+  return { id: 'i1', number: 3, title: 'Crash', status: 'todo', kind: 'bug', type: typeRef(fields.kind ?? 'bug'), createdAt: daysAgo(2), repository: ALICE_WIDGET, ...fields };
 }
 
 function mergeRequest(fields: Partial<SearchMergeRequestResult> = {}): SearchMergeRequestResult {

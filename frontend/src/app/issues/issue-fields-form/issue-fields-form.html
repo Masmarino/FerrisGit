@@ -1,0 +1,41 @@
+@for (row of rows(); track row.field.key) {
+  @switch (row.field.kind) {
+    @case ('select') {
+      <gbt-select [attr.data-field]="row.field.key" [label]="row.field.name" [placeholder]="'common.choose' | transloco" fullWidth [required]="row.field.required" [options]="row.options" [ngModelOptions]="{ standalone: true }" [ngModel]="values()[row.field.key] ?? null" (ngModelChange)="set(row.field, $event)" />
+    }
+    @case ('date') {
+      <gbt-date-picker
+        [attr.data-field]="row.field.key"
+        [label]="row.field.name"
+        [required]="row.field.required"
+        [placeholder]="'common.chooseDate' | transloco"
+        [locale]="locale()"
+        [previousMonthLabel]="'common.previousMonth' | transloco"
+        [nextMonthLabel]="'common.nextMonth' | transloco"
+        [monthSelectLabel]="'common.month' | transloco"
+        [yearSelectLabel]="'common.year' | transloco"
+        [clearLabel]="'common.clearDate' | transloco"
+        [clearable]="!row.field.required"
+        [ngModelOptions]="{ standalone: true }"
+        [ngModel]="values()[row.field.key] ?? null"
+        (ngModelChange)="set(row.field, $event)"
+      />
+    }
+    @case ('checkbox') {
+      <gbt-checkbox class="issue-fields__checkbox" [attr.data-field]="row.field.key" [label]="row.field.name" [checked]="checked(row.field.key)" (checkedChange)="set(row.field, $event)" />
+    }
+    @default {
+      <gbt-input
+        [attr.data-field]="row.field.key"
+        [label]="row.field.name"
+        [type]="row.field.kind === 'text' ? 'text' : row.field.kind === 'url' ? 'url' : 'number'"
+        [placeholder]="row.field.kind === 'url' ? 'https://' : ''"
+        [required]="row.field.required"
+        autocomplete="off"
+        [ngModelOptions]="{ standalone: true }"
+        [ngModel]="text(row.field.key)"
+        (ngModelChange)="set(row.field, $event)"
+      />
+    }
+  }
+}

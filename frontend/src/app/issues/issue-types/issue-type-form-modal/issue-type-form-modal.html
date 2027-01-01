@@ -1,0 +1,63 @@
+<!-- The form wraps the whole dialog because the submit button is in the footer slot, outside the body. -->
+<form class="type-form" (submit)="$event.preventDefault(); submit()">
+  <gbt-modal
+    [isOpen]="true"
+    [heading]="(type() ? (type()!.own ? 'issueTypes.edit' : 'issueTypes.customize') : 'issueTypes.new') | transloco"
+    [closeLabel]="'common.close' | transloco"
+    [busy]="saving()"
+    [busyLabel]="'common.saving' | transloco"
+    (closed)="closed.emit()"
+  >
+    <div class="type-form__body">
+      @if (type() && !type()!.own) {
+        <p class="type-form__hint">{{ (owner().kind === 'group' ? 'issueTypes.customizeGroupHelp' : 'issueTypes.customizeRepositoryHelp') | transloco }}</p>
+      }
+
+      <div class="type-form__row">
+        <gbt-input name="name" [label]="'common.name' | transloco" [placeholder]="'issueTypes.namePlaceholder' | transloco" required autocomplete="off" [maxlength]="60" [errorMessage]="nameError()" [ngModel]="name()" (ngModelChange)="name.set($event)" (committed)="nameTouched.set(true)" />
+        <gbt-select class="type-form__level" name="level" [label]="'issueTypes.level' | transloco" fullWidth [disabled]="type() !== null" [hint]="(type() ? 'issueTypes.levelFixed' : 'issueTypes.levelHelp') | transloco" [options]="levelOptions" [ngModel]="level()" (ngModelChange)="level.set($event)" />
+      </div>
+
+      <gbt-input name="description" [label]="'common.description' | transloco" [hint]="'issueTypes.descriptionHelp' | transloco" autocomplete="off" [ngModel]="description()" (ngModelChange)="description.set($event)" />
+
+      <fieldset class="type-form__icons">
+        <legend>{{ 'issueTypes.icon' | transloco }}</legend>
+        <div>
+          @for (choice of icons; track choice.icon) {
+            <label class="type-form__icon" [title]="choice.label">
+              <input type="radio" class="sr-only" [name]="iconGroup" [value]="choice.icon" [checked]="icon() === choice.icon" [attr.aria-label]="choice.label" (change)="icon.set(choice.icon)" />
+              <gbt-icon [name]="choice.icon" aria-hidden="true" />
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <div class="type-form__row">
+        <fg-color-palette [(color)]="color" />
+        <div class="type-form__preview">
+          <span aria-hidden="true">{{ 'nav.overview' | transloco }}</span>
+          <fg-issue-type-badge [type]="preview()" />
+        </div>
+      </div>
+
+      <fg-issue-type-fields-editor [(fields)]="fields" />
+
+      <div class="type-form__template">
+        <span class="type-form__label" aria-hidden="true">{{ 'issueTypes.template' | transloco }}</span>
+        <p class="type-form__hint">{{ 'issueTypes.templateHelp' | transloco }}</p>
+        @defer (on immediate) {
+          <fg-markdown-editor [label]="'issueTypes.template' | transloco" [(markdown)]="template" />
+        } @placeholder {
+          <div class="type-form__loading"></div>
+        } @error {
+          <gbt-textarea name="template" [label]="'issueTypes.template' | transloco" hideLabel [rows]="8" [ngModel]="template()" (ngModelChange)="template.set($event)" />
+        }
+      </div>
+    </div>
+
+    <div modal-footer>
+      <gbt-button variant="secondary" [text]="'common.cancel' | transloco" [disabled]="saving()" (clicked)="closed.emit()" />
+      <gbt-button class="type-form__submit" type="submit" [text]="(type() ? 'common.save' : 'issueTypes.create') | transloco" [disabled]="!canSubmit()" [loading]="saving()" [loadingLabel]="'common.saving' | transloco" />
+    </div>
+  </gbt-modal>
+</form>

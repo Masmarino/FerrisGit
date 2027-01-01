@@ -7,6 +7,7 @@ import { SearchResults } from './search-results';
 import { SearchIssueResult, SearchMergeRequestResult, SearchRepositoryRef, SearchRepositoryResult, SearchResponse, SearchService } from '../search.service';
 import { provideFerrisgitIcons } from '../../shared/register-icons';
 import { daysAgo, hoursAgo, inShellContentArea, minutesAgo } from '../../shared/layout/page-story-helpers';
+import { typeRef } from '../../issues/issue-type-fixtures';
 
 const ref = (...path: string[]): SearchRepositoryRef => ({ id: path.join('/'), name: path.at(-1)!, path });
 const FERRISGIT = ref('florian', 'ferrisgit');
@@ -20,7 +21,7 @@ function repository(path: string[], fields: Partial<SearchRepositoryResult> = {}
 }
 
 function issue(fields: Partial<SearchIssueResult> & Pick<SearchIssueResult, 'number' | 'title'>): SearchIssueResult {
-  return { id: `issue-${++nextId}`, status: 'todo', kind: 'task', createdAt: daysAgo(2), repository: FERRISGIT, ...fields };
+  return { id: `issue-${++nextId}`, status: 'todo', kind: 'task', type: typeRef(fields.kind ?? 'task'), createdAt: daysAgo(2), repository: FERRISGIT, ...fields };
 }
 
 function mergeRequest(fields: Partial<SearchMergeRequestResult> & Pick<SearchMergeRequestResult, 'title'>): SearchMergeRequestResult {

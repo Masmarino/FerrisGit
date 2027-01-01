@@ -13,6 +13,13 @@ versions follow [SemVer](https://semver.org/). Each section is the text of the G
   committed before they were resolved. It has to be built from the sources for now.
 - An issue's title, description and type can be changed from its page, with the Contributor role. Until now only
   `fgit issue edit` and the API could.
+- Issue types can be managed, in the settings of a repository or for every repository of a group: name, icon, colour,
+  description, order, default type, and types no longer offered. A type can have a description template and its own
+  fields (text, number, date, choice list, checkbox, link), which can be required.
+- Issues have three levels: an epic groups issues, and an issue has sub-tasks, a new type. Each page lists what is under
+  the issue and how much of it is closed, and the lists filter by type.
+- `fgit issue types` lists the types of a repository, `fgit issue parent` puts an issue under another one, and
+  `issue create` and `issue edit` take `--parent` and `--field`.
 
 ### Changed
 

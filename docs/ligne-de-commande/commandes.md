@@ -36,15 +36,17 @@ Un identifiant de demande de fusion ou de pipeline peut s'abréger : quatre cara
 
 | Commande | Effet |
 |---|---|
-| `fgit issue list` | Les tickets. `--state open\|closed\|all` (`open` par défaut : tous les statuts sauf `done`), `--label`, `--assignee`. |
+| `fgit issue list` | Les tickets. `--state open\|closed\|all` (`open` par défaut : tous les statuts sauf `done`), `--label`, `--assignee`, `--kind`, `--parent <n>`. |
 | `fgit issue view <n>` | Un ticket. `--comments` ajoute ses commentaires. |
-| `fgit issue create` | Ouvre un ticket : `--title`, `--body` ou `--body-file`, `--kind bug\|feature\|task\|epic` (`task` par défaut). |
-| `fgit issue edit <n>` | Change `--title`, `--body`, `--kind` ou `--status todo\|in_progress\|in_review\|done`. Le reste ne bouge pas. |
+| `fgit issue create` | Ouvre un ticket : `--title`, `--body` ou `--body-file`, `--kind <type>` (celui par défaut du dépôt sinon), `--parent <n>`, `--field NOM=VALEUR` (répétable). |
+| `fgit issue edit <n>` | Change `--title`, `--body`, `--kind`, `--parent`, `--field NOM=VALEUR` (`NOM=` vide le champ) ou `--status todo\|in_progress\|in_review\|done`. Le reste ne bouge pas. |
 | `fgit issue comment <n>` | Commente, avec `--body` ou `--body-file`. |
 | `fgit issue close <n>` | Ferme (statut `done`). |
 | `fgit issue reopen <n>` | Rouvre (statut `todo`). |
 | `fgit issue assign <n> <utilisateur>` | Assigne. `--unassign` retire l'assignation. |
 | `fgit issue labels <n>` | `--add` et `--remove`, répétables, par nom. |
+| `fgit issue types` | Les types du dépôt, avec leur clé et leurs champs. Ils se gèrent dans l'interface ou par l'API. |
+| `fgit issue parent <n> <parent>` | Place le ticket sous un epic, ou la sous-tâche sous un ticket. `--clear` l'en retire. |
 | `fgit issue milestone <n> <titre>` | Pose un jalon. `--clear` le retire. |
 
 `--body-file -` lit le texte sur l'entrée standard.

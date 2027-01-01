@@ -22,6 +22,7 @@ pub mod collaborators;
 pub mod dashboard;
 pub mod git_http;
 pub mod groups;
+pub mod issue_types;
 pub mod issues;
 pub mod job_reports;
 pub mod labels;
@@ -111,6 +112,7 @@ fn own_routes() -> ApiRouter {
         .merge(audit_log::router())
         .merge(metrics::router())
         .merge(issues::router())
+        .merge(issue_types::router())
         .merge(labels::router())
         .merge(milestones::router())
         .merge(notifications::router())

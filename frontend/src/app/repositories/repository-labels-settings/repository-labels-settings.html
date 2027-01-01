@@ -8,24 +8,7 @@
       </div>
     </div>
 
-    <fieldset class="repository-labels-settings__palette">
-      <legend class="repository-labels-settings__legend">{{ 'repositories.labels.color' | transloco }}</legend>
-      <div class="repository-labels-settings__swatches">
-        @for (swatch of labelPalette; track swatch.color) {
-          <input
-            type="radio"
-            class="repository-labels-settings__swatch"
-            [name]="paletteName"
-            [value]="swatch.color"
-            [checked]="newLabelColor() === swatch.color"
-            [style.--swatch]="swatch.color"
-            [attr.aria-label]="swatch.name"
-            [title]="swatch.name"
-            (change)="newLabelColor.set(swatch.color)"
-          />
-        }
-      </div>
-    </fieldset>
+    <fg-color-palette [(color)]="newLabelColor" />
 
     <div class="repository-labels-settings__actions">
       <gbt-button type="submit" iconName="plus" [text]="'repositories.labels.create' | transloco" [disabled]="!newLabelName().trim()" />

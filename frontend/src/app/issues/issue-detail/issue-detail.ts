@@ -1,12 +1,12 @@
 import { Component, computed, effect, inject, input, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { Alert } from '@masmarino/gabarit/alert';
 import { Avatar } from '@masmarino/gabarit/avatar';
-import { Badge } from '@masmarino/gabarit/badge';
 import { Button } from '@masmarino/gabarit/button';
 import { Card, CardHeader } from '@masmarino/gabarit/card';
 import { DescriptionList, DescriptionListEntry } from '@masmarino/gabarit/description-list';
-import { GbtDateTimePipe, GbtRelativeTimePipe } from '@masmarino/gabarit/format';
+import { formatDateTime, GbtDateTimePipe, GbtRelativeTimePipe } from '@masmarino/gabarit/format';
 import { Icon } from '@masmarino/gabarit/icon';
 import { IconMarker } from '@masmarino/gabarit/icon-marker';
 import { PageHeader } from '@masmarino/gabarit/page-header';
@@ -19,7 +19,9 @@ import { Textarea } from '@masmarino/gabarit/textarea';
 import { GbtToastService } from '@masmarino/gabarit/toaster';
 import { UserChip } from '@masmarino/gabarit/user-chip';
 import { Issue, IssueComment, IssuesService, isClosed } from '../issues.service';
-import { issueKindPresentation } from '../issue-kind';
+import { ChildIssues } from '../child-issues/child-issues';
+import { IssueTypeBadge } from '../issue-types/issue-type-badge/issue-type-badge';
+import { childLevelOf, IssueField, IssueFieldValue, IssueType, IssueTypesService, parentLevelOf } from '../issue-types/issue-types.service';
 import { IssueFormModal } from '../issue-form-modal/issue-form-modal';
 import { labelSelectOptions, milestoneSelectOptions } from '../issue-filters';
 import { RepositoryContextService } from '../../repositories/repository-context.service';
@@ -32,7 +34,7 @@ import { StatusBadge } from '../../shared/layout/status-badge/status-badge';
 import { PageTitleService } from '../../shell/page-title.service';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { TranslocoCountPipe } from '../../shared/i18n/transloco-count.pipe';
-import { t } from '../../shared/i18n/translator';
+import { activeLocale, t } from '../../shared/i18n/translator';
 import { PersonHue } from '../../shared/person/person-hue';
 
 interface DiscussionCard {
@@ -53,13 +55,15 @@ interface DiscussionCard {
     TranslocoCountPipe,
     TranslocoPipe,
     FormsModule,
+    RouterLink,
     Alert,
     Avatar,
-    Badge,
     Button,
     Card,
     CardHeader,
     DescriptionList,
+    ChildIssues,
+    IssueTypeBadge,
     Icon,
     IconMarker,
     IssueFormModal,
@@ -86,6 +90,7 @@ export class IssueDetail implements OnInit {
   private shellTitle = inject(PageTitleService);
   private issuesService = inject(IssuesService);
   private repositoryContext = inject(RepositoryContextService);
+  private typesService = inject(IssueTypesService);
   private labelsService = inject(LabelsService);
   private milestonesService = inject(MilestonesService);
   private me = inject(MeService);
@@ -103,7 +108,38 @@ export class IssueDetail implements OnInit {
     const issue = this.issue();
     return issue ? `#${issue.number} ${issue.title}` : '';
   });
-  protected kind = computed(() => issueKindPresentation(this.issue()?.kind ?? ''));
+  protected path = computed(() => this.repositoryContext.current()?.path ?? []);
+  private parents = signal<Issue[]>([]);
+  protected parentLevel = computed(() => {
+    const issue = this.issue();
+    return issue ? parentLevelOf(issue.type.level) : null;
+  });
+  /** The open ones, and the issue's own one even when closed. Only a sub-task can't do without. */
+  protected parentOptions = computed(() => {
+    const own = this.issue()?.parent ?? null;
+    const open = this.parents().filter((issue) => issue.number !== own?.number);
+    return [
+      ...(this.parentLevel() === 'epic' ? [{ value: null, label: t('issues.noParent') }] : []),
+      ...[...(own ? [own] : []), ...open].map(({ number, title }) => ({ value: number, label: `#${number} ${title}` })),
+    ];
+  });
+  protected parentLink = computed(() => ['/repositories', ...this.path(), '-', 'issues', String(this.issue()?.parent?.number)]);
+
+  private types = signal<IssueType[]>([]);
+  private childLevel = computed(() => {
+    const issue = this.issue();
+    return issue ? childLevelOf(issue.type.level) : null;
+  });
+  protected canAddChild = computed(() => this.canWrite() && this.types().some((type) => type.enabled && type.level === this.childLevel()));
+  /** An epic always shows them; on another issue, only when there are some or one can be added. */
+  protected showsChildren = computed(() => this.childLevel() === 'standard' || (this.childLevel() !== null && (this.canAddChild() || this.issue()?.childProgress !== null)));
+
+  /** The fields of its type that have a value, in the order of the type. */
+  protected fields = computed(() => {
+    const issue = this.issue();
+    const type = this.types().find((known) => known.key === issue?.kind);
+    return (type?.fields ?? []).filter((field) => issue?.fields[field.key] !== undefined).map((field) => ({ field, value: this.fieldText(field, issue!.fields[field.key]) }));
+  });
 
   private createdTemplate = viewChild.required<TemplateRef<unknown>>('createdTemplate');
   private closedTemplate = viewChild.required<TemplateRef<unknown>>('closedTemplate');
@@ -183,6 +219,17 @@ export class IssueDetail implements OnInit {
 
   constructor() {
     effect(() => this.shellTitle.set(this.pageTitle()));
+    effect((onCleanup) => {
+      const level = this.parentLevel();
+      const types = this.types().filter((type) => type.level === level);
+      if (this.canWrite() && types.length > 0) {
+        const request = this.issuesService.listOpenOf(this.repositoryId(), types).subscribe({
+          next: (parents) => this.parents.set(parents),
+          error: () => this.toast.show(t('issues.oneFailedToast'), 'error'),
+        });
+        onCleanup(() => request.unsubscribe());
+      }
+    });
   }
 
   ngOnInit(): void {
@@ -201,6 +248,10 @@ export class IssueDetail implements OnInit {
       next: (comments) => this.comments.set(comments),
       error: () => this.toast.show(t('issues.oneFailedToast'), 'error'),
     });
+    this.typesService.list({ kind: 'repository', id: this.repositoryId() }).subscribe({
+      next: (types) => this.types.set(types),
+      error: () => this.toast.show(t('issues.oneFailedToast'), 'error'),
+    });
     this.labelsService.listForRepository(this.repositoryId()).subscribe({
       next: (labels) => this.labels.set(labels),
       error: () => this.toast.show(t('issues.oneFailedToast'), 'error'),
@@ -214,6 +265,22 @@ export class IssueDetail implements OnInit {
   protected onEdited(issue: Issue): void {
     this.editing.set(false);
     this.issue.set(issue);
+  }
+
+  /** Its progress decides which types it can still take. */
+  protected onChildAdded(): void {
+    this.issuesService.detail(this.repositoryId(), this.number()).subscribe({ next: (issue) => this.issue.set(issue), error: () => undefined });
+  }
+
+  private fieldText(field: IssueField, value: IssueFieldValue): string {
+    if (field.kind === 'checkbox') {
+      return value ? t('issues.yes') : t('issues.no');
+    }
+    if (field.kind === 'date') {
+      // At noon, the day is the same in every time zone.
+      return formatDateTime(`${value}T12:00:00`, activeLocale(), { dateStyle: 'medium' });
+    }
+    return typeof value === 'number' ? value.toLocaleString(activeLocale()) : String(value);
   }
 
   protected onLabelsChange(labelIds: string[]): void {
@@ -231,12 +298,22 @@ export class IssueDetail implements OnInit {
     if (!issue) {
       return;
     }
-    this.issuesService.update(this.repositoryId(), issue.number, issue.title, issue.description, issue.kind, milestoneId).subscribe({
+    this.issuesService.update(this.repositoryId(), issue.number, { title: issue.title, description: issue.description, kind: issue.kind, milestoneId }).subscribe({
       next: (updated) => {
         this.issue.set(updated);
         this.toast.show(t('issues.milestoneUpdated'));
       },
       error: () => this.toast.show(t('issues.milestoneFailed'), 'error'),
+    });
+  }
+
+  protected onParentChange(parentNumber: number | null): void {
+    this.issuesService.setParent(this.repositoryId(), this.number(), parentNumber).subscribe({
+      next: (updated) => {
+        this.issue.set(updated);
+        this.toast.show(t('issues.parentUpdated'));
+      },
+      error: () => this.toast.show(t('issues.parentFailed'), 'error'),
     });
   }
 

@@ -43,6 +43,7 @@ use ferrisgit_domain::health::{HealthCheckPort, StorageHealthCheckPort};
 use ferrisgit_domain::invitation::{PendingAccountPort, UserInvitationPort};
 use ferrisgit_domain::issue::IssueStorePort;
 use ferrisgit_domain::issue_comment::IssueCommentPort;
+use ferrisgit_domain::issue_type::IssueTypeStorePort;
 use ferrisgit_domain::job::{JobLogRetentionPort, JobStorePort};
 use ferrisgit_domain::job_artifacts::{JobArtifactStoragePort, JobArtifactStorePort};
 use ferrisgit_domain::job_containers::{DockerInJobsPort, JobCloneTokenPort};
@@ -115,6 +116,7 @@ use ferrisgit_infrastructure::postgres::event_publisher::PostgresEventPublisher;
 use ferrisgit_infrastructure::postgres::group_store::PostgresGroupStore;
 use ferrisgit_infrastructure::postgres::health_check::PostgresHealthCheck;
 use ferrisgit_infrastructure::postgres::issue_store::PostgresIssueStore;
+use ferrisgit_infrastructure::postgres::issue_type_store::PostgresIssueTypeStore;
 use ferrisgit_infrastructure::postgres::job_artifact_store::PostgresJobArtifactStore;
 use ferrisgit_infrastructure::postgres::job_containers_store::{
     PostgresDockerInJobsStore, PostgresJobCloneTokenStore,
@@ -217,6 +219,7 @@ pub struct AppState {
     pub issue_comments: Arc<dyn IssueCommentPort>,
     pub milestones: Arc<dyn MilestoneStorePort>,
     pub labels: Arc<dyn LabelStorePort>,
+    pub issue_types: Arc<dyn IssueTypeStorePort>,
     pub branch_reader: Arc<dyn BranchReaderPort>,
     /// The protected branch rules of each repository, and the check pushes and branch writes go through.
     pub protected_branches: Arc<ProtectedBranches>,
@@ -436,6 +439,8 @@ impl AppState {
         let issue_comments: Arc<dyn IssueCommentPort> = issue_store;
         let milestones: Arc<dyn MilestoneStorePort> =
             Arc::new(PostgresMilestoneStore::new(pool.clone()));
+        let issue_types: Arc<dyn IssueTypeStorePort> =
+            Arc::new(PostgresIssueTypeStore::new(pool.clone()));
         let labels: Arc<dyn LabelStorePort> = Arc::new(PostgresLabelStore::new(pool.clone()));
         let group_store = Arc::new(PostgresGroupStore::new(pool.clone()));
         let groups: Arc<dyn GroupStorePort> = group_store.clone();
@@ -668,6 +673,7 @@ impl AppState {
             issue_comments,
             milestones,
             labels,
+            issue_types,
             branch_reader: merge_request_reader.clone(),
             protected_branches,
             diff_reader: merge_request_reader.clone(),

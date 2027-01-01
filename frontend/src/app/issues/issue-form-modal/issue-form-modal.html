@@ -20,13 +20,24 @@
         (ngModelChange)="title.set($event)"
         (committed)="titleTouched.set(true)"
       />
-      <gbt-select class="issue-form__kind" name="kind" [label]="'common.type' | transloco" fullWidth [options]="kindOptions()" [ngModel]="kind()" (ngModelChange)="kind.set($event)" />
+      <gbt-select class="issue-form__kind" name="kind" [label]="'common.type' | transloco" fullWidth [options]="kindOptions()" [hint]="kindHint()" [ngModel]="kind()" (ngModelChange)="onKindChange($event)" />
     </div>
+
+    @if (parent(); as above) {
+      <p class="issue-form__under">{{ 'issues.partOf' | transloco: above }}</p>
+    } @else if (parentLevel()) {
+      <gbt-select class="issue-form__parent" name="parent" [label]="'issues.parent' | transloco" fullWidth [required]="needsParent()" [options]="parentOptions()" [placeholder]="'issues.chooseParent' | transloco" [noOptionsMessage]="'issues.noIssue' | transloco" [ngModel]="parentNumber()" (ngModelChange)="parentNumber.set($event)" />
+    }
+    @if (fields().length > 0) {
+      <fg-issue-fields-form [fields]="fields()" [(values)]="fieldValues" />
+    }
 
     <div class="issue-form__description">
       <span class="issue-form__description-label" aria-hidden="true">{{ 'common.description' | transloco }}</span>
       @defer (on immediate) {
-        <fg-markdown-editor [label]="'common.description' | transloco" [placeholder]="'issues.descriptionPlaceholder' | transloco" [(markdown)]="description" />
+        @for (version of [editorVersion()]; track version) {
+          <fg-markdown-editor [label]="'common.description' | transloco" [placeholder]="'issues.descriptionPlaceholder' | transloco" [(markdown)]="description" />
+        }
       } @placeholder {
         <div class="issue-form__loading"></div>
       } @error {
