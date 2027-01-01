@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, OnInit, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Button } from '@masmarino/gabarit/button';
@@ -39,9 +39,27 @@ export class IssueFormModal implements OnInit {
   protected titleTouched = signal(false);
   protected saving = signal(false);
 
+  /** The part of the screen the keyboard of a phone leaves visible, for the styles. `null` while there is no telling. */
+  protected visibleArea = signal<{ height: string; top: string } | null>(null);
+
   protected kindOptions = computed(() => issueKindOptions(this.issue()?.kind));
   protected canSubmit = computed(() => this.title().trim() !== '' && !this.saving());
   protected titleError = computed(() => (this.titleTouched() && this.title().trim() === '' ? t('issues.titleRequired') : null));
+
+  constructor() {
+    const viewport = window.visualViewport;
+    if (viewport) {
+      // Zooming in shrinks it too, and must not shrink the dialog.
+      const measure = () => this.visibleArea.set(viewport.scale > 1.01 ? null : { height: `${viewport.height}px`, top: `${viewport.offsetTop}px` });
+      measure();
+      viewport.addEventListener('resize', measure);
+      viewport.addEventListener('scroll', measure);
+      inject(DestroyRef).onDestroy(() => {
+        viewport.removeEventListener('resize', measure);
+        viewport.removeEventListener('scroll', measure);
+      });
+    }
+  }
 
   ngOnInit(): void {
     const issue = this.issue();

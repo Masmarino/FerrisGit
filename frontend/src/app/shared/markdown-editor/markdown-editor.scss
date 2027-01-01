@@ -19,13 +19,16 @@
   }
 }
 
+.markdown-editor__bar {
+  flex: none;
+  border-bottom: 1px solid var(--gbt-hairline);
+}
+
 .markdown-editor__toolbar {
   display: flex;
-  flex: none;
   flex-wrap: wrap;
   gap: 0.25rem 0.5rem;
   padding: 0.375rem;
-  border-bottom: 1px solid var(--gbt-hairline);
 }
 
 .markdown-editor__group {
@@ -80,18 +83,6 @@
   }
 }
 
-// One row that scrolls: the four it would take leave little of a phone to the text.
-@media (max-width: 640px) {
-  .markdown-editor__toolbar {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-  }
-
-  .markdown-editor__tool {
-    flex: none;
-  }
-}
-
 .markdown-editor__link {
   display: flex;
   flex: none;
@@ -99,7 +90,7 @@
   align-items: flex-end;
   gap: 0.5rem;
   padding: 0.625rem;
-  border-bottom: 1px solid var(--gbt-hairline);
+  border-top: 1px solid var(--gbt-hairline);
 }
 
 .markdown-editor__address {
@@ -128,7 +119,7 @@
   ::ng-deep .ProseMirror {
     box-sizing: border-box;
     min-height: 100%;
-    padding: 0.75rem;
+    padding: 0.75rem var(--markdown-editor-inset, 0.75rem);
     outline: none;
     font-size: 0.875rem;
     line-height: 1.6;
@@ -147,10 +138,15 @@
       font-size: 0.9375rem;
     }
 
-    // The library puts the text of an item in a paragraph of its own.
+    // The library puts the text of an item or a cell in a paragraph of its own.
     li > p,
     li > div > p {
       margin-bottom: 0.25rem;
+    }
+
+    td > p,
+    th > p {
+      margin: 0;
     }
 
     ul[data-type='taskList'] {
@@ -176,10 +172,93 @@
 
 .markdown-editor__placeholder {
   position: absolute;
-  inset: 0.75rem 0.75rem auto;
+  inset: 0.75rem var(--markdown-editor-inset, 0.75rem) auto;
   margin: 0;
   color: var(--text-secondary);
   font-size: 0.875rem;
   line-height: 1.6;
   pointer-events: none;
+}
+
+// On a phone the text scrolls with what is around it, and the tools stay under the thumb, right above the keyboard.
+@media (max-width: 768px) {
+  .markdown-editor {
+    flex: 1;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+
+    &:has(.ProseMirror:focus) {
+      box-shadow: none;
+    }
+  }
+
+  .markdown-editor__bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    order: 1;
+    border-top: 1px solid var(--gbt-hairline);
+    border-bottom: 0;
+    background: var(--fg-surface);
+  }
+
+  // One row that scrolls, fading where more tools wait.
+  .markdown-editor__toolbar {
+    flex-wrap: nowrap;
+    padding: 0.25rem 2rem 0.25rem 0.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to left, transparent, #000 2rem);
+  }
+
+  .markdown-editor__tool {
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 10px;
+    font-size: 1.125rem;
+  }
+
+  .markdown-editor__link {
+    padding-inline: var(--markdown-editor-inset, 0.625rem);
+  }
+
+  .markdown-editor__address {
+    flex-basis: 100%;
+  }
+
+  .markdown-editor__link-actions {
+    flex: 1;
+
+    gbt-button {
+      flex: 1;
+    }
+
+    ::ng-deep .gbt-button {
+      width: 100%;
+    }
+  }
+
+  .markdown-editor__surface {
+    flex: 1;
+    height: auto;
+    overflow: visible;
+    resize: none;
+
+    // Under 16px, an iPhone zooms in on what takes the focus.
+    ::ng-deep .ProseMirror {
+      min-height: 10rem;
+      font-size: 1rem;
+    }
+  }
+
+  .markdown-editor__placeholder {
+    font-size: 1rem;
+  }
+
+  .markdown-editor__plain {
+    padding: 0.75rem var(--markdown-editor-inset, 0);
+  }
 }

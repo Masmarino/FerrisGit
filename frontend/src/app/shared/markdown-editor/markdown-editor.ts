@@ -133,7 +133,8 @@ export class MarkdownEditor implements OnInit {
       element: surface,
       extensions: MARKDOWN_EXTENSIONS,
       content: document.toJSON(),
-      editorProps: { attributes: { role: 'textbox', 'aria-multiline': 'true', 'aria-label': this.label(), 'aria-placeholder': this.placeholder(), class: 'markdown-view' } },
+      // Keeps the line being written clear of the tools, which lie over the text on a phone.
+      editorProps: { scrollMargin: 64, scrollThreshold: 64, attributes: { role: 'textbox', 'aria-multiline': 'true', 'aria-label': this.label(), 'aria-placeholder': this.placeholder(), class: 'markdown-view' } },
       onUpdate: ({ editor }) => {
         const written = writeMarkdown(editor.state.doc);
         this.markdown.set(written === untouched ? original : written);

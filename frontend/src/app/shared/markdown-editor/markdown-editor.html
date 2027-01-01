@@ -13,42 +13,44 @@
   />
 } @else {
   <div class="markdown-editor">
-    <div class="markdown-editor__toolbar" role="toolbar" [attr.aria-label]="'markdownEditor.toolbar' | transloco" [attr.aria-controls]="id" (keydown)="onToolbarKey($event)">
-      @for (group of groups(); track $index) {
-        <div class="markdown-editor__group">
-          @for (item of group; track item.position) {
-            @let name = item.tool.name | transloco;
-            <!-- The mouse leaves the focus, and so the selection, in the text. aria-disabled keeps the arrows' path. -->
-            <button
-              type="button"
-              class="markdown-editor__tool"
-              [attr.aria-label]="name"
-              [attr.title]="item.keys ? name + ' (' + item.keys + ')' : name"
-              [attr.aria-pressed]="item.pressed"
-              [attr.aria-disabled]="item.disabled || null"
-              [attr.tabindex]="item.position === stop() ? 0 : -1"
-              (mousedown)="$event.preventDefault()"
-              (click)="item.disabled || use(item.tool, item.position)"
-            >
-              <gbt-icon [name]="item.tool.icon" aria-hidden="true" />
-            </button>
-          }
+    <div class="markdown-editor__bar">
+      <div class="markdown-editor__toolbar" role="toolbar" [attr.aria-label]="'markdownEditor.toolbar' | transloco" [attr.aria-controls]="id" (keydown)="onToolbarKey($event)">
+        @for (group of groups(); track $index) {
+          <div class="markdown-editor__group">
+            @for (item of group; track item.position) {
+              @let name = item.tool.name | transloco;
+              <!-- The mouse leaves the focus, and so the selection, in the text. aria-disabled keeps the arrows' path. -->
+              <button
+                type="button"
+                class="markdown-editor__tool"
+                [attr.aria-label]="name"
+                [attr.title]="item.keys ? name + ' (' + item.keys + ')' : name"
+                [attr.aria-pressed]="item.pressed"
+                [attr.aria-disabled]="item.disabled || null"
+                [attr.tabindex]="item.position === stop() ? 0 : -1"
+                (mousedown)="$event.preventDefault()"
+                (click)="item.disabled || use(item.tool, item.position)"
+              >
+                <gbt-icon [name]="item.tool.icon" aria-hidden="true" />
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      @if (linkOpen()) {
+        <div class="markdown-editor__link" role="group" [attr.aria-label]="'markdownEditor.link' | transloco" (keydown)="onLinkKey($event)">
+          <gbt-input class="markdown-editor__address" name="address" [label]="'markdownEditor.address' | transloco" placeholder="https://" [ngModel]="address()" (ngModelChange)="address.set($event)" />
+          <div class="markdown-editor__link-actions">
+            <gbt-button variant="secondary" [text]="'common.cancel' | transloco" (clicked)="closeLink()" />
+            @if (onLink()) {
+              <gbt-button variant="secondary" [text]="'markdownEditor.removeLink' | transloco" (clicked)="removeLink()" />
+            }
+            <gbt-button variant="secondary" [text]="'markdownEditor.applyLink' | transloco" (clicked)="applyLink()" />
+          </div>
         </div>
       }
     </div>
-
-    @if (linkOpen()) {
-      <div class="markdown-editor__link" role="group" [attr.aria-label]="'markdownEditor.link' | transloco" (keydown)="onLinkKey($event)">
-        <gbt-input class="markdown-editor__address" name="address" [label]="'markdownEditor.address' | transloco" placeholder="https://" [ngModel]="address()" (ngModelChange)="address.set($event)" />
-        <div class="markdown-editor__link-actions">
-          <gbt-button variant="secondary" [text]="'common.cancel' | transloco" (clicked)="closeLink()" />
-          @if (onLink()) {
-            <gbt-button variant="secondary" [text]="'markdownEditor.removeLink' | transloco" (clicked)="removeLink()" />
-          }
-          <gbt-button variant="secondary" [text]="'markdownEditor.applyLink' | transloco" (clicked)="applyLink()" />
-        </div>
-      </div>
-    }
 
     <div class="markdown-editor__surface" [id]="id" #surface>
       @if (empty() && placeholder()) {

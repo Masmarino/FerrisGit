@@ -1,5 +1,5 @@
 <!-- The form wraps the whole dialog because the submit button is in the footer slot, outside the body. -->
-<form class="issue-form" (submit)="$event.preventDefault(); submit()">
+<form class="issue-form" [style.--issue-form-height]="visibleArea()?.height" [style.--issue-form-top]="visibleArea()?.top" (submit)="$event.preventDefault(); submit()">
   <gbt-modal
     [isOpen]="true"
     [heading]="(issue() ? 'issues.editIssue' : 'issues.newIssue') | transloco"
@@ -31,13 +31,13 @@
         <div class="issue-form__loading"></div>
       } @error {
         <!-- The editor is a file of its own: without it, the text can still be written. -->
-        <gbt-textarea name="description" [label]="'common.description' | transloco" hideLabel [rows]="16" [ngModel]="description()" (ngModelChange)="description.set($event)" />
+        <gbt-textarea class="issue-form__fallback" name="description" [label]="'common.description' | transloco" hideLabel [rows]="16" [ngModel]="description()" (ngModelChange)="description.set($event)" />
       }
     </div>
 
     <div modal-footer>
-      <gbt-button variant="secondary" [text]="'common.cancel' | transloco" [disabled]="saving()" (clicked)="closed.emit()" />
-      <gbt-button type="submit" [text]="(issue() ? 'common.save' : 'issues.create') | transloco" [disabled]="!canSubmit()" [loading]="saving()" [loadingLabel]="(issue() ? 'common.saving' : 'common.creating') | transloco" />
+      <gbt-button class="issue-form__cancel" variant="secondary" [text]="'common.cancel' | transloco" [disabled]="saving()" (clicked)="closed.emit()" />
+      <gbt-button class="issue-form__submit" type="submit" [text]="(issue() ? 'common.save' : 'issues.create') | transloco" [disabled]="!canSubmit()" [loading]="saving()" [loadingLabel]="(issue() ? 'common.saving' : 'common.creating') | transloco" />
     </div>
   </gbt-modal>
 </form>

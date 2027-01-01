@@ -20,6 +20,8 @@ Sur un dépôt public, tout·e utilisateur·rice connecté·e est Lecteur·rice 
 
 La description s'écrit telle qu'elle s'affichera. Les boutons au-dessus du texte mettent en forme la sélection : titres, gras, italique, barré, code, lien, listes à puces, numérotées ou de tâches, citation et bloc de code. Les signes du Markdown marchent aussi à la frappe : `- ` commence une liste, `# ` un titre, et <code>```</code> suivi d'Entrée un bloc de code. Dans une liste, Tab crée une sous-liste et Maj+Tab en sort.
 
+Sur téléphone, le formulaire occupe tout l'écran. Les boutons de mise en forme restent en bas, au-dessus du clavier, et défilent sur le côté. La croix ferme sans enregistrer.
+
 La description reste enregistrée en Markdown : l'API et `fgit` la lisent et l'écrivent comme avant. Quand elle contient quelque chose que l'éditeur perdrait, du HTML par exemple, elle se modifie directement en Markdown.
 
 Chaque ticket reçoit un numéro propre au dépôt (`#1`, `#2`…), qui sert dans son adresse. Sa page montre la description puis les commentaires (Markdown), et un panneau latéral : **Statut**, **Assigné·e**, **Labels**, **Milestone**, **Dates**, **Participant·es**. Le bouton **Fermer le ticket** devient **Rouvrir le ticket** quand il est fermé.
